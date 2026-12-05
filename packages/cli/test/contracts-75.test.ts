@@ -5,8 +5,10 @@
 // its success as CAMPAIGN_EXISTS, and parallel inits told the losers it had stopped; refusals
 // named the wrong cause; and smaller things (see each test).
 import {
+  chmodSync,
   cpSync,
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   symlinkSync,
@@ -195,6 +197,10 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
       expect(json.error?.code).toBe("CHECK_FAILED");
       expect(errorCodes(json)).toContain("BAD_FILE");
       expect(r.stdout).not.toContain("OUTSIDE-PRIVATE");
+      // the refusal's hint comes along, as a command's own refusal gives it (PR #107 review)
+      expect(JSON.stringify(json.data.errors)).toContain(
+        "Replace the link with a real file or folder.",
+      );
     }
     const own = campaign();
     expect((await bardoIn(own, "record", "One.")).code).toBe(0);
@@ -208,8 +214,30 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
       const json = sound(await bardoIn(own, "check", ...mode, "--json"));
       expect(json.error?.code).toBe("CHECK_FAILED");
       expect(errorCodes(json)).toContain("BAD_FILE");
+      // the revision the log holds, not 0 (PR #107 review)
+      expect(json.revision).toBe(1);
     }
   });
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "a stopped command keeps its report when the state cannot be read for another reason",
+    async () => {
+      const dir = campaign();
+      expect((await bardoIn(dir, "record", "One.")).code).toBe(0);
+      expect(
+        bardoBin(dir, ["record", "Stopped."], {
+          ...TESTING,
+          BARDO_TEST_FAULT: "journal",
+        }).code,
+      ).toBe(86);
+      chmodSync(join(dir, ".bardo/state.json"), 0);
+      try {
+        const json = sound(await bardoIn(dir, "check", "--json"));
+        expect(json.error?.code).toBe("PENDING_RECOVERY");
+      } finally {
+        chmodSync(join(dir, ".bardo/state.json"), 0o644);
+      }
+    },
+  );
 });
 
 describe("init after a stopped init, and inits run together (issue #75)", () => {
@@ -318,6 +346,8 @@ describe("smaller contracts (issue #75)", () => {
     const said = JSON.stringify(c.json);
     expect(said).not.toMatch(/changes the campaign/);
     expect(said).toMatch(/bardo history/);
+    // check --gm leaves it too: only --accept and --fix finish it (PR #107 review)
+    expect(said).toMatch(/without --accept or --fix/);
     expect((await bardoIn(dir, "history", "--json")).code).toBe(0);
     expect(existsSync(join(dir, ".bardo/pending.json"))).toBe(false);
     expect(readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")).toContain(
@@ -355,5 +385,46 @@ describe("smaller contracts (issue #75)", () => {
       data: { errors: [], warnings: [] },
     });
     expect((await bardoIn(dir, "thread", "add", "Again.")).code).toBe(0);
+  });
+});
+
+describe("review of PR #107", () => {
+  it("an init that meets a linked hidden-name file names no file", () => {
+    const dir = campaign();
+    for (const f of ["bardo.json", "story/quests.md"]) cleanup(join(dir, f));
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    writeFileSync(
+      join(out, "sister-ide.md"),
+      '---\nbardo: npc\nid: sister-ide\nname: "Sister Ide"\nshown_as: "a veiled nun"\nat: lantern-inn\n---\n',
+    );
+    symlinkSync(join(out, "sister-ide.md"), join(dir, "npcs/sister-ide.md"));
+    const r = initIn(dir, {}, "--here");
+    expect(jsonOf(r.stdout)).toMatchObject({ ok: false });
+    expect(r.stdout + r.stderr).not.toMatch(/sister/i);
+  });
+  it("a planted story/ folder is refused before init makes anything", () => {
+    const root = tempDir();
+    made.push(join(root, "x"));
+    const dir = join(root, "c");
+    mkdirSync(join(dir, "story"), { recursive: true });
+    writeFileSync(join(dir, "story/session-zero.md"), "# Session zero\n");
+    expect(jsonOf(initIn(dir, {}, "--here").stdout)).toMatchObject({
+      error: { code: "CAMPAIGN_EXISTS" },
+    });
+    expect(readdirSync(dir)).toEqual(["story"]);
+    cleanup(join(dir, "story"));
+    expect(jsonOf(initIn(dir, {}).stdout)).toMatchObject({ ok: true });
+  });
+  it("init --here that finishes a stopped nested init still warns that it nests", () => {
+    const inner = join(campaign(), "characters", "sub");
+    expect(
+      initIn(inner, { BARDO_TEST_FAULT: "journal" }, "--name", "Inner").status,
+    ).toBe(86);
+    const r = initIn(inner, {}, "--here");
+    expect(jsonOf(r.stdout)).toMatchObject({
+      ok: true,
+      warnings: [expect.objectContaining({ code: "NESTED_CAMPAIGN" })],
+    });
   });
 });

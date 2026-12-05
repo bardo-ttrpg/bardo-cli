@@ -1596,7 +1596,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       return {
         ...issue(
           "PENDING_RECOVERY",
-          `Command ${j.success.seq} stopped before it finished (it writes ${j.success.writes.map((w) => w.path).join(", ") || "no files"}). The next bardo command completes it, a read such as bardo history too; only a plain bardo check leaves it (bardo check --accept completes it).`,
+          `Command ${j.success.seq} stopped before it finished (it writes ${j.success.writes.map((w) => w.path).join(", ") || "no files"}). The next bardo command completes it, a read such as bardo history too; only bardo check without --accept or --fix leaves it.`,
         ),
         writes: j.success.writes.map((w) => ({ path: w.path })),
       };

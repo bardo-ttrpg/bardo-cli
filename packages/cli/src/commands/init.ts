@@ -18,7 +18,7 @@ import {
 import { Effect, FileSystem, Path } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { emission } from "../boundary.ts";
-import { bardoError } from "../errors.ts";
+import { bardoError, fromRefusal } from "../errors.ts";
 import type { Success } from "../output.ts";
 import { locateCampaign, openStore } from "../store.ts";
 import {
@@ -127,6 +127,19 @@ export const init = Command.make(
               "Run bardo init in an empty folder, or move that file out of the way first.",
             );
         }
+        const planted = Effect.gen(function* () {
+          for (const rel of [SESSION_ZERO_PATH, QUESTS_PATH, LIMITS_PATH])
+            if (yield* holds(rel))
+              return refuse(
+                "CAMPAIGN_EXISTS",
+                `${dir} already holds ${rel}, from another campaign. Nothing was created.`,
+                "Run bardo init in an empty folder, or move that story/ folder out of the way first.",
+              );
+          return null;
+        });
+        // before anything is made, and again under the lock, where another init may have written them
+        const plantedNow = yield* planted;
+        if (plantedNow) return yield* fromRefusal(plantedNow);
         const given = opt(input.name);
         if (given !== null && !validCampaignName(given.trim()))
           return yield* bardoError(
@@ -139,116 +152,121 @@ export const init = Command.make(
         const outer = yield* Effect.result(
           locateCampaign(null, null, path.dirname(dir)),
         );
+        const nested: Warning[] =
+          outer._tag === "Success"
+            ? [
+                {
+                  code: "NESTED_CAMPAIGN",
+                  message: `${outer.success} holds another campaign, and this one lies inside it. Bardo commands run in this folder act on this campaign, never that one; if you meant to add to that campaign, delete this folder.`,
+                },
+              ]
+            : [];
         yield* fs
           .makeDirectory(dir, { recursive: true })
           .pipe(Effect.mapError((e) => bardoError("INTERNAL", String(e))));
         const store = yield* openStore(dir, storeOptions());
-        // An init holds the campaign's lock from before it makes a folder until bardo.json is
-        // written, so one that waited for it finds the campaign made, or what a stopped one left.
-        if (held.includes(".bardo") && !input.here) {
-          const left = yield* store.locked(
-            Effect.gen(function* () {
-              if (yield* holds("bardo.json")) return "made";
-              const list = (rel: string) =>
-                fs
-                  .readDirectory(path.join(dir, rel))
-                  .pipe(Effect.orElseSucceed((): string[] => []));
-              return (yield* list(".")).some((n) => n !== ".bardo") ||
-                (yield* list(".bardo")).some((n) => !n.startsWith("lock"))
-                ? "stopped"
-                : "nothing";
-            }),
-          );
-          if (left === "made") return yield* made;
-          if (left === "stopped")
-            return yield* bardoError(
-              "INIT_STOPPED",
-              `${dir} holds a campaign whose bardo init stopped part-way: it has no bardo.json yet. Nothing was changed.`,
-              "Run the same bardo init again with --here to finish it; the files it already wrote are kept.",
+        // The party view applies to what init made or finished, and to the store's own refusals,
+        // which can name a campaign file; init's own refusals name only the folder, and no view
+        // could be built for them before there is a bardo.json.
+        const lensed = (e: { readonly code: string }) =>
+          e.code === "CAMPAIGN_EXISTS" || e.code === "INIT_STOPPED"
+            ? Effect.void
+            : Effect.sync(() => emission.opened(store));
+        return yield* Effect.gen(function* () {
+          // An init holds the campaign's lock from before it makes a folder until bardo.json is
+          // written, so one that waited for it finds the campaign made, or what a stopped one left.
+          if (held.includes(".bardo") && !input.here) {
+            const left = yield* store.locked(
+              Effect.gen(function* () {
+                if (yield* holds("bardo.json")) return "made";
+                const list = (rel: string) =>
+                  fs
+                    .readDirectory(path.join(dir, rel))
+                    .pipe(Effect.orElseSucceed((): string[] => []));
+                return (yield* list(".")).some((n) => n !== ".bardo") ||
+                  (yield* list(".bardo")).some((n) => !n.startsWith("lock"))
+                  ? "stopped"
+                  : "nothing";
+              }),
             );
-        }
-        // an init that stopped after writing its journal is finished by the journal, not again
-        if (held.includes(".bardo") && (yield* store.recover)) {
-          const finished = (yield* store.config).name;
-          emission.opened(store);
-          return {
-            command: "init",
-            revision: (yield* store.state).revision,
-            data: { dir, name: finished, files: FILES, folders: FOLDERS },
-            warnings: [],
-            text: `Finished campaign “${finished}” in ${dir}, whose bardo init had stopped part-way. It starts in session zero: play waits until the player has answered the setup questions.\nNext: bardo setup, then ask the player its question.`,
-          } satisfies Success;
-        }
-        const config = defaultConfig(name);
-        const r = yield* store.commit(() =>
-          Effect.gen(function* () {
-            if (yield* holds("bardo.json"))
-              return refuse("CAMPAIGN_EXISTS", made.message);
-            for (const planted of [SESSION_ZERO_PATH, QUESTS_PATH, LIMITS_PATH])
-              if (yield* holds(planted))
-                return refuse(
-                  "CAMPAIGN_EXISTS",
-                  `${dir} already holds ${planted}, from another campaign. Nothing was created.`,
-                  "Run bardo init in an empty folder, or move that story/ folder out of the way first.",
-                );
-            for (const f of FOLDERS)
-              yield* fs
-                .makeDirectory(path.join(dir, ...f.split("/")), {
-                  recursive: true,
-                })
-                .pipe(
-                  Effect.mapError((e) => bardoError("INTERNAL", String(e))),
-                );
-            const warnings: Warning[] =
-              outer._tag === "Success"
-                ? [
-                    {
-                      code: "NESTED_CAMPAIGN",
-                      message: `${outer.success} holds another campaign, and this one lies inside it. Bardo commands run in this folder act on this campaign, never that one; if you meant to add to that campaign, delete this folder.`,
-                    },
-                  ]
-                : [];
-            for (const [file, text] of [
-              ["README.md", readme(name)],
-              ["AGENTS.md", agentsGuide(name, modulesOn(config))],
-              ["CLAUDE.md", claudeGuide],
-              ["GEMINI.md", geminiGuide],
-            ] as const) {
-              if ((yield* store.readRaw(file)) !== null)
-                warnings.push({
-                  code: "KEPT_EXISTING",
-                  message: `${file} already exists and was kept.`,
-                  path: file,
-                });
-              else yield* store.writeAtomic(file, text);
-            }
+            if (left === "made") return yield* made;
+            if (left === "stopped")
+              return yield* bardoError(
+                "INIT_STOPPED",
+                `${dir} holds a campaign whose bardo init stopped part-way: it has no bardo.json yet. Nothing was changed.`,
+                "Run the same bardo init again with --here to finish it; the files it already wrote are kept.",
+              );
+          }
+          // an init that stopped after writing its journal is finished by the journal, not again
+          if (held.includes(".bardo") && (yield* store.recover)) {
+            const finished = (yield* store.config).name;
             return {
               command: "init",
-              summary: `Created campaign ${name}`,
-              data: { name, setup: true },
-              changes: [
-                { path: "bardo.json", content: serializeConfig(config) },
-                {
-                  path: SESSION_ZERO_PATH,
-                  content: serializeSessionZero(newSessionZero()),
-                },
-                { path: LIMITS_PATH, content: serializeLimits([]) },
-              ],
-              adopt: [],
-              rolls: [],
-              voids: [],
-              undoes: null,
-              undoable: false,
-              output: { dir, name, files: FILES, folders: FOLDERS },
-              warnings,
-            } satisfies Plan;
-          }),
-        );
-        // the party view applies to what it made; a refusal before that names only the folder
-        emission.opened(store);
-        return committed(
-          r,
-          `Created campaign “${name}” in ${dir}. It starts in session zero: play waits until the player has answered the setup questions.\nNext: bardo setup, then ask the player its question.`,
+              revision: (yield* store.state).revision,
+              data: { dir, name: finished, files: FILES, folders: FOLDERS },
+              warnings: nested,
+              text: `Finished campaign “${finished}” in ${dir}, whose bardo init had stopped part-way. It starts in session zero: play waits until the player has answered the setup questions.\nNext: bardo setup, then ask the player its question.`,
+            } satisfies Success;
+          }
+          const config = defaultConfig(name);
+          const r = yield* store.commit(() =>
+            Effect.gen(function* () {
+              if (yield* holds("bardo.json"))
+                return refuse("CAMPAIGN_EXISTS", made.message);
+              const plantedThen = yield* planted;
+              if (plantedThen) return plantedThen;
+              for (const f of FOLDERS)
+                yield* fs
+                  .makeDirectory(path.join(dir, ...f.split("/")), {
+                    recursive: true,
+                  })
+                  .pipe(
+                    Effect.mapError((e) => bardoError("INTERNAL", String(e))),
+                  );
+              const warnings: Warning[] = [...nested];
+              for (const [file, text] of [
+                ["README.md", readme(name)],
+                ["AGENTS.md", agentsGuide(name, modulesOn(config))],
+                ["CLAUDE.md", claudeGuide],
+                ["GEMINI.md", geminiGuide],
+              ] as const) {
+                if ((yield* store.readRaw(file)) !== null)
+                  warnings.push({
+                    code: "KEPT_EXISTING",
+                    message: `${file} already exists and was kept.`,
+                    path: file,
+                  });
+                else yield* store.writeAtomic(file, text);
+              }
+              return {
+                command: "init",
+                summary: `Created campaign ${name}`,
+                data: { name, setup: true },
+                changes: [
+                  { path: "bardo.json", content: serializeConfig(config) },
+                  {
+                    path: SESSION_ZERO_PATH,
+                    content: serializeSessionZero(newSessionZero()),
+                  },
+                  { path: LIMITS_PATH, content: serializeLimits([]) },
+                ],
+                adopt: [],
+                rolls: [],
+                voids: [],
+                undoes: null,
+                undoable: false,
+                output: { dir, name, files: FILES, folders: FOLDERS },
+                warnings,
+              } satisfies Plan;
+            }),
+          );
+          return committed(
+            r,
+            `Created campaign “${name}” in ${dir}. It starts in session zero: play waits until the player has answered the setup questions.\nNext: bardo setup, then ask the player its question.`,
+          );
+        }).pipe(
+          Effect.tap(() => Effect.sync(() => emission.opened(store))),
+          Effect.tapError(lensed),
         );
       }),
     ),

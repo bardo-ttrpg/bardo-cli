@@ -94,8 +94,9 @@ const campaignReport = (store: Store, gm: boolean) =>
   Effect.gen(function* (): Effect.fn.Return<CheckReport, BardoError> {
     const refused: { code: string; message: string }[] = [];
     const note = (e: BardoError) => {
-      if (!refused.some((r) => r.message === e.message))
-        refused.push({ code: e.code, message: e.message });
+      const issue = issueOf(e);
+      if (!refused.some((r) => r.message === issue.message))
+        refused.push(issue);
     };
     const configText = yield* store.read("bardo.json");
     const files: CheckInput["files"][number][] = [];
@@ -520,6 +521,12 @@ const reportLines = (
   ),
 ];
 
+/** A refusal as one of check's errors: its hint, which says what to do, comes along. */
+const issueOf = (e: BardoError) => ({
+  code: e.code,
+  message: `${e.message} ${e.hint ?? ""}`.trim(),
+});
+
 /**
  * check's one shape: a report always, with `ok: false`, CHECK_FAILED and exit 2 when it holds an
  * error (#75).
@@ -684,19 +691,21 @@ export const check = Command.make(
                 };
         // a state that cannot be read is one of the errors, unless a stopped command rewrites it
         const st = yield* Effect.result(store.state);
-        const e = st._tag === "Failure" ? st.failure : null;
+        const e = st._tag === "Failure" && !pending ? st.failure : null;
         if (e && e.code !== "BAD_FILE" && e.code !== "BAD_CAMPAIGN")
           return yield* e;
         const errors =
-          e && !pending && !report.errors.some((r) => r.message === e.message)
-            ? [
-                ...report.errors,
-                {
-                  code: e.code,
-                  message: `${e.message} ${e.hint ?? ""}`.trim(),
-                },
-              ]
+          e && !report.errors.some((r) => r.message === issueOf(e).message)
+            ? [...report.errors, issueOf(e)]
             : report.errors;
+        // with no state to read, the revision is the last event the log holds
+        const logs = yield* Effect.result(store.logs);
+        const revision =
+          st._tag === "Success"
+            ? st.success.revision
+            : logs._tag === "Success"
+              ? lastSeq(logs.success.events.lines)
+              : 0;
         const data = {
           errors,
           warnings: report.warnings,
@@ -705,7 +714,7 @@ export const check = Command.make(
         if (!input.accept || errors.length > 0)
           return gmView({
             command: "check",
-            revision: st._tag === "Success" ? st.success.revision : 0,
+            revision,
             warnings: [],
             ...erased(data, (d) => reportLines(d).join("\n")),
             ...(pending
