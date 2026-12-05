@@ -6,7 +6,9 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,12 +16,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import fc from "fast-check";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { coreHardRules } from "../../cli/src/templates/guide.ts";
 import { SLOW } from "../../cli/test/slow.ts";
 import pkg from "../package.json" with { type: "json" };
 import {
+  bardoServer,
   campaignDir,
   GUIDE_HERE,
   HAND_EDIT_HERE,
@@ -243,6 +247,30 @@ setInterval(() => undefined, 1000);
     const other = await call({ campaign: "ash-road", args: ["show", "x"] });
     expect(other.isError).toBe(true);
     expect(other.text).not.toContain(HAND_EDIT_HERE.trim());
+    // a hand edit in other words, and a command that is none (PR #100 review)
+    const table = [
+      "table",
+      "add",
+      "omens",
+      "--name",
+      "Omens",
+      "--entry",
+      "Crow",
+      "--entry",
+      "Hare",
+    ];
+    expect((await call({ campaign: "ash-road", args: table })).isError).toBe(
+      false,
+    );
+    const again = await call({ campaign: "ash-road", args: table });
+    expect(again.text).toContain("TABLE_EXISTS");
+    expect(again.text.endsWith(HAND_EDIT_HERE)).toBe(true);
+    const create = await call({
+      campaign: "ash-road",
+      args: ["create", "x", "X"],
+    });
+    expect(create.text).toContain("NO_CREATION_RULE");
+    expect(create.text).not.toContain(HAND_EDIT_HERE.trim());
     rmSync(join(root, "torn"), { recursive: true, force: true });
   });
   // #72: parallel calls on one campaign raced, and all but one got STALE
@@ -294,6 +322,75 @@ setInterval(() => undefined, 1000);
       inTurn("turns-a", () => Promise.reject(new Error("x"))),
     ).rejects.toThrow("x");
     expect(await inTurn("turns-a", async () => "after")).toBe("after");
+  });
+  // PR #100 review: a call that waits its turn past the client's patience must never run late,
+  // unseen, where a retry would record it twice
+  it("never runs a queued call the client gave up on or that waited its time away", async () => {
+    const [mine, theirs] = InMemoryTransport.createLinkedPair();
+    await bardoServer(root, "0").connect(theirs);
+    const local = new Client({ name: "test", version: "0" });
+    await local.connect(mine);
+    const add = (name: string, timeout?: number) =>
+      local.callTool(
+        {
+          name: "bardo",
+          arguments: { campaign: "ash-road", args: ["add", "npc", name] },
+        },
+        undefined,
+        timeout === undefined ? {} : { timeout },
+      );
+    // a link to the folder waits in the same line
+    symlinkSync(join(root, "ash-road"), join(root, "ash-link"), "junction");
+    const hold = () => {
+      let open = () => {};
+      const held = inTurn(
+        realpathSync(join(root, "ash-road")).toLowerCase(),
+        () =>
+          new Promise<void>((r) => {
+            open = r;
+          }),
+      );
+      return async () => {
+        open();
+        await held;
+      };
+    };
+    try {
+      let release = hold();
+      let seen = false;
+      const linked = local
+        .callTool({
+          name: "bardo",
+          arguments: { campaign: "ash-link", args: ["scene"] },
+        })
+        .finally(() => {
+          seen = true;
+        }) as Promise<{ isError?: boolean }>;
+      await expect(add("Late", 300)).rejects.toThrow(/timed out/i);
+      expect(seen).toBe(false);
+      await release();
+      // the linked call waited behind the cancelled one, whose turn has now come and gone
+      expect((await linked).isError).not.toBe(true);
+      const npcs = join(root, "ash-road", "npcs");
+      expect(existsSync(join(npcs, "late.md"))).toBe(false);
+      release = hold();
+      const slow = add("Slow") as Promise<{
+        isError?: boolean;
+        content: { text: string }[];
+      }>;
+      await new Promise((r) => setTimeout(r, 100));
+      const now = Date.now();
+      const later = vi.spyOn(Date, "now").mockReturnValue(now + TIMEOUT_MS);
+      await release();
+      const late = await slow;
+      later.mockRestore();
+      expect(late.isError).toBe(true);
+      expect(late.content[0]?.text).toMatch(/did not run/);
+      expect(existsSync(join(npcs, "slow.md"))).toBe(false);
+    } finally {
+      await local.close();
+      rmSync(join(root, "ash-link"), { recursive: true, force: true });
+    }
   });
   // #72: a campaign name is the player's words, never Markdown in the list
   it("lists a campaign name with Markdown in it as plain text", async () => {

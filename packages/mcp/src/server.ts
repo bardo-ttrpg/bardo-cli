@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
 } from "node:fs";
@@ -229,7 +230,9 @@ const answer = (args: readonly string[], r: Ran) => {
       : "";
   const said = `${lead}${out}${r.stderr}`.trimEnd();
   const tail =
-    r.code !== 0 && plain && /\bby hand\b|\bhand edits?\b/i.test(said)
+    r.code !== 0 &&
+    plain &&
+    /\bby hand\b|\bhand edits?\b|\bedit the file\b/i.test(said)
       ? HAND_EDIT_HERE
       : "";
   return text(`${said}${tail}`, r.code !== 0);
@@ -367,7 +370,7 @@ export function bardoServer(root: string, version: string) {
           .describe("The words after `bardo`, one item each"),
       },
     },
-    async ({ campaign, args: given }) => {
+    async ({ campaign, args: given }, { signal }) => {
       // the server's own refusal, in the CLI's shape when the call asked for JSON
       const refused = (code: ErrorCode, message: string) =>
         text(
@@ -439,17 +442,36 @@ export function bardoServer(root: string, version: string) {
           `No campaign is in the folder "${campaign}": call \`campaigns\` to list them, or create one with ["init", "--name", "<name>"].`,
         );
       if (args[0] === "init") mkdirSync(root, { recursive: true });
-      // a folder named in another case is the same folder on macOS and Windows
-      const r = await inTurn(dir.toLowerCase(), () =>
-        run(
+      // a link to the folder is the same campaign, and so is the folder named in another case
+      // on macOS and Windows
+      let same = dir;
+      try {
+        same = realpathSync(dir);
+      } catch {
+        // no folder yet: init makes it
+      }
+      const asked = Date.now();
+      const r = await inTurn(same.toLowerCase(), async () => {
+        // a call the client gave up on, or that waited its time away, never runs late: the model
+        // would not see it, and a retry would record it twice
+        const left = TIMEOUT_MS - (Date.now() - asked);
+        if (signal.aborted || left < 1_000) return null;
+        return run(
           args[0] === "init"
             ? ["init", dir, ...args.slice(1)]
             : ["--campaign", dir, ...args],
           // --help or --version before the campaigns folder exists: --campaign names the campaign,
           // so the folder it runs in only has to exist (#71)
           existsSync(root) ? root : tmpdir(),
-        ),
-      );
+          CLI_BIN,
+          left,
+        );
+      });
+      if (r === null)
+        return refused(
+          "LOCK_TIMEOUT",
+          "Another command on this campaign ran until this call's time was up, so this one did not run. Run it again.",
+        );
       return answer(args, r);
     },
   );
