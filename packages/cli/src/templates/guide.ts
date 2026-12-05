@@ -594,7 +594,7 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
     `| \`bardo travel <ids...> --to <place> [--by <mode>] [--gm-reply]\` | Travel by the shortest route; the clock runs for every leg. |`,
     `| \`bardo route <ids...> --to <place> [--by <mode>] [--gm]\` | Plan a journey without making it: its legs and their times. |`,
     `| \`bardo exit <from> <to> [--minutes <n>] [--both] [--remove]${m("exploration") ? " [--kind road\\|trail\\|river] [--crossing ford\\|bridge\\|ferry\\|pass] [--gm]" : ""} [--reason] [--gm-reply]\` | Add, change or remove an exit; those where it leaves from see it${m("exploration") ? " (`--gm`: a hidden way)" : ""}. |`,
-    `| \`bardo counter <id> <name> <+n\\|-n\\|=n> [--reason]\` | Change a counter (hp, stress, ammo); reports 0 or below. |`,
+    `| \`bardo counter <id> <name> <+n\\|-n\\|=n\\|=-n> [--reason]\` | Change a counter (hp, stress, ammo); reports 0 or below. |`,
     `| \`bardo condition <id> add\\|remove <name> [--for <duration>]\` | Add or remove a condition; \`--for 10m\` or \`--for 2r\` (its holder in the running fight) makes it end by itself. |`,
     `| \`bardo set <id> key=value... [--secret] [--unset <key>]... [--reveal <key>]... [--gm] [--reason] [--gm-reply]\` | Set, change, unset or reveal facts after creation; whoever is there sees the open changes. |`,
     `| \`bardo bond <holder> <toward\\|party> <attitude\\|+n\\|-n> [--note "<note>"] [--clear-note] [--reason] [--gm] [--gm-reply]\` / \`bardo bond <holder> [<toward>] [--as <character> \\| --gm]\` | How someone feels about someone, hostile to devoted; whoever is there sees it change. Their bonds as the view knows them. |`,

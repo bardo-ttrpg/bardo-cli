@@ -33,7 +33,17 @@ describe("wording (issue #77)", () => {
     });
     const brannoc = await bardoIn(dir, "thing", "brannoc", "--json");
     expect(brannoc.json).toMatchObject({
-      error: { message: "Brannoc is an NPC, not a thing." },
+      error: {
+        message: "Brannoc is an NPC, not a thing.",
+        hint: "bardo thing shows a thing; bardo scene shows people and places.",
+      },
+    });
+    const lanterns = await bardoIn(dir, "thing", "grey-lanterns", "--json");
+    expect(lanterns.json).toMatchObject({
+      error: {
+        message: "The Grey Lanterns is a faction, not a thing.",
+        hint: "bardo thing shows a thing; bardo faction shows a faction.",
+      },
     });
     // an NPC the party has never met reads as nothing at all: no answer confirms it is there
     expect(

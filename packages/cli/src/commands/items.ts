@@ -207,7 +207,9 @@ export const thing = Command.make(
           return yield* bardoError(
             "UNKNOWN_ENTITY",
             `${lens.display(input.id).name} is ${t.header.kind === "npc" ? "an NPC" : `a ${t.header.kind}`}, not a thing.`,
-            `bardo thing shows a thing; bardo scene shows people and places.`,
+            t.header.kind === "faction"
+              ? "bardo thing shows a thing; bardo faction shows a faction."
+              : "bardo thing shows a thing; bardo scene shows people and places.",
           );
         if (t === undefined || t.header.kind !== "thing" || !known)
           return yield* bardoError(
