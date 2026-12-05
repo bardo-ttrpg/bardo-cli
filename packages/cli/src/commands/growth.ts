@@ -364,7 +364,7 @@ export const create = Command.make(
                 opt(input.byRule) === null
                   ? "This campaign has no creation rule to make a character by."
                   : `No creation rule has the id “${opt(input.byRule)}”.`,
-                "Write one from the player's rulebook, in your own words (rules/<id>.md with bardo: creation), then bardo check --accept. Or make the character by hand: bardo add character.",
+                "Write one from the player's rulebook, in your own words (rules/<id>.md with bardo: creation), then bardo check --accept. Or make the character with bardo add character.",
               );
             const r = yield* store.commit((ctx) =>
               decideCreate(
