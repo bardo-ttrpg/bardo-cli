@@ -1,9 +1,19 @@
 // Issue #73 (integrity audit): a missing state.json reset the game state, a hand-edited undo
 // image was written back as Bardo's own, and check did not notice deleted events.
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -150,4 +160,37 @@ describe("check --fix keeps the log's bytes (issue #73)", () => {
     expect(kept(dir).equals(bytes)).toBe(true);
     expect(damaged(dir).equals(fragment)).toBe(true);
   });
+  it(
+    "keeps every other byte and archives exactly the cut-off bytes, wherever the cut falls",
+    async () => {
+      const base = await played("One.", "Two.", `Wren ${"é✓".repeat(12)} end.`);
+      const bytes = readFileSync(events(base));
+      const last = bytes.lastIndexOf(0x0a, bytes.length - 2) + 1;
+      // bytes inside earlier lines' recorded text, where a byte that is not UTF-8 leaves the line JSON
+      const inText = ["One.", "Two."].flatMap((t) =>
+        [0, 1, 2].map((k) => bytes.indexOf(t) + k),
+      );
+      await fc.assert(
+        fc.asyncProperty(
+          fc.constantFrom(...inText),
+          // a cut that leaves a fragment of the last line: neither none of it nor all but its newline
+          fc.integer({ min: last + 1, max: bytes.length - 2 }),
+          async (bad, cut) => {
+            const dir = join(mkdtempSync(join(tmpdir(), "bardo-cut-")), "c");
+            made.push(dir);
+            cpSync(base, dir, { recursive: true });
+            const log = Buffer.from(bytes);
+            log[bad] = 0xff;
+            writeFileSync(events(dir), log.subarray(0, cut));
+            const r = await bardoIn(dir, "check", "--fix", "--json");
+            expect(r.json).toMatchObject({ ok: true });
+            expect(kept(dir).equals(log.subarray(0, last))).toBe(true);
+            expect(damaged(dir).equals(log.subarray(last, cut))).toBe(true);
+          },
+        ),
+        { numRuns: 12 },
+      );
+    },
+    120_000 * SLOW,
+  );
 });

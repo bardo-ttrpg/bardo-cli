@@ -572,7 +572,7 @@ export function rerollOf(
 export const voidedRolls = (dice: readonly DiceLine[]) =>
   new Set(dice.filter((d) => d.type === "void").map((d) => d.id));
 
-/** A repair removes `lines` lines from line `line` (from 1), the rest of the log if fewer are left. */
+/** A repair removes `lines` lines from line `line` (from 1). */
 export type LogRepair =
   | { readonly ok: true; readonly line: number; readonly lines: number }
   | { readonly ok: false; readonly line: number; readonly reason: string };
