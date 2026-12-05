@@ -253,21 +253,60 @@ const viewKnows = (
         world.config.party,
       );
 
-/** A secret place a party mover has not discovered: the party reads it as no place at all. */
+/**
+ * Who among the party's movers does not know what `knows` asks of a viewer, as the reply names
+ * them: "Pell has", or "a party character among them has" when none lacks it alone.
+ */
+const lacking = (
+  movers: readonly Entity[],
+  world: Pick<MoveWorld, "config" | "knowledge">,
+  show: (id: string) => Shown,
+  knows: (k: WayKnowledge) => boolean,
+): string => {
+  const who = movers
+    .filter(
+      (m) =>
+        world.config.party.includes(m.header.id) &&
+        !knows(
+          wayKnowledge(world.knowledge(m.header.id).claims, [m.header.id]),
+        ),
+    )
+    .map((m) => show(m.header.id).name);
+  return who.length === 0
+    ? "a party character among them has"
+    : `${who.join(" and ")} ${who.length === 1 ? "has" : "have"}`;
+};
+
+/**
+ * A secret place a party mover has not discovered: the party reads it as no place at all, unless
+ * one of its characters knows it, when the reply says who has not found it (issue #77).
+ */
 function hiddenDestination(
   place: Entity,
+  movers: readonly Entity[],
   know: WayKnowledge,
-  world: Pick<MoveWorld, "gmView">,
+  world: Pick<MoveWorld, "config" | "knowledge" | "gmView" | "display">,
 ): Refusal | null {
-  if (!seesPlace(new Map([[place.header.id, place]]), place.header.id, know))
-    return world.gmView
-      ? refuse(
-          "HIDDEN_WAY",
-          `${place.header.name} is a secret place a party character on the move has not discovered.`,
-          `bardo discover ${place.header.id} --by <character> after a check, bardo tell, or move --force --reason for story fiat.`,
-        )
-      : refuse("UNKNOWN_ENTITY", `No place has the id “${place.header.id}”.`);
-  return null;
+  const only = new Map([[place.header.id, place]]);
+  if (seesPlace(only, place.header.id, know)) return null;
+  const hint = `bardo discover ${place.header.id} --by <character> after a check, bardo tell, or move --force --reason for story fiat.`;
+  if (world.gmView)
+    return refuse(
+      "HIDDEN_WAY",
+      `${place.header.name} is a secret place a party character on the move has not discovered.`,
+      hint,
+    );
+  if (!seesPlace(only, place.header.id, viewKnows(world)))
+    return refuse(
+      "UNKNOWN_ENTITY",
+      `No place has the id “${place.header.id}”.`,
+    );
+  const show = world.display ?? gmDisplay(only);
+  return refuse(
+    "HIDDEN_WAY",
+    `${lacking(movers, world, show, (k) => seesPlace(only, place.header.id, k))} not discovered ${show(place.header.id).name}, a secret place.`,
+    hint,
+  );
 }
 
 const MAX_MOVERS = 32;
@@ -309,13 +348,17 @@ function moversOf(
  */
 function destinationFor(
   to: string,
+  movers: readonly Entity[],
   know: WayKnowledge,
-  world: Pick<MoveWorld, "entities" | "gmView">,
+  world: Pick<
+    MoveWorld,
+    "entities" | "config" | "knowledge" | "gmView" | "display"
+  >,
   force = false,
 ): Entity | Refusal {
   const place = destination(to, world.entities);
   if (isRefusal(place) || force) return place;
-  return hiddenDestination(place, know, world) ?? place;
+  return hiddenDestination(place, movers, know, world) ?? place;
 }
 
 function destination(
@@ -459,7 +502,7 @@ export function decideMove(
   const movers = moversOf(input.ids, world.entities);
   if (isRefusal(movers)) return movers;
   const know = moversKnow(movers, world);
-  const place = destinationFor(input.to, know, world, input.force);
+  const place = destinationFor(input.to, movers, know, world, input.force);
   if (isRefusal(place)) return place;
   const listing = viewKnows(world);
   const show = world.display ?? gmDisplay(world.entities);
@@ -484,12 +527,24 @@ export function decideMove(
       found && here && seesExit(world.entities, here.header.id, found, know)
         ? found
         : undefined;
-    if (found && here && !exit && world.gmView)
-      return refuse(
-        "HIDDEN_WAY",
-        `The way from ${show(here.header.id).name} to ${show(input.to).name} is hidden, and a party character on the move has not discovered it.`,
-        `bardo discover ${input.to} --by <character> after a check, bardo tell, or move --force --reason for story fiat.`,
-      );
+    // the party's view says who has not found a way one of its characters knows (issue #77)
+    if (found && here && !exit) {
+      const hint = `bardo discover ${input.to} --by <character> after a check, bardo tell, or move --force --reason for story fiat.`;
+      const sees = (k: WayKnowledge) =>
+        seesExit(world.entities, here.header.id, found, k);
+      if (world.gmView)
+        return refuse(
+          "HIDDEN_WAY",
+          `The way from ${show(here.header.id).name} to ${show(input.to).name} is hidden, and a party character on the move has not discovered it.`,
+          hint,
+        );
+      if (sees(listing))
+        return refuse(
+          "HIDDEN_WAY",
+          `${lacking(movers, world, show, sees)} not found the way from ${show(here.header.id).name} to ${show(input.to).name}.`,
+          hint,
+        );
+    }
     if (here?.header.kind !== "place" || !exit) {
       const listed = exitsSeen(world.entities, here, listing)
         .map((x) => {
@@ -656,7 +711,7 @@ function planJourney(
   const movers = moversOf(input.ids, world.entities);
   if (isRefusal(movers)) return movers;
   const know = moversKnow(movers, world);
-  const place = destinationFor(input.to, know, world);
+  const place = destinationFor(input.to, movers, know, world);
   if (isRefusal(place)) return place;
   const show = world.display ?? gmDisplay(world.entities);
   const starts = new Set(movers.map((m) => startOf(m, world, engine.clock)));
@@ -689,22 +744,35 @@ function planJourney(
   }
   // the travellers go only by the ways every party character among them knows (world/ways.ts);
   // a view's plan, only by the ways its map holds
-  const seen = graphSeen(world.entities, know);
-  const graph = world.mapWays
-    ? new Map(
-        [...mapGraph(world.mapWays, world.entities)].map(([from, xs]) => [
-          from,
-          xs.filter(
-            (x) =>
-              seen.get(from)?.some((y) => y.to === x.to) === true ||
-              !world.entities
-                .get(from)
-                ?.header.exits.some((y) => y.to === x.to),
-          ),
-        ]),
-      )
-    : seen;
+  const graphFor = (k: WayKnowledge) => {
+    const seen = graphSeen(world.entities, k);
+    return world.mapWays
+      ? new Map(
+          [...mapGraph(world.mapWays, world.entities)].map(([from, xs]) => [
+            from,
+            xs.filter(
+              (x) =>
+                seen.get(from)?.some((y) => y.to === x.to) === true ||
+                !world.entities
+                  .get(from)
+                  ?.header.exits.some((y) => y.to === x.to),
+            ),
+          ]),
+        )
+      : seen;
+  };
+  const graph = graphFor(know);
   const route = planRoute({ from: startPlace.header.id, to: input.to, graph });
+  const routes = (k: WayKnowledge) =>
+    planRoute({ from: startPlace.header.id, to: input.to, graph: graphFor(k) })
+      .ok;
+  // the party's view says who has not found a way one of its characters knows (issue #77)
+  if (!route.ok && !world.gmView && routes(viewKnows(world)))
+    return refuse(
+      "HIDDEN_WAY",
+      `The only route the party knows from ${show(startPlace.header.id).name} to ${show(input.to).name} goes by a hidden way ${lacking(movers, world, show, routes)} not found.`,
+      "bardo discover it after a check, or bardo tell.",
+    );
   if (
     !route.ok &&
     world.gmView &&
