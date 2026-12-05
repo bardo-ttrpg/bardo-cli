@@ -8,6 +8,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { hostname } from "node:os";
 import { join } from "node:path";
 import {
   type CommitContext,
@@ -26,6 +27,7 @@ import {
   cleanup,
   copyExample,
   lines,
+  PID_NS,
   snapshot,
   tempDir,
 } from "./helpers.ts";
@@ -534,12 +536,19 @@ describe("Windows: the lock file is being deleted while another process takes it
   // On Windows, creating a file that another process has deleted while a third still holds it
   // open fails with EPERM (delete pending), not EEXIST: a moment of contention, not a fault
   // (CI run 47165258690, 8 concurrent rolls).
-  // The lock is linked into place, or opened where the link is refused: both fail.
-  const lockOpenFails = (times: number) =>
+  // The lock is linked into place, or opened where the link is refused: each fails as often as
+  // `fail` says, and `calls` counts them. Only Windows retries a refused link (a pending delete);
+  // elsewhere a refused link is a file system without hard links, asked once per acquire.
+  type Calls = { link: number; open: number };
+  const lockFails = (fail: Calls, calls: Calls) =>
     Effect.provideServiceEffect(
       FileSystem.FileSystem,
       Effect.map(FileSystem.FileSystem, (real) => {
-        let left = times;
+        const left = { ...fail };
+        const fails = (method: keyof Calls) => {
+          calls[method]++;
+          return left[method]-- > 0;
+        };
         const pending = (method: string, p: string) =>
           PlatformError.systemError({
             _tag: "PermissionDenied",
@@ -552,33 +561,41 @@ describe("Windows: the lock file is being deleted while another process takes it
           // decided at each run, as a real link or open is: a retry runs it again
           link: (from: string, to: string) =>
             Effect.suspend(() =>
-              to.endsWith("lock") && left-- > 0
+              to.endsWith("lock") && fails("link")
                 ? Effect.fail(pending("link", to))
                 : real.link(from, to),
             ),
           open: (p: string, o?: Parameters<FileSystem.FileSystem["open"]>[1]) =>
             Effect.suspend(() =>
-              o?.flag === "wx" && p.endsWith("lock") && left-- > 0
+              o?.flag === "wx" && p.endsWith("lock") && fails("open")
                 ? Effect.fail(pending("open", p))
                 : real.open(p, o),
             ),
         };
       }),
     );
-  const roll = (dir: string, times: number) =>
+  const win = process.platform === "win32";
+  const roll = (
+    dir: string,
+    fail: Calls,
+    calls: Calls = { link: 0, open: 0 },
+    opts: StoreOptions = {},
+  ) =>
     run(
       node(
         Effect.gen(function* () {
-          const store = yield* openStore(dir);
+          const store = yield* openStore(dir, opts);
           return yield* store.commit((ctx) => rollPlan(ctx, "waits"));
-        }).pipe(lockOpenFails(times), Effect.result),
+        }).pipe(lockFails(fail, calls), Effect.result),
       ),
     );
 
   it("waits and takes the lock once the file is gone", async () => {
     const dir = campaign();
-    const r = await roll(dir, 3);
+    const calls = { link: 0, open: 0 };
+    const r = await roll(dir, { link: 3, open: 3 }, calls);
     expect(r._tag, JSON.stringify(r).slice(0, 600)).toBe("Success");
+    expect(calls).toEqual(win ? { link: 4, open: 0 } : { link: 1, open: 4 });
     expect(lines(join(dir, ".bardo/events.jsonl")).at(-1)).toMatchObject({
       command: "roll",
       summary: "waits",
@@ -589,9 +606,38 @@ describe("Windows: the lock file is being deleted while another process takes it
   it("still fails, as before, when the folder truly cannot be written", async () => {
     const dir = campaign();
     const before = snapshot(dir);
-    const r = await roll(dir, Number.POSITIVE_INFINITY);
+    const r = await roll(dir, {
+      link: Number.POSITIVE_INFINITY,
+      open: Number.POSITIVE_INFINITY,
+    });
     expect(r._tag).toBe("Failure");
     expect(JSON.stringify(r)).toContain("INTERNAL");
     expect(snapshot(dir)).toEqual(before);
+  });
+
+  // A refused link cost about a second per poll on FAT (#98 review): a waiting command polled
+  // about once a second.
+  it("asks a file system that refuses hard links once, then waits by opening the lock", async () => {
+    const dir = campaign();
+    mkdirSync(join(dir, ".bardo"), { recursive: true });
+    writeFileSync(
+      join(dir, ".bardo/lock"),
+      JSON.stringify({
+        pid: process.pid,
+        host: hostname(),
+        ns: PID_NS,
+        token: "held",
+      }),
+    );
+    const calls = { link: 0, open: 0 };
+    const r = await roll(
+      dir,
+      { link: Number.POSITIVE_INFINITY, open: 0 },
+      calls,
+      { lockWaitMs: 1500 },
+    );
+    expect(JSON.stringify(r)).toContain("LOCK_TIMEOUT");
+    expect(calls.link).toBe(win ? 10 : 1);
+    expect(calls.open).toBeGreaterThan(1);
   });
 });

@@ -263,6 +263,17 @@ describe("lock", () => {
         error: { code: "LOCK_TIMEOUT" },
       });
       const was = startOf(process.pid);
+      // a start of the other kind (a lock written elsewhere, or by hand) is no mismatch
+      lock(typeof was === "number" ? "Thu Jan 1 00:00:00 1970" : was.length);
+      const other = bardoBin(
+        dir,
+        ["roll", "1d6", "--reason", "other", "--json"],
+        env,
+      );
+      expect(other.json).toMatchObject({
+        ok: false,
+        error: { code: "LOCK_TIMEOUT" },
+      });
       lock(typeof was === "number" ? was - 1 : "Thu Jan 1 00:00:00 1970");
       const reused = bardoBin(
         dir,
@@ -304,8 +315,12 @@ describe("lock", () => {
       expect((await a).code).toBe(0);
     },
   );
-  // The reader itself, on every OS with a ps (Linux's procps prints lstart as macOS does).
-  it.skipIf(process.platform === "win32")(
+  // The reader itself, on every OS with a ps that prints lstart (Linux's procps does, as macOS).
+  const psStarts =
+    process.platform !== "win32" &&
+    spawnBounded("ps", ["-o", "lstart=", "-p", String(process.pid)]).status ===
+      0;
+  it.skipIf(!psStarts)(
     "reads a process's start from ps on macOS, and null where it cannot",
     () => {
       const mine = readStart(process.pid, "darwin");
@@ -345,17 +360,27 @@ describe("lock", () => {
     const bardo = join(dir, ".bardo");
     const left = readdirSync(bardo).filter((n) => n.startsWith("lock"));
     expect(left).toHaveLength(1);
-    expect(left[0]).toMatch(/^lock\.\d+\.[0-9a-f]{8}\.tmp$/);
-    expect(
-      JSON.parse(readFileSync(join(bardo, left[0] as string), "utf8")),
-    ).toMatchObject({ host: hostname(), token: expect.any(String) });
+    const stale = left[0] as string;
+    expect(stale).toMatch(/^lock\.\d+\.[0-9a-f]{8}\.tmp$/);
+    expect(JSON.parse(readFileSync(join(bardo, stale), "utf8"))).toMatchObject({
+      host: hostname(),
+      token: expect.any(String),
+    });
+    // A temp file a minute old is left over; a younger one may be a waiting command's, on
+    // this host or another, and is kept.
+    const minuteAgo = (Date.now() - 61_000) / 1000;
+    utimesSync(join(bardo, stale), minuteAgo, minuteAgo);
+    const waiting = `lock.${deadPid()}.0123abcd.tmp`;
+    writeFileSync(join(bardo, waiting), "{}");
     const next = bardoBin(dir, ["roll", "1d6", "--reason", "next", "--json"], {
       BARDO_TESTING: "1",
       BARDO_LOCK_WAIT_MS: "300",
     });
     expect(next.code, next.stdout).toBe(0);
     expect(lines(join(bardo, "dice.jsonl"))).toHaveLength(2);
-    expect(readdirSync(bardo).filter((n) => n.startsWith("lock"))).toEqual([]);
+    expect(readdirSync(bardo).filter((n) => n.startsWith("lock"))).toEqual([
+      waiting,
+    ]);
   });
   // Windows answers EPERM, not ENOENT, for a lock another command is deleting: that was read as
   // a link leading outside, and the command refused with BAD_FILE (CI on main, run 47246691166)

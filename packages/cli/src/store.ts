@@ -309,7 +309,9 @@ export const startOf = (
 };
 
 /** A temp file a lock file was written to before it was linked into place (files.ts `stage`). */
-const LOCK_TEMP = /^lock(?:\.steal-[0-9a-f]{16})?\.(\d+)\.[0-9a-f]{8}\.tmp$/;
+const LOCK_TEMP = /^lock(?:\.steal-[0-9a-f]{16})?\.\d+\.[0-9a-f]{8}\.tmp$/;
+/** How old a lock temp file must be to be left over: no command waits for the lock that long. */
+const LOCK_TEMP_LEFT_MS = 60_000;
 
 /** A commit context that carries the engine state it was made from. */
 type EngineContext = CommitContext & { readonly state: EngineState };
@@ -1324,6 +1326,10 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         ),
         Effect.orElseSucceed(() => 0),
       );
+    // The start read for the last lock text checked: its holder's start cannot change while it
+    // lives, and a dead holder is caught first, so a command waiting on a live lock reads it
+    // once (on macOS each read costs a ps).
+    let checked: { text: string; is: ReturnType<typeof startOf> } | undefined;
     const takeover = (text: string | null, rel: string) =>
       Effect.gen(function* () {
         if (text === null) return null;
@@ -1339,12 +1345,16 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           pid > 0
         ) {
           if (!alive(pid)) return { ok: true } as const;
-          // a start time unknown on either side (an older lock, a hidden /proc, no ps) is no
-          // mismatch; it is read only now, as on macOS that costs a ps
+          // a start time unknown on either side (an older lock, a hidden /proc, no ps), or of
+          // another kind than this system reads, is no mismatch; it is read only now, as on
+          // macOS that costs a ps
           const was = l?.start;
           if (typeof was !== "number" && typeof was !== "string") return null;
-          const is = startOf(pid);
-          return is === null || was === is ? null : ({ ok: true } as const);
+          if (checked?.text !== text) checked = { text, is: startOf(pid) };
+          const is = checked.is;
+          return is === null || typeof is !== typeof was || was === is
+            ? null
+            : ({ ok: true } as const);
         }
         const at = now().getTime();
         // A time in the future (or no whole number of milliseconds) is no age: the file's is used.
@@ -1377,7 +1387,8 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
      * `.bardo/`, and each `create` links it to `rel`: the lock never exists without its body,
      * which an empty lock (a command stopped between creating and writing it) lacked, so it
      * could not be checked and was held for 10 minutes. The temp file is removed when `use`
-     * ends; one left by a stopped command is removed by the next command to take the lock.
+     * ends; one left by a stopped command is removed by a command that takes the lock once it
+     * is a minute old.
      */
     const withLockFile = <A, E>(
       rel: string,
@@ -1396,21 +1407,27 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "Replace the link with a real folder.",
           );
         let linked = false;
+        let noLink = false;
         const create = Effect.gen(function* () {
           yield* fault("lock-temp").pipe(Effect.orDie);
-          // Windows: linking to a lock another command is deleting fails with EPERM
-          const got = yield* Effect.result(
-            retryBusy(fs.link(staged.tmp, staged.target)),
-          );
-          if (got._tag === "Success") {
-            linked = true;
-            return;
+          if (!noLink) {
+            // Windows: linking to a lock another command is deleting fails with EPERM, which is
+            // retried; elsewhere EPERM is a file system without hard links, which is not
+            const link = fs.link(staged.tmp, staged.target);
+            const got = yield* Effect.result(
+              process.platform === "win32" ? retryBusy(link) : link,
+            );
+            if (got._tag === "Success") {
+              linked = true;
+              return;
+            }
+            if (isTag(got.failure, "AlreadyExists"))
+              return yield* Effect.fail(got.failure);
+            noLink = true;
           }
-          if (isTag(got.failure, "AlreadyExists"))
-            return yield* Effect.fail(got.failure);
           // A file system without hard links (FAT, some network shares), or a temp file another
-          // command removed: the lock is opened and written as before, which a command stopped
-          // in between leaves empty.
+          // command removed: from then on the lock is opened and written as before, which a
+          // command stopped in between leaves empty.
           yield* Effect.scoped(
             Effect.gen(function* () {
               const f = yield* retryBusy(fs.open(abs(rel), { flag: "wx" }));
@@ -1428,17 +1445,20 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           ),
         );
       });
-    /** Removes the lock temp files of processes no longer running here; best effort. */
+    /**
+     * Removes lock temp files older than LOCK_TEMP_LEFT_MS, which stopped commands left; a
+     * younger one may be a waiting command's, here or on another host. Best effort.
+     */
     const clearLockTemps = fs.readDirectory(abs(".bardo")).pipe(
       Effect.flatMap((names) =>
         Effect.forEach(
-          names,
-          (n) => {
-            const pid = Number(LOCK_TEMP.exec(n)?.[1]);
-            return pid > 0 && pid !== process.pid && !alive(pid)
-              ? remove(`.bardo/${n}`).pipe(Effect.ignore)
-              : Effect.void;
-          },
+          names.filter((n) => LOCK_TEMP.test(n)),
+          (n) =>
+            Effect.gen(function* () {
+              const rel = `.bardo/${n}`;
+              if ((yield* mtimeAge(rel)) > LOCK_TEMP_LEFT_MS)
+                yield* remove(rel);
+            }).pipe(Effect.ignore),
           { discard: true },
         ),
       ),
