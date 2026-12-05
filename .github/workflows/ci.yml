@@ -146,7 +146,9 @@ jobs:
 
   oldest-node:
     # engines allows any Node 22, but the tests need a recent one: the oldest it allows plays the
-    # bundle and answers as the MCP server, built with the Node the tests run on
+    # bundle and answers as the MCP server, built with the Node the tests run on. Loading the
+    # bundles fails on a builtin export newer than 22.0, on any path, since Bardo's code imports
+    # builtins by name (node-builtins.test.ts)
     name: oldest node (22.0.0)
     runs-on: ubuntu-latest
     timeout-minutes: 15
