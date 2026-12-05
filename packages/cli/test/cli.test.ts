@@ -1831,7 +1831,11 @@ describe("hidden identities stay out of ids and paths", () => {
     // One file, named as the party may see it: its path gives the name away, so since review
     // m2 r2 R1 the output boundary shows the shown_as there (the GM finds the file by it).
     expect(hits.map((x) => x.path)).toEqual(["npcs/a cloaked guest.md"]);
-    expect(JSON.stringify(c)).not.toMatch(/duchess|midnight/i);
+    // the three share a hidden name, so check warns HIDDEN_NAME_SHARED on each (issue #66); the
+    // file of the one shown as "a masked duchess" is named by a word its shown-as holds
+    expect(
+      JSON.stringify(c).replaceAll("npcs/masked-duchess.md", ""),
+    ).not.toMatch(/duchess|midnight/i);
   });
 });
 

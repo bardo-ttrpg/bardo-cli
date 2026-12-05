@@ -75,6 +75,8 @@ import { CALENDAR_PATH } from "../time/calendarFile.ts";
 import {
   hasWord,
   idRevealsName,
+  NAME_CLASH_TEXT,
+  nameClashes,
   nameInShownAs,
   secretFit,
   secretToken,
@@ -329,6 +331,20 @@ export function checkCampaign(input: CheckInput): CheckReport {
     );
   const kindOf = (id: string): EntityKind | undefined =>
     entities.get(id)?.header.kind;
+  // what tells a hidden name is also an ordinary word: the words of the campaign's text and log
+  const clashOf = nameClashes(
+    [...entities.values()].map((e) => e.header),
+    [
+      ...files
+        .filter((f) => !kindForFolder(f.path.split("/")[0] ?? ""))
+        .map((f) => f.text),
+      ...[...entities.values()].flatMap((e) => [
+        e.body,
+        ...Object.values(e.header.facts).map(String),
+      ]),
+      ...input.events.lines.map((l) => l.summary),
+    ],
+  );
   for (const e of entities.values()) {
     const h = e.header;
     if (h.at !== null) {
@@ -455,6 +471,8 @@ export function checkCampaign(input: CheckInput): CheckReport {
         "Its shown_as holds the name (or an alias) another entity hides behind its own shown_as, so player views would show one name in place of the other. Pick a shown_as that names nobody.",
         e.path,
       );
+    const clash = clashOf(h);
+    if (clash) warn(clash, NAME_CLASH_TEXT[clash], e.path);
     if (idRevealsName(h))
       warn(
         "ID_REVEALS_NAME",
