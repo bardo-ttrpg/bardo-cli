@@ -453,9 +453,10 @@ export function bardoServer(root: string, version: string) {
       const asked = Date.now();
       const r = await inTurn(same.toLowerCase(), async () => {
         // a call the client gave up on, or that waited its time away, never runs late: the model
-        // would not see it, and a retry would record it twice
+        // would not see it, and a retry would record it twice. Under 5 s left, Node's start alone
+        // (slow on Windows) could use it up, and a command stopped part-way may have been recorded
         const left = TIMEOUT_MS - (Date.now() - asked);
-        if (signal.aborted || left < 1_000) return null;
+        if (signal.aborted || left < 5_000) return null;
         return run(
           args[0] === "init"
             ? ["init", dir, ...args.slice(1)]

@@ -380,7 +380,10 @@ setInterval(() => undefined, 1000);
       }>;
       await new Promise((r) => setTimeout(r, 100));
       const now = Date.now();
-      const later = vi.spyOn(Date, "now").mockReturnValue(now + TIMEOUT_MS);
+      // 3 s left: too little to start a command that must not be cut short
+      const later = vi
+        .spyOn(Date, "now")
+        .mockReturnValue(now + TIMEOUT_MS - 3_000);
       await release();
       const late = await slow;
       later.mockRestore();
