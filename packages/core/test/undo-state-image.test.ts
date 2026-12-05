@@ -80,10 +80,7 @@ describe("undo checks the image's state against the log (issue #73)", () => {
         expect(codeOf(r)).toBe("OK");
         if (!isRefusal(r) && r.state)
           expect(engineHash(r.state)).toBe(engineHash(from));
-        fc.pre(
-          engineHash(parseEngine(engineFields(forged)) ?? forged) !==
-            engineHash(from),
-        );
+        fc.pre(engineHash(forged) !== engineHash(from));
         expect(codeOf(undo(e, image(forged, to), to))).toBe("BAD_UNDO");
       }),
       { numRuns: 300 },

@@ -173,8 +173,8 @@ const STATE_CHECK_EVENTS = 25;
  * STATE_EDITED when .bardo/state.json changed outside Bardo, as the undo images of the latest
  * STATE_CHECK_EVENTS events show it (stateEditedAt): what makes undo refuse, and what
  * INTERNAL_STATE's hint sends the agent here to find (review m10-fixes-5 P3-2). UNDO_EDITED for
- * each of those images that does not hold what the log says its event changed (imageMatches),
- * which undo refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
+ * each of those images of an event not undone that does not hold what the log says its event
+ * changed (imageMatches), which undo refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
  * (PENDING_RECOVERY), whose state the next command rewrites.
  */
 const stateIssues = (store: Store, events: readonly EventLine[]) =>
@@ -195,9 +195,14 @@ const stateIssues = (store: Store, events: readonly EventLine[]) =>
       read.set(seq, blob._tag === "Success" ? blob.success : null);
     }
     const bySeq = new Map(events.map((e) => [e.seq, e]));
+    // the image of an event already undone is one undo no longer restores
+    const undone = undoneSeqs(events);
     const edited = [...read].flatMap(([seq, blob]) => {
       const e = bySeq.get(seq);
-      return blob === null || e === undefined || imageMatches(e, blob)
+      return blob === null ||
+        e === undefined ||
+        undone.has(seq) ||
+        imageMatches(e, blob)
         ? []
         : [
             {

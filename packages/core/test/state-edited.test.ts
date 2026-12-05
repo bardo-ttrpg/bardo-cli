@@ -115,3 +115,48 @@ describe("stateEditedAt", () => {
     );
   });
 });
+
+// PR #103 review: an undo image changed by hand made check say state.json was edited, though it
+// was not. An image that does not match its event (imageMatches) is not taken for the state's
+// history; the log's own state hashes are, where the event has them (issue #73).
+describe("stateEditedAt and the log's state hashes", () => {
+  const logged = (seq: number, from: EngineState, to: EngineState) => ({
+    ...event(seq),
+    state: { before: engineHash(from), after: engineHash(to) },
+  });
+  it("an image whose state was changed by hand is not an edit of state.json", () => {
+    const events = [logged(1, at(0), at(10)), logged(2, at(10), at(20))];
+    const blobs = new Map([
+      [1, image(1, at(0), at(10))],
+      [2, image(2, at(610), at(20))],
+    ]);
+    expect(
+      stateEditedAt(events, (s) => blobs.get(s) ?? null, at(20)),
+    ).toBeNull();
+  });
+  it("an old event's image whose files were changed by hand says nothing of the state", () => {
+    const events = [event(1), event(2)];
+    const blobs = new Map<number, UndoBlob>([
+      [1, image(1, at(0), at(10))],
+      [
+        2,
+        {
+          ...image(2, at(610), at(20)),
+          files: [{ path: "npcs/forged.md", before: null, after: null }],
+        },
+      ],
+    ]);
+    expect(
+      stateEditedAt(events, (s) => blobs.get(s) ?? null, at(20)),
+    ).toBeNull();
+  });
+  it("the log's hashes show an edit with no image kept", () => {
+    const none = () => null;
+    const events = [logged(1, at(0), at(10)), logged(2, at(99), at(100))];
+    expect(stateEditedAt(events, none, at(100))).toEqual({ before: 2 });
+    expect(stateEditedAt(events.slice(0, 1), none, at(11))).toEqual({
+      before: null,
+    });
+    expect(stateEditedAt(events.slice(0, 1), none, at(10))).toBeNull();
+  });
+});
