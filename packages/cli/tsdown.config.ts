@@ -4,7 +4,9 @@ import { thirdPartyLicenses } from "./scripts/third-party-licenses.ts";
 // @bardo/core, effect and the Node platform layer are bundled into dist/main.mjs, so the published
 // package has no runtime dependencies. The bin, dist/bardo.mjs, turns on Node's compile cache
 // before it imports main.mjs: a module compiled before that call is not cached. dist-test/ is the
-// same bin with the test seams, for the process tests; it is not published.
+// same bin with the test seams, for the process tests; it is not published. Its source maps, which
+// the bundle does not name (Node would copy them into every process's coverage), let
+// `pnpm coverage:all` map the code the process tests run back to packages/*/src.
 const bundle: UserConfig = {
   entry: { bardo: "src/bin.ts" },
   format: "esm",
@@ -25,5 +27,5 @@ export default defineConfig([
     define: { BARDO_PUBLISHED: "true" },
     plugins: [thirdPartyLicenses("bardo")],
   },
-  { ...bundle, outDir: "dist-test" },
+  { ...bundle, outDir: "dist-test", sourcemap: "hidden" },
 ]);

@@ -53,6 +53,7 @@ You type these on purpose:
 | -------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `pnpm check`                           | Biome, types, build, unit tests and the scripted games. No real agent. | Before every commit and merge.                                               |
 | `pnpm coverage`                        | The tests with coverage.                                               | When you add code and want to see what the tests miss.                       |
+| `pnpm coverage:all`                    | The tests with coverage, counting the bardo processes they start too.  | When you want to see what the process tests miss. Report in `coverage/all/`. |
 | `NONINTERFERENCE_RUNS=40 pnpm test`    | The tests, with 40 random plays per noninterference property, not 2.   | After a change to what a player view shows, and before a release.            |
 | `pnpm mutate`                          | Stryker mutation tests.                                                | When an invariant matters and you want proof the tests would catch a change. |
 | `pnpm bench`                           | The published bin, timed on campaigns of 100 to 20,000 events.         | Before and after a change to the store, the log or what every command loads. |

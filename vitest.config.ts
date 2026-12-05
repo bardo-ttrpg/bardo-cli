@@ -12,6 +12,9 @@ export default defineConfig({
     ],
     // the noninterference properties' parts are checked together once they have all run
     globalSetup: ["packages/cli/test/noninterference/tallies.ts"],
+    // `pnpm coverage:all` (tools/coverage-all.ts): each test file writes its raw V8 coverage,
+    // which the pool's SIGTERM to a finished worker would lose
+    setupFiles: process.env.NODE_V8_COVERAGE ? ["tools/coverage-take.ts"] : [],
     pool: "forks",
     // Many tests run dozens of commands, a second's work alone that passed 5 s on a loaded
     // runner (macOS in CI run 46957674472, Ubuntu in 46947375594). A timeout fails a hang.
