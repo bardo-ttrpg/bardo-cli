@@ -134,6 +134,30 @@ describe("undo images the log does not vouch for (issue #73)", () => {
     ]);
     expect(all.map((w) => w.code)).not.toContain("STATE_EDITED");
   });
+  // PR #103 re-review: chained over the whole log, the logged hashes kept a STATE_EDITED forever
+  const stateEdited = async (dir: string) => {
+    expect((await bardoIn(dir, "time", "advance", "10m")).code).toBe(0);
+    const file = join(dir, ".bardo/state.json");
+    const st = JSON.parse(readFileSync(file, "utf8"));
+    writeFileSync(file, JSON.stringify({ ...st, clock: st.clock + 7 }));
+    expect((await bardoIn(dir, "record", "Wren waits.")).code).toBe(0);
+    const codes = async () => (await warnings(dir)).map((w) => w.code);
+    expect(await codes()).toContain("STATE_EDITED");
+    return codes;
+  };
+  it("STATE_EDITED drops once the edit is older than the events check reads", async () => {
+    const dir = await played();
+    const codes = await stateEdited(dir);
+    for (let i = 0; i < 25; i++)
+      expect((await bardoIn(dir, "record", `Beat ${i}.`)).code).toBe(0);
+    expect(await codes()).not.toContain("STATE_EDITED");
+  });
+  it("check --accept clears STATE_EDITED", async () => {
+    const dir = await played();
+    const codes = await stateEdited(dir);
+    expect((await bardoIn(dir, "check", "--accept")).code).toBe(0);
+    expect(await codes()).not.toContain("STATE_EDITED");
+  });
   it("check names no image of an event already undone, which undo no longer restores", async () => {
     const dir = await played("One.");
     expect((await bardoIn(dir, "set", "wren", "mood=wary")).code).toBe(0);

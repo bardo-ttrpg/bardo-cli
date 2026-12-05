@@ -429,7 +429,8 @@ export const refuseAgentFile = (path: string): Refusal =>
  * it took back started from). Before event `before`, whose start was not the state the log had
  * left, or after the last event (`before` null), when the file is not the state that left.
  * Null: no such change, or none the log can show. Undo refuses on the same test, and a hand edit
- * that a later command carried on is found here too (review m10-fixes-5 P3-2).
+ * that a later command carried on is found here too (review m10-fixes-5 P3-2). The caller passes
+ * the events to look over: check, its latest few.
  */
 export function stateEditedAt(
   events: readonly EventLine[],
@@ -449,10 +450,14 @@ export function stateEditedAt(
     return b !== null && e !== undefined && imageMatches(e, b) ? b : null;
   };
   let known: string | null = null;
+  // the first edit found, unless a later check --accept adopted it
+  let found: number | null = null;
   for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
-    // the log's own hashes, where the event has them (#73)
+    // the log's own hashes, where the event has them (#73); check --accept adopts the state as
+    // it stands, and any edit before it
     if (e.state) {
-      if (known !== null && e.state.before !== known) return { before: e.seq };
+      if (e.command === "accept") found = null;
+      else if (known !== null && e.state.before !== known) found ??= e.seq;
       known = e.state.after;
       continue;
     }
@@ -470,10 +475,10 @@ export function stateEditedAt(
       continue;
     }
     if (!own.state) continue;
-    if (known !== null && hashOf(own.state.before) !== known)
-      return { before: e.seq };
+    if (known !== null && hashOf(own.state.before) !== known) found ??= e.seq;
     known = own.state.after;
   }
+  if (found !== null) return { before: found };
   return known !== null && known !== engineHash(engine)
     ? { before: null }
     : null;

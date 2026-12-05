@@ -150,6 +150,22 @@ describe("stateEditedAt and the log's state hashes", () => {
       stateEditedAt(events, (s) => blobs.get(s) ?? null, at(20)),
     ).toBeNull();
   });
+  it("check --accept adopts the state as it stands", () => {
+    // the clock was set from 10 to 17 by hand before event 2, which carried the edit on
+    const events = [
+      logged(1, at(0), at(10)),
+      logged(2, at(17), at(17)),
+      { ...logged(3, at(17), at(17)), command: "accept", undoable: false },
+      logged(4, at(17), at(20)),
+    ];
+    expect(stateEditedAt(events.slice(0, 2), () => null, at(17))).toEqual({
+      before: 2,
+    });
+    expect(stateEditedAt(events, () => null, at(20))).toBeNull();
+    expect(stateEditedAt(events.slice(0, 1), () => null, at(17))).toEqual({
+      before: null,
+    });
+  });
   it("the log's hashes show an edit with no image kept", () => {
     const none = () => null;
     const events = [logged(1, at(0), at(10)), logged(2, at(99), at(100))];

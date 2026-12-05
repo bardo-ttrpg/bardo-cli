@@ -166,15 +166,20 @@ const campaignReport = (store: Store, gm: boolean) =>
     };
   });
 
-/** How many of the latest events' undo images check reads for STATE_EDITED and UNDO_EDITED: each may be large. */
+/**
+ * How many of the latest events check looks over for STATE_EDITED and UNDO_EDITED, and whose undo
+ * images it reads: each may be large.
+ */
 const STATE_CHECK_EVENTS = 25;
 
 /**
- * STATE_EDITED when .bardo/state.json changed outside Bardo, as the undo images of the latest
- * STATE_CHECK_EVENTS events show it (stateEditedAt): what makes undo refuse, and what
- * INTERNAL_STATE's hint sends the agent here to find (review m10-fixes-5 P3-2). UNDO_EDITED for
- * each of those images of an event not undone that does not hold what the log says its event
- * changed (imageMatches), which undo refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
+ * STATE_EDITED when .bardo/state.json changed outside Bardo within the latest STATE_CHECK_EVENTS
+ * events, as the state hashes they log show it (and, for an event logged before Bardo logged
+ * them, its undo image; stateEditedAt): what makes undo refuse, and what INTERNAL_STATE's hint
+ * sends the agent here to find (review m10-fixes-5 P3-2). An older edit is no longer reported,
+ * nor one check --accept adopted. UNDO_EDITED for each of those events' images, of an event not
+ * undone, that does not hold what the log says its event changed (imageMatches), which undo
+ * refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
  * (PENDING_RECOVERY), whose state the next command rewrites.
  */
 const stateIssues = (store: Store, events: readonly EventLine[]) =>
@@ -215,7 +220,11 @@ const stateIssues = (store: Store, events: readonly EventLine[]) =>
     const st = yield* Effect.result(store.state);
     const engine = st._tag === "Success" ? parseEngine(st.success) : null;
     if (engine === null) return edited;
-    const at = stateEditedAt(events, (seq) => read.get(seq) ?? null, engine);
+    // the same window as the images: an edit further back is not worth putting back (PR #103)
+    const latest = events.filter(
+      (e) => e.seq > last - Math.min(UNDO_KEEP, STATE_CHECK_EVENTS),
+    );
+    const at = stateEditedAt(latest, (seq) => read.get(seq) ?? null, engine);
     return at === null
       ? edited
       : [
