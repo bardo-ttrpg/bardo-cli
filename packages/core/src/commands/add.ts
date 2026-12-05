@@ -40,7 +40,14 @@ import {
   shownAsHoldsOtherName,
 } from "../views/lens.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import { engineOf, type Plan, plan, validLine, validProse } from "./plan.ts";
+import {
+  badLine,
+  engineOf,
+  type Plan,
+  plan,
+  validLine,
+  validProse,
+} from "./plan.ts";
 
 export interface AddInput {
   readonly kind: EntityKind;
@@ -86,10 +93,7 @@ export function parseAssignments(
     else if (raw === "true" || raw === "false") value = raw === "true";
     else value = raw;
     if (typeof value === "string" && !validLine(value))
-      return refuse(
-        "BAD_TEXT",
-        `The value of “${key}” must be one line of up to 500 characters.`,
-      );
+      return refuse("BAD_TEXT", badLine(`The value of “${key}”`, value));
     return value;
   });
 }
@@ -230,15 +234,9 @@ export function decideAdd(
   )
     return invisible("A --secret value");
   if (!validLine(input.name, 120))
-    return refuse(
-      "BAD_TEXT",
-      "The name must be one line of up to 120 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("The name", input.name, 120));
   if (input.shownAs !== undefined && !validLine(input.shownAs, 120))
-    return refuse(
-      "BAD_TEXT",
-      "--shown-as must be one line of up to 120 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--shown-as", input.shownAs, 120));
   if (
     input.shownAs !== undefined &&
     nameInShownAs({ name: input.name, shownAs: input.shownAs })

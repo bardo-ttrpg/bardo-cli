@@ -33,7 +33,14 @@ import {
 import type { CalendarDef } from "../time/calendar.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import { engineOf, type Plan, plan, validLine, validProse } from "./plan.ts";
+import {
+  badLine,
+  engineOf,
+  type Plan,
+  plan,
+  validLine,
+  validProse,
+} from "./plan.ts";
 import { rollIdFor } from "./stats.ts";
 
 /** tables/<id>.md as the CLI read it: its text and parse, or null when there is none. */
@@ -414,10 +421,7 @@ export function decideTableRoll(
   )
     return refuse("USAGE", "--count is between 1 and 20.");
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const tables = readTables(world.files);
   if (!input.gm) {
     if (t.gm)

@@ -34,7 +34,14 @@ import {
 } from "../views/lens.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import { PARTY_WORD } from "./bond.ts";
-import { engineOf, type Noop, type Plan, plan, validLine } from "./plan.ts";
+import {
+  badLine,
+  engineOf,
+  type Noop,
+  type Plan,
+  plan,
+  validLine,
+} from "./plan.ts";
 import { knowledgeWrite } from "./record.ts";
 
 /** The command that sets a fact's truth unseen: a bond's is bardo bond, any other bardo set. */
@@ -189,10 +196,7 @@ export function decideLearn(
   if (input.fact === null)
     return refuse("USAGE", "learn needs a fact, or --forget <claimId>.");
   if (!validLine(input.fact))
-    return refuse(
-      "BAD_TEXT",
-      "The fact must be one line of up to 500 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("The fact", input.fact));
   let about: Ref = { kind: "event", id: ev };
   let current: string | undefined;
   let valued: string | undefined;

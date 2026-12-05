@@ -45,7 +45,7 @@ import {
 import type { Lens } from "../views/lens.ts";
 import { routineWhere } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import { engineOf, type Plan, plan, validLine } from "./plan.ts";
+import { badLine, engineOf, type Plan, plan, validLine } from "./plan.ts";
 
 export interface TimeAdvanceOutput {
   readonly from: ClockView;
@@ -163,7 +163,7 @@ export interface TimeWorld {
 
 const reasonRefusal = (reason: string | null) =>
   reason !== null && !validLine(reason, 200)
-    ? refuse("BAD_TEXT", "--reason must be one line of up to 200 characters.")
+    ? refuse("BAD_TEXT", badLine("--reason", reason, 200))
     : null;
 
 /** What an event stores about the consequences that fired in it. */
@@ -420,10 +420,7 @@ export function decideSchedule(
 ): Plan<ScheduleOutput> | Refusal {
   const engine = engineOf(ctx);
   if (!validLine(input.text))
-    return refuse(
-      "BAD_TEXT",
-      "A consequence must be one line of up to 500 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("A consequence", input.text));
   const d = parseDuration(
     input.in,
     minutesPerDay(world.calendar),

@@ -1,4 +1,5 @@
 import {
+  badLine,
   type LexiconEntry,
   languageOf,
   languageSeed,
@@ -126,10 +127,7 @@ export const lang = Command.make(
             text: langText,
           } satisfies Shown<LangData>;
         if (!validLine(phrase))
-          return yield* bardoError(
-            "BAD_TEXT",
-            "The phrase must be one line of up to 500 characters.",
-          );
+          return yield* bardoError("BAD_TEXT", badLine("The phrase", phrase));
         const r = renderPhrase(language, t.seed, phrase);
         return {
           command: "lang",

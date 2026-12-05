@@ -19,7 +19,14 @@ import type { CalendarDef } from "../time/calendar.ts";
 import { minutesPerDay } from "../time/calendar.ts";
 import { formatDuration, parseDuration } from "../time/duration.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import { engineOf, type Noop, type Plan, plan, validLine } from "./plan.ts";
+import {
+  badLine,
+  engineOf,
+  type Noop,
+  type Plan,
+  plan,
+  validLine,
+} from "./plan.ts";
 import { type Beliefs, believedAt, type Seen } from "./set.ts";
 
 export interface ClockWorld {
@@ -262,10 +269,7 @@ export function decideClockTick(
       "A tick is a whole number of segments, such as 1, 2 or -1.",
     );
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   if (input.n > 0 && c.value >= c.segments)
     return refuse(
       "CLOCK_FULL",

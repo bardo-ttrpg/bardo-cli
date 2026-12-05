@@ -24,7 +24,7 @@ import type { Lens } from "../views/lens.ts";
 import { placeOf } from "../world/perception.ts";
 import { standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import { type FileWrite, type Plan, plan, validLine } from "./plan.ts";
+import { badLine, type FileWrite, type Plan, plan, validLine } from "./plan.ts";
 import { appendSessionLine, sessionPath } from "./session.ts";
 
 export interface RecordInput {
@@ -126,10 +126,7 @@ export function decideRecord(
   ctx: CommitContext,
 ): Plan<RecordOutput> | Refusal {
   if (!validLine(input.text))
-    return refuse(
-      "BAD_TEXT",
-      "The record must be one line of up to 500 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("The record", input.text));
   const standing = standingAt(
     world.entities,
     world.calendar ?? null,

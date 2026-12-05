@@ -49,7 +49,7 @@ import { partyHolder } from "../views/held.ts";
 import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import { engineOf, type Plan, plan, validLine } from "./plan.ts";
+import { badLine, engineOf, type Plan, plan, validLine } from "./plan.ts";
 
 export const MAX_COUNTER = 1_000_000_000;
 
@@ -242,10 +242,7 @@ export function decideCounter(
       "The change looks like +3, -3 or =10 (use -- before a negative change if your shell needs it).",
     );
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const n = Number(m[2]);
   const before = Object.hasOwn(e.header.counters, name)
     ? (e.header.counters[name] ?? null)

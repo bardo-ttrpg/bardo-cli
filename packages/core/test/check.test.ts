@@ -77,12 +77,12 @@ describe("check", () => {
       ],
       ...noLogs,
     });
+    // wren's at: inn names a place whose file does not parse: its BAD_FILE says so, once (#75)
     expect(codes(r, "errors")).toEqual([
       "BAD_FILE",
       "BAD_FILE",
       "BAD_PARTY",
       "DUPLICATE_ID",
-      "UNKNOWN_REFERENCE",
       "UNKNOWN_REFERENCE",
     ]);
     expect(codes(r, "warnings")).toEqual(

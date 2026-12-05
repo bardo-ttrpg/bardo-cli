@@ -48,6 +48,7 @@ import {
 import { standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import {
+  badLine,
   engineOf,
   type FileWrite,
   type Plan,
@@ -343,10 +344,7 @@ export function decideGive(
         : undefined,
     );
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   if (input.force && input.reason === null)
     return refuse("REASON_REQUIRED", "--force needs --reason.");
   const have = quantityOf(t.header);

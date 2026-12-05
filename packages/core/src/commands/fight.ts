@@ -65,6 +65,7 @@ import { routineWhere, standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import type { AppliedEffect } from "./effects.ts";
 import {
+  badLine,
   engineOf,
   type FileWrite,
   type Noop,
@@ -132,7 +133,7 @@ const running = (engine: EngineState): Fight | Refusal =>
 
 const noteRefusal = (note: string | null, flag = "--note") =>
   note !== null && !validLine(note, 200)
-    ? refuse("BAD_TEXT", `${flag} must be one line of up to 200 characters.`)
+    ? refuse("BAD_TEXT", badLine(flag, note, 200))
     : null;
 
 export function fightStatus(f: Fight) {
@@ -430,10 +431,7 @@ export function decideFightStart(
       'fight start --force skips the presence check, so it needs --reason "<why>".',
     );
   if (reason !== null && !validLine(reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", reason, 200));
   if (!force) {
     const standing = standingAt(
       world.entities,
@@ -775,10 +773,7 @@ export function decideFightJoin(
       'fight join --force skips the presence check, so it needs --reason "<why>".',
     );
   if (reason !== null && !validLine(reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", reason, 200));
   // a join is an arrival: the newcomer stands where someone still in the fight stands, as
   // fight start asks of its combatants (review m10-fixes-8 P2-3)
   if (!force) {
