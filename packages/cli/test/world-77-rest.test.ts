@@ -30,7 +30,7 @@ const ok = async (dir: string, ...args: string[]) => {
   return r;
 };
 const error = async (dir: string, ...args: string[]) =>
-  ((await bardoIn(dir, ...args, "--json")).json as { error: unknown }).error;
+  (await bardoIn(dir, ...args, "--json")).json?.error;
 
 describe("world simulation, the rest (issue #77)", () => {
   it("says which party member has not found a hidden way another one knows", async () => {

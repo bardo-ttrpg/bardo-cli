@@ -285,7 +285,10 @@ function hiddenDestination(
   place: Entity,
   movers: readonly Entity[],
   know: WayKnowledge,
-  world: Pick<MoveWorld, "config" | "knowledge" | "gmView" | "display">,
+  world: Pick<
+    MoveWorld,
+    "entities" | "config" | "knowledge" | "gmView" | "display"
+  >,
 ): Refusal | null {
   const only = new Map([[place.header.id, place]]);
   if (seesPlace(only, place.header.id, know)) return null;
@@ -301,7 +304,7 @@ function hiddenDestination(
       "UNKNOWN_ENTITY",
       `No place has the id “${place.header.id}”.`,
     );
-  const show = world.display ?? gmDisplay(only);
+  const show = world.display ?? gmDisplay(world.entities);
   return refuse(
     "HIDDEN_WAY",
     `${lacking(movers, world, show, (k) => seesPlace(only, place.header.id, k))} not discovered ${show(place.header.id).name}, a secret place.`,
