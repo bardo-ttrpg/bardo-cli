@@ -1974,6 +1974,10 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           undoes: plan.undoes,
           undoable: plan.undoable,
           ...(protect.size ? { protect: [...protect.values()] } : {}),
+          state: {
+            before: engineHash(ctx.state),
+            after: engineHash(plan.state ?? ctx.state),
+          },
         };
         const dice: DiceLine[] = [
           ...plan.rolls.map((r) => ({

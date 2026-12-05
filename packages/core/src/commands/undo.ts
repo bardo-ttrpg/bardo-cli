@@ -464,6 +464,39 @@ export function stateEditedAt(
     : null;
 }
 
+/**
+ * Whether an undo image holds what the log says its event changed: a hand-edited or forged image
+ * would be written back as Bardo's own and undo would no longer be exact (#73). Every file in it
+ * matches its log entry, and every file the log says changed is in it (the log also lists files
+ * the event only read, and the image files an event wrote back unchanged). Its state is the one
+ * the log's hashes name, and is there if the event changed the state; an event logged before
+ * Bardo logged those hashes vouches for no state.
+ */
+export function imageMatches(event: EventLine, blob: UndoBlob): boolean {
+  if (blob.seq !== event.seq) return false;
+  const logged = new Map(event.files.map((f) => [f.path, f]));
+  const imaged = new Set(blob.files.map((f) => f.path));
+  if (event.files.some((f) => f.before !== f.after && !imaged.has(f.path)))
+    return false;
+  const filesMatch = blob.files.every((f) => {
+    const l = logged.get(f.path);
+    return (
+      l !== undefined &&
+      l.after === f.after &&
+      l.before === (f.before === null ? null : sha256Hex(f.before))
+    );
+  });
+  const st = event.state;
+  if (!filesMatch || st === undefined) return filesMatch;
+  if (!blob.state) return st.before === st.after;
+  const before = parseEngine(blob.state.before);
+  return (
+    before !== null &&
+    engineHash(before) === st.before &&
+    blob.state.after === st.after
+  );
+}
+
 /** Parses an undo image, refusing (null) any path a command may not write. */
 export function parseUndoBlob(text: string): UndoBlob | null {
   try {
@@ -543,23 +576,7 @@ export function decideUndo(
       `The undo image of event ${target.seq} is missing or damaged.`,
       `Bardo keeps the last ${UNDO_KEEP} events.`,
     );
-  // the image must hold what the log says the event changed: a hand-edited or forged image would
-  // be written back as Bardo's own and undo would no longer be exact (#73). Every file in it
-  // matches its log entry, and every file the log says changed is in it (the log also lists
-  // files the event only read, and the image files an event wrote back unchanged).
-  const logged = new Map(target.files.map((f) => [f.path, f]));
-  const imaged = new Set(blob.files.map((f) => f.path));
-  const forged =
-    target.files.some((f) => f.before !== f.after && !imaged.has(f.path)) ||
-    blob.files.some((f) => {
-      const l = logged.get(f.path);
-      return (
-        l === undefined ||
-        l.after !== f.after ||
-        l.before !== (f.before === null ? null : sha256Hex(f.before))
-      );
-    });
-  if (forged)
+  if (!imageMatches(target, blob))
     return refuse(
       "BAD_UNDO",
       `The undo image of event ${target.seq} does not match what the log recorded: it was changed by hand.`,

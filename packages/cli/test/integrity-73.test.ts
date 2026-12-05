@@ -87,3 +87,47 @@ describe("integrity (issue #73)", () => {
     expect((await bardoIn(dir, "check", "--accept")).code).toBe(0);
   });
 });
+
+// Issue #73, its game-state part: undo restored the state an undo image holds unchecked, since
+// the log recorded no hash of the state; and check did not report a hand-edited image at all.
+describe("undo images the log does not vouch for (issue #73)", () => {
+  const imageOf = (dir: string) => {
+    const seq = JSON.parse(eventLines(dir).at(-1) ?? "{}").seq as number;
+    return { seq, path: join(dir, `.bardo/undo/${seq}.json`) };
+  };
+  const edited = async (dir: string) => {
+    const r = await bardoIn(dir, "check", "--json");
+    return (
+      r.json as { data?: { warnings?: { code: string; path?: string }[] } }
+    ).data?.warnings?.filter((w) => w.code === "UNDO_EDITED");
+  };
+  it("refuses to restore a state the log did not record, and check reports the image", async () => {
+    const dir = await played();
+    expect((await bardoIn(dir, "time", "advance", "15m")).code).toBe(0);
+    const { seq, path } = imageOf(dir);
+    const image = JSON.parse(readFileSync(path, "utf8"));
+    expect(image.state.before.clock).toBeTypeOf("number");
+    image.state.before.clock += 600;
+    writeFileSync(path, JSON.stringify(image));
+    const state = readFileSync(join(dir, ".bardo/state.json"), "utf8");
+    const r = await bardoIn(dir, "undo", "--json");
+    expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_UNDO" } });
+    expect(readFileSync(join(dir, ".bardo/state.json"), "utf8")).toBe(state);
+    expect(await edited(dir)).toEqual([
+      expect.objectContaining({ path: `.bardo/undo/${seq}.json` }),
+    ]);
+  });
+  it("check reports an image whose files were changed by hand, and only that one", async () => {
+    const dir = await played("One.");
+    expect((await bardoIn(dir, "set", "wren", "mood=wary")).code).toBe(0);
+    expect(await edited(dir)).toEqual([]);
+    const { seq, path } = imageOf(dir);
+    writeFileSync(
+      path,
+      readFileSync(path, "utf8").replace("A wiry scout", "A forged scout"),
+    );
+    expect(await edited(dir)).toEqual([
+      expect.objectContaining({ path: `.bardo/undo/${seq}.json` }),
+    ]);
+  });
+});
