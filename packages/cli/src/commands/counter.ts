@@ -124,7 +124,7 @@ export const counter = Command.make(
       Argument.withDescription("The counter: hp, stress, ammo, torches"),
     ),
     change: Argument.String("change").pipe(
-      Argument.withDescription("+n, -n or =n"),
+      Argument.withDescription("+n, -n, =n or =-n"),
     ),
     reason: Flag.String("reason").pipe(
       Flag.withDescription("Why it changes (the rule or the event)"),
@@ -172,7 +172,7 @@ export const counter = Command.make(
     ),
 ).pipe(
   Command.withDescription(
-    "Change a counter (hp, stress, ammo): +n, -n or =n; reports when it reaches 0 or below",
+    "Change a counter (hp, stress, ammo): +n, -n, =n or =-n; reports when it reaches 0 or below",
   ),
 );
 
