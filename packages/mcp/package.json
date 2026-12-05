@@ -29,7 +29,7 @@
     "@bardo-ttrpg/cli": "workspace:*"
   },
   "engines": {
-    "node": ">=22.20"
+    "node": ">=22"
   },
   "publishConfig": {
     "access": "public"
