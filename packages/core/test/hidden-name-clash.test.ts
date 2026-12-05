@@ -129,6 +129,7 @@ describe("no view shows a disguise where the prose did not name its NPC (propert
   const nameArb = fc
     .array(fc.constantFrom(...WORDS), { minLength: 1, maxLength: 2 })
     .map((ws) => ws.map(title).join(" "));
+  const wordsOf = (n: string) => n.split(" ");
   it("holds for redacted text and text read back from a sight", () => {
     fc.assert(
       fc.property(
@@ -163,17 +164,43 @@ describe("no view shows a disguise where the prose did not name its NPC (propert
                 : (known[p.known % Math.max(1, known.length)] ?? ""),
           );
           const prose = `then ${words.join(" ")} .`;
-          // the prose names an NPC where it writes its whole name as a name
-          const names = (n: string) =>
-            ` ${words.join(" ")} `.includes(` ${n} `);
-          for (const out of [lens.redact(prose), readBack(lens, prose)])
+          const knownWords = new Set(known.flatMap(wordsOf));
+          // a disguise may show only where the prose writes that NPC's whole name as a name, and
+          // the name is that NPC's alone: no other NPC hides behind it, or behind a name it is a
+          // word of, under another disguise, and no known name is it or holds it
+          const ownName = (i: number) => {
+            const n = npcs[i]?.name ?? "";
+            return (
+              ` ${words.join(" ")} `.includes(` ${n} `) &&
+              !knownWords.has(n) &&
+              !known.includes(n) &&
+              !npcs.some(
+                (o, j) =>
+                  j !== i &&
+                  o.shownAs !== npcs[i]?.shownAs &&
+                  (o.name === n || wordsOf(o.name).includes(n)),
+              )
+            );
+          };
+          for (const out of [lens.redact(prose), readBack(lens, prose)]) {
             npcs.forEach((n, i) => {
               // a disguise two of them share names neither
               if (npcs.some((o, j) => j !== i && o.shownAs === n.shownAs))
                 return;
               if (out.includes(n.shownAs))
-                expect(names(n.name), `${prose} -> ${out}`).toBe(true);
+                expect(ownName(i), `${prose} -> ${out}`).toBe(true);
             });
+            // no word of a hidden name shows written as a name, but in a known name that holds it
+            // or as a word of a known name
+            let rest = ` ${out} `;
+            for (const k of [...known].sort((a, b) => b.length - a.length))
+              rest = rest.replaceAll(` ${k} `, " ");
+            for (const w of npcs.flatMap((n) => wordsOf(n.name)))
+              if (!knownWords.has(w))
+                expect(rest.split(/[ .]/), `${prose} -> ${out}`).not.toContain(
+                  w,
+                );
+          }
         },
       ),
       { numRuns: 400 },
@@ -233,7 +260,7 @@ describe("add and check warn about a hidden name the campaign uses (issue #66)",
       ]),
     ).toEqual(["HIDDEN_NAME_COMMON"]);
   });
-  it("check warns on each such file, from the campaign's text and log", () => {
+  it("check --gm warns on each such file, from the campaign's text and log; a party's check names none", () => {
     const file = (path: string, text: string) => ({
       path,
       text,
@@ -253,31 +280,34 @@ describe("add and check warn about a hidden name the campaign uses (issue #66)",
       undoes: null,
       undoable: true,
     });
-    const r = checkCampaign({
-      configText: JSON.stringify({
-        bardo: 1,
-        name: "T",
-        party: ["oda"],
-        dice: null,
-        style: { tone: null, narration: null },
-      }),
-      files: [
-        file("characters/oda.md", ODA),
-        file("places/road.md", ROAD),
-        file(
-          "npcs/grey-stranger.md",
-          npc("grey-stranger", "Will", "a stranger"),
-        ),
-        file(
-          "npcs/hooded-pilgrim.md",
-          npc("hooded-pilgrim", "Ide", "a pilgrim"),
-        ),
-        file("npcs/beggar.md", npc("beggar", "Ide", "a beggar")),
-        file("npcs/quiet.md", npc("quiet", "Quillon", "a quiet man")),
-      ],
-      events: parseLog<EventLine>(event, (l) => JSON.parse(l) as EventLine),
-      dice: parseLog<DiceLine>("", () => null),
-    });
+    const report = (gm: boolean) =>
+      checkCampaign({
+        gm,
+        configText: JSON.stringify({
+          bardo: 1,
+          name: "T",
+          party: ["oda"],
+          dice: null,
+          style: { tone: null, narration: null },
+        }),
+        files: [
+          file("characters/oda.md", ODA),
+          file("places/road.md", ROAD),
+          file(
+            "npcs/grey-stranger.md",
+            npc("grey-stranger", "Will", "a stranger"),
+          ),
+          file(
+            "npcs/hooded-pilgrim.md",
+            npc("hooded-pilgrim", "Ide", "a pilgrim"),
+          ),
+          file("npcs/beggar.md", npc("beggar", "Ide", "a beggar")),
+          file("npcs/quiet.md", npc("quiet", "Quillon", "a quiet man")),
+        ],
+        events: parseLog<EventLine>(event, (l) => JSON.parse(l) as EventLine),
+        dice: parseLog<DiceLine>("", () => null),
+      });
+    const r = report(true);
     const at = (code: string) =>
       r.warnings
         .filter((w) => w.code === code)
@@ -287,6 +317,13 @@ describe("add and check warn about a hidden name the campaign uses (issue #66)",
     expect(at("HIDDEN_NAME_SHARED")).toEqual([
       "npcs/beggar.md",
       "npcs/hooded-pilgrim.md",
+    ]);
+    // the party's view would tell two disguises share a name: one warning, naming no file
+    const party = report(false).warnings.filter((w) =>
+      w.code.startsWith("HIDDEN_NAME"),
+    );
+    expect(party).toEqual([
+      { code: "HIDDEN_NAME", message: expect.stringContaining("check --gm") },
     ]);
   });
 });
