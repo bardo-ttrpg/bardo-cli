@@ -13,7 +13,7 @@ import type { Rng } from "../rng.ts";
 import { rollTable, tableRollIssue } from "../tables/roll.ts";
 import { MAX_TABLE_ROLLS, type Table, worstRolls } from "../tables/table.ts";
 import type { CommitContext } from "../world.ts";
-import { type Plan, plan, type RollDraft, validLine } from "./plan.ts";
+import { badLine, type Plan, plan, type RollDraft, validLine } from "./plan.ts";
 import { rollIdFor } from "./roll.ts";
 import {
   reachable,
@@ -102,10 +102,7 @@ export function decideOracle(
 ): Plan<OracleOutput> | Refusal {
   const question = input.question.trim();
   if (!validLine(question, 200))
-    return refuse(
-      "BAD_TEXT",
-      "The question is one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("The question", question, 200));
   if (!isMember(ODDS, input.odds))
     return refuse(
       "USAGE",

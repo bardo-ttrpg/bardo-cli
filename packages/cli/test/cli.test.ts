@@ -143,16 +143,19 @@ describe("init", () => {
         "Ash Road",
         "--json",
       );
-      if (again.code === 2) {
-        // the stopped commit left its journal: the next command that changes the campaign
-        // completes it, as the refusal's own check says
-        expect(again.json).toMatchObject({
-          error: { code: "CAMPAIGN_EXISTS" },
-        });
+      const code = (again.json?.error as { code?: string } | undefined)?.code;
+      if (again.json?.ok)
+        // it stopped holding only its lock, having written nothing: running it again makes it (#75)
+        expect(step).toBe("lock");
+      else if (code === "CAMPAIGN_EXISTS") {
+        // the stopped commit wrote bardo.json and left its journal: the next command that
+        // changes the campaign completes it
+        expect(again.code).toBe(2);
         const done = await bardoIn(dir, "check", "--accept", "--json");
         expect(done.code, done.stdout).toBe(0);
       } else {
-        expect(again.code, again.stdout).toBe(1);
+        expect(again.code, again.stdout).toBe(2);
+        expect(code).toBe("INIT_STOPPED");
         const error = again.json?.error as { message: string; hint: string };
         expect(error.message).toMatch(/stopped part-way/);
         expect(error.hint).toContain("--here");
@@ -165,15 +168,12 @@ describe("init", () => {
           "--here",
           "--json",
         );
-        if (step === "journal")
-          // its journal holds the whole init: --here finishes that one, and makes no second
-          expect(here.json).toMatchObject({
-            error: {
-              code: "CAMPAIGN_EXISTS",
-              message: expect.stringMatching(/finished now/),
-            },
-          });
-        else expect(here.code, here.stdout).toBe(0);
+        // its journal holds the whole init: --here finishes that one, says so, and makes no second
+        expect(here.code, here.stdout).toBe(0);
+        expect(here.json).toMatchObject({
+          ok: true,
+          data: { name: "Ash Road" },
+        });
       }
       expect(
         JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).name,
@@ -443,7 +443,8 @@ describe("errors and envelopes", () => {
     const c = await bardoIn(dir, "check", "--json");
     expect(c.code).toBe(2);
     expect(c.json).toMatchObject({
-      ok: true,
+      ok: false,
+      error: { code: "CHECK_FAILED" },
       data: { errors: [{ code: "BAD_FILE", path: "npcs/hollis.md" }] },
     });
     const accept = await bardoIn(dir, "check", "--accept", "--json");
@@ -1331,7 +1332,7 @@ describe("damaged logs", () => {
     expect(e.json).toMatchObject({ warnings: [{ code: "BAD_LOG" }] });
     const c = await bardoIn(dir, "check", "--json");
     expect(c.json).toMatchObject({
-      ok: true,
+      ok: false,
       data: {
         errors: expect.arrayContaining([
           {
@@ -1837,7 +1838,7 @@ describe("hidden identities stay out of ids and paths", () => {
 
 describe("check exit codes", () => {
   // Plan: check exits 2 when it finds errors and 0 when it finds only warnings, so an agent
-  // can rely on the exit code without parsing the report.
+  // can rely on the exit code without parsing the report; ok says the same (#75).
   it("exits 0 when clean and 2 when it finds errors, in text and JSON", async () => {
     const dir = campaign();
     expect((await bardoIn(dir, "check")).code).toBe(0);
@@ -1849,7 +1850,8 @@ describe("check exit codes", () => {
     const json = await bardoIn(dir, "check", "--json");
     expect(json.code).toBe(2);
     expect(json.json).toMatchObject({
-      ok: true,
+      ok: false,
+      error: { code: "CHECK_FAILED" },
       data: { errors: [{ code: "BAD_FILE" }] },
     });
   });
@@ -1868,7 +1870,8 @@ describe("check exit codes", () => {
     const json = await bardoIn(dir, "check", "--fix", "--json");
     expect(json.code).toBe(2);
     expect(json.json).toMatchObject({
-      ok: true,
+      ok: false,
+      error: { code: "CHECK_FAILED" },
       data: { errors: [{ code: "SECRET_TOO_SHORT" }] },
     });
   });

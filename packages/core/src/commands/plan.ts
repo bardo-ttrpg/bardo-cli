@@ -109,5 +109,25 @@ export const validLine = (s: string, max = 500) =>
   !LINE_CONTROL.test(s) &&
   !COMMENT_MARK.test(s);
 
+/** What keeps `s` from being a valid line (validLine), so a refusal names that, not only the rule (#75). */
+const lineFault = (s: string, max: number) =>
+  s.trim() === ""
+    ? "is empty"
+    : s.length > max
+      ? `is ${s.length} characters long`
+      : /[\n\r\u2028\u2029]/.test(s)
+        ? "holds a line break"
+        : s.includes("\t")
+          ? "holds a tab"
+          : LINE_CONTROL.test(s)
+            ? "holds a control character"
+            : COMMENT_MARK.test(s)
+              ? "holds an HTML comment marker (<!-- or -->)"
+              : "starts or ends with a blank";
+
+/** The refusal's words for `what`, the text `s` that is no valid line of up to `max` characters. */
+export const badLine = (what: string, s: string, max = 500) =>
+  `${what} ${lineFault(s, max)}: it must be one line of up to ${max} characters, without control characters or HTML comment markers.`;
+
 export const validProse = (s: string, max = 8000) =>
   s.trim().length > 0 && s.length <= max && !PROSE_CONTROL.test(s);

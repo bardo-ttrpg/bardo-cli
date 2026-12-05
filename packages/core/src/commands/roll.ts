@@ -42,7 +42,7 @@ import {
   namesTarget,
   type Sides,
 } from "./effects.ts";
-import { type Plan, plan, type RollDraft, validLine } from "./plan.ts";
+import { badLine, type Plan, plan, type RollDraft, validLine } from "./plan.ts";
 import { leakRefusal } from "./playSession.ts";
 import type { RecapLeak } from "./recap.ts";
 import { addsSecretStat, rollIdFor, statsOf } from "./stats.ts";
@@ -500,10 +500,7 @@ function modifierOf(
       '--mod needs --mod-reason "<why>", such as "high ground".',
     );
   if (!validLine(reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--mod-reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--mod-reason", reason, 200));
   return { mod, reason };
 }
 
@@ -519,18 +516,12 @@ export function decideRoll(
   const asked = askedOf(input);
   if (isRefusal(asked)) return asked;
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const targetId = input.target ?? null;
   const label = input.label ?? null;
   if (label !== null) {
     if (label.trim() === "" || !validLine(label, MAX_LABEL))
-      return refuse(
-        "BAD_TEXT",
-        `--label must be one line of up to ${MAX_LABEL} characters.`,
-      );
+      return refuse("BAD_TEXT", badLine("--label", label, MAX_LABEL));
     // the label is the party's to read: the recap's leak check guards it (review m10-fixes-8 P3-1)
     const leak = world.leaks?.(label) ?? null;
     if (leak) return leakRefusal("The --label", leak);

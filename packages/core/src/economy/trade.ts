@@ -1,7 +1,13 @@
 import { madeId, slugify } from "../campaign/path.ts";
 import { MAX_COUNTER } from "../commands/counter.ts";
 import { splitId } from "../commands/give.ts";
-import { engineOf, type Plan, plan, validLine } from "../commands/plan.ts";
+import {
+  badLine,
+  engineOf,
+  type Plan,
+  plan,
+  validLine,
+} from "../commands/plan.ts";
 import {
   type EntityHeader,
   MAX_ENTITIES,
@@ -253,10 +259,7 @@ export function decidePay(
       `“${input.amount}” is no amount of ${c.name}: a whole number of its smallest coin, or its coins (${c.coins.map((k) => `${k.id} ${k.name}`).join(", ")}).`,
     );
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   if (input.force && input.reason === null)
     return refuse("REASON_REQUIRED", "--force needs --reason.");
   if (!input.force && !together(from, to, standing))
@@ -509,7 +512,7 @@ export function decideTrade(
       ? input.good.trim()
       : String(sold?.header.facts[GOOD_KEY] ?? sold?.header.id ?? input.good);
   if (input.op === "buy" && (!validLine(good, 30) || good === ""))
-    return refuse("BAD_TEXT", "A good is one line of up to 30 characters.");
+    return refuse("BAD_TEXT", badLine("A good", good, 30));
   if (sold && input.qty > quantityOf(sold.header))
     return refuse(
       "USAGE",

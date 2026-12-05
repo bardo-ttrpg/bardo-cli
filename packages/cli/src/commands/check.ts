@@ -12,6 +12,7 @@ import {
   defaultEngine,
   type Entity,
   ERROR_CODES,
+  type ErrorCode,
   type EventLine,
   eventContext,
   GM_TABLE,
@@ -65,7 +66,7 @@ import {
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Command, Flag } from "effect/cli";
-import { type BardoError, bardoError, ReportedError } from "../errors.ts";
+import { type BardoError, bardoError } from "../errors.ts";
 import { sha256Hex } from "../hash.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
@@ -107,7 +108,13 @@ const campaignReport = (store: Store, gm: boolean) =>
       }
       for (const name of listed.success) {
         const rel = `${folder}/${name}`;
-        const text = yield* store.read(rel);
+        const read = yield* Effect.result(store.read(rel));
+        if (read._tag === "Failure") {
+          if (read.failure.code !== "BAD_FILE") return yield* read.failure;
+          note(read.failure);
+          continue;
+        }
+        const text = read.success;
         if (text !== null)
           files.push({ path: rel, text, hash: sha256Hex(text) });
       }
@@ -513,6 +520,18 @@ const reportLines = (
   ),
 ];
 
+/**
+ * check's one shape: a report always, with `ok: false`, CHECK_FAILED and exit 2 when it holds an
+ * error (#75).
+ */
+const failing = (errors: readonly unknown[]): Pick<Success, "error"> =>
+  errors.length > 0 ? { error: refusalOf("CHECK_FAILED") } : {};
+const refusalOf = (code: ErrorCode, hint: string | null = null) => ({
+  code,
+  message: ERROR_CODES[code][1],
+  hint,
+});
+
 const fixLogs = (gm: boolean) =>
   Effect.gen(function* () {
     // a torn line is repaired before a stopped command is finished, whose lines would bury it
@@ -591,7 +610,7 @@ const fixLogs = (gm: boolean) =>
       revision,
       warnings: guide !== null && !("kept" in guide) ? [guide] : [],
       ...erased(data, (d) => lines(d).join("\n")),
-      ...(report.errors.length > 0 ? { exitCode: 2 } : {}),
+      ...failing(report.errors),
     } satisfies Success;
   });
 
@@ -663,36 +682,36 @@ export const check = Command.make(
                     ),
                   ],
                 };
-        const lines = reportLines(report);
+        // a state that cannot be read is one of the errors, unless a stopped command rewrites it
+        const st = yield* Effect.result(store.state);
+        const e = st._tag === "Failure" ? st.failure : null;
+        if (e && e.code !== "BAD_FILE" && e.code !== "BAD_CAMPAIGN")
+          return yield* e;
+        const errors =
+          e && !pending && !report.errors.some((r) => r.message === e.message)
+            ? [
+                ...report.errors,
+                {
+                  code: e.code,
+                  message: `${e.message} ${e.hint ?? ""}`.trim(),
+                },
+              ]
+            : report.errors;
         const data = {
-          errors: report.errors,
+          errors,
           warnings: report.warnings,
           counts: report.counts,
         };
-        if (pending) {
-          return yield* new ReportedError(
-            {
-              code: "PENDING_RECOVERY",
-              message: ERROR_CODES.PENDING_RECOVERY[1],
-              hint: pending.message,
-            },
-            {
-              command: "check",
-              data: gmData(data),
-              text: gmText(lines.join("\n")),
-            },
-          );
-        }
-        if (!input.accept) {
-          const st = yield* store.state;
+        if (!input.accept || errors.length > 0)
           return gmView({
             command: "check",
-            revision: st.revision,
+            revision: st._tag === "Success" ? st.success.revision : 0,
             warnings: [],
             ...erased(data, (d) => reportLines(d).join("\n")),
-            ...(report.errors.length > 0 ? { exitCode: 2 } : {}),
+            ...(pending
+              ? { error: refusalOf("PENDING_RECOVERY", pending.message) }
+              : failing(errors)),
           } satisfies Success);
-        }
         const r = yield* store.commit((ctx) => decideAccept(report, ctx));
         return gmView({
           command: "check",

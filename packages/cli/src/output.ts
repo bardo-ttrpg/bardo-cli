@@ -1,5 +1,10 @@
-import { exitCodeFor, stripControl, type Warning } from "@bardo/core";
-import { type BardoError, ReportedError } from "./errors.ts";
+import {
+  type ErrorCode,
+  exitCodeFor,
+  stripControl,
+  type Warning,
+} from "@bardo/core";
+import type { BardoError } from "./errors.ts";
 
 export const clean = stripControl;
 
@@ -8,7 +13,15 @@ interface Reported {
   readonly revision: number;
   readonly data: unknown;
   readonly warnings: readonly Warning[];
-  readonly exitCode?: number;
+  /**
+   * A report that still fails (check finding errors, or a stopped command): printed whole, with
+   * `ok: false`, this error and its exit code.
+   */
+  readonly error?: {
+    readonly code: ErrorCode;
+    readonly message: string;
+    readonly hint: string | null;
+  };
 }
 
 /** What a command hands the boundary: its text now, or a renderer to run on the redacted data. */
@@ -41,16 +54,20 @@ const writeErr = (s: string) => {
   process.stderr.write(s.endsWith("\n") ? s : `${s}\n`);
 };
 
+const errorLine = (e: NonNullable<Reported["error"]>) =>
+  clean(`error ${e.code}: ${e.message}${e.hint ? `\nhint: ${e.hint}` : ""}`);
+
 export function emitSuccess(s: Printable, json: boolean) {
-  if (s.exitCode !== undefined) process.exitCode = s.exitCode;
+  if (s.error !== undefined) process.exitCode = exitCodeFor(s.error.code);
   if (json) {
     writeOut(
       JSON.stringify({
-        ok: true,
+        ok: s.error === undefined,
         command: s.command,
         revision: s.revision,
         data: s.data,
         warnings: s.warnings,
+        ...(s.error === undefined ? {} : { error: s.error }),
       }),
     );
     return;
@@ -62,24 +79,19 @@ export function emitSuccess(s: Printable, json: boolean) {
     ),
   ];
   writeOut(clean(lines.filter((l) => l !== "").join("\n")));
+  if (s.error !== undefined) writeErr(errorLine(s.error));
 }
 
 export function emitFailure(e: BardoError, json: boolean) {
   process.exitCode = exitCodeFor(e.code);
-  const report = e instanceof ReportedError ? e.report : null;
   if (json) {
     writeOut(
       JSON.stringify({
         ok: false,
-        ...(report ? { command: report.command } : {}),
         error: { code: e.code, message: e.message, hint: e.hint },
-        ...(report ? { data: report.data } : {}),
       }),
     );
     return;
   }
-  if (report) writeOut(clean(report.text));
-  writeErr(
-    clean(`error ${e.code}: ${e.message}${e.hint ? `\nhint: ${e.hint}` : ""}`),
-  );
+  writeErr(errorLine(e));
 }

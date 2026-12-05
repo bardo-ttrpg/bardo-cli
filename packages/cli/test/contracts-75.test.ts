@@ -1,15 +1,30 @@
 // Issue #75: BARDO_CAMPAIGN beat the folder you stand in, so a stale one wrote to another
 // campaign; a --campaign folder that is missing or a file got the hint for no campaign at all;
-// out-of-range dice read as "not understood"; and history -n 0 showed one entry.
-import { readFileSync, writeFileSync } from "node:fs";
+// out-of-range dice read as "not understood"; and history -n 0 showed one entry. check --json
+// had three shapes, ok not mirroring the exit code; init --here after a stopped init reported
+// its success as CAMPAIGN_EXISTS, and parallel inits told the losers it had stopped; refusals
+// named the wrong cause; and smaller things (see each test).
+import {
+  cpSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import {
+  bardoBin,
+  bardoBinAsync,
   bardoIn,
   cleanup,
   copyExample,
   ENTRY,
+  type Ran,
   spawnBounded,
+  tempDir,
 } from "./helpers.ts";
 
 const made: string[] = [];
@@ -94,5 +109,251 @@ describe("CLI contracts (issue #75)", () => {
       const r = await bardoIn(dir, "history", "-n", n, "--json");
       expect(r.json, n).toMatchObject({ ok: false, error: { code: "USAGE" } });
     }
+  });
+});
+
+const SALT_ROAD = fileURLToPath(
+  new URL("../../../examples/the-salt-road", import.meta.url),
+);
+const saltRoad = () => {
+  const dir = join(tempDir(), "campaign");
+  cpSync(SALT_ROAD, dir, { recursive: true });
+  made.push(dir);
+  return dir;
+};
+const TESTING = { BARDO_TESTING: "1" };
+const initIn = (dir: string, env: Record<string, string>, ...args: string[]) =>
+  spawnBounded(process.execPath, [ENTRY, "init", dir, ...args, "--json"], {
+    env: { ...process.env, ...TESTING, ...env },
+  });
+const jsonOf = (stdout: string) =>
+  JSON.parse(stdout.trim().split("\n").pop() ?? "");
+
+describe("check --json has one shape, and ok mirrors the exit code (issue #75)", () => {
+  const SUCCESS = ["command", "data", "ok", "revision", "warnings"];
+  const sound = (r: Ran) => {
+    expect(r.json, r.stdout).not.toBeNull();
+    const json = r.json as unknown as Record<string, unknown> & {
+      data: { errors: { code: string }[] };
+    };
+    expect(r.code, r.stdout).toBe(json.ok ? 0 : 2);
+    expect(Object.keys(json).sort()).toEqual(
+      json.ok ? SUCCESS : [...SUCCESS, "error"].sort(),
+    );
+    expect(json.command).toBe("check");
+    expect(json.ok).toBe(json.data.errors.length === 0);
+    return json as typeof json & { error?: { code: string } };
+  };
+  const errorCodes = (json: { data: { errors: { code: string }[] } }) =>
+    json.data.errors.map((e) => e.code);
+  const broken = () => {
+    const dir = campaign();
+    writeFileSync(
+      join(dir, "npcs/stray.md"),
+      '---\nbardo: npc\nid: stray\nname: "Stray"\nat: nowhere-at-all\n---\n',
+    );
+    return dir;
+  };
+
+  it("a sound campaign: ok, exit 0", async () => {
+    const json = sound(await bardoIn(campaign(), "check", "--json"));
+    expect(json.ok).toBe(true);
+  });
+  it("errors: ok false with CHECK_FAILED and the report, exit 2, in every mode", async () => {
+    for (const mode of [[], ["--gm"], ["--accept"], ["--fix"]]) {
+      const json = sound(await bardoIn(broken(), "check", ...mode, "--json"));
+      expect(json.error?.code, mode.join(" ")).toBe("CHECK_FAILED");
+      expect(errorCodes(json), mode.join(" ")).toContain("UNKNOWN_REFERENCE");
+    }
+    const text = await bardoIn(broken(), "check");
+    expect(text.code).toBe(2);
+    expect(text.stdout).toContain("UNKNOWN_REFERENCE");
+  });
+  it("a pending journal: the same shape, exit 2", async () => {
+    const dir = campaign();
+    const crashed = bardoBin(dir, ["record", "Stopped."], {
+      ...TESTING,
+      BARDO_TEST_FAULT: "journal",
+    });
+    expect(crashed.code).toBe(86);
+    const json = sound(await bardoIn(dir, "check", "--json"));
+    expect(json.error?.code).toBe("PENDING_RECOVERY");
+    expect(errorCodes(json)).toEqual(["PENDING_RECOVERY"]);
+  });
+  it("a file linked out of the campaign is one of the errors, exit 2, never exit 4 with no report", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    writeFileSync(
+      join(out, "outsider.md"),
+      '---\nbardo: npc\nid: outsider\nname: "Outsider"\nat: lantern-inn\n---\n\nOUTSIDE-PRIVATE\n',
+    );
+    const dir = campaign();
+    symlinkSync(join(out, "outsider.md"), join(dir, "npcs/outsider.md"));
+    for (const mode of [[], ["--gm"]]) {
+      const r = await bardoIn(dir, "check", ...mode, "--json");
+      const json = sound(r);
+      expect(json.error?.code).toBe("CHECK_FAILED");
+      expect(errorCodes(json)).toContain("BAD_FILE");
+      expect(r.stdout).not.toContain("OUTSIDE-PRIVATE");
+    }
+    const own = campaign();
+    expect((await bardoIn(own, "record", "One.")).code).toBe(0);
+    writeFileSync(
+      join(out, "state.json"),
+      readFileSync(join(own, ".bardo/state.json")),
+    );
+    cleanup(join(own, ".bardo/state.json"));
+    symlinkSync(join(out, "state.json"), join(own, ".bardo/state.json"));
+    for (const mode of [[], ["--gm"]]) {
+      const json = sound(await bardoIn(own, "check", ...mode, "--json"));
+      expect(json.error?.code).toBe("CHECK_FAILED");
+      expect(errorCodes(json)).toContain("BAD_FILE");
+    }
+  });
+});
+
+describe("init after a stopped init, and inits run together (issue #75)", () => {
+  for (const fault of ["journal", "undo"])
+    it(`after a stop at ${fault}, init --here finishes it and says so; without --here it is INIT_STOPPED`, () => {
+      const dir = join(tempDir(), "campaign");
+      made.push(dir);
+      expect(
+        initIn(dir, { BARDO_TEST_FAULT: fault }, "--name", "Kept").status,
+      ).toBe(86);
+      const plain = initIn(dir, {}, "--name", "Kept");
+      expect(plain.status, plain.stdout).toBe(2);
+      expect(jsonOf(plain.stdout)).toMatchObject({
+        ok: false,
+        error: { code: "INIT_STOPPED" },
+      });
+      const here = initIn(dir, {}, "--name", "Kept", "--here");
+      expect(here.status, here.stdout).toBe(0);
+      expect(jsonOf(here.stdout)).toMatchObject({
+        ok: true,
+        command: "init",
+        data: { name: "Kept" },
+      });
+      expect(existsSync(join(dir, "bardo.json"))).toBe(true);
+      const again = initIn(dir, {}, "--name", "Kept", "--here");
+      expect(jsonOf(again.stdout)).toMatchObject({
+        error: { code: "CAMPAIGN_EXISTS" },
+      });
+    });
+  it("five inits on one folder: one makes it, the others find it made, never 'stopped part-way'", async () => {
+    const dir = join(tempDir(), "campaign");
+    made.push(dir);
+    const runs = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        bardoBinAsync(dir, ["init", "--name", "Five", "--json"], {
+          ...TESTING,
+          BARDO_LOCK_WAIT_MS: "60000",
+        }),
+      ),
+    );
+    const won = runs.filter((r) => r.json?.ok);
+    expect(won, runs.map((r) => r.stdout).join("\n")).toHaveLength(1);
+    for (const r of runs.filter((x) => !x.json?.ok)) {
+      expect(r.json, r.stdout).toMatchObject({
+        error: { code: "CAMPAIGN_EXISTS" },
+      });
+      expect(r.code).toBe(2);
+    }
+  });
+});
+
+describe("refusals name their real cause (issue #75)", () => {
+  it("a tab or an HTML comment marker in one-line text is named as such", async () => {
+    const dir = campaign();
+    const tab = await bardoIn(dir, "record", "a\tb", "--json");
+    expect(tab.json).toMatchObject({ error: { code: "BAD_TEXT" } });
+    expect(JSON.stringify(tab.json)).toMatch(/tab/);
+    const reason = await bardoIn(
+      dir,
+      "roll",
+      "2d6",
+      "--reason",
+      "x <!-- y",
+      "--json",
+    );
+    expect(JSON.stringify(reason.json)).toMatch(/HTML comment/);
+    const root = tempDir();
+    made.push(join(root, "x"));
+    const named = initIn(join(root, "c"), {}, "--name", "a <!-- b");
+    expect(jsonOf(named.stdout)).toMatchObject({ error: { code: "BAD_TEXT" } });
+    expect(named.stdout).toMatch(/HTML comment/);
+  });
+  it("one bad value in a character file is reported once, as that file's own problem", async () => {
+    const dir = saltRoad();
+    const file = join(dir, "characters/pell.md");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace("  hp: 8", "  hp: banana"),
+    );
+    const r = await bardoIn(dir, "check", "--json", "--gm");
+    const data = (
+      r.json as unknown as {
+        data: {
+          errors: { code: string; path?: string }[];
+          warnings: { code: string }[];
+        };
+      }
+    ).data;
+    expect(data.errors).toEqual([
+      expect.objectContaining({ code: "BAD_FILE", path: "characters/pell.md" }),
+    ]);
+    expect(data.warnings.map((w) => w.code)).not.toContain("UNKNOWN_HOLDER");
+  });
+});
+
+describe("smaller contracts (issue #75)", () => {
+  it("check says a read finishes a stopped command too, and history does", async () => {
+    const dir = campaign();
+    expect(
+      bardoBin(dir, ["record", "Stopped."], {
+        ...TESTING,
+        BARDO_TEST_FAULT: "journal",
+      }).code,
+    ).toBe(86);
+    const c = await bardoIn(dir, "check", "--json");
+    const said = JSON.stringify(c.json);
+    expect(said).not.toMatch(/changes the campaign/);
+    expect(said).toMatch(/bardo history/);
+    expect((await bardoIn(dir, "history", "--json")).code).toBe(0);
+    expect(existsSync(join(dir, ".bardo/pending.json"))).toBe(false);
+    expect(readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")).toContain(
+      "Stopped.",
+    );
+  });
+  it("init inside another campaign warns that it nests", () => {
+    const dir = campaign();
+    const inner = join(dir, "characters", "sub");
+    const r = initIn(inner, {}, "--name", "Inner");
+    expect(r.status, r.stdout).toBe(0);
+    expect(jsonOf(r.stdout)).toMatchObject({
+      ok: true,
+      warnings: [expect.objectContaining({ code: "NESTED_CAMPAIGN" })],
+    });
+    const alone = join(tempDir(), "campaign");
+    made.push(alone);
+    expect(
+      jsonOf(initIn(alone, {}, "--name", "Alone").stdout).warnings,
+    ).toEqual([]);
+  });
+  it("undoing the first thread or clue leaves an empty folder that check passes over", async () => {
+    const dir = campaign();
+    for (const [cmd, folder] of [
+      ["thread", "story/threads"],
+      ["clue", "story/clues"],
+    ] as const) {
+      expect((await bardoIn(dir, cmd, "add", "A lead.")).code).toBe(0);
+      expect((await bardoIn(dir, "undo")).code).toBe(0);
+      expect(readdirSync(join(dir, folder))).toEqual([]);
+    }
+    const r = await bardoIn(dir, "check", "--json");
+    expect(r.json).toMatchObject({
+      ok: true,
+      data: { errors: [], warnings: [] },
+    });
+    expect((await bardoIn(dir, "thread", "add", "Again.")).code).toBe(0);
   });
 });

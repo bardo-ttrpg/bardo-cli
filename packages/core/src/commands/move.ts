@@ -54,6 +54,7 @@ import {
 } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import {
+  badLine,
   engineOf,
   type FileWrite,
   type Plan,
@@ -452,10 +453,7 @@ export function decideMove(
       'move --force skips the exit check, so it needs --reason "<why>" (a teleport, story fiat).',
     );
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const movers = moversOf(input.ids, world.entities);
   if (isRefusal(movers)) return movers;
   const know = moversKnow(movers, world);

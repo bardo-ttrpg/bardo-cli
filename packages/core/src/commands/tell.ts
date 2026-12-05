@@ -29,6 +29,7 @@ import { perceivers, together } from "../world/perception.ts";
 import { wayEnds } from "../world/ways.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import {
+  badLine,
   type FileWrite,
   type Noop,
   type Plan,
@@ -181,10 +182,7 @@ export function decideTell(
       "--about takes an entity, a quest or a progress clock.",
     );
   if (input.reason !== null && !validLine(input.reason))
-    return refuse(
-      "BAD_TEXT",
-      "The reason must be one line of up to 500 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("The reason", input.reason));
   if (!together(teller, listener, world.entities))
     return refuse(
       "NOT_TOGETHER",

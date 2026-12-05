@@ -16,25 +16,6 @@ export class BardoError extends Data.TaggedError("BardoError")<{
   readonly hint: string | null;
 }> {}
 
-/** What a failed command still has to show: its own output, printed before the error. */
-export interface Report {
-  readonly command: string;
-  readonly data: unknown;
-  readonly text: string;
-}
-
-/** A BardoError that carries the report of the command that failed (`check` with a pending journal). */
-export class ReportedError extends BardoError {
-  readonly report: Report;
-  constructor(
-    props: { code: ErrorCode; message: string; hint: string | null },
-    report: Report,
-  ) {
-    super(props);
-    this.report = report;
-  }
-}
-
 export const bardoError = (
   code: ErrorCode,
   message?: string,

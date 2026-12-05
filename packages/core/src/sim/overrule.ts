@@ -1,4 +1,5 @@
 import {
+  badLine,
   engineOf,
   type FileWrite,
   type Plan,
@@ -83,10 +84,7 @@ export function decideOverrule(
       'An overrule needs --reason "<why>": it is logged.',
     );
   if (!validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const found = liveResults(world.events).find((x) => x.result.id === input.id);
   if (!found)
     return refuse(
