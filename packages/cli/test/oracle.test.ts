@@ -68,7 +68,7 @@ describe("bardo oracle", () => {
     expect(log[0].total).toBe(out.oracleTotal);
     const h = await bardoIn(dir, "history");
     expect(h.stdout).toContain(
-      `Asked the oracle (likely): Is the ferryman awake? ${out.oracleAnswer}`,
+      `Asked the oracle (likely): Is the ferryman awake? Answer: ${out.oracleAnswer}`,
     );
     const u = await bardoIn(dir, "undo");
     expect(u.stdout).toContain(`Voided: ${log.map((l) => l.id).join(", ")}`);

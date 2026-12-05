@@ -293,6 +293,7 @@ export const give = Command.make(
                 knowledge,
                 facts: factHistory(events),
                 party,
+                display: (id) => lens.display(id),
               },
               ctx,
             ),

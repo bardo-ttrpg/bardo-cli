@@ -205,6 +205,13 @@ export function decideRoutine(
   const slots: RoutineSlotText[] = [];
   for (const text of input.slots) {
     const s = parseSlot(text);
+    // a slot that runs past midnight is two slots, one on each day (issue #77)
+    const night = /^(\d{2}:\d{2})-(\d{2}:\d{2}) /.exec(text.trim());
+    if (!s && night?.[1] && night[2] && night[2] < night[1])
+      return refuse(
+        "BAD_ROUTINE",
+        `A slot stays inside one day, so ${night[1]}-${night[2]} must be split in two: ${night[1]}-${String(minutesPerDay(world.calendar) / 60).padStart(2, "0")}:00 and 00:00-${night[2]}, each a --slot.`,
+      );
     if (!s)
       return refuse(
         "BAD_ROUTINE",

@@ -37,7 +37,7 @@ import {
   endTimed,
   entitiesAfter,
 } from "../time/timers.ts";
-import type { Lens } from "../views/lens.ts";
+import { type Lens, refusalName, type Shown } from "../views/lens.ts";
 import {
   carrierOf,
   perceivedBy,
@@ -255,9 +255,12 @@ export function decideGive(
     readonly facts?: ReadonlyMap<string, readonly Seen[]>;
     /** The party, who see a join as the witnesses do. */
     readonly party?: readonly string[];
+    /** How the reply's view names an entity (Lens.display), for a refusal. */
+    readonly display?: (id: string) => Shown;
   },
   ctx: CommitContext,
 ): Plan<GiveOutput> | Refusal {
+  const name = refusalName(world);
   const standing = standingAt(
     world.entities,
     world.calendar ?? null,
@@ -276,7 +279,7 @@ export function decideGive(
   if (shut !== null)
     return refuse(
       "CONTAINER_CLOSED",
-      `${t.header.id} lies inside ${shut}, which is closed.`,
+      `${name(t.header.id)} lies inside ${name(shut)}, which is closed.`,
       `Open it first: bardo condition ${shut} remove closed`,
     );
   const into = input.into ?? null;
@@ -294,7 +297,7 @@ export function decideGive(
     if (t.header.at !== outOf)
       return refuse(
         "NOT_INSIDE",
-        `${t.header.id} is not inside ${outOf}.`,
+        `${name(t.header.id)} is not inside ${name(outOf)}.`,
         `bardo thing ${t.header.id} --gm shows where it is.`,
       );
   }
@@ -302,7 +305,7 @@ export function decideGive(
   if (toId === null)
     return refuse(
       "BAD_LOCATION",
-      `${outOf ?? input.thing} lies nowhere: say where the thing goes with --to.`,
+      `${name(outOf ?? input.thing)} lies nowhere: say where the thing goes with --to.`,
     );
   const to = standing.get(toId);
   if (!to) return refuse("UNKNOWN_ENTITY", `Nothing has the id “${toId}”.`);
@@ -310,7 +313,7 @@ export function decideGive(
     if (!isContainer(to))
       return refuse(
         "NOT_A_CONTAINER",
-        `${into} is no container: a container is a thing with a capacity.`,
+        `${name(into)} is no container: a container is a thing with a capacity.`,
         "Give it one by hand (capacity: <n> in its file), or add it with bardo add thing --capacity <n>.",
       );
     // nor goes into one, or into a container inside one (review m13 P3-2)
@@ -318,13 +321,13 @@ export function decideGive(
     if (shutTo !== null)
       return refuse(
         "CONTAINER_CLOSED",
-        `${shutTo} is closed.`,
+        `${name(shutTo)} is closed.`,
         `Open it first: bardo condition ${shutTo} remove closed`,
       );
     if (within(to, t.header.id, standing))
       return refuse(
         "CONTAINER_LOOP",
-        `${into} is ${into === t.header.id ? "the thing itself" : `inside ${t.header.id}`}: a thing cannot go inside itself.`,
+        `${name(into)} is ${into === t.header.id ? "the thing itself" : `inside ${name(t.header.id)}`}: a thing cannot go inside itself.`,
       );
     if (
       containersOf(to, standing).length + 1 + depthBelow(t, standing) >
@@ -354,7 +357,7 @@ export function decideGive(
   if (!Number.isSafeInteger(count) || count < 1 || count > have)
     return refuse(
       "USAGE",
-      `--count takes 1 to ${have}: ${t.header.id} is ${have === 1 ? "a single thing" : `a stack of ${have}`}.`,
+      `--count takes 1 to ${have}: ${name(t.header.id)} is ${have === 1 ? "a single thing" : `a stack of ${have}`}.`,
     );
   if (
     into !== null &&
@@ -366,11 +369,11 @@ export function decideGive(
     return perceivedBy(world.party ?? [], to, standing, world.party ?? [])
       ? refuse(
           "CONTAINER_FULL",
-          `${into} holds at most ${to.header.capacity ?? 0}, and ${count === 1 ? "this" : `these ${count}`} would be too many.`,
+          `${name(into)} holds at most ${to.header.capacity ?? 0}, and ${count === 1 ? "this" : `these ${count}`} would be too many.`,
         )
       : refuse("CONTAINER_FULL");
   if (t.header.at === to.header.id)
-    return refuse("ALREADY_THERE", `${t.header.id} is already there.`);
+    return refuse("ALREADY_THERE", `${name(t.header.id)} is already there.`);
   const from = t.header.at;
   if (!input.force && !together(t, to, standing))
     return refuse(

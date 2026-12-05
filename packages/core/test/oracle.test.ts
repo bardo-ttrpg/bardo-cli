@@ -142,7 +142,7 @@ describe("asking the oracle", () => {
     ]);
     expect(p.changes).toEqual([]);
     expect(p.summary).toBe(
-      "Asked the oracle (likely): Is the bridge guarded? yes, but (57)",
+      "Asked the oracle (likely): Is the bridge guarded? Answer: yes, but (57)",
     );
   });
   it("a twist rolls one word from each inspiration table, and writes no file", () => {

@@ -948,3 +948,17 @@ export function redactKeys<V>(
   }
   return out;
 }
+
+/**
+ * How a refusal names an entity: as the reply's view knows it (`display`, the lens's), so never by
+ * a name the view has not learned; without a view (the GM's own call), by its name.
+ */
+export const refusalName =
+  (world: {
+    readonly entities: ReadonlyMap<string, Entity>;
+    readonly display?: (id: string) => Shown;
+  }) =>
+  (id: string): string =>
+    world.display
+      ? world.display(id).name
+      : (world.entities.get(id)?.header.name ?? id);
