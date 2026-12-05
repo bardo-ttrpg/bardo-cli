@@ -656,8 +656,16 @@ export function makeLens(
   // that entity: it reads [hidden], never the shown-as (issue #66)
   const knownWords = new Set<string>();
   const knownNames: string[] = [];
+  // only an entity whose name meets a hidden name's word can matter
+  const hiddenKeys = new Set(
+    all.flatMap((p) =>
+      p.shownAs === undefined
+        ? []
+        : p.names.flatMap((n) => [nameKey(n), ...runsOf(n).map(key)]),
+    ),
+  );
   for (const [id, e] of world.entities)
-    if (knows(id)) {
+    if (nameKeysOf(e.header).some((k) => hiddenKeys.has(k)) && knows(id)) {
       for (const k of nameKeysOf(e.header)) knownWords.add(k);
       for (const n of [e.header.name, ...(e.header.aliases ?? [])])
         knownNames.push(normalName(n));
