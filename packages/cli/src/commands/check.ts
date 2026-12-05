@@ -231,7 +231,7 @@ const stateIssues = (store: Store, events: readonly EventLine[]) =>
           ...edited,
           {
             code: "STATE_EDITED",
-            message: `This file was changed outside Bardo ${at.before === null ? "after the last event" : `before event ${at.before}`}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE.`,
+            message: `This file was changed outside Bardo ${at.before === null ? "after the last event" : `before event ${at.before}`}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE. To keep the edit instead, run bardo check --accept: undo still cannot go back past it.`,
             path: ".bardo/state.json",
           },
         ];

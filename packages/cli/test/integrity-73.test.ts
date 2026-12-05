@@ -142,7 +142,13 @@ describe("undo images the log does not vouch for (issue #73)", () => {
     writeFileSync(file, JSON.stringify({ ...st, clock: st.clock + 7 }));
     expect((await bardoIn(dir, "record", "Wren waits.")).code).toBe(0);
     const codes = async () => (await warnings(dir)).map((w) => w.code);
-    expect(await codes()).toContain("STATE_EDITED");
+    expect(await warnings(dir)).toContainEqual(
+      expect.objectContaining({
+        code: "STATE_EDITED",
+        // the way to keep the edit, not only to put it back (PR #103 re-review)
+        message: expect.stringContaining("bardo check --accept"),
+      }),
+    );
     return codes;
   };
   it("STATE_EDITED drops once the edit is older than the events check reads", async () => {
