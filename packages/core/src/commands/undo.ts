@@ -423,12 +423,14 @@ export const refuseAgentFile = (path: string): Refusal =>
   );
 
 /**
- * Where .bardo/state.json changed outside Bardo, as far as the undo images still kept can tell
- * (each records the state its event started from and the one it left; an undo leaves the state
- * the event it took back started from): before event `before`, whose start was not the state the
- * log had left, or after the last event (`before` null), when the file is not the state that left.
- * Null: no such change, or none the images can show. Undo refuses on the same test, and a hand edit
- * that a later command carried on is found here too (review m10-fixes-5 P3-2).
+ * Where .bardo/state.json changed outside Bardo, as far as the log can tell: an event logs the
+ * hashes of the state it started from and left (#73), and for an event logged before that, its
+ * undo image, while kept and matching the log, records them (an undo leaves the state the event
+ * it took back started from). Before event `before`, whose start was not the state the log had
+ * left, or after the last event (`before` null), when the file is not the state that left.
+ * Null: no such change, or none the log can show. Undo refuses on the same test, and a hand edit
+ * that a later command carried on is found here too (review m10-fixes-5 P3-2). The caller passes
+ * the events to look over: check, its latest few.
  */
 export function stateEditedAt(
   events: readonly EventLine[],
@@ -439,29 +441,80 @@ export function stateEditedAt(
     const e = parseEngine(fields);
     return e === null ? null : engineHash(e);
   };
+  // an image changed by hand says nothing of the state (PR #103 review): it is UNDO_EDITED,
+  // not an edit of state.json
+  const bySeq = new Map(events.map((e) => [e.seq, e]));
+  const trusted = (seq: number) => {
+    const b = blob(seq);
+    const e = bySeq.get(seq);
+    return b !== null && e !== undefined && imageMatches(e, b) ? b : null;
+  };
   let known: string | null = null;
+  // the first edit found, unless a later check --accept adopted it
+  let found: number | null = null;
   for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
+    // the log's own hashes, where the event has them (#73); check --accept adopts the state as
+    // it stands, and any edit before it
+    if (e.state) {
+      if (e.command === "accept") found = null;
+      else if (known !== null && e.state.before !== known) found ??= e.seq;
+      known = e.state.after;
+      continue;
+    }
     if (e.undoes !== null) {
-      const target = blob(e.undoes);
+      const target = trusted(e.undoes);
       if (target === null) known = null;
       else if (target.state) known = hashOf(target.state.before);
       continue;
     }
     // an event undo cannot take back (accept, repair, the guide's write) changes no state
     if (!e.undoable) continue;
-    const own = blob(e.seq);
+    const own = trusted(e.seq);
     if (own === null) {
       known = null;
       continue;
     }
     if (!own.state) continue;
-    if (known !== null && hashOf(own.state.before) !== known)
-      return { before: e.seq };
+    if (known !== null && hashOf(own.state.before) !== known) found ??= e.seq;
     known = own.state.after;
   }
+  if (found !== null) return { before: found };
   return known !== null && known !== engineHash(engine)
     ? { before: null }
     : null;
+}
+
+/**
+ * Whether an undo image holds what the log says its event changed: a hand-edited or forged image
+ * would be written back as Bardo's own and undo would no longer be exact (#73). Every file in it
+ * matches its log entry, and every file the log says changed is in it (the log also lists files
+ * the event only read, and the image files an event wrote back unchanged). Its state is the one
+ * the log's hashes name, and is there if the event changed the state; an event logged before
+ * Bardo logged those hashes vouches for no state.
+ */
+export function imageMatches(event: EventLine, blob: UndoBlob): boolean {
+  if (blob.seq !== event.seq) return false;
+  const logged = new Map(event.files.map((f) => [f.path, f]));
+  const imaged = new Set(blob.files.map((f) => f.path));
+  if (event.files.some((f) => f.before !== f.after && !imaged.has(f.path)))
+    return false;
+  const filesMatch = blob.files.every((f) => {
+    const l = logged.get(f.path);
+    return (
+      l !== undefined &&
+      l.after === f.after &&
+      l.before === (f.before === null ? null : sha256Hex(f.before))
+    );
+  });
+  const st = event.state;
+  if (!filesMatch || st === undefined) return filesMatch;
+  if (!blob.state) return st.before === st.after;
+  // hashed as stored: the commit logged engineHash of the very fields it stored (engineFields),
+  // and JSON keeps their text, so no reading of them can move the hash
+  return (
+    sha256Hex(JSON.stringify(blob.state.before)) === st.before &&
+    blob.state.after === st.after
+  );
 }
 
 /** Parses an undo image, refusing (null) any path a command may not write. */
@@ -543,27 +596,11 @@ export function decideUndo(
       `The undo image of event ${target.seq} is missing or damaged.`,
       `Bardo keeps the last ${UNDO_KEEP} events.`,
     );
-  // the image must hold what the log says the event changed: a hand-edited or forged image would
-  // be written back as Bardo's own and undo would no longer be exact (#73). Every file in it
-  // matches its log entry, and every file the log says changed is in it (the log also lists
-  // files the event only read, and the image files an event wrote back unchanged).
-  const logged = new Map(target.files.map((f) => [f.path, f]));
-  const imaged = new Set(blob.files.map((f) => f.path));
-  const forged =
-    target.files.some((f) => f.before !== f.after && !imaged.has(f.path)) ||
-    blob.files.some((f) => {
-      const l = logged.get(f.path);
-      return (
-        l === undefined ||
-        l.after !== f.after ||
-        l.before !== (f.before === null ? null : sha256Hex(f.before))
-      );
-    });
-  if (forged)
+  if (!imageMatches(target, blob))
     return refuse(
       "BAD_UNDO",
       `The undo image of event ${target.seq} does not match what the log recorded: it was changed by hand.`,
-      "Bardo will not restore it. Put the files back from a copy or version control.",
+      "Bardo will not restore it. Run bardo check, which names the image (UNDO_EDITED): put it back from a copy or version control, then undo again.",
     );
   const agentFile = blob.files.find((f) => isAgentFilePath(f.path));
   if (agentFile) return refuseAgentFile(agentFile.path);

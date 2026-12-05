@@ -545,7 +545,7 @@ describe("P3-2: check finds the hand edit of state.json that INTERNAL_STATE's hi
   });
   it("the guide says what to do with INTERNAL_STATE and STATE_EDITED", async () => {
     expect(await text(example(), "guide", "--all")).toContain(
-      "Run `bardo check`: when it warns `STATE_EDITED`, `.bardo/state.json` was edited by hand, so put back what was there (from a copy or version control); without that warning it is Bardo's fault, and tell the player to report it.",
+      "Run `bardo check`: when it warns `STATE_EDITED`, `.bardo/state.json` was edited by hand, so put back what was there (from a copy or version control), or keep the edit with `bardo check --accept` (undo still cannot go back past it). Without that warning, unless `.bardo/state.json` was edited by hand (an accepted edit no longer warns), it is Bardo's fault: tell the player to report it.",
     );
   });
   it("play with undos, a fight and told times leaves no STATE_EDITED", async () => {
