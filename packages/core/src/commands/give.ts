@@ -37,7 +37,7 @@ import {
   endTimed,
   entitiesAfter,
 } from "../time/timers.ts";
-import { type Lens, refusalName, type Shown } from "../views/lens.ts";
+import type { Lens, Shown } from "../views/lens.ts";
 import {
   carrierOf,
   perceivedBy,
@@ -256,11 +256,16 @@ export function decideGive(
     /** The party, who see a join as the witnesses do. */
     readonly party?: readonly string[];
     /** How the reply's view names an entity (Lens.display), for a refusal. */
-    readonly display?: (id: string) => Shown;
+    readonly display: (id: string) => Shown;
+    /** Whether the reply's view knows of a place: a secret one only once discovered (world/ways.ts). */
+    readonly knowsPlace: (id: string) => boolean;
   },
   ctx: CommitContext,
 ): Plan<GiveOutput> | Refusal {
-  const name = refusalName(world);
+  const name = (id: string) => world.display(id).name;
+  // a refusal never names a secret place the view has not discovered: to it, there is none
+  const secret = (e: Entity) =>
+    e.header.kind === "place" && !world.knowsPlace(e.header.id);
   const standing = standingAt(
     world.entities,
     world.calendar ?? null,
@@ -295,11 +300,13 @@ export function decideGive(
     const box = standing.get(outOf);
     if (!box) return refuse("UNKNOWN_ENTITY", `Nothing has the id “${outOf}”.`);
     if (t.header.at !== outOf)
-      return refuse(
-        "NOT_INSIDE",
-        `${name(t.header.id)} is not inside ${name(outOf)}.`,
-        `bardo thing ${t.header.id} --gm shows where it is.`,
-      );
+      return secret(box)
+        ? refuse("UNKNOWN_ENTITY", `Nothing has the id “${outOf}”.`)
+        : refuse(
+            "NOT_INSIDE",
+            `${name(t.header.id)} is not inside ${name(outOf)}.`,
+            `bardo thing ${t.header.id} --gm shows where it is.`,
+          );
   }
   const toId = giveTarget(input, standing);
   if (toId === null)
@@ -311,11 +318,13 @@ export function decideGive(
   if (!to) return refuse("UNKNOWN_ENTITY", `Nothing has the id “${toId}”.`);
   if (into !== null) {
     if (!isContainer(to))
-      return refuse(
-        "NOT_A_CONTAINER",
-        `${name(into)} is no container: a container is a thing with a capacity.`,
-        "Give it one by hand (capacity: <n> in its file), or add it with bardo add thing --capacity <n>.",
-      );
+      return secret(to)
+        ? refuse("UNKNOWN_ENTITY", `Nothing has the id “${into}”.`)
+        : refuse(
+            "NOT_A_CONTAINER",
+            `${name(into)} is no container: a container is a thing with a capacity.`,
+            "Give it one by hand (capacity: <n> in its file), or add it with bardo add thing --capacity <n>.",
+          );
     // nor goes into one, or into a container inside one (review m13 P3-2)
     const shutTo = isClosed(to) ? to.header.id : closedAround(to, standing);
     if (shutTo !== null)

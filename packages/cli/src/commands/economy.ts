@@ -26,6 +26,7 @@ import {
   seenCounters,
   sellsGood,
   standingAt,
+  viewKnowsPlace,
   type WorldData,
 } from "@bardo/core";
 import { Effect } from "effect";
@@ -349,6 +350,11 @@ const trading = (op: "buy" | "sell") =>
                   engine,
                   gm: lens.kind === "gm",
                   display: (id) => lens.display(id),
+                  knowsPlace: viewKnowsPlace(
+                    map,
+                    lens.kind === "gm" ? null : lens.viewers,
+                    (id) => knowledge(id).claims,
+                  ),
                   believedPeople: (place, who) =>
                     believedFacts(
                       place,

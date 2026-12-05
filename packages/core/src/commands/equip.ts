@@ -1,7 +1,7 @@
 import { CONDITION, serializeEntityFile } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import type { CalendarDef } from "../time/calendar.ts";
-import { refusalName, type Shown } from "../views/lens.ts";
+import type { Shown } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
 import { type Plan, plan } from "./plan.ts";
@@ -39,11 +39,11 @@ export function decideEquip(
     /** The GM's reply (--gm-reply): a refusal may name what an NPC wears. */
     readonly gm?: boolean;
     /** How the reply's view names an entity (Lens.display), for a refusal. */
-    readonly display?: (id: string) => Shown;
+    readonly display: (id: string) => Shown;
   },
   ctx: CommitContext,
 ): Plan<EquipOutput> | Refusal {
-  const name = refusalName(world);
+  const name = (id: string) => world.display(id).name;
   const who = world.entities.get(input.who);
   if (!who)
     return refuse("UNKNOWN_ENTITY", `Nothing has the id “${input.who}”.`);

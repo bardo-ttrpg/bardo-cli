@@ -1,7 +1,7 @@
 // Issue #77 (world-simulation audit), the rest: a hidden way one party member found, the market's
 // last-seen prices, the calendar switch, and the wording of money, give, equip, an undone buy, the
 // oracle's history, item tables, an overnight routine slot and a faction with no members.
-import { cpSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -124,6 +124,38 @@ describe("world simulation, the rest (issue #77)", () => {
     });
     expect(JSON.stringify(hooded)).not.toContain("Vessa");
   });
+  // PR #108 review: Lens.display names a secret place (it has no shown_as), so no refusal names
+  // one the party has not discovered; the GM's reply still does
+  it("no trade or give refusal names a secret place the party has not discovered", async () => {
+    const dir = salt();
+    await ok(dir, "module", "on", "exploration");
+    await ok(dir, "add", "place", "The Drowned Chapel", "--gm");
+    await ok(dir, "add", "npc", "Brin", "--at", "the-drowned-chapel");
+    const chapel = "the-drowned-chapel";
+    const cases = [
+      ["buy", "oda", "grain", "--at", chapel],
+      ["buy", "brin", "grain"],
+      ["give", "salt-e43", "--into", chapel],
+      ["give", "salt-e43", "--out-of", chapel, "--to", "oda"],
+    ];
+    for (const args of cases)
+      expect(
+        JSON.stringify(await error(dir, ...args)),
+        args.join(" "),
+      ).not.toContain("Drowned");
+    expect(await error(dir, "buy", "oda", "grain", "--at", chapel)).toEqual({
+      code: "UNKNOWN_ENTITY",
+      message: `No place has the id “${chapel}”.`,
+      hint: null,
+    });
+    expect(await error(dir, "buy", "brin", "grain")).toMatchObject({
+      code: "NO_MARKET",
+      message: "There is no market of the seeded world where Brin stands.",
+    });
+    expect(
+      await error(dir, "buy", "oda", "grain", "--at", chapel, "--gm-reply"),
+    ).toMatchObject({ message: "Oda is not at The Drowned Chapel." });
+  });
   it("an undone buy keeps the good's name in the party's history", async () => {
     const dir = salt();
     await ok(dir, "buy", "oda", "grain", "--qty", "2");
@@ -131,6 +163,22 @@ describe("world simulation, the rest (issue #77)", () => {
     const h = (await ok(dir, "history")).stdout;
     expect(h).toContain("Oda bought 2 × Grain for");
     expect(h).not.toMatch(/× grain-e\d+/);
+  });
+  // PR #108 review: a stack that still stands is named as the view names it now
+  it("a bought stack renamed later reads by its new name in history", async () => {
+    const dir = salt();
+    await ok(dir, "buy", "oda", "grain", "--qty", "2");
+    const made = readdirSync(join(dir, "things")).find((f) =>
+      f.startsWith("grain-e"),
+    );
+    const file = join(dir, "things", made ?? "missing");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace('name: "Grain"', 'name: "Barley"'),
+    );
+    expect((await ok(dir, "history")).stdout).toContain(
+      "Oda bought 2 × Barley for",
+    );
   });
   it("the oracle's history parts the question from the answer", async () => {
     const dir = salt();
@@ -162,6 +210,31 @@ describe("world simulation, the rest (issue #77)", () => {
       code: "BAD_ROUTINE",
       message:
         "A slot stays inside one day, so 22:00-06:00 must be split in two: 22:00-24:00 and 00:00-06:00, each a --slot.",
+    });
+    // the split follows the calendar's day (PR #108 review)
+    const cal = join(dir, "rules/world/calendar.md");
+    writeFileSync(
+      cal,
+      readFileSync(cal, "utf8").replace(
+        "hours per day: 24",
+        "hours per day: 20",
+      ),
+    );
+    await ok(dir, "module", "on", "calendar");
+    expect(
+      await error(
+        dir,
+        "world",
+        "routine",
+        "brannoc",
+        "--home",
+        AT,
+        "--slot",
+        `18:00-04:00 ${AWAY}`,
+      ),
+    ).toMatchObject({
+      message:
+        "A slot stays inside one day, so 18:00-04:00 must be split in two: 18:00-20:00 and 00:00-04:00, each a --slot.",
     });
   });
   it("the GM's view of a faction with no members says none", async () => {

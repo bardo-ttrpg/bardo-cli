@@ -149,6 +149,8 @@
   "A hidden way is an exit no player view shows until a character discovers it: a secret door, a smugglers' path.",
   "Add it with `bardo exit <from> <to> --minutes <n> --gm` (`--both` adds the way back too).",
   "A secret place is one no player view shows, nor any way to it, until it is discovered: `bardo add place \"<name>\" --gm`, or `bardo hide <place>` for one the party has never seen (one it knows of is refused, `PARTY_KNOWS`).",
+  "Neither `move` nor `travel` takes a party character by a way they have not discovered.",
+  "`--gm-reply` always gives yours, `HIDDEN_WAY`.",
   "While no party character knows the way, the party's refusal reads as if there were no such way (`NO_EXIT`, `NO_ROUTE`, or no such place); once one does, it is `HIDDEN_WAY` and names who on the move has not found it.",
   "Discovery follows the fiction: when a check finds it (or the story simply shows it), run `bardo discover <place> [--by <character>] [--reason \"<how>\"]` for the way from where they stand to that place, or for the secret place itself; `<from>:<to>` names an exit elsewhere (an old map).",
   "`--gm` plans over the world, in the true weather of each leg.",

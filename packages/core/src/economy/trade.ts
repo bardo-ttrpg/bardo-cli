@@ -16,7 +16,7 @@ import { setStock, tradeLot } from "../sim/stock.ts";
 import { simTuning } from "../sim/tuning.ts";
 import type { EngineState } from "../state.ts";
 import type { CalendarDef } from "../time/calendar.ts";
-import { refusalName, type Shown } from "../views/lens.ts";
+import type { Shown } from "../views/lens.ts";
 import { type EconomyProfile, tradeQuote } from "../world/economy.ts";
 import { type Canon, pairKey } from "../world/geography.ts";
 import { currenciesOf, goodNames, type WorldPack } from "../world/pack.ts";
@@ -215,11 +215,11 @@ export function decidePay(
     readonly gm?: boolean;
     readonly pack: WorldPack;
     /** How the reply's view names an entity (Lens.display), for a refusal. */
-    readonly display?: (id: string) => Shown;
+    readonly display: (id: string) => Shown;
   },
   ctx: CommitContext,
 ): Plan<PayOutput> | Refusal {
-  const name = refusalName(world);
+  const name = (id: string) => world.display(id).name;
   const standing = standingAt(
     world.entities,
     world.calendar ?? null,
@@ -450,11 +450,13 @@ export function decideTrade(
       who: string,
     ) => Scalar | undefined;
     /** How the reply's view names an entity (Lens.display), for a refusal. */
-    readonly display?: (id: string) => Shown;
+    readonly display: (id: string) => Shown;
+    /** Whether the reply's view knows of a place: a secret one only once discovered (world/ways.ts). */
+    readonly knowsPlace: (id: string) => boolean;
   },
   ctx: CommitContext,
 ): Plan<TradeOutput> | Refusal {
-  const name = refusalName(world);
+  const name = (id: string) => world.display(id).name;
   const standing = standingAt(
     world.entities,
     world.calendar ?? null,
@@ -477,8 +479,17 @@ export function decideTrade(
   const here = placeOf(who, standing);
   const marketId = input.at ?? here;
   const place = marketId === null ? undefined : standing.get(marketId);
-  if (input.at !== null && place?.header.kind !== "place")
+  // a secret place the view has not discovered is no place to it, as in move (issue #77)
+  if (
+    input.at !== null &&
+    (place?.header.kind !== "place" || !world.knowsPlace(input.at))
+  )
     return refuse("UNKNOWN_ENTITY", `No place has the id “${input.at}”.`);
+  // where the trade is, as a refusal names it: never a secret place the view has not discovered
+  const tradedAt =
+    marketId !== null && world.knowsPlace(marketId)
+      ? `at ${name(marketId)}`
+      : `where ${name(who.header.id)} stands`;
   if (input.at !== null && input.at !== here)
     return refuse(
       "NOT_TOGETHER",
@@ -569,7 +580,7 @@ export function decideTrade(
           )
         : refuse(
             "NO_MARKET",
-            `${marketId === null ? "Nowhere" : name(marketId)} is no market of the seeded world.`,
+            `There is no market of the seeded world ${tradedAt}.`,
             "Trade at a settlement's market, or give the price with --price <amount>.",
           );
     if (!goodNames(world.pack).includes(good))
@@ -585,7 +596,7 @@ export function decideTrade(
     if (input.op === "buy" && !sellsGood(market, good))
       return refuse(
         "NOT_SOLD_HERE",
-        `The market at ${name(market.settlementId)} has no ${good}: it sells only what it produces (${market.produces.join(", ")}).`,
+        `The market ${tradedAt} has no ${good}: it sells only what it produces (${market.produces.join(", ")}).`,
       );
     const lot = marketLot(
       world,
@@ -762,7 +773,7 @@ export function decideTrade(
       ...(priceC.id === paidC.id ? {} : { paidMoney: moneyText(paid, paidC) }),
       ...(market !== null && marketId !== null ? { at: marketId } : {}),
       stackNow,
-      // a stack the trade made is named plainly in the party's line: no undo leaves it nameless
+      // the name of a stack the trade made, for its lines once an undo took it away (retiredOf)
       ...(created ? { created: true, madeName: madeName(good) } : {}),
       counters: [
         {
