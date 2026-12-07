@@ -547,7 +547,30 @@ const fixLogs = (gm: boolean) =>
     const damage = yield* store.logDamage;
     if (!damage.length) yield* store.recover;
     let repaired: readonly RepairedLog[] = [];
-    let revision = (yield* store.state).revision;
+    // a state that cannot be read repairs nothing: it is one of the errors of the report, as for
+    // every check, and the revision is the last event the log holds (PR #107 review)
+    const st = yield* Effect.result(store.state);
+    if (st._tag === "Failure") {
+      const e = st.failure;
+      if (e.code !== "BAD_FILE" && e.code !== "BAD_CAMPAIGN") return yield* e;
+      const report = yield* campaignReport(store, gm);
+      const logs = yield* Effect.result(store.logs);
+      const errors = report.errors.some((r) => r.message === issueOf(e).message)
+        ? report.errors
+        : [...report.errors, issueOf(e)];
+      return {
+        command: "check",
+        revision:
+          logs._tag === "Success" ? lastSeq(logs.success.events.lines) : 0,
+        warnings: [],
+        ...erased(
+          { errors, warnings: report.warnings, counts: report.counts },
+          (d) => reportLines(d).join("\n"),
+        ),
+        ...failing(errors),
+      } satisfies Success;
+    }
+    let revision = st.success.revision;
     if (damage.length) {
       const r = yield* store.commitRepairing((_ctx, done) =>
         plan({

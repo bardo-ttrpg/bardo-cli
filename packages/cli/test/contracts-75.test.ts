@@ -210,9 +210,10 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     );
     cleanup(join(own, ".bardo/state.json"));
     symlinkSync(join(out, "state.json"), join(own, ".bardo/state.json"));
-    for (const mode of [[], ["--gm"]]) {
+    // --accept and --fix give the same report (PR #107 review)
+    for (const mode of [[], ["--gm"], ["--accept"], ["--fix"]]) {
       const json = sound(await bardoIn(own, "check", ...mode, "--json"));
-      expect(json.error?.code).toBe("CHECK_FAILED");
+      expect(json.error?.code, mode.join(" ")).toBe("CHECK_FAILED");
       expect(errorCodes(json)).toContain("BAD_FILE");
       // the revision the log holds, not 0 (PR #107 review)
       expect(json.revision).toBe(1);
@@ -241,6 +242,34 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
 });
 
 describe("init after a stopped init, and inits run together (issue #75)", () => {
+  // check cannot run while another command holds the lock, so the hint is the lock's own (PR
+  // #107 review)
+  it("an init that waits out another command's lock says so, not to run check", () => {
+    const root = tempDir();
+    const dir = join(root, "c");
+    mkdirSync(join(dir, ".bardo"), { recursive: true });
+    writeFileSync(
+      join(dir, ".bardo/lock"),
+      JSON.stringify({
+        pid: 1,
+        host: "elsewhere.invalid",
+        ts: Date.now(),
+        token: "x",
+      }),
+    );
+    try {
+      for (const args of [[], ["--here"]]) {
+        const r = initIn(dir, { BARDO_LOCK_WAIT_MS: "300" }, ...args);
+        expect(jsonOf(r.stdout).error, args.join(" ")).toEqual({
+          code: "LOCK_TIMEOUT",
+          message: "Another bardo command holds the campaign lock. Try again.",
+          hint: "Try again. Bardo never takes the lock from a running command; if none is running, remove .bardo/lock by hand.",
+        });
+      }
+    } finally {
+      cleanup(root);
+    }
+  });
   for (const fault of ["journal", "undo"])
     it(`after a stop at ${fault}, init --here finishes it and says so; without --here it is INIT_STOPPED`, () => {
       const dir = join(tempDir(), "campaign");

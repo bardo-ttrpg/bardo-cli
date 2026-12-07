@@ -110,6 +110,9 @@ export const UNVIEWABLE =
  * m7 P3-14). Fixed text only, never the campaign's.
  */
 const UNVIEWABLE_HINTS: Readonly<Record<string, string>> = {
+  // check cannot run while another command holds the lock either
+  LOCK_TIMEOUT:
+    "Try again. Bardo never takes the lock from a running command; if none is running, remove .bardo/lock by hand.",
   CAMPAIGN_TOO_NEW:
     "Update Bardo (pnpm add -g @bardo-ttrpg/cli), then run the command again; bardo check names the campaign's format.",
 };
