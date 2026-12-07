@@ -116,18 +116,33 @@ describe("changelog fragments (pnpm changelog)", () => {
   });
 
   it("adds a note's line at the end of its section and changes nothing else, byte for byte", () => {
-    const line = "- **A note.** Folded in.";
-    const after = fold(CHANGELOG, [
-      { name: "changes/a.md", text: `### Fixed\n\n${line}\n` },
-    ]);
-    // the last line of [Unreleased]'s Fixed section, then the line, then the rest as it was
-    const lines = CHANGELOG.split("\n");
-    const start = lines.indexOf("## [Unreleased]");
-    const fixed = lines.indexOf("### Fixed", start);
-    let last = fixed + 2;
-    while (lines[last + 1]?.startsWith("- ")) last++;
-    expect(after).toBe(
-      [...lines.slice(0, last + 1), line, ...lines.slice(last + 1)].join("\n"),
+    const released = [
+      "## [1.0.0] – 2026-01-01",
+      "",
+      "### Fixed",
+      "",
+      "- old",
+      "",
+    ];
+    const note = [{ name: "changes/a.md", text: "### Fixed\n\n- new\n" }];
+    // [Unreleased] with a Fixed section: the line goes at its end
+    const open = [
+      "# Changelog",
+      "",
+      "## [Unreleased]",
+      "",
+      "### Fixed",
+      "",
+      "- f1",
+      "",
+    ];
+    expect(fold([...open, ...released].join("\n"), note)).toBe(
+      [...open.slice(0, -1), "- new", "", ...released].join("\n"),
+    );
+    // just released, [Unreleased] empty: a Fixed section of its own, the release untouched
+    const empty = ["# Changelog", "", "## [Unreleased]", ""];
+    expect(fold([...empty, ...released].join("\n"), note)).toBe(
+      [...empty, "### Fixed", "", "- new", "", ...released].join("\n"),
     );
   });
 
