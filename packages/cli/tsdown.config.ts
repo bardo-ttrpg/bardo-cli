@@ -27,5 +27,15 @@ export default defineConfig([
     define: { BARDO_PUBLISHED: "true" },
     plugins: [thirdPartyLicenses("bardo")],
   },
-  { ...bundle, outDir: "dist-test", sourcemap: "hidden" },
+  {
+    ...bundle,
+    outDir: "dist-test",
+    sourcemap: "hidden",
+    // tools/coverage-all.ts (BARDO_COVERAGE=1) builds it whole: code no test reaches counts as
+    // not run only if it is in the bundle
+    ...(process.env.BARDO_COVERAGE === "1" && {
+      treeshake: false,
+      minify: false,
+    }),
+  },
 ]);

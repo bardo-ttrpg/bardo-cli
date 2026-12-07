@@ -2,8 +2,10 @@
 // packages/*/src through the test bundle's source maps (#61). The bundle must not name them: Node
 // would then copy the 8 MB map into the coverage file of every bardo process a test starts.
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { hasBin } from "./helpers.ts";
+import { ROOT, report } from "../../../tools/coverage-report.ts";
+import { BIN, cleanup, hasBin, spawnBounded, tempDir } from "./helpers.ts";
 
 const read = (file: string) =>
   readFileSync(new URL(`../dist-test/${file}`, import.meta.url), "utf8");
@@ -17,6 +19,33 @@ describe.skipIf(!hasBin())("the test bundle", () => {
     ] as const) {
       expect(JSON.parse(read(`${bundle}.map`)).sources).toContain(source);
       expect(read(bundle)).not.toContain("sourceMappingURL");
+    }
+  });
+
+  it("maps a bardo process's coverage back to the source: the lines it ran, and not the rest", () => {
+    const raw = tempDir();
+    try {
+      spawnBounded(process.execPath, [BIN, "--help"], {
+        env: { ...process.env, NODE_V8_COVERAGE: raw },
+      });
+      expect(report(raw, join(raw, "report"), ["json"]).status).toBe(0);
+      const file = join(ROOT, "packages/cli/src/main.ts");
+      const coverage = JSON.parse(
+        readFileSync(join(raw, "report/coverage-final.json"), "utf8"),
+      )[file];
+      const lines = readFileSync(file, "utf8").split("\n");
+      const hits = (text: string) => {
+        const line = lines.findIndex((l) => l.includes(text)) + 1;
+        return Object.entries(
+          coverage.statementMap as Record<string, { start: { line: number } }>,
+        )
+          .filter(([, at]) => at.start.line === line)
+          .map(([id]) => coverage.s[id]);
+      };
+      expect(hits("if (Exit.isSuccess(exit)) return;")).toEqual([1]);
+      expect(hits("process.exitCode = EXIT_CODES.internal;")).toEqual([0]);
+    } finally {
+      cleanup(raw);
     }
   });
 });
