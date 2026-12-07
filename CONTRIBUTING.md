@@ -25,6 +25,7 @@ pnpm check
 
 - Pin dependencies exactly. A new version must be at least three days old (`minimumReleaseAge`).
 - Every change comes with tests, and property tests (fast-check) where an invariant matters. Write a failing test first.
+- A change a player or a contributor would notice gets a note of its own, `changes/<branch>.md` with any `/` in the branch's name made a `-` (`changes/claude-fix-x.md` for `claude/fix-x`), written as it will read in `CHANGELOG.md`: a Keep a Changelog heading (`### Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security`), then one `- ` line per change. Pull requests other than the release's never edit `CHANGELOG.md`, so they never conflict there; `changelog.test.ts` checks every note.
 - Keep commands thin: load, decide in core, commit.
 - A comment that only restates the code goes. A comment that guards an invariant (secrecy, undo, locking, rulebook text) is turned into a test before it is deleted.
 - Never commit rulebook text, private test material (`private/`) or secrets. Write rules in your own words. The playtest `no-book-text` check looks for copied rulebook text in tracked files.
@@ -32,8 +33,8 @@ pnpm check
 
 ## Files for agents
 
-- `AGENTS.md` is the working guide for any coding agent in this repo: layout and rules.
-- `CLAUDE.md` imports `AGENTS.md`, so Claude Code reads the same text.
+- `AGENTS.md` is the working guide for any coding agent in this repo: layout and rules. `packages/core`, `packages/cli`, `packages/mcp` and `tools/playtest` each have one more for their own folder.
+- Each `CLAUDE.md` imports the `AGENTS.md` beside it, so Claude Code reads the same text.
 - `.claude/skills/` holds project skills, copied unchanged from Matt Pocock's skills and pstack. Sources and licences are in `.claude/THIRD_PARTY.md`. Keep only skills this repo uses.
 
 Claude uses these skills on its own when they fit: `tdd`, `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grilling`, `prototype`, `research` and `writing-for-agents`.
@@ -71,13 +72,13 @@ Each milestone is code-reviewed in a fresh session, with no memory of writing it
 
 ## Commits and branches
 
-Use a branch per change and small commits that name their files (never `git add -A`). Never force-push, and never rewrite shared history.
+Use a branch per change and small commits that name their files (never `git add -A`). Never force-push, and never rewrite shared history. A pull request merges when its `ci-ok` check passes: that job waits for every other CI job and passes only when each passed, or was skipped because the change touched documentation alone (`packages/cli/scripts/ci-paths.ts` says which paths run the tests).
 
 ## Releasing
 
 `.github/workflows/publish.yml` publishes `@bardo-ttrpg/cli` when a tag `v<version>` is pushed. It refuses a tag that is not the version in `packages/cli/package.json`, runs `pnpm check`, then runs `pnpm publish`. It holds no npm token: npm trusted publishing gives it a short-lived one, and npm adds provenance, which needs the repository to be public.
 
-1. Set the version in `packages/cli/package.json`, in the agent plugin manifests (`plugin.json`, `.claude-plugin/plugin.json`, `gemini-extension.json`; `distribution.test.ts` fails until they match) and in the MCP server's four files (`packages/mcp/package.json`, `server.json` twice, `mcpb/manifest.json`; `release.test.ts` fails until they match), move the CHANGELOG's notes under it, and merge to `main`.
+1. Set the version in `packages/cli/package.json`, in the agent plugin manifests (`plugin.json`, `.claude-plugin/plugin.json`, `gemini-extension.json`; `distribution.test.ts` fails until they match) and in the MCP server's four files (`packages/mcp/package.json`, `server.json` twice, `mcpb/manifest.json`; `release.test.ts` fails until they match). Run `pnpm changelog`, which folds the notes in `changes/` into the CHANGELOG's `[Unreleased]` and removes them, then add `## [x.y.z] – YYYY-MM-DD` below an empty `## [Unreleased]` (the heading stays: the next fold needs it) and move the notes under it, update the link references at the bottom (`[Unreleased]` compares from the new tag; add an `[x.y.z]` line), and merge to `main` through the release's pull request.
 2. Tag that commit `v<version>` and push the tag. The workflow refuses a tag whose commit is not on `main`.
 
 The same tag runs `.github/workflows/standalone.yml`, which builds `bardo` as one program with Node.js inside (a Node single executable application, `packages/cli/scripts/standalone.ts`) on each system it is for, plays it there (`scripts/smoke.ts`), and attaches the five archives and `SHA256SUMS` to the tag's GitHub release, making the release if there is none yet. The install scripts on bardo.gg download them from the latest release when a player has no Node.js. CI builds and plays it on Linux, Windows and macOS for every change. It needs Node 26, the exact version pinned in both workflows; that Node is what the programs carry, so bump it for Node security releases.

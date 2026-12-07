@@ -1,4 +1,4 @@
-// A campaign grown at scale by writing its files directly (m15-scale.test.ts).
+// A campaign grown at scale by writing its files directly (scale-entity-cap.test.ts).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { copyExample } from "./helpers.ts";

@@ -74,7 +74,6 @@ import { clocksSeen, clockText } from "./clock.ts";
 import { fightLines } from "./fight.ts";
 import { peopleView } from "./people.ts";
 import { spotlightNow } from "./players.ts";
-import { questsOf } from "./quest.ts";
 import { limitsShown, PAUSED_LINE, pausedNow } from "./safety.ts";
 import { sessionsOf } from "./session.ts";
 import {
@@ -86,7 +85,7 @@ import {
   run,
   viewSpec,
 } from "./shared.ts";
-import { cluesOf, threadsOf } from "./storyFiles.ts";
+import { cluesOf, questsOf, threadsOf } from "./storyFiles.ts";
 import { tableFiles } from "./table.ts";
 
 const forFlag = Flag.String("for").pipe(
@@ -475,7 +474,12 @@ export const brief = Command.make(
         }
         const context = eventContext(v.events, v.claims);
         sections.push({
-          title: "Since the session began",
+          // with no session running, it reads from the last one's start, or the campaign's (#77)
+          title: running
+            ? "Since the session began"
+            : v.sessions.length
+              ? "Since the last session began"
+              : "Since the campaign began",
           // a player view's, from its sight log alone
           lines:
             lens.kind === "gm"

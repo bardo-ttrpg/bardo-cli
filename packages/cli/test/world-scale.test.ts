@@ -1,5 +1,5 @@
 // A seeded world of about 2,000 places, made by world seed in steps of at most 200 files (the
-// entity cap was 2,000 before M15; m15-scale.test.ts holds 10,000). scene stays fast by reading each entity folder in one synchronous pass. Nothing is
+// entity cap was 2,000 before M15; scale-entity-cap.test.ts holds 10,000). scene stays fast by reading each entity folder in one synchronous pass. Nothing is
 // cached between commands (M3 fix 1): a file left at .bardo/cache/index.json, valid or
 // damaged, changes no output. Set BARDO_PERF=1 to print the timings.
 import {

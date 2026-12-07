@@ -16,7 +16,6 @@ import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { inFlag, tonguesFor } from "./lang.ts";
-import { questsOf } from "./quest.ts";
 import {
   calendarOf,
   clockNow,
@@ -32,6 +31,7 @@ import {
   unseenText,
   waitsForSetup,
 } from "./shared.ts";
+import { questsOf } from "./storyFiles.ts";
 
 /**
  * The unseen reply of a telling or doubting the party's view does not see (partyReply): a no-op
