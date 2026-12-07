@@ -4,11 +4,14 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { GATE_PASSED, gateFailure, runsFor } from "../scripts/ci-paths.ts";
 import { spawnBounded } from "./helpers.ts";
 
 const read = (p: string) =>
@@ -176,25 +179,6 @@ describe("the Homebrew bump workflow", () => {
 });
 
 describe("the CI path filter", () => {
-  /** Whether a push changing `path` runs CI: GitHub's rule, the last pattern that matches wins. */
-  const runsFor = (yml: string, path: string) => {
-    const list = yml.slice(yml.indexOf("paths:"), yml.indexOf("pull_request:"));
-    let runs = false;
-    for (const [, raw = ""] of list.matchAll(/^ {6}- "?([^"\n]+)"?$/gm)) {
-      const drop = raw.startsWith("!");
-      const glob = drop ? raw.slice(1) : raw;
-      const re = new RegExp(
-        `^${glob
-          .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-          .replace(/\*\*\/|\*\*|\*/g, (w) =>
-            w === "**/" ? "(?:.*/)?" : w === "**" ? ".*" : "[^/]*",
-          )}$`,
-      );
-      if (re.test(path)) runs = !drop;
-    }
-    return runs;
-  };
-
   it("runs CI for every documentation file a test or script reads, and skips the rest", () => {
     const sources = [
       ...readdirSync(new URL(".", import.meta.url), { recursive: true }),
@@ -212,25 +196,152 @@ describe("the CI path filter", () => {
     expect([...read]).toEqual(
       expect.arrayContaining(["README.md", "docs/perception.md"]),
     );
-    for (const p of read) expect(runsFor(CI, p), p).toBe(true);
+    for (const p of read) expect(runsFor(p), p).toBe(true);
     for (const p of [
       "src/x.ts",
       "examples/a/b.md",
       "packages/cli/test/fixtures/x.md",
     ])
-      expect(runsFor(CI, p), p).toBe(true);
+      expect(runsFor(p), p).toBe(true);
     for (const p of [
       "GLOSSARY.md",
       "docs/adr/0001.md",
       ".claude/skills/x/SKILL.md",
       "LICENSE",
     ])
-      expect(runsFor(CI, p), p).toBe(false);
-    // pull_request filters the same paths as push
+      expect(runsFor(p), p).toBe(false);
+  });
+
+  /** A GitHub Actions expression as a workflow writes it: `${{ e }}`. */
+  const gh = (e: string) => `\${{ ${e} }}`;
+
+  /** The jobs of ci.yml, by id, each with its text up to the next job. */
+  const jobs = () => {
+    const body = CI.slice(CI.indexOf("\njobs:\n"));
+    const parts = body.split(/^ {2}(?=[\w-]+:$)/m).slice(1);
+    return new Map(parts.map((p) => [p.slice(0, p.indexOf(":")), p]));
+  };
+
+  it("always reports ci-ok, the one check a merge needs, even when the tests are skipped", () => {
+    // a path filter on the trigger would leave ci-ok missing on a documentation-only pull request
     const on = CI.slice(0, CI.indexOf("permissions:"));
-    const [push = "", pr = ""] = on.split("pull_request:");
-    const listOf = (t: string) => t.match(/^ {6}- .*$/gm);
-    expect(listOf(pr)).toEqual(listOf(push));
+    expect(on).not.toMatch(/paths/);
+    const all = jobs();
+    const gate = all.get("ci-ok") ?? "";
+    expect(gate).toMatch(/^ {4}name: ci-ok$/m);
+    // always(), not !cancelled(): a cancelled run then ends with ci-ok red, never skipped
+    expect(gate).toMatch(/^ {4}if: always\(\)$/m);
+    const needs = gate.match(/^ {4}needs: \[(.*)\]$/m)?.[1]?.split(", ");
+    expect(needs?.sort()).toEqual(
+      [...all.keys()].filter((j) => j !== "ci-ok").sort(),
+    );
+    expect(gate).toContain(`CHANGES: ${gh("needs.changes.result")}`);
+    expect(gate).toContain(`CODE: ${gh("needs.changes.outputs.code")}`);
+    expect(gate).toContain(`RESULTS: ${gh("join(needs.*.result, ' ')")}`);
+    expect(gate).toContain("node packages/cli/scripts/ci-paths.ts --gate");
+  });
+
+  it("passes ci-ok only when the changes job answered and every job passed, or was skipped for documentation", () => {
+    const docs = ["success", "skipped", "skipped", "skipped"];
+    const code = ["success", "success", "success", "success"];
+    expect(gateFailure("success", "false", docs)).toBeNull();
+    expect(gateFailure("success", "true", code)).toBeNull();
+    for (const [changes, out, results] of [
+      // the tests were skipped though code changed
+      ["success", "true", docs],
+      // the changes job lost its answer, failed or was cancelled
+      ["success", "", docs],
+      ["failure", "", ["failure", "skipped", "skipped", "skipped"]],
+      ["cancelled", "false", docs],
+      // a job failed, was cancelled or timed out
+      ["success", "true", ["success", "failure", "success", "success"]],
+      ["success", "true", ["success", "success", "cancelled", "success"]],
+      ["success", "false", ["success", "skipped", "failure", "skipped"]],
+    ] as const)
+      expect(
+        gateFailure(changes, out, results),
+        `${changes} ${out} ${results}`,
+      ).not.toBeNull();
+  });
+
+  it("runs every test job unless the changes job said no path runs them", () => {
+    const all = jobs();
+    const changes = all.get("changes") ?? "";
+    // a moved file counts at its old path too, and a failed git diff fails the step
+    expect(changes).toContain(
+      "git -c core.quotePath=false diff --name-only --no-renames",
+    );
+    expect(changes).toContain("node packages/cli/scripts/ci-paths.ts");
+    expect(changes).toMatch(/^ {8}shell: bash$/m);
+    expect(changes).toMatch(/^ {10}fetch-depth: 0$/m);
+    for (const [id, job] of all) {
+      if (id === "changes" || id === "ci-ok") continue;
+      expect(job, id).toMatch(/^ {4}needs: changes$/m);
+      // fails closed: an empty or lost answer runs the tests
+      expect(job, id).toMatch(
+        /^ {4}if: needs\.changes\.outputs\.code != 'false'$/m,
+      );
+    }
+  });
+
+  it("lets every push to main finish its tests: only a pull request's newer push cancels the older run", () => {
+    // a push to main is a group of its own, so no later push cancels it or replaces it while it waits
+    expect(CI).toContain(
+      `group: ci-${gh("github.workflow")}-${gh("github.event_name == 'pull_request' && github.ref || github.sha")}`,
+    );
+    expect(CI).toMatch(/^ {2}cancel-in-progress: true$/m);
+  });
+
+  it("passes ci-ok only on the gate's own words, so a gate that never ran fails it", () => {
+    const gate = jobs().get("ci-ok") ?? "";
+    expect(gate).toContain(`[ "$out" = "${GATE_PASSED}" ]`);
+    const script = fileURLToPath(
+      new URL("../scripts/ci-paths.ts", import.meta.url),
+    );
+    const run = (env: Record<string, string>) =>
+      spawnBounded(process.execPath, [script, "--gate"], {
+        env: { ...process.env, ...env },
+      });
+    const pass = run({
+      CHANGES: "success",
+      CODE: "false",
+      RESULTS: "success skipped skipped skipped",
+    });
+    expect([pass.status, pass.stdout]).toEqual([0, `${GATE_PASSED}\n`]);
+    const fail = run({
+      CHANGES: "success",
+      CODE: "true",
+      RESULTS: "success failure success success",
+    });
+    expect(fail.status).toBe(1);
+    expect(fail.stdout).not.toContain(GATE_PASSED);
+    // no results at all is a broken workflow, never a pass
+    expect(gateFailure("success", "true", [])).not.toBeNull();
+  });
+
+  it("reads the changed paths from stdin and prints the job's output, also through a link", () => {
+    const script = fileURLToPath(
+      new URL("../scripts/ci-paths.ts", import.meta.url),
+    );
+    const out = (input: string, path = script) => {
+      const r = spawnBounded(process.execPath, [path], { input });
+      expect(r.status, r.stderr).toBe(0);
+      return r.stdout;
+    };
+    expect(out("docs/adr/0009.md\nGLOSSARY.md\n")).toBe("code=false\n");
+    expect(out("docs/adr/0009.md\npackages/core/src/x.ts\n")).toBe(
+      "code=true\n",
+    );
+    expect(out("")).toBe("code=false\n");
+    if (process.platform !== "win32") {
+      const dir = mkdtempSync(join(tmpdir(), "bardo-ci-paths-"));
+      try {
+        symlinkSync(script, join(dir, "ci-paths.ts"));
+        expect(out("src/x.ts\n", join(dir, "ci-paths.ts"))).toBe("code=true\n");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
   });
 });
 
