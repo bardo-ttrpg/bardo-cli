@@ -1,4 +1,3 @@
-import { execFileSync, spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -301,9 +300,8 @@ describe("the CI path filter", () => {
       new URL("../scripts/ci-paths.ts", import.meta.url),
     );
     const run = (env: Record<string, string>) =>
-      spawnSync(process.execPath, [script, "--gate"], {
+      spawnBounded(process.execPath, [script, "--gate"], {
         env: { ...process.env, ...env },
-        encoding: "utf8",
       });
     const pass = run({
       CHANGES: "success",
@@ -326,8 +324,11 @@ describe("the CI path filter", () => {
     const script = fileURLToPath(
       new URL("../scripts/ci-paths.ts", import.meta.url),
     );
-    const out = (input: string, path = script) =>
-      execFileSync(process.execPath, [path], { input, encoding: "utf8" });
+    const out = (input: string, path = script) => {
+      const r = spawnBounded(process.execPath, [path], { input });
+      expect(r.status, r.stderr).toBe(0);
+      return r.stdout;
+    };
     expect(out("docs/adr/0009.md\nGLOSSARY.md\n")).toBe("code=false\n");
     expect(out("docs/adr/0009.md\npackages/core/src/x.ts\n")).toBe(
       "code=true\n",
