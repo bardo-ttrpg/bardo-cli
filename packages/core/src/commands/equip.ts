@@ -1,6 +1,7 @@
 import { CONDITION, serializeEntityFile } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import type { CalendarDef } from "../time/calendar.ts";
+import type { Shown } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
 import { type Plan, plan } from "./plan.ts";
@@ -37,9 +38,12 @@ export function decideEquip(
     readonly party?: readonly string[];
     /** The GM's reply (--gm-reply): a refusal may name what an NPC wears. */
     readonly gm?: boolean;
+    /** How the reply's view names an entity (Lens.display), for a refusal. */
+    readonly display: (id: string) => Shown;
   },
   ctx: CommitContext,
 ): Plan<EquipOutput> | Refusal {
+  const name = (id: string) => world.display(id).name;
   const who = world.entities.get(input.who);
   if (!who)
     return refuse("UNKNOWN_ENTITY", `Nothing has the id “${input.who}”.`);
@@ -51,7 +55,7 @@ export function decideEquip(
   if (t.header.kind !== "thing" || t.header.at !== who.header.id)
     return refuse(
       "NOT_CARRIED",
-      `${who.header.id} does not carry ${t.header.id} in hand.`,
+      `${name(who.header.id)} does not carry ${name(t.header.id)} in hand.`,
       `Give it to them first: bardo give ${t.header.id} --to ${who.header.id}`,
     );
   const slot = input.slot === null ? null : input.slot.trim().toLowerCase();
@@ -63,12 +67,12 @@ export function decideEquip(
   if (input.op === "unequip") {
     if (slot !== null) return refuse("USAGE", "unequip takes no --slot.");
     if (t.header.equipped === undefined)
-      return refuse("NOT_EQUIPPED", `${t.header.id} is not equipped.`);
+      return refuse("NOT_EQUIPPED", `${name(t.header.id)} is not equipped.`);
   } else {
     if (t.header.equipped !== undefined && (slot ?? true) === t.header.equipped)
       return refuse(
         "ALREADY_THERE",
-        `${t.header.id} is equipped${slot === null ? "" : ` in ${slot}`} already.`,
+        `${name(t.header.id)} is equipped${slot === null ? "" : ` in ${slot}`} already.`,
       );
     const taken =
       slot === null
@@ -84,7 +88,7 @@ export function decideEquip(
       return world.gm === true || (world.party ?? []).includes(who.header.id)
         ? refuse(
             "SLOT_TAKEN",
-            `${taken.header.id} is equipped in ${slot} already.`,
+            `${name(taken.header.id)} is equipped in ${slot} already.`,
             `Unequip it first: bardo unequip ${who.header.id} ${taken.header.id}`,
           )
         : refuse("SLOT_TAKEN");

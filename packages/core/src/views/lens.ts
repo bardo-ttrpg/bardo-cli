@@ -871,7 +871,11 @@ export function makeLens(
       return {
         name: shownAs === undefined ? HIDDEN : redact(hideSecrets(shownAs)),
       };
-    const name = e?.name ?? header?.name ?? gone?.names[0] ?? id;
+    // a gone entity that hid nothing: the name the log kept for it (retiredOf), else its id
+    const plain = (world.retired ?? []).findLast(
+      (p) => p.id === id && p.shownAs === undefined,
+    )?.names[0];
+    const name = e?.name ?? header?.name ?? gone?.names[0] ?? plain ?? id;
     return { id, name: redact(name) };
   };
   return {

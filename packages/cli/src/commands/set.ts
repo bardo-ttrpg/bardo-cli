@@ -14,6 +14,7 @@ import {
   setGateData,
   setView,
   tonguesOf,
+  viewKnowsPlace,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -293,6 +294,12 @@ export const give = Command.make(
                 knowledge,
                 facts: factHistory(events),
                 party,
+                display: (id) => lens.display(id),
+                knowsPlace: viewKnowsPlace(
+                  map,
+                  lens.kind === "gm" ? null : lens.viewers,
+                  (id) => knowledge(id).claims,
+                ),
               },
               ctx,
             ),

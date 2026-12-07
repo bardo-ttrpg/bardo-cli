@@ -180,7 +180,7 @@ export function decideOracle(
   }
   return plan({
     command: "oracle",
-    summary: `${input.gm ? "GM-only: " : ""}Asked the oracle (${odds}): ${question} ${answer} (${answerRoll.total})${twist ? `; a twist: ${words.join(" / ")}` : ""}`,
+    summary: `${input.gm ? "GM-only: " : ""}Asked the oracle (${odds}): ${question}${/[.?!]$/.test(question) ? "" : "?"} Answer: ${answer} (${answerRoll.total})${twist ? `; a twist: ${words.join(" / ")}` : ""}`,
     data: {
       question,
       odds,

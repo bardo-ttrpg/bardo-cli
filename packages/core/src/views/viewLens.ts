@@ -79,12 +79,16 @@ export function retiredOf(events: readonly EventLine[]): Protected[] {
     }
     return at.from;
   };
-  return events.flatMap((e) =>
-    (e.protect ?? []).map((p) => {
+  return events.flatMap((e) => [
+    ...(e.protect ?? []).map((p) => {
       const w = within(p.id, e.seq, e.seq);
       return w ? { ...p, of: root(w) } : p;
     }),
-  );
+    // a stack a trade made, which hides nothing: its name, for its lines once it is gone (issue #77)
+    ...(typeof e.data.id === "string" && typeof e.data.madeName === "string"
+      ? [{ id: e.data.id, names: [e.data.madeName], secrets: [] }]
+      : []),
+  ]);
 }
 
 function viewRefusal(spec: ViewSpec, source: LensSource): Refusal | null {
