@@ -139,3 +139,19 @@ export const exitWords = (x: Pick<Exit, "minutes" | "kind" | "crossing">) =>
     ...(x.kind ? [x.kind] : []),
     ...(x.crossing ? [x.crossing] : []),
   ].join(", ");
+
+/**
+ * Whether a view knows of the place `id`: the GM's (`viewers` null) every one, a player view a
+ * secret place once one of its characters discovered it or stands in it, as its scene shows it.
+ */
+export function viewKnowsPlace(
+  entities: ReadonlyMap<string, Entity>,
+  viewers: readonly string[] | null,
+  claimsOf: (holder: string) => readonly Claim[],
+): (id: string) => boolean {
+  if (viewers === null) return () => true;
+  const k = wayKnowledge(viewers.flatMap(claimsOf), viewers);
+  return (id) =>
+    seesPlace(entities, id, k) ||
+    viewers.some((v) => entities.get(v)?.header.at === id);
+}

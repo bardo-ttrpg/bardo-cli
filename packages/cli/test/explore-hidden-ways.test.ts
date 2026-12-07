@@ -178,8 +178,9 @@ describe("hidden ways and secret places", () => {
         "Cellar",
       );
       await ok(dir, "move", "tamsin", "--to", "lantern-inn");
+      // the party knows the way (Wren found it), so its refusal says Tamsin has not (issue #77)
       expect(await code(dir, "move", "tamsin", "--to", "cellar")).toBe(
-        "NO_EXIT",
+        "HIDDEN_WAY",
       );
       await ok(dir, "tell", "wren", "tamsin", "--about", "cellar");
       await ok(dir, "move", "tamsin", "--to", "cellar");

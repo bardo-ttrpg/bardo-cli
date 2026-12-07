@@ -195,7 +195,8 @@ interface ReplaceOptions {
 function replacer(
   terms: ReadonlyMap<string, string>,
   keeps: ReadonlyMap<string, readonly Keep[]> = new Map(),
-  cased: ReadonlySet<string> = new Set(),
+  cased: ReadonlyMap<string, readonly boolean[]> = new Map(),
+  nameOnly: ReadonlySet<string> = new Set(),
 ) {
   if (terms.size === 0)
     return (
@@ -228,6 +229,9 @@ function replacer(
     opts: ReplaceOptions = {},
   ) => {
     const text = input.normalize("NFC");
+    // a word of a hidden name may be part of the whole name a control character splits
+    // ("Sis\u001bter Ide"): the output boundary strips them and redacts again, and finds it then
+    const split = nameOnly.size > 0 && stripControl(text) !== text;
     let out = "";
     let last = 0;
     for (const m of text.matchAll(re)) {
@@ -240,13 +244,25 @@ function replacer(
       )
         continue;
       if (t !== undefined && opts.skip?.(t)) continue;
+      // a word of a hidden name counts only where it is written as a name ("Vell" of "Mara
+      // Vell"): in lower case it is an ordinary word (issue #66)
+      if (
+        t !== undefined &&
+        nameOnly.has(t) &&
+        (split || !/^\p{Lu}/u.test(word))
+      )
+        continue;
       if (opts.bookkeeping && inBookkeeping(text, at, word)) continue;
       if (at > 0 && key(text.slice(at - 1, at + word.length + 1)) === HIDDEN)
         continue;
-      // a name written with a capital, met in lower case, may be an ordinary word ("will" for
-      // "Will"): it is hidden, never shown as the name's disguise, which would tell the party
-      // whose name it is and that they exist (issue #66). `get` decides; without one it is hidden.
-      const asWord = t !== undefined && cased.has(t) && !/^\p{Lu}/u.test(word);
+      // a name written with a capital, met with a word of it in lower case, may be ordinary words
+      // ("will" for "Will"): it is hidden, never shown as the name's disguise, which would tell
+      // the party whose name it is and that they exist (issue #66). `get` decides; without one it
+      // is hidden.
+      const caps = t === undefined ? undefined : cased.get(t);
+      const asWord =
+        caps !== undefined &&
+        runsOf(word).some((r, i) => caps[i] === true && !/^\p{Lu}/u.test(r));
       const got =
         t === undefined
           ? undefined
@@ -280,6 +296,37 @@ const STOP_WORDS = new Set(["a", "an", "the", "of", "and"]);
 const wordsOf = (s: string) =>
   (slugify(s) ?? "").split("-").filter((w) => w !== "" && !STOP_WORDS.has(w));
 
+const normalName = (s: string) => stripControl(s).normalize("NFC");
+
+const NAME_WORD = /[\p{L}\p{N}]+/gu;
+const runsOf = (s: string) =>
+  [...normalName(s).matchAll(NAME_WORD)].map((m) => m[0]);
+
+/**
+ * The words of a hidden name of more than one word that player views hide on their own where
+ * they are written as a name ("Mara" and "Vell" of "Mara Vell", issue #66): each that begins with
+ * a capital, has at least MIN_REDACTED characters and is not a word of Bardo's own output.
+ */
+export function nameWords(name: string): string[] {
+  const words = runsOf(name);
+  return words.length < 2
+    ? []
+    : words.filter(
+        (w) =>
+          /^\p{Lu}/u.test(w) &&
+          w.length >= MIN_REDACTED &&
+          !PROTOCOL_WORDS.has(w.toLowerCase()),
+      );
+}
+
+/** Whether `text` holds `word` written as a name: as a whole word that begins with a capital. */
+const writtenAsName = (text: string, word: string) =>
+  [
+    ...normalName(text).matchAll(
+      new RegExp(`${BEFORE}${escapeRe(key(word))}${AFTER}`, "giu"),
+    ),
+  ].some((m) => /^\p{Lu}/u.test(m[0]));
+
 /**
  * Whether an entity's id gives away the name it hides behind shown_as: the id holds a word of
  * its name or aliases that its shown_as does not hold (review r3 F5).
@@ -305,7 +352,8 @@ const withoutArticle = (s: string) =>
 
 /**
  * Whether an entity's shown_as holds its name or an alias (without a leading article), as a
- * whole word or phrase: such a shown_as hides nothing (playtest finding 10a).
+ * whole word or phrase, or a word of it written as a name (nameWords): such a shown_as hides
+ * nothing (playtest finding 10a, issue #66).
  */
 export function nameInShownAs(
   h: Pick<EntityHeader, "name" | "shownAs"> & {
@@ -316,7 +364,10 @@ export function nameInShownAs(
   const shown = h.shownAs.replace(/\s+/g, " ");
   return [h.name, ...(h.aliases ?? [])].some((n) => {
     const bare = withoutArticle(n);
-    return bare !== "" && hasWord(shown, bare);
+    return (
+      (bare !== "" && hasWord(shown, bare)) ||
+      nameWords(n).some((w) => writtenAsName(shown, w))
+    );
   });
 }
 
@@ -357,8 +408,6 @@ export interface Protected {
   readonly of?: string;
 }
 
-const normalName = (s: string) => stripControl(s).normalize("NFC");
-
 /**
  * What is worked out once per header: a frozen header (as the store hands them out) never
  * changes, so a lens built again over the same entities does not walk every header again.
@@ -389,6 +438,14 @@ const secretTokensOf = once((h: EntityHeader) => {
 });
 
 export const protectedOf = once(protectionOf);
+
+/** A header's id, name and aliases, each whole and word by word, as name terms are keyed. */
+const nameKeysOf = once((h: EntityHeader) =>
+  [h.id, h.name, ...(h.aliases ?? [])].flatMap((n) => [
+    key(n.trim()),
+    ...runsOf(n).map(key),
+  ]),
+);
 
 function protectionOf(h: EntityHeader): Protected | null {
   return normalProtected({
@@ -437,6 +494,53 @@ export function isProtected(x: unknown): x is Protected {
     isStringArray(x.secrets) &&
     (x.shownAs === undefined || typeof x.shownAs === "string")
   );
+}
+
+/** What add and check say of a hidden name a player view cannot always tell from other text. */
+export const NAME_CLASH_TEXT = {
+  HIDDEN_NAME_SHARED:
+    "Another entity hides behind the same name (or alias), so player views cannot tell which one the name means: they show [hidden] for it, never either shown_as. Give one of them another name.",
+  HIDDEN_NAME_COMMON:
+    "A name hidden behind shown_as, or a word of it, is also an ordinary word of the campaign's text or another entity's name (or a word of one). Player views show [hidden] for it where it may mean something else, but where it begins a sentence they show the shown_as, which tells the party whose name that word is. Prefer a hidden name that is not an ordinary word and is no other entity's name.",
+} as const;
+
+/**
+ * The checker of the names hidden behind shown_as against the campaign (issue #66): for an entity
+ * that hides behind one, HIDDEN_NAME_SHARED when another entity in `headers` hides behind the
+ * same name or alias, else HIDDEN_NAME_COMMON when its name or an alias, or a word of one
+ * (nameWords), is a word `texts` hold in lower case (an ordinary word of the campaign) or a name
+ * of another entity in `headers`, or a word of one; else null.
+ */
+export function nameClashes(
+  headers: Iterable<EntityHeader>,
+  texts: Iterable<string>,
+): (h: EntityHeader) => keyof typeof NAME_CLASH_TEXT | null {
+  const ordinary = new Set<string>();
+  for (const t of texts)
+    for (const w of runsOf(t)) if (/^\p{Ll}/u.test(w)) ordinary.add(key(w));
+  const named = new Map<string, Set<string>>();
+  const hiding = new Map<string, Set<string>>();
+  const add = (m: Map<string, Set<string>>, k: string, id: string) =>
+    m.set(k, (m.get(k) ?? new Set()).add(id));
+  for (const h of headers) {
+    for (const k of nameKeysOf(h)) add(named, k, h.id);
+    if (h.shownAs !== undefined)
+      for (const n of [h.name, ...(h.aliases ?? [])])
+        add(hiding, key(n.trim()), h.id);
+  }
+  const other = (m: Map<string, Set<string>>, k: string, id: string) =>
+    [...(m.get(k) ?? [])].some((o) => o !== id);
+  return (h) => {
+    if (h.shownAs === undefined) return null;
+    const names = [h.name, ...(h.aliases ?? [])];
+    if (names.some((n) => other(hiding, key(n.trim()), h.id)))
+      return "HIDDEN_NAME_SHARED";
+    return names
+      .flatMap((n) => [key(n.trim()), ...nameWords(n).map(key)])
+      .some((k) => ordinary.has(k) || other(named, k, h.id))
+      ? "HIDDEN_NAME_COMMON"
+      : null;
+  };
 }
 
 /**
@@ -547,7 +651,25 @@ export function makeLens(
   const terms = new Map(secrets);
   const kinds = new Map<string, string>();
   const tokenOf = new Map<string, string | null>();
-  const cased = new Set<string>();
+  const cased = new Map<string, readonly boolean[]>();
+  // a hidden name that is a name the view knows another entity by, or a word of one, may mean
+  // that entity: it reads [hidden], never the shown-as (issue #66)
+  const knownWords = new Set<string>();
+  const knownNames: string[] = [];
+  // only an entity whose name meets a hidden name's word can matter
+  const hiddenKeys = new Set(
+    all.flatMap((p) =>
+      p.shownAs === undefined
+        ? []
+        : p.names.flatMap((n) => [nameKey(n), ...runsOf(n).map(key)]),
+    ),
+  );
+  for (const [id, e] of world.entities)
+    if (nameKeysOf(e.header).some((k) => hiddenKeys.has(k)) && knows(id)) {
+      for (const k of nameKeysOf(e.header)) knownWords.add(k);
+      for (const n of [e.header.name, ...(e.header.aliases ?? [])])
+        knownNames.push(normalName(n));
+    }
   for (const p of all) {
     if (p.shownAs === undefined || lifted(p)) continue;
     const shown = hideSecrets(p.shownAs);
@@ -560,15 +682,38 @@ export function makeLens(
     });
     for (const n of reveals ? [...p.names, p.id] : p.names)
       if (nameKey(n) !== "" && !secrets.has(nameKey(n))) {
-        terms.set(nameKey(n), shown);
-        if (/^\p{Lu}/u.test(n.trim())) cased.add(nameKey(n));
-        kinds.set(nameKey(n), world.entities.get(p.id)?.header.kind ?? "");
-        const was = tokenOf.get(nameKey(n));
+        const k = nameKey(n);
+        const was = tokenOf.get(k);
+        // ...as does a name another hidden entity hides behind with another shown-as
+        const other =
+          knownWords.has(k) ||
+          (was !== undefined && was !== p.id && terms.get(k) !== shown);
+        terms.set(k, other ? HIDDEN : shown);
+        if (/^\p{Lu}/u.test(n.trim()))
+          cased.set(
+            k,
+            runsOf(n).map((r) => /^\p{Lu}/u.test(r)),
+          );
+        kinds.set(k, world.entities.get(p.id)?.header.kind ?? "");
         tokenOf.set(
-          nameKey(n),
-          was === undefined || was === p.id ? p.id : null,
+          k,
+          !knownWords.has(k) && (was === undefined || was === p.id)
+            ? p.id
+            : null,
         );
       }
+  }
+  // each word of a hidden name of more than one, where it is written as a name, reads [hidden]
+  const nameOnly = new Set<string>();
+  for (const p of all) {
+    if (p.shownAs === undefined || lifted(p)) continue;
+    for (const k of p.names.flatMap(nameWords).map(key)) {
+      if (secrets.has(k) || knownWords.has(k) || tokenOf.get(k) === p.id)
+        continue;
+      if (!terms.has(k)) nameOnly.add(k);
+      else if (!nameOnly.has(k)) tokenOf.set(k, null);
+      terms.set(k, HIDDEN);
+    }
   }
   const keeps = new Map<string, Keep[]>();
   const keep = (k: string, core: string, at: number) =>
@@ -604,12 +749,20 @@ export function makeLens(
       if (terms.has(key(id))) continue;
       for (const m of id.matchAll(nameRe)) {
         const k = key(m[0]);
-        if (secrets.has(k)) continue;
-        if (own.get(id)?.has(k)) keep(k, id, m.index);
+        if (secrets.has(k) || nameOnly.has(k)) continue;
+        if (own.get(id)?.has(k) || (world.entities.has(id) && knows(id)))
+          keep(k, id, m.index);
         else terms.set(key(id), HIDDEN);
       }
     }
-  const base = replacer(terms, keeps, cased);
+  // a known name that holds a hidden one is that entity's name, and reads as it is
+  if (nameRe !== null)
+    for (const n of knownNames)
+      for (const m of n.matchAll(nameRe)) {
+        const k = key(m[0]);
+        if (!secrets.has(k) && m[0].length < n.length) keep(k, n, m.index);
+      }
+  const base = replacer(terms, keeps, cased, nameOnly);
   const termsIn = (text: string, opts: ReplaceOptions = {}) => {
     const found: string[] = [];
     base(
@@ -718,7 +871,11 @@ export function makeLens(
       return {
         name: shownAs === undefined ? HIDDEN : redact(hideSecrets(shownAs)),
       };
-    const name = e?.name ?? header?.name ?? gone?.names[0] ?? id;
+    // a gone entity that hid nothing: the name the log kept for it (retiredOf), else its id
+    const plain = (world.retired ?? []).findLast(
+      (p) => p.id === id && p.shownAs === undefined,
+    )?.names[0];
+    const name = e?.name ?? header?.name ?? gone?.names[0] ?? plain ?? id;
     return { id, name: redact(name) };
   };
   return {

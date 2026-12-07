@@ -71,6 +71,7 @@ exit 0
 $ bardo add npc Mara Vell
 exit 0
 Added npc mara-vell (npcs/mara-vell.md).
+warning HIDDEN_NAME_COMMON: A name hidden behind shown_as, or a word of it, is also an ordinary word of the campaign's text or another entity's name (or a word of one). Player views show [hidden] for it where it may mean something else, but where it begins a sentence they show the shown_as, which tells the party whose name that word is. Prefer a hidden name that is not an ordinary word and is no other entity's name.
 
 $ bardo add npc Mara Vell --json
 exit 2

@@ -158,11 +158,20 @@ describe("retiredOf", () => {
   it("gathers what every event protected, oldest first", () => {
     const p = (id: string) => ({ id, names: [], secrets: ["XY"] });
     const events = [
-      { protect: [p("a")] },
-      {},
-      { protect: [p("b"), p("c")] },
+      { seq: 1, data: {}, protect: [p("a")] },
+      { seq: 2, data: {} },
+      { seq: 3, data: {}, protect: [p("b"), p("c")] },
     ] as unknown as EventLine[];
     expect(retiredOf(events).map((x) => x.id)).toEqual(["a", "b", "c"]);
+  });
+  it("names a stack a trade made, hiding nothing, for its lines once it is gone (issue #77)", () => {
+    const events = [
+      { seq: 1, data: { id: "grain-e1", madeName: "Grain" } },
+      { seq: 2, data: { id: "grain-e2" } },
+    ] as unknown as EventLine[];
+    expect(retiredOf(events)).toEqual([
+      { id: "grain-e1", names: ["Grain"], secrets: [] },
+    ]);
   });
 });
 
