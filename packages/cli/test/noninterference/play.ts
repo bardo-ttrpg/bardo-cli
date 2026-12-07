@@ -25,7 +25,7 @@
 // clues, quests, sessions, the brief and searches whose words match all of it. One output depends
 // on GM content by design: the recap leak check refuses a recap that gives the GM's words away,
 // so a recap that copied them would be kept in one run and refused in the other. The test's recap
-// copies none of them, and that refusal is tested on its own (m10-session, m10-fixes).
+// copies none of them, and that refusal is tested on its own (session.test.ts, views-tellings-and-reserved-words.test.ts).
 //
 // learn --condition tells a character the truth, as a reveal must, so it teaches only a
 // condition (prone) that no --gm change touches. Counters are left out: the next change the party
