@@ -87,6 +87,19 @@
       }
     },
     {
+      "includes": ["packages/cli/src/**", "packages/mcp/src/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noImportCycles": {
+              "level": "error",
+              "options": { "ignoreTypes": true }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/*/test/**", "tools/*/test/**"],
       "linter": {
         "rules": {

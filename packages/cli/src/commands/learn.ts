@@ -11,7 +11,6 @@ import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { viewLens } from "../lens.ts";
 import type { Success } from "../output.ts";
-import { questsOf } from "./quest.ts";
 import {
   adviceOnly,
   clockNow,
@@ -25,6 +24,7 @@ import {
   unseenText,
   waitsForSetup,
 } from "./shared.ts";
+import { questsOf } from "./storyFiles.ts";
 
 export const learn = Command.make(
   "learn",

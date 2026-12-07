@@ -31,7 +31,6 @@ import { bardoError, fromRefusal } from "../errors.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
-import { questsOf } from "./quest.ts";
 import {
   calendarOf,
   gmFlag,
@@ -41,7 +40,7 @@ import {
   run,
   waitsForSetup,
 } from "./shared.ts";
-import { cluesOf, threadsOf } from "./storyFiles.ts";
+import { cluesOf, questsOf, threadsOf } from "./storyFiles.ts";
 import { loadWorld } from "./worldLines.ts";
 
 /** The campaign's play sessions, by number. */

@@ -24,7 +24,6 @@ import { bardoError } from "../errors.ts";
 import type { Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { peopleView } from "./people.ts";
-import { questsOf } from "./quest.ts";
 import {
   asFlag,
   calendarOf,
@@ -39,7 +38,7 @@ import {
   type Shown,
   viewSpec,
 } from "./shared.ts";
-import { threadsOf } from "./storyFiles.ts";
+import { questsOf, threadsOf } from "./storyFiles.ts";
 import { loadWorld } from "./worldLines.ts";
 
 /** A clock as a view shows it. Its keys are compounds: none is a word a secret may hold. */
