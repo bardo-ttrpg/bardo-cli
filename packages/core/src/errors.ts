@@ -121,7 +121,7 @@ export const ERROR_CODES = {
   ],
   NO_CREATION_RULE: [
     "refusal",
-    "The campaign has no creation rule (or not the one named). Write one from the player's rulebook, in your own words (rules/<id>.md, bardo: creation), or make the character by hand with bardo add character.",
+    "The campaign has no creation rule (or not the one named). Write one from the player's rulebook, in your own words (rules/<id>.md, bardo: creation), or make the character with bardo add character.",
   ],
   BAD_POINT_BUY: [
     "refusal",
