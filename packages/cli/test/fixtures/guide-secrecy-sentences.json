@@ -285,5 +285,6 @@
   "`QUEST_NOT_SECRET`",
   "learn --quest is for a secret quest: main and side quests show to every player view, a personal quest to its owner.",
   "The recap (or a session's title) is player-facing, and it gives away what only the GM knows: a secret, a name the party has not learned or of someone or somewhere it has not met, a GM fact value, or a run of words copied from the GM's prose.",
-  "The refusal names them and is for the GM alone, never the player: rewrite them, or keep them in --gm-recap."
+  "The refusal names them and is for the GM alone, never the player: rewrite them, or keep them in --gm-recap.",
+  "`buy` or `sell` with `--at`, and `give` with `--to`, `--into` or `--out-of`, refuse a secret place the party has not found as no such place in the party's reply; for an NPC there, add `--gm-reply`."
 ]
