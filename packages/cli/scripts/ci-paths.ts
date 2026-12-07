@@ -52,6 +52,9 @@ export const runsFor = (path: string) => {
  * passed, or was skipped because it answered false. A job skipped though code changed, failed,
  * cancelled or timed out fails it, and so does a changes job that failed or lost its answer.
  */
+/** What the gate prints when ci-ok passes: the ci-ok step passes on these words alone. */
+export const GATE_PASSED = "ci-ok: every job passed, or no path called for it";
+
 export const gateFailure = (
   changes: string,
   code: string,
@@ -59,6 +62,7 @@ export const gateFailure = (
 ): string | null => {
   if (changes !== "success" || (code !== "true" && code !== "false"))
     return `the changes job ended ${changes || "unrun"} with code "${code}"`;
+  if (results.length === 0) return "no job results reached the gate";
   for (const r of results) {
     if (r === "success" || (r === "skipped" && code === "false")) continue;
     return r === "skipped"
@@ -68,12 +72,21 @@ export const gateFailure = (
   return null;
 };
 
+/** The real path of the script node was started with; null when there is none to resolve. */
+const started = () => {
+  try {
+    return realpathSync(process.argv[1] ?? "");
+  } catch {
+    return null;
+  }
+};
+
 // run directly, also through a link (import.meta.filename is the real path)
-if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
+if (started() === import.meta.filename) {
   if (process.argv[2] === "--gate") {
     const { CHANGES = "", CODE = "", RESULTS = "" } = process.env;
     const why = gateFailure(CHANGES, CODE, RESULTS.split(" ").filter(Boolean));
-    console.log(why ?? "ci-ok: every job passed, or no path called for it");
+    console.log(why ?? GATE_PASSED);
     if (why) process.exitCode = 1;
   } else {
     const paths = readFileSync(0, "utf8").split("\n").filter(Boolean);

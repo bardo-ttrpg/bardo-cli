@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { gateFailure, runsFor } from "../scripts/ci-paths.ts";
+import { GATE_PASSED, gateFailure, runsFor } from "../scripts/ci-paths.ts";
 import { spawnBounded } from "./helpers.ts";
 
 const read = (p: string) =>
@@ -286,10 +286,40 @@ describe("the CI path filter", () => {
     }
   });
 
-  it("lets a push to main finish its tests: only a pull request's newer push cancels the older run", () => {
+  it("lets every push to main finish its tests: only a pull request's newer push cancels the older run", () => {
+    // a push to main is a group of its own, so no later push cancels it or replaces it while it waits
     expect(CI).toContain(
-      `cancel-in-progress: ${gh("github.event_name == 'pull_request'")}`,
+      `group: ci-${gh("github.workflow")}-${gh("github.event_name == 'pull_request' && github.ref || github.sha")}`,
     );
+    expect(CI).toMatch(/^ {2}cancel-in-progress: true$/m);
+  });
+
+  it("passes ci-ok only on the gate's own words, so a gate that never ran fails it", () => {
+    const gate = jobs().get("ci-ok") ?? "";
+    expect(gate).toContain(`[ "$out" = "${GATE_PASSED}" ]`);
+    const script = fileURLToPath(
+      new URL("../scripts/ci-paths.ts", import.meta.url),
+    );
+    const run = (env: Record<string, string>) =>
+      spawnSync(process.execPath, [script, "--gate"], {
+        env: { ...process.env, ...env },
+        encoding: "utf8",
+      });
+    const pass = run({
+      CHANGES: "success",
+      CODE: "false",
+      RESULTS: "success skipped skipped skipped",
+    });
+    expect([pass.status, pass.stdout]).toEqual([0, `${GATE_PASSED}\n`]);
+    const fail = run({
+      CHANGES: "success",
+      CODE: "true",
+      RESULTS: "success failure success success",
+    });
+    expect(fail.status).toBe(1);
+    expect(fail.stdout).not.toContain(GATE_PASSED);
+    // no results at all is a broken workflow, never a pass
+    expect(gateFailure("success", "true", [])).not.toBeNull();
   });
 
   it("reads the changed paths from stdin and prints the job's output, also through a link", () => {

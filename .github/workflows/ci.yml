@@ -11,10 +11,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  # a newer push to a pull request cancels its older run; on main every push's run finishes, so a
-  # push of documentation alone never cancels the tests of the code before it
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # a newer push to a pull request cancels its older run. Each push to main is a group of its own,
+  # so its run always finishes: a later push, of documentation alone say, never cancels or replaces it
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   changes:
@@ -201,4 +201,8 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: node packages/cli/scripts/ci-paths.ts --gate
+        # it passes on the gate's own words alone: a gate that printed nothing fails
+        run: |
+          out=$(node packages/cli/scripts/ci-paths.ts --gate) || { echo "$out"; exit 1; }
+          echo "$out"
+          [ "$out" = "ci-ok: every job passed, or no path called for it" ]
