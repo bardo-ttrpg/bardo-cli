@@ -75,6 +75,8 @@ import { CALENDAR_PATH } from "../time/calendarFile.ts";
 import {
   hasWord,
   idRevealsName,
+  NAME_CLASH_TEXT,
+  nameClashes,
   nameInShownAs,
   secretFit,
   secretToken,
@@ -333,6 +335,21 @@ export function checkCampaign(input: CheckInput): CheckReport {
   // an id whose file does not parse is of its folder's kind: what names it is no error of its own
   const kindOf = (id: string): EntityKind | undefined =>
     entities.get(id)?.header.kind ?? unread.get(id);
+  // what tells a hidden name is also an ordinary word: the words of the campaign's text and log
+  const clashOf = nameClashes(
+    [...entities.values()].map((e) => e.header),
+    [
+      ...files
+        .filter((f) => !kindForFolder(f.path.split("/")[0] ?? ""))
+        .map((f) => f.text),
+      ...[...entities.values()].flatMap((e) => [
+        e.body,
+        ...Object.values(e.header.facts).map(String),
+      ]),
+      ...input.events.lines.map((l) => l.summary),
+    ],
+  );
+  let clashes = false;
   for (const e of entities.values()) {
     const h = e.header;
     if (h.at !== null) {
@@ -460,6 +477,10 @@ export function checkCampaign(input: CheckInput): CheckReport {
         "Its shown_as holds the name (or an alias) another entity hides behind its own shown_as, so player views would show one name in place of the other. Pick a shown_as that names nobody.",
         e.path,
       );
+    // a party view never names the file: two disguises that share a name are one secret
+    const clash = clashOf(h);
+    if (clash && input.gm) warn(clash, NAME_CLASH_TEXT[clash], e.path);
+    else if (clash) clashes = true;
     if (idRevealsName(h))
       warn(
         "ID_REVEALS_NAME",
@@ -479,6 +500,11 @@ export function checkCampaign(input: CheckInput): CheckReport {
         );
     }
   }
+  if (clashes)
+    warn(
+      "HIDDEN_NAME",
+      "A name an entity hides behind its shown_as is also an ordinary word of the campaign, another entity's name, or a name another entity hides behind too: player views may not tell them apart. bardo check --gm names the files.",
+    );
   if (config)
     for (const id of config.party) {
       const k = kindOf(id);

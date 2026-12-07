@@ -35,6 +35,8 @@ import { hasControl, utf8Length } from "../text.ts";
 import {
   idRevealsName,
   MIN_REDACTED,
+  NAME_CLASH_TEXT,
+  nameClashes,
   nameInShownAs,
   secretFit,
   shownAsHoldsOtherName,
@@ -478,6 +480,24 @@ export function decideAdd(
     body += `\n## GM only\n\n${gmSection(input.gmText.trim())}\n`;
   const content = serializeEntityFile(header, body);
   if (utf8Length(content) > MAX_ENTITY_FILE_BYTES) return refuse("TOO_LARGE");
+  // a hidden name the campaign also uses, as a word or a name (issue #66): this one's, or, for a
+  // name in the open, one it now shares
+  const others = [...world.entities.values()];
+  const withThis = nameClashes([header], []);
+  const clash =
+    header.shownAs === undefined
+      ? others.map((e) => withThis(e.header)).find((c) => c !== null)
+      : nameClashes(
+          [...others.map((e) => e.header), header],
+          [
+            body,
+            ...others.flatMap((e) => [
+              e.body,
+              ...Object.values(e.header.facts).map(String),
+            ]),
+          ],
+        )(header);
+  if (clash) warnings.push({ code: clash, message: NAME_CLASH_TEXT[clash] });
 
   const changes = [{ path, content }];
   let party = world.config.party;
