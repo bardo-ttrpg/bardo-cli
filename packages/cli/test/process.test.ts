@@ -427,7 +427,7 @@ describe("lock", () => {
     ).toEqual([]);
   });
   it.skipIf(process.platform === "win32")(
-    "still refuses a lock that is a link leading outside when it cannot be resolved",
+    "stops with BAD_FILE once the retries end when the lock keeps failing with EPERM, writing nothing through it",
     async () => {
       const dir = campaign();
       const out = join(dir, "..", "outside-lock");
