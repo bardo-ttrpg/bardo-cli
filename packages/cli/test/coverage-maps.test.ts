@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT, report } from "../../../tools/coverage-report.ts";
 import { BIN, cleanup, hasBin, spawnBounded, tempDir } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const read = (file: string) =>
   readFileSync(new URL(`../dist-test/${file}`, import.meta.url), "utf8");
@@ -25,10 +26,13 @@ describe.skipIf(!hasBin())("the test bundle", () => {
   it("maps a bardo process's coverage back to the source: the lines it ran, and not the rest", () => {
     const raw = tempDir();
     try {
-      spawnBounded(process.execPath, [BIN, "--help"], {
+      const help = spawnBounded(process.execPath, [BIN, "--help"], {
         env: { ...process.env, NODE_V8_COVERAGE: raw },
       });
-      expect(report(raw, join(raw, "report"), ["json"]).status).toBe(0);
+      expect(help.status, help.stderr).toBe(0);
+      expect(
+        report(raw, join(raw, "report"), ["json"], 60_000 * SLOW).status,
+      ).toBe(0);
       const file = join(ROOT, "packages/cli/src/main.ts");
       const coverage = JSON.parse(
         readFileSync(join(raw, "report/coverage-final.json"), "utf8"),

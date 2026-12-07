@@ -31,6 +31,11 @@ const build = (coverage: boolean) => {
   if (built.status !== 0) throw new Error("The CLI did not build.");
 };
 
+// Ctrl-C reaches the children too: let them end, so the finally below still cleans up and
+// builds the test bundle as usual again
+process.on("SIGINT", () => {
+  process.exitCode = 130;
+});
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(RAW, { recursive: true });
 try {
@@ -49,9 +54,12 @@ try {
       env: { ...process.env, NODE_V8_COVERAGE: RAW, BARDO_COVERAGE: "1" },
     },
   );
-  const reported = report(RAW, OUT, ["text-summary", "html"]);
-  // a signal leaves no status
-  process.exitCode = (tests.status ?? 1) || (reported.status ?? 1);
+  if (tests.signal !== null) process.exitCode = 130;
+  else {
+    const reported = report(RAW, OUT, ["text-summary", "html"]);
+    // a report that fails or is killed leaves a status other than 0, or none
+    process.exitCode = (tests.status ?? 1) || (reported.status ?? 1);
+  }
 } finally {
   // the raw coverage runs to gigabytes, one file per process
   rmSync(RAW, { recursive: true, force: true, maxRetries: 5 });

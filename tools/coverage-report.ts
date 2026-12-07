@@ -13,6 +13,7 @@ export const report = (
   raw: string,
   out: string,
   reporters: readonly string[],
+  timeout?: number,
 ) => {
   // The test bundle does not name its source maps, so c8 takes them from a coverage file's
   // source-map-cache, the form Node writes them in. Their sources are made absolute: c8 matches
@@ -50,6 +51,6 @@ export const report = (
       "--exclude-after-remap",
       "--merge-async",
     ],
-    { cwd: ROOT, stdio: "inherit" },
+    { cwd: ROOT, stdio: "inherit", timeout },
   );
 };
