@@ -1,9 +1,19 @@
 // Issue #73 (integrity audit): a missing state.json reset the game state, a hand-edited undo
 // image was written back as Bardo's own, and check did not notice deleted events.
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -188,4 +198,101 @@ describe("undo images the log does not vouch for (issue #73)", () => {
       expect.objectContaining({ path: `.bardo/undo/${seq}.json` }),
     ]);
   });
+});
+
+// Issue #73, from the PR #83 review: check --fix wrote the kept log and the archive from decoded
+// text, so invalid UTF-8 elsewhere in the log came back as U+FFFD, and so did a fragment cut
+// inside a character. It repairs by byte offset now.
+describe("check --fix keeps the log's bytes (issue #73)", () => {
+  const events = (dir: string) => join(dir, ".bardo/events.jsonl");
+  // the log without the repair's own event, its last line
+  const kept = (dir: string) => {
+    const now = readFileSync(events(dir));
+    const end = now.lastIndexOf(0x0a, now.length - 2) + 1;
+    expect(JSON.parse(now.subarray(end).toString()).command).toBe("repair");
+    return now.subarray(0, end);
+  };
+  const damaged = (dir: string) => {
+    const [name] = readdirSync(join(dir, ".bardo/damaged"));
+    return readFileSync(join(dir, ".bardo/damaged", name ?? ""));
+  };
+  // a log whose line 2 holds a byte that is not UTF-8, and whose last line ends in "é"s
+  const invalidThenAccents = async () => {
+    const dir = await played(
+      "One.",
+      "Two.",
+      "Three.",
+      `Wren ${"é".repeat(30)}`,
+    );
+    const bytes = readFileSync(events(dir));
+    const two = bytes.indexOf("Two.");
+    bytes[two] = 0xff;
+    writeFileSync(events(dir), bytes);
+    const last = bytes.lastIndexOf(0x0a, bytes.length - 2) + 1;
+    // the cut falls between the two bytes of an "é"
+    const cut = bytes.indexOf(Buffer.from("é"), last) + 21;
+    return { dir, bytes, last, cut };
+  };
+  it("keeps the other lines' bytes and archives a fragment cut inside a character as it was", async () => {
+    const { dir, bytes, last, cut } = await invalidThenAccents();
+    writeFileSync(events(dir), bytes.subarray(0, cut));
+    const r = await bardoIn(dir, "check", "--fix", "--json");
+    expect(r.json).toMatchObject({
+      ok: true,
+      data: { repaired: [{ line: 4 }] },
+    });
+    expect(kept(dir).equals(bytes.subarray(0, last))).toBe(true);
+    expect(damaged(dir).equals(bytes.subarray(last, cut))).toBe(true);
+  });
+  it("keeps the bytes when it removes a fragment followed by a complete copy of its line", async () => {
+    const { dir, bytes, last, cut } = await invalidThenAccents();
+    const fragment = Buffer.concat([
+      bytes.subarray(last, cut),
+      Buffer.from("\n"),
+    ]);
+    writeFileSync(
+      events(dir),
+      Buffer.concat([bytes.subarray(0, last), fragment, bytes.subarray(last)]),
+    );
+    const r = await bardoIn(dir, "check", "--fix", "--json");
+    expect(r.json).toMatchObject({
+      ok: true,
+      data: { repaired: [{ line: 4 }] },
+    });
+    expect(kept(dir).equals(bytes)).toBe(true);
+    expect(damaged(dir).equals(fragment)).toBe(true);
+  });
+  it(
+    "keeps every other byte and archives exactly the cut-off bytes, wherever the cut falls",
+    async () => {
+      const base = await played("One.", "Two.", `Wren ${"é✓".repeat(12)} end.`);
+      const bytes = readFileSync(events(base));
+      const last = bytes.lastIndexOf(0x0a, bytes.length - 2) + 1;
+      // bytes inside earlier lines' recorded text, where a byte that is not UTF-8 leaves the line JSON
+      const inText = ["One.", "Two."].flatMap((t) =>
+        [0, 1, 2].map((k) => bytes.indexOf(t) + k),
+      );
+      await fc.assert(
+        fc.asyncProperty(
+          fc.constantFrom(...inText),
+          // a cut that leaves a fragment of the last line: neither none of it nor all but its newline
+          fc.integer({ min: last + 1, max: bytes.length - 2 }),
+          async (bad, cut) => {
+            const dir = join(mkdtempSync(join(tmpdir(), "bardo-cut-")), "c");
+            made.push(dir);
+            cpSync(base, dir, { recursive: true });
+            const log = Buffer.from(bytes);
+            log[bad] = 0xff;
+            writeFileSync(events(dir), log.subarray(0, cut));
+            const r = await bardoIn(dir, "check", "--fix", "--json");
+            expect(r.json).toMatchObject({ ok: true });
+            expect(kept(dir).equals(log.subarray(0, last))).toBe(true);
+            expect(damaged(dir).equals(log.subarray(last, cut))).toBe(true);
+          },
+        ),
+        { numRuns: 12 },
+      );
+    },
+    120_000 * SLOW,
+  );
 });

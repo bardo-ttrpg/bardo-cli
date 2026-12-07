@@ -51,7 +51,7 @@ describe.skipIf(!hasBin() || skipTiming)("a campaign at the entity cap", () => {
       };
       if (perf)
         process.stderr.write(
-          `m15-scale: first commit ${Math.round(first)} ms; ${Object.entries(
+          `scale-entity-cap: first commit ${Math.round(first)} ms; ${Object.entries(
             times,
           )
             .map(([k, v]) => `${k} ${Math.round(v)} ms`)
@@ -73,5 +73,20 @@ describe.skipIf(!hasBin() || skipTiming)("a campaign at the entity cap", () => {
         expect(ms, k).toBeLessThan(budget(BUDGET[k as keyof typeof BUDGET]));
     },
     300_000 * SLOW,
+  );
+});
+
+// V8 refuses a spread of more than about 125,000 arguments: Math.max(...seqs) in check.ts made
+// bardo check fail with INTERNAL on such a log (#33)
+describe.skipIf(!hasBin())("a log past 125,000 events", () => {
+  it(
+    "bardo check reads it",
+    async () => {
+      const dir = grown(9, 130_000);
+      dirs.push(dir);
+      const r = await bardoBinAsync(dir, ["check", "--json"]);
+      expect(r.json, r.stdout + r.stderr).toMatchObject({ ok: true });
+    },
+    120_000 * SLOW,
   );
 });

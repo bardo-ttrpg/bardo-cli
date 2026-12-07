@@ -125,7 +125,7 @@ export function stockTick(t: Tick): void {
  * by unit, the one moved between stock s and s-1 priced at `price(s-1)` both ways, a sale paying
  * `sellMargin` percent under, rounded down. So a buy from s to s-q and a sale back from s-q to s
  * cross the same edges, and the sale never fetches more than the buy cost: no round of buying
- * and selling, in any lots, makes money (property in m16-review-2). `first` is the first unit's.
+ * and selling, in any lots, makes money (property in sim-rumour-reach-and-money-loops.test.ts). `first` is the first unit's.
  */
 export function tradeLot(
   price: (off: number) => number,

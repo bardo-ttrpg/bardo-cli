@@ -1,57 +1,56 @@
 name: CI
 
 on:
+  # No path filter here: a skipped workflow leaves its checks missing, and a pull request that
+  # requires them waits forever. The changes job decides instead, and ci-ok always reports.
   push:
     branches: [main]
-    # Documentation alone runs nothing. GitHub has no exception to paths-ignore, so the filter
-    # takes every path, drops the documentation, then takes back what a test or the build reads:
-    # the root .md files the pack, readme and link tests read, the SKILL.md gen:skill writes,
-    # docs/perception.md (m12-leftovers.test.ts), the example campaigns and the test fixtures.
-    # .github/FUNDING.yml is read by pack.test.ts, so it is not dropped.
-    paths:
-      - "**"
-      - "!**/*.md"
-      - "!docs/**"
-      - "!.github/ISSUE_TEMPLATE/**"
-      - "!LICENSE"
-      - README.md
-      - AGENTS.md
-      - CHANGELOG.md
-      - CONTRIBUTING.md
-      - SECURITY.md
-      - skills/**
-      - docs/perception.md
-      - examples/**
-      - packages/**
   pull_request:
-    # the same paths as push
-    paths:
-      - "**"
-      - "!**/*.md"
-      - "!docs/**"
-      - "!.github/ISSUE_TEMPLATE/**"
-      - "!LICENSE"
-      - README.md
-      - AGENTS.md
-      - CHANGELOG.md
-      - CONTRIBUTING.md
-      - SECURITY.md
-      - skills/**
-      - docs/perception.md
-      - examples/**
-      - packages/**
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  # a newer push, to main too, cancels the older run
+  # a newer push to a pull request cancels its older run. Each push to main is a group of its own,
+  # so its run always finishes: a later push, of documentation alone say, never cancels or replaces it
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    # Documentation alone runs no tests: scripts/ci-paths.ts says which paths do
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.paths.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - id: paths
+        # bash -e alone has no pipefail: a failed git diff would answer code=false
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        # a new branch or a rewritten base has no diff to read: everything runs. --no-renames lists a
+        # moved file at its old path too, so code moved into docs/ still runs the tests.
+        run: |
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git -c core.quotePath=false diff --name-only --no-renames "$BASE...$HEAD" | node packages/cli/scripts/ci-paths.ts >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   check:
     name: check (${{ matrix.os }}, node ${{ matrix.node }}, ${{ matrix.suite }})
+    needs: changes
+    # fails closed: only an answer of false skips the tests
+    if: needs.changes.outputs.code != 'false'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -124,6 +123,9 @@ jobs:
     # bardo as one executable with Node inside, for players without Node.js: built and played
     # here on each system, as Standalone builds it for a release
     name: standalone (${{ matrix.os }})
+    needs: changes
+    # fails closed: only an answer of false skips the tests
+    if: needs.changes.outputs.code != 'false'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -146,8 +148,13 @@ jobs:
 
   oldest-node:
     # engines allows any Node 22, but the tests need a recent one: the oldest it allows plays the
-    # bundle and answers as the MCP server, built with the Node the tests run on
+    # bundle and answers as the MCP server, built with the Node the tests run on. Loading the
+    # bundles fails on a builtin export newer than 22.0, on any path, since Bardo's code imports
+    # builtins by name (node-builtins.test.ts)
     name: oldest node (22.0.0)
+    needs: changes
+    # fails closed: only an answer of false skips the tests
+    if: needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -174,3 +181,28 @@ jobs:
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
             | timeout 30 "$OLDEST_NODE" packages/mcp/dist/bardo-mcp.mjs > mcp-out.txt
           grep -q '"name":"campaigns"' mcp-out.txt
+
+  ci-ok:
+    # The one check a merge needs: scripts/ci-paths.ts --gate passes it when every job passed, or
+    # the changes job found no path that runs the tests and they were skipped
+    name: ci-ok
+    if: always()
+    needs: [changes, check, standalone, oldest-node]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        # it passes on the gate's own words alone: a gate that printed nothing fails
+        run: |
+          out=$(node packages/cli/scripts/ci-paths.ts --gate) || { echo "$out"; exit 1; }
+          echo "$out"
+          [ "$out" = "ci-ok: every job passed, or no path called for it" ]

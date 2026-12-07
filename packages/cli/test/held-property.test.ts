@@ -173,6 +173,222 @@ const fold = (stack: readonly Entry[], viewers: readonly string[] = PARTY) => {
   };
 };
 
+/** Plays pinned from seeds and reviews: each runs every time, before the random ones. */
+const examples: [Step[], number, boolean][] = [
+  // a claim id whose hex holds six digits in the range of Wren's mark (seed 622704666)
+  [
+    [
+      { kind: "far" },
+      {
+        kind: "learn",
+        who: "tamsin",
+        holder: "hollis",
+        name: "cursed",
+      },
+      { kind: "travel", to: "square" },
+      { kind: "frail" },
+      { kind: "jab" },
+    ],
+    520,
+    true,
+  ] as never,
+  // review m17 fixes-1: Hollis's public stun in a fight counts in its tally (seed 498104465)
+  [
+    [
+      { kind: "pub", rule: "stun" },
+      {
+        kind: "learn",
+        who: "wren",
+        holder: "hollis",
+        name: "cursed",
+      },
+      { kind: "fight", action: "end" },
+      { kind: "wait" },
+      { kind: "gm", rule: "jab" },
+    ],
+    0,
+    true,
+  ] as never,
+  // review m17 fixes-1 P2-1: a public effect over a --gm one, both ways
+  [
+    [
+      { kind: "gm", rule: "jab" },
+      { kind: "pub", rule: "stun" },
+      { kind: "time" },
+      { kind: "frail" },
+    ],
+    0,
+    false,
+  ] as never,
+  [
+    [
+      { kind: "gm", rule: "hexmark" },
+      { kind: "pub", rule: "hexfor" },
+      { kind: "time" },
+      { kind: "frail" },
+    ],
+    0,
+    false,
+  ] as never,
+  // review m17: a public daze over one a --gm jab timed, then the timer's minute: the
+  // party saw it added with no end, so the truth keeps it with none
+  [
+    [
+      { kind: "gm", rule: "jab" },
+      { kind: "wait" },
+      { kind: "undo" },
+      {
+        kind: "condition",
+        holder: "wren",
+        op: "add",
+        name: "dazed",
+        for: null,
+      },
+      { kind: "time" },
+      { kind: "frail" },
+    ],
+    0,
+    false,
+  ] as never,
+  // review m10-fixes-4 P2-2: Tamsin is told a --gm daze's time, then Wren a later, longer
+  // one. The party's latest news is Wren's, so the end of Tamsin's told time (minute 10)
+  // ends the daze for Tamsin alone: the party and Wren still see it, until minute 15
+  [
+    [
+      { kind: "gm", rule: "jab" },
+      { kind: "learn", who: "tamsin", holder: "wren", name: "dazed" },
+      { kind: "wait" },
+      { kind: "gm", rule: "jab" },
+      { kind: "learn", who: "wren", holder: "wren", name: "dazed" },
+      { kind: "wait" },
+      { kind: "wait" },
+    ],
+    0,
+    false,
+  ],
+  // learn --condition reveals a --gm timed condition with its time left: the learner's
+  // belief ends when that time runs out (seed 1447519616)
+  [
+    [
+      { kind: "gm", rule: "jab" },
+      { kind: "learn", who: "wren", holder: "wren", name: "dazed" },
+      { kind: "time" },
+      { kind: "gm", rule: "jab" },
+    ],
+    0,
+    false,
+  ],
+  // the tally leaves a --gm check out, and a check of NPCs elsewhere
+  [
+    [
+      { kind: "gm", rule: "jab" },
+      { kind: "fight", action: "end" },
+      { kind: "jab" },
+      { kind: "jab" },
+    ],
+    0,
+    true,
+  ],
+  [
+    [
+      { kind: "far" },
+      { kind: "jab" },
+      { kind: "fight", action: "end" },
+      { kind: "undo" },
+    ],
+    7,
+    true,
+  ],
+  // a condition added where the party was not, seen later; one that ends where they are not
+  [
+    [
+      { kind: "travel", to: "square" },
+      {
+        kind: "condition",
+        holder: "hollis",
+        op: "add",
+        name: "cursed",
+        for: "10m",
+      },
+      { kind: "travel", to: "lantern-inn" },
+      { kind: "time" },
+    ],
+    3,
+    false,
+  ],
+  // review m9-fixes P2-A: a timed condition that ended while the party was away, then
+  // their return; a --gm condition taught by a re-add and by learn, to one of them
+  [
+    [
+      {
+        kind: "condition",
+        holder: "hollis",
+        op: "add",
+        name: "cursed",
+        for: "10m",
+      },
+      { kind: "travel", to: "square" },
+      { kind: "time" },
+      { kind: "travel", to: "lantern-inn" },
+    ],
+    11,
+    false,
+  ],
+  [
+    [
+      { kind: "gm", rule: "hexmark" },
+      { kind: "learn", who: "wren", holder: "wren", name: "hexed" },
+      {
+        kind: "condition",
+        holder: "wren",
+        op: "remove",
+        name: "hexed",
+        for: null,
+      },
+      { kind: "gm", rule: "hexmark" },
+      {
+        kind: "condition",
+        holder: "wren",
+        op: "add",
+        name: "hexed",
+        for: null,
+      },
+      { kind: "undo" },
+      {
+        kind: "condition",
+        holder: "wren",
+        op: "add",
+        name: "hexed",
+        for: "10m",
+      },
+    ],
+    5,
+    false,
+  ],
+  // issue #104: in a fight the party sees Wren dazed for 1r; a --gm jab makes the truth's daze 10m,
+  // and 15m end it there alone. The party's world keeps the 1r daze (round 1 still runs), so every
+  // player view still shows it, and none tells of its end
+  [
+    [
+      {
+        kind: "condition",
+        holder: "wren",
+        op: "add",
+        name: "dazed",
+        for: "1r",
+      },
+      { kind: "gm", rule: "jab" },
+      { kind: "time" },
+      { kind: "counter", holder: "hollis" },
+      { kind: "fight", action: "start" },
+      { kind: "travel", to: "square" },
+      { kind: "far" },
+    ],
+    0,
+    true,
+  ],
+];
+
 describe("counters and conditions in random play follow the visibility rule", () => {
   it(
     "every player view shows only what the party witnessed (property)",
@@ -466,10 +682,13 @@ describe("counters and conditions in random play follow the visibility rule", ()
                     holder: string;
                     condition: string;
                     told?: boolean;
+                    gm?: boolean;
                     witnesses?: string[];
                   }[];
                   // each view hears of an end it knew of and saw, or of a told time that was its
-                  // latest news; the end of one told time, where the view had later news, it does not
+                  // latest news; the end of one told time, where the view had later news, it does not,
+                  // nor an end in the truth alone (gm: a --gm change left the party's world otherwise,
+                  // time/masks.ts), such as a --gm 10m over the 1r the party saw (issue #104)
                   const allowed = new Map<string, Set<string>>();
                   const endTouches = ended.map((x): Touch => {
                     const seen = seenAt(x.holder);
@@ -488,7 +707,7 @@ describe("counters and conditions in random play follow the visibility rule", ()
                           holder: x.holder,
                           condition: x.condition,
                           held: false,
-                          by: by(seen),
+                          by: by(seen && !x.gm),
                         };
                   });
                   for (const t of endTouches) {
@@ -694,199 +913,8 @@ describe("counters and conditions in random play follow the visibility rule", ()
           },
         ),
         {
-          numRuns: Number(process.env.HELD_RUNS ?? 12) + 7,
-          examples: [
-            // a claim id whose hex holds six digits in the range of Wren's mark (seed 622704666)
-            [
-              [
-                { kind: "far" },
-                {
-                  kind: "learn",
-                  who: "tamsin",
-                  holder: "hollis",
-                  name: "cursed",
-                },
-                { kind: "travel", to: "square" },
-                { kind: "frail" },
-                { kind: "jab" },
-              ],
-              520,
-              true,
-            ] as never,
-            // review m17 fixes-1: Hollis's public stun in a fight counts in its tally (seed 498104465)
-            [
-              [
-                { kind: "pub", rule: "stun" },
-                {
-                  kind: "learn",
-                  who: "wren",
-                  holder: "hollis",
-                  name: "cursed",
-                },
-                { kind: "fight", action: "end" },
-                { kind: "wait" },
-                { kind: "gm", rule: "jab" },
-              ],
-              0,
-              true,
-            ] as never,
-            // review m17 fixes-1 P2-1: a public effect over a --gm one, both ways
-            [
-              [
-                { kind: "gm", rule: "jab" },
-                { kind: "pub", rule: "stun" },
-                { kind: "time" },
-                { kind: "frail" },
-              ],
-              0,
-              false,
-            ] as never,
-            [
-              [
-                { kind: "gm", rule: "hexmark" },
-                { kind: "pub", rule: "hexfor" },
-                { kind: "time" },
-                { kind: "frail" },
-              ],
-              0,
-              false,
-            ] as never,
-            // review m17: a public daze over one a --gm jab timed, then the timer's minute: the
-            // party saw it added with no end, so the truth keeps it with none
-            [
-              [
-                { kind: "gm", rule: "jab" },
-                { kind: "wait" },
-                { kind: "undo" },
-                {
-                  kind: "condition",
-                  holder: "wren",
-                  op: "add",
-                  name: "dazed",
-                  for: null,
-                },
-                { kind: "time" },
-                { kind: "frail" },
-              ],
-              0,
-              false,
-            ] as never,
-            // review m10-fixes-4 P2-2: Tamsin is told a --gm daze's time, then Wren a later, longer
-            // one. The party's latest news is Wren's, so the end of Tamsin's told time (minute 10)
-            // ends the daze for Tamsin alone: the party and Wren still see it, until minute 15
-            [
-              [
-                { kind: "gm", rule: "jab" },
-                { kind: "learn", who: "tamsin", holder: "wren", name: "dazed" },
-                { kind: "wait" },
-                { kind: "gm", rule: "jab" },
-                { kind: "learn", who: "wren", holder: "wren", name: "dazed" },
-                { kind: "wait" },
-                { kind: "wait" },
-              ],
-              0,
-              false,
-            ],
-            // learn --condition reveals a --gm timed condition with its time left: the learner's
-            // belief ends when that time runs out (seed 1447519616)
-            [
-              [
-                { kind: "gm", rule: "jab" },
-                { kind: "learn", who: "wren", holder: "wren", name: "dazed" },
-                { kind: "time" },
-                { kind: "gm", rule: "jab" },
-              ],
-              0,
-              false,
-            ],
-            // the tally leaves a --gm check out, and a check of NPCs elsewhere
-            [
-              [
-                { kind: "gm", rule: "jab" },
-                { kind: "fight", action: "end" },
-                { kind: "jab" },
-                { kind: "jab" },
-              ],
-              0,
-              true,
-            ],
-            [
-              [
-                { kind: "far" },
-                { kind: "jab" },
-                { kind: "fight", action: "end" },
-                { kind: "undo" },
-              ],
-              7,
-              true,
-            ],
-            // a condition added where the party was not, seen later; one that ends where they are not
-            [
-              [
-                { kind: "travel", to: "square" },
-                {
-                  kind: "condition",
-                  holder: "hollis",
-                  op: "add",
-                  name: "cursed",
-                  for: "10m",
-                },
-                { kind: "travel", to: "lantern-inn" },
-                { kind: "time" },
-              ],
-              3,
-              false,
-            ],
-            // review m9-fixes P2-A: a timed condition that ended while the party was away, then
-            // their return; a --gm condition taught by a re-add and by learn, to one of them
-            [
-              [
-                {
-                  kind: "condition",
-                  holder: "hollis",
-                  op: "add",
-                  name: "cursed",
-                  for: "10m",
-                },
-                { kind: "travel", to: "square" },
-                { kind: "time" },
-                { kind: "travel", to: "lantern-inn" },
-              ],
-              11,
-              false,
-            ],
-            [
-              [
-                { kind: "gm", rule: "hexmark" },
-                { kind: "learn", who: "wren", holder: "wren", name: "hexed" },
-                {
-                  kind: "condition",
-                  holder: "wren",
-                  op: "remove",
-                  name: "hexed",
-                  for: null,
-                },
-                { kind: "gm", rule: "hexmark" },
-                {
-                  kind: "condition",
-                  holder: "wren",
-                  op: "add",
-                  name: "hexed",
-                  for: null,
-                },
-                { kind: "undo" },
-                {
-                  kind: "condition",
-                  holder: "wren",
-                  op: "add",
-                  name: "hexed",
-                  for: "10m",
-                },
-              ],
-              5,
-              false,
-            ],
-          ],
+          numRuns: Number(process.env.HELD_RUNS ?? 12) + examples.length,
+          examples,
         },
       );
     },

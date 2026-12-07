@@ -38,7 +38,6 @@ import {
   encountersShown,
   encounterWorld,
 } from "./encounter.ts";
-import { questsOf } from "./quest.ts";
 import {
   anyShown,
   beliefsBefore,
@@ -52,6 +51,7 @@ import {
   waitsForSetup,
 } from "./shared.ts";
 import { digestLines, simShown, simWorldOf } from "./simulation.ts";
+import { questsOf } from "./storyFiles.ts";
 import {
   loadWorld,
   placesOf,

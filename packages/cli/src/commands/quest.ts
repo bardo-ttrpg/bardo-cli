@@ -9,20 +9,17 @@ import {
   lensViewers,
   openMainQuest,
   parseEngine,
-  parseQuests,
-  QUESTS_PATH,
   type Quest,
   type QuestChangeOutput,
   type QuestView,
   questList,
   questStatusLabel,
   questView,
-  refuse,
   viewClaims,
 } from "@bardo/core";
 import { Effect, type Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
-import { type BardoError, bardoError, fromRefusal } from "../errors.ts";
+import { type BardoError, bardoError } from "../errors.ts";
 import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Committed, Store } from "../store.ts";
@@ -38,23 +35,7 @@ import {
   run,
   viewSpec,
 } from "./shared.ts";
-import { cluesOf } from "./storyFiles.ts";
-
-/** The campaign's quests: none when story/quests.md does not exist yet. */
-export const questsOf = (store: Store) =>
-  Effect.gen(function* () {
-    const text = yield* store.read(QUESTS_PATH);
-    if (text === null) return [] as readonly Quest[];
-    const p = parseQuests(text);
-    if (p.ok) return p.quests;
-    return yield* fromRefusal(
-      refuse(
-        "BAD_FILE",
-        `${QUESTS_PATH} cannot be read (${p.issues.join(", ")}).`,
-        "Fix it by hand, then run bardo check.",
-      ),
-    );
-  });
+import { cluesOf, questsOf } from "./storyFiles.ts";
 
 export const hasOpenMainQuest = (store: Store) =>
   Effect.map(questsOf(store), (qs) => openMainQuest(qs) !== null);
