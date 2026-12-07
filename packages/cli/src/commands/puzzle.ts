@@ -27,7 +27,6 @@ import { bardoError } from "../errors.ts";
 import { viewLens } from "../lens.ts";
 import type { Success } from "../output.ts";
 import type { Store } from "../store.ts";
-import { questsOf } from "./quest.ts";
 import {
   asFlag,
   calendarOf,
@@ -43,6 +42,7 @@ import {
   viewSpec,
   waitsForSetup,
 } from "./shared.ts";
+import { questsOf } from "./storyFiles.ts";
 
 const PUZZLES = "puzzles";
 

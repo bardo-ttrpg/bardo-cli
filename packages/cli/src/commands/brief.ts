@@ -74,7 +74,6 @@ import { clocksSeen, clockText } from "./clock.ts";
 import { fightLines } from "./fight.ts";
 import { peopleView } from "./people.ts";
 import { spotlightNow } from "./players.ts";
-import { questsOf } from "./quest.ts";
 import { limitsShown, PAUSED_LINE, pausedNow } from "./safety.ts";
 import { sessionsOf } from "./session.ts";
 import {
@@ -86,7 +85,7 @@ import {
   run,
   viewSpec,
 } from "./shared.ts";
-import { cluesOf, threadsOf } from "./storyFiles.ts";
+import { cluesOf, questsOf, threadsOf } from "./storyFiles.ts";
 import { tableFiles } from "./table.ts";
 
 const forFlag = Flag.String("for").pipe(

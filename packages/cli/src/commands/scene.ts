@@ -47,7 +47,6 @@ import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import { tonguesFor } from "./lang.ts";
 import { peopleView } from "./people.ts";
-import { questsOf } from "./quest.ts";
 import { limitsShown, PAUSED_LINE, pausedNow } from "./safety.ts";
 import {
   asFlag,
@@ -59,6 +58,7 @@ import {
   sightLogFor,
   viewSpec,
 } from "./shared.ts";
+import { questsOf } from "./storyFiles.ts";
 import { suppliesRule } from "./supplies.ts";
 import {
   loadWorld,
