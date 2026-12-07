@@ -70,6 +70,7 @@
                   "node:crypto": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "node:child_process": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "node:process": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
+                  "process": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "node:os": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "fs": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "fs/promises": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
@@ -79,7 +80,13 @@
                   "os": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "effect/cli": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "@effect/platform-node": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in."
-                }
+                },
+                "patterns": [
+                  {
+                    "group": ["@effect/platform-node/**", "effect/cli/**"],
+                    "message": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in."
+                  }
+                ]
               }
             }
           }

@@ -201,6 +201,7 @@ describe("the CI path filter", () => {
       "src/x.ts",
       "examples/a/b.md",
       "packages/cli/test/fixtures/x.md",
+      "changes/a-branch.md",
     ])
       expect(runsFor(p), p).toBe(true);
     for (const p of [

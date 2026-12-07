@@ -5,9 +5,10 @@
 //
 // Documentation alone runs nothing. The list takes every path, drops the documentation, then takes
 // back what a test or the build reads: the root .md files the pack, readme and link tests read, the
-// SKILL.md gen:skill writes, docs/perception.md (m12-leftovers.test.ts), the example campaigns and
-// the test fixtures. .github/FUNDING.yml is read by pack.test.ts, so it is not dropped. The last
-// pattern that matches a path wins, as in a workflow's `paths`.
+// SKILL.md gen:skill writes, docs/perception.md (beliefs-refused-keys.test.ts), the example
+// campaigns, the test fixtures and the change notes changelog.test.ts checks. .github/FUNDING.yml
+// is read by pack.test.ts, so it is not dropped. The last pattern that matches a path wins, as in a
+// workflow's `paths`.
 
 import { readFileSync, realpathSync } from "node:fs";
 
@@ -26,6 +27,7 @@ export const PATHS = [
   "docs/perception.md",
   "examples/**",
   "packages/**",
+  "changes/**",
 ];
 
 const patternOf = (glob: string) =>
