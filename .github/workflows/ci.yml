@@ -12,8 +12,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  # a newer push, to main too, cancels the older run
-  cancel-in-progress: true
+  # a newer push to a pull request cancels its older run; on main every push's run finishes, so a
+  # push of documentation alone never cancels the tests of the code before it
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -31,13 +32,16 @@ jobs:
         with:
           node-version: 24
       - id: paths
+        # bash -e alone has no pipefail: a failed git diff would answer code=false
+        shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        # a new branch or a rewritten base has no diff to read: everything runs
+        # a new branch or a rewritten base has no diff to read: everything runs. --no-renames lists a
+        # moved file at its old path too, so code moved into docs/ still runs the tests.
         run: |
           if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git diff --name-only "$BASE...$HEAD" | node packages/cli/scripts/ci-paths.ts >> "$GITHUB_OUTPUT"
+            git -c core.quotePath=false diff --name-only --no-renames "$BASE...$HEAD" | node packages/cli/scripts/ci-paths.ts >> "$GITHUB_OUTPUT"
           else
             echo "code=true" >> "$GITHUB_OUTPUT"
           fi
@@ -45,7 +49,8 @@ jobs:
   check:
     name: check (${{ matrix.os }}, node ${{ matrix.node }}, ${{ matrix.suite }})
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # fails closed: only an answer of false skips the tests
+    if: needs.changes.outputs.code != 'false'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -119,7 +124,8 @@ jobs:
     # here on each system, as Standalone builds it for a release
     name: standalone (${{ matrix.os }})
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # fails closed: only an answer of false skips the tests
+    if: needs.changes.outputs.code != 'false'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -147,7 +153,8 @@ jobs:
     # builtins by name (node-builtins.test.ts)
     name: oldest node (22.0.0)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # fails closed: only an answer of false skips the tests
+    if: needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -176,19 +183,22 @@ jobs:
           grep -q '"name":"campaigns"' mcp-out.txt
 
   ci-ok:
-    # The one check a merge needs: every job passed, or the paths skipped them all
+    # The one check a merge needs: scripts/ci-paths.ts --gate passes it when every job passed, or
+    # the changes job found no path that runs the tests and they were skipped
     name: ci-ok
     if: always()
     needs: [changes, check, standalone, oldest-node]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
       - env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          for r in $RESULTS; do
-            case "$r" in
-              success|skipped) ;;
-              *) echo "a job ended $r"; exit 1 ;;
-            esac
-          done
+        run: node packages/cli/scripts/ci-paths.ts --gate
