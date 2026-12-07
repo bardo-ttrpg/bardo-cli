@@ -10,13 +10,13 @@ Bardo is an MIT-licensed, local, file-based CLI that turns coding agents into ta
 - `tools/playtest` (`@bardo/playtest`, unpublished): `pnpm playtest` drives Claude Code, OpenCode or a scripted player through a game and checks the result structurally. Its README says how; real agents never run in `pnpm check`.
 - `tools/bench` (`@bardo/bench`, unpublished): `pnpm bench` times the published bin on campaigns of 100 to 20,000 events.
 
-Each package has an `AGENTS.md` of its own (`packages/core`, `packages/cli`, `packages/mcp`, `tools/playtest`): where things are in it, its invariants and how to test it. Read it before working there.
+These four have an `AGENTS.md` of their own (`packages/core`, `packages/cli`, `packages/mcp`, `tools/playtest`): where things are in it, its invariants and how to test it. Read it before working there.
 
 ## Rules
 
 - Use pnpm and pnpx only, never npm or npx. Pin dependencies exactly. New versions must be at least three days old (`minimumReleaseAge`).
 - `pnpm check` must pass before any merge: Biome, types, build, tests. While working, run the test files you changed (`pnpm exec vitest run <file>`); the package's `AGENTS.md` says what needs a build first.
-- A change a player or a contributor would notice gets a note in `changes/<branch>.md` (a `### Fixed`, `### Added` or other Keep a Changelog heading, then one `- ` line per change). Never edit `CHANGELOG.md` in a pull request: `pnpm changelog` folds the notes in when releasing.
+- A change a player or a contributor would notice gets a note in `changes/<branch>.md`, with any `/` in the branch's name made a `-` (a `### Fixed`, `### Added` or other Keep a Changelog heading, then one `- ` line per change). Never edit `CHANGELOG.md` in a pull request, the release's own excepted: `pnpm changelog` folds the notes in when releasing.
 - Every change comes with tests, and property tests (fast-check) where an invariant matters.
 - Test seams exist only in the test build (`packages/cli/dist-test/`, made by `pnpm build`, never published; the process tests run it) and work only when `BARDO_TESTING=1` is also set: `BARDO_TEST_FAULT=<step>` exits the process after that commit step (`lock-temp`, after a lock file's temp file is written and before it is linked into place; `lock`, `journal`, `undo`, `files`, `index`, `state`, `events`, `dice`, `clear`; `upgrade-<step>` for the same step of a format-1 campaign's upgrade), `BARDO_TEST_FAULT=render` makes a command's text output fail after its commit, `BARDO_LOCK_WAIT_MS=<ms>` sets the 5 s lock wait (shorter, or longer where a test queues many commands), and `BARDO_INDEX_SETTLE_MS=<ms>` shortens the 2 s a file must stand unchanged before the entity index trusts its stamp. They are for the process tests only and are not mentioned in the campaign guide.
 - Keep commands thin: load, decide in core, commit.
@@ -28,7 +28,7 @@ Each package has an `AGENTS.md` of its own (`packages/core`, `packages/cli`, `pa
 
 - Work in a branch and merge through a pull request. Never push to `main`, never force-push, never rewrite pushed history; bring a branch up to date by merging `main` into it.
 - Push early, as a draft pull request, and keep pushing: a session can end without warning, and work left uncommitted is easy to lose.
-- A pull request merges when `ci-ok` passes (every CI job passed) and a fresh session has reviewed it. A failure GitHub caused (a runner that never started, a cancelled job) is re-run, never merged around.
+- A pull request merges when `ci-ok` passes (every CI job passed, or was skipped because the change touched documentation alone) and a fresh session has reviewed it. A failure GitHub caused (a runner that never started, a cancelled job) is re-run, never merged around.
 - Only the owner pushes a tag, publishes a release or deploys the site.
 
 ## Writing code

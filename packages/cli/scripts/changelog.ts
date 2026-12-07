@@ -1,15 +1,19 @@
 // Folds the change notes waiting in changes/ into CHANGELOG.md's [Unreleased] block, then removes
 // them: the first step of a release (CONTRIBUTING.md). A pull request writes its note as a file of
-// its own, changes/<branch>.md, so parallel pull requests never conflict on CHANGELOG.md.
+// its own, changes/<branch>.md with any / in the branch's name made a -, so parallel pull requests
+// never conflict on CHANGELOG.md.
 // pnpm changelog
 
 import {
   existsSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Keep a Changelog's sections, in its order. */
 export const SECTIONS = [
@@ -92,25 +96,44 @@ export const fold = (changelog: string, fragments: readonly Fragment[]) => {
   return [...lines.slice(0, start), ...block, ...lines.slice(end)].join("\n");
 };
 
-if (process.argv[1] === import.meta.filename) {
-  const root = new URL("../../../", import.meta.url);
-  const dir = new URL("changes/", root);
-  const names = existsSync(dir)
-    ? readdirSync(dir)
-        .filter((n) => n.endsWith(".md"))
-        .sort()
-    : [];
-  const file = new URL("CHANGELOG.md", root);
-  writeFileSync(
-    file,
-    fold(
-      readFileSync(file, "utf8"),
-      names.map((n) => ({
-        name: `changes/${n}`,
-        text: readFileSync(new URL(n, dir), "utf8"),
-      })),
-    ),
+/**
+ * The notes waiting in `dir`, by name. A note is a .md file directly in it: a folder (a branch's
+ * name with a /) or another file there is refused, never skipped, so no note goes unread.
+ */
+export const notesIn = (dir: string): Fragment[] => {
+  if (!existsSync(dir)) return [];
+  const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   );
-  for (const n of names) rmSync(new URL(n, dir));
-  console.log(`Folded ${names.length} change notes into CHANGELOG.md.`);
+  for (const e of entries)
+    if (!e.isFile() || !e.name.endsWith(".md"))
+      throw new Error(
+        `changes/${e.name}: a note is a .md file directly in changes/, changes/<branch>.md with any / in the branch's name made a - (changes/claude-fix-x.md for claude/fix-x).`,
+      );
+  return entries.map((e) => ({
+    name: `changes/${e.name}`,
+    text: readFileSync(join(dir, e.name), "utf8"),
+  }));
+};
+
+/** The real path of the script node was started with; null when there is none to resolve. */
+const started = () => {
+  try {
+    return realpathSync(process.argv[1] ?? "");
+  } catch {
+    return null;
+  }
+};
+
+// run directly, also through a link (import.meta.filename is the real path)
+if (started() === import.meta.filename) {
+  const root = fileURLToPath(new URL("../../../", import.meta.url));
+  const dir = join(root, "changes");
+  const notes = notesIn(dir);
+  const file = join(root, "CHANGELOG.md");
+  writeFileSync(file, fold(readFileSync(file, "utf8"), notes));
+  for (const n of notes) rmSync(join(root, n.name));
+  console.log(
+    `Folded ${notes.length} change ${notes.length === 1 ? "note" : "notes"} into CHANGELOG.md.`,
+  );
 }

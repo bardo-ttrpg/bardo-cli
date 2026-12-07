@@ -79,7 +79,13 @@
                   "os": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "effect/cli": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in.",
                   "@effect/platform-node": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in."
-                }
+                },
+                "patterns": [
+                  {
+                    "group": ["@effect/platform-node/*", "effect/cli/*"],
+                    "message": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in."
+                  }
+                ]
               }
             }
           }

@@ -1,7 +1,16 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { fold, SECTIONS } from "../scripts/changelog.ts";
+import { fold, notesIn, SECTIONS } from "../scripts/changelog.ts";
 
 const root = new URL("../../../", import.meta.url);
 const CHANGELOG = readFileSync(new URL("CHANGELOG.md", root), "utf8");
@@ -98,6 +107,7 @@ describe("changelog fragments (pnpm changelog)", () => {
       "### Fixes\n\n- not a section name\n",
       "### Fixed\n\nprose that is not a bullet\n",
       "### Fixed\n",
+      "### Fixed\n\n-x no space after the dash\n",
       "",
     ])
       expect(() => fold(CHANGELOG, [{ name: "changes/x.md", text }])).toThrow(
@@ -105,19 +115,111 @@ describe("changelog fragments (pnpm changelog)", () => {
       );
   });
 
-  it("folds every fragment waiting in changes/", () => {
-    const dir = new URL("changes/", root);
-    const names = existsSync(dir)
-      ? readdirSync(dir).filter((n) => n.endsWith(".md"))
-      : [];
+  it("adds a note's line at the end of its section and changes nothing else, byte for byte", () => {
+    const line = "- **A note.** Folded in.";
+    const after = fold(CHANGELOG, [
+      { name: "changes/a.md", text: `### Fixed\n\n${line}\n` },
+    ]);
+    // the last line of [Unreleased]'s Fixed section, then the line, then the rest as it was
+    const lines = CHANGELOG.split("\n");
+    const start = lines.indexOf("## [Unreleased]");
+    const fixed = lines.indexOf("### Fixed", start);
+    let last = fixed + 2;
+    while (lines[last + 1]?.startsWith("- ")) last++;
+    expect(after).toBe(
+      [...lines.slice(0, last + 1), line, ...lines.slice(last + 1)].join("\n"),
+    );
+  });
+
+  it("orders known sections, keeps an unknown one after them, and spaces the block as Keep a Changelog does", () => {
+    const before = [
+      "# Changelog",
+      "",
+      "## [Unreleased]",
+      "",
+      "### Fixed",
+      "",
+      "- f1",
+      "",
+      "### Notes",
+      "",
+      "- n1",
+      "",
+      "### Added",
+      "",
+      "- a1",
+      "",
+      "## [1.0.0] – 2026-01-01",
+      "",
+      "- old",
+      "",
+    ].join("\n");
+    const after = fold(before, [
+      {
+        name: "changes/b.md",
+        text: "### Fixed\n\n- f2\n\n### Security\n\n- s1\n",
+      },
+    ]);
+    expect(after).toBe(
+      [
+        "# Changelog",
+        "",
+        "## [Unreleased]",
+        "",
+        "### Added",
+        "",
+        "- a1",
+        "",
+        "### Fixed",
+        "",
+        "- f1",
+        "- f2",
+        "",
+        "### Security",
+        "",
+        "- s1",
+        "",
+        "### Notes",
+        "",
+        "- n1",
+        "",
+        "## [1.0.0] – 2026-01-01",
+        "",
+        "- old",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("takes only notes directly in changes/, and refuses a folder or another kind of file there", () => {
+    const root = mkdtempSync(join(tmpdir(), "bardo-changes-"));
+    try {
+      const dir = join(root, "changes");
+      expect(notesIn(dir)).toEqual([]);
+      mkdirSync(dir);
+      writeFileSync(join(dir, "b.md"), "### Fixed\n\n- b\n");
+      writeFileSync(join(dir, "a.md"), "### Fixed\n\n- a\n");
+      expect(notesIn(dir).map((n) => n.name)).toEqual([
+        "changes/a.md",
+        "changes/b.md",
+      ]);
+      // a branch named claude/fix-x must write changes/claude-fix-x.md
+      mkdirSync(join(dir, "claude"));
+      writeFileSync(join(dir, "claude", "fix-x.md"), "### Fixed\n\n- c\n");
+      expect(() => notesIn(dir)).toThrow(
+        /changes\/claude.*claude-fix-x\.md|changes\/claude/,
+      );
+      rmSync(join(dir, "claude"), { recursive: true });
+      writeFileSync(join(dir, "README.txt"), "x");
+      expect(() => notesIn(dir)).toThrow(/changes\/README\.txt/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("folds every note waiting in changes/", () => {
     expect(() =>
-      fold(
-        CHANGELOG,
-        names.map((n) => ({
-          name: `changes/${n}`,
-          text: readFileSync(new URL(n, dir), "utf8"),
-        })),
-      ),
+      fold(CHANGELOG, notesIn(fileURLToPath(new URL("changes", root)))),
     ).not.toThrow();
   });
 });
