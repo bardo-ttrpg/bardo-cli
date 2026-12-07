@@ -51,7 +51,7 @@ describe.skipIf(!hasBin() || skipTiming)("a campaign at the entity cap", () => {
       };
       if (perf)
         process.stderr.write(
-          `m15-scale: first commit ${Math.round(first)} ms; ${Object.entries(
+          `scale-entity-cap: first commit ${Math.round(first)} ms; ${Object.entries(
             times,
           )
             .map(([k, v]) => `${k} ${Math.round(v)} ms`)

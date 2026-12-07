@@ -74,7 +74,7 @@ const HIDDEN: Record<string, string[]> = {
   "a public clue add": ["clue", "add", "Wet sand.", "--at", "old-mill"],
 };
 // A public time schedule and a change of an NPC's counter in front of the party were here: the
-// party's view shows both now, so they part the rolls (m10-fixes-6.test.ts, review m10-fixes-5
+// party's view shows both now, so they part the rolls (views-quest-clues.test.ts, review m10-fixes-5
 // P2-1 and P3-3).
 const GM_THREAD = ["thread", "add", "The smugglers return.", "--gm"];
 
