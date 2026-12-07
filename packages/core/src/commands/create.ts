@@ -46,7 +46,7 @@ const noRule = () =>
   refuse(
     "NO_CREATION_RULE",
     "This campaign has no creation rule to make a character by.",
-    "Write one from the player's rulebook, in your own words (rules/<id>.md with bardo: creation; the guide's \"Character creation by rule\" shows the format), then bardo check --accept. Or make the character by hand: bardo add character.",
+    "Write one from the player's rulebook, in your own words (rules/<id>.md with bardo: creation; the guide's \"Character creation by rule\" shows the format), then bardo check --accept. Or make the character with bardo add character.",
   );
 
 /** `stat=value` pairs, each a number, each stat once. */
