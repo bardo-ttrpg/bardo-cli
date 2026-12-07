@@ -207,10 +207,14 @@ export function decideRoutine(
     const s = parseSlot(text);
     // a slot that runs past midnight is two slots, one on each day (issue #77)
     const night = /^(\d{2}:\d{2})-(\d{2}:\d{2}) /.exec(text.trim());
+    const dayEnd = `${String(minutesPerDay(world.calendar) / 60).padStart(2, "0")}:00`;
     if (!s && night?.[1] && night[2] && night[2] < night[1])
       return refuse(
         "BAD_ROUTINE",
-        `A slot stays inside one day, so ${night[1]}-${night[2]} must be split in two: ${night[1]}-${String(minutesPerDay(world.calendar) / 60).padStart(2, "0")}:00 and 00:00-${night[2]}, each a --slot.`,
+        // a start past the day's end splits into nothing: say the day's length instead
+        night[1] < dayEnd
+          ? `A slot stays inside one day, so ${night[1]}-${night[2]} must be split in two: ${night[1]}-${dayEnd} and 00:00-${night[2]}, each a --slot.`
+          : `The routine cannot be used: ${ROUTINE_WHY.BAD_SLOT} (a day has ${minutesPerDay(world.calendar) / 60} hours).`,
       );
     if (!s)
       return refuse(

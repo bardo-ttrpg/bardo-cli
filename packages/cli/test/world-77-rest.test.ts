@@ -156,6 +156,45 @@ describe("world simulation, the rest (issue #77)", () => {
       await error(dir, "buy", "oda", "grain", "--at", chapel, "--gm-reply"),
     ).toMatchObject({ message: "Oda is not at The Drowned Chapel." });
   });
+  // PR #108 second review: give --out-of a secret place with no --to named it ("… lies nowhere"),
+  // and give --to one confirmed it; a party character standing in one may trade and give there
+  it("give names no secret place the party has not found, and one a character stands in works", async () => {
+    const dir = salt();
+    await ok(dir, "module", "on", "exploration");
+    await ok(dir, "add", "place", "The Sunken Vault", "--gm", "--id", "cave");
+    await ok(dir, "add", "thing", "Relic", "--at", "cave");
+    for (const args of [
+      ["give", "relic", "--out-of", "cave"],
+      ["give", "salt-e43", "--to", "cave"],
+      ["give", "relic", "--to", "cave"],
+    ]) {
+      const refused = await error(dir, ...args);
+      expect(refused, args.join(" ")).toEqual({
+        code: "UNKNOWN_ENTITY",
+        message: "Nothing has the id “cave”.",
+        hint: null,
+      });
+    }
+    expect(
+      await error(dir, "give", "relic", "--out-of", "cave", "--gm-reply"),
+    ).toMatchObject({ code: "BAD_LOCATION" });
+    await ok(dir, "move", "oda", "--to", "cave", "--force", "--reason", "fell");
+    expect(
+      (
+        await bardoIn(
+          dir,
+          "buy",
+          "oda",
+          "grain",
+          "--at",
+          "cave",
+          "--price",
+          "1",
+        )
+      ).code,
+    ).toBe(0);
+    await ok(dir, "give", "relic", "--to", "oda");
+  });
   it("an undone buy keeps the good's name in the party's history", async () => {
     const dir = salt();
     await ok(dir, "buy", "oda", "grain", "--qty", "2");
@@ -235,6 +274,22 @@ describe("world simulation, the rest (issue #77)", () => {
     ).toMatchObject({
       message:
         "A slot stays inside one day, so 18:00-04:00 must be split in two: 18:00-20:00 and 00:00-04:00, each a --slot.",
+    });
+    // a start past the day's end has no first half to split off
+    expect(
+      await error(
+        dir,
+        "world",
+        "routine",
+        "brannoc",
+        "--home",
+        AT,
+        "--slot",
+        `22:00-06:00 ${AWAY}`,
+      ),
+    ).toMatchObject({
+      message:
+        "The routine cannot be used: a slot runs past the end of the day (a day has 20 hours).",
     });
   });
   it("the GM's view of a faction with no members says none", async () => {

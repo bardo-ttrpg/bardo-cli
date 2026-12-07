@@ -142,7 +142,7 @@ export const exitWords = (x: Pick<Exit, "minutes" | "kind" | "crossing">) =>
 
 /**
  * Whether a view knows of the place `id`: the GM's (`viewers` null) every one, a player view a
- * secret place only once one of its characters discovered it.
+ * secret place once one of its characters discovered it or stands in it, as its scene shows it.
  */
 export function viewKnowsPlace(
   entities: ReadonlyMap<string, Entity>,
@@ -151,5 +151,7 @@ export function viewKnowsPlace(
 ): (id: string) => boolean {
   if (viewers === null) return () => true;
   const k = wayKnowledge(viewers.flatMap(claimsOf), viewers);
-  return (id) => seesPlace(entities, id, k);
+  return (id) =>
+    seesPlace(entities, id, k) ||
+    viewers.some((v) => entities.get(v)?.header.at === id);
 }

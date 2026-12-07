@@ -309,13 +309,18 @@ export function decideGive(
           );
   }
   const toId = giveTarget(input, standing);
+  const source = outOf === null ? undefined : standing.get(outOf);
+  // a secret place the view has not found is an id nothing has, from --out-of or --to alike
+  if (toId === null && source && secret(source))
+    return refuse("UNKNOWN_ENTITY", `Nothing has the id “${outOf}”.`);
   if (toId === null)
     return refuse(
       "BAD_LOCATION",
       `${name(outOf ?? input.thing)} lies nowhere: say where the thing goes with --to.`,
     );
   const to = standing.get(toId);
-  if (!to) return refuse("UNKNOWN_ENTITY", `Nothing has the id “${toId}”.`);
+  if (!to || (input.to !== null && secret(to)))
+    return refuse("UNKNOWN_ENTITY", `Nothing has the id “${toId}”.`);
   if (into !== null) {
     if (!isContainer(to))
       return secret(to)
