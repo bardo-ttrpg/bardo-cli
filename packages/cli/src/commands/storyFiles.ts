@@ -1,7 +1,10 @@
 import {
   CLUES_DIR,
   parseClue,
+  parseQuests,
   parseThread,
+  QUESTS_PATH,
+  type Quest,
   refuse,
   type StoryClue,
   type StoryParse,
@@ -43,3 +46,19 @@ export const threadsOf = (store: Store) =>
   storyFiles<Thread>(store, THREADS_DIR, parseThread);
 export const cluesOf = (store: Store) =>
   storyFiles<StoryClue>(store, CLUES_DIR, parseClue);
+
+/** The campaign's quests: none when story/quests.md does not exist yet. */
+export const questsOf = (store: Store) =>
+  Effect.gen(function* () {
+    const text = yield* store.read(QUESTS_PATH);
+    if (text === null) return [] as readonly Quest[];
+    const p = parseQuests(text);
+    if (p.ok) return p.quests;
+    return yield* fromRefusal(
+      refuse(
+        "BAD_FILE",
+        `${QUESTS_PATH} cannot be read (${p.issues.join(", ")}).`,
+        "Fix it by hand, then run bardo check.",
+      ),
+    );
+  });

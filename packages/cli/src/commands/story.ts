@@ -20,7 +20,6 @@ import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { clocksSeen, clockText } from "./clock.ts";
-import { questsOf } from "./quest.ts";
 import {
   asFlag,
   gmFlag,
@@ -33,7 +32,7 @@ import {
   viewSpec,
   waitsForSetup,
 } from "./shared.ts";
-import { cluesOf, threadsOf } from "./storyFiles.ts";
+import { cluesOf, questsOf, threadsOf } from "./storyFiles.ts";
 
 /** The threads, clues and quests through the view's lens. */
 const storyInView = (
