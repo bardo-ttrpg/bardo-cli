@@ -8,7 +8,7 @@
 - **Commands on three campaigns:**
   - **example:** the test example, about 10 entities and 0 events.
   - **played 300:** the example after 300 real commands (rolls, records, `set`, moves and time advances), each one a separate process.
-  - **grown 20000:** 2,000 entity files and 20,000 events, written directly by the generator that `m15-scale.test.ts` uses.
+  - **grown 20000:** 2,000 entity files and 20,000 events, written directly by the generator that `scale-entity-cap.test.ts` uses.
 
   On each campaign it runs `scene`, `brief`, `roll` (a commit) and `check`.
 
