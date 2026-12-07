@@ -6,7 +6,7 @@ interface AtxHeading {
 
 const isBlank = (c: string | undefined) => c === " " || c === "\t";
 const isLineEnd = (c: string) =>
-  c === "\n" || c === "\r" || c === " " || c === " ";
+  c === "\n" || c === "\r" || c === "\u2028" || c === "\u2029";
 
 /**
  * `line` as an ATX heading, or null. `tight` allows up to three spaces before the hashes;
