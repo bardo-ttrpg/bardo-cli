@@ -21,6 +21,8 @@ export interface LensSource {
   readonly claims: readonly Claim[];
   /** What the event log says entities hid, including entities that are gone now. */
   readonly retired: readonly Protected[];
+  /** A --gm view's: the party's knowledge (viewClaims of the party), for Lens.partySees. */
+  readonly partyClaims?: readonly Claim[];
 }
 
 /** Whose knowledge a view's lens needs: its viewers that are entities ([] for the GM). */

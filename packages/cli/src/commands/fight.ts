@@ -32,6 +32,7 @@ import {
   voidedRolls,
   type WithSim,
   withoutSim,
+  withShownAs,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -68,6 +69,7 @@ type FightStatusView = Pick<FightView, "round" | "current" | "standing"> & {
   readonly order: readonly {
     readonly id?: string | undefined;
     readonly name: string;
+    readonly shownAs?: string;
     readonly init: number | string | null;
     readonly in: boolean;
     readonly reason?: string | null;
@@ -82,7 +84,7 @@ export const fightLines = (v: FightStatusView) => {
     `Order: ${v.order
       .map(
         (c) =>
-          `${c.name}${c.init === null ? "" : ` (${c.init})`}${c.in ? "" : ` [out${"reason" in c && c.reason ? `: ${c.reason}` : ""}]`}`,
+          `${withShownAs(c.name, c.shownAs)}${c.init === null ? "" : ` (${c.init})`}${c.in ? "" : ` [out${"reason" in c && c.reason ? `: ${c.reason}` : ""}]`}`,
       )
       .join(", ")}`,
     ...(sides.length

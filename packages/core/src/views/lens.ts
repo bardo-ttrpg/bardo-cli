@@ -80,7 +80,23 @@ export interface Lens {
    * written as an ordinary word (`asWord`) reads `[hidden]`, never as its shown-as (issue #66).
    */
   readonly textName: (id: string, stamp: string, asWord?: boolean) => string;
+  /**
+   * A --gm view's: what the party's own lens names an entity by while no party character has
+   * learned its name (its shown-as), for the GM to narrate by (issue #52); undefined once the party
+   * knows the name, for an entity with no shown-as, and in every player view. withShownAs writes it.
+   */
+  readonly partySees: (entityId: string) => string | undefined;
 }
+
+/** A name in a --gm view, with what the party sees in its place beside it (Lens.partySees). */
+export const withShownAs = (name: string, shownAs: string | undefined) =>
+  shownAs === undefined ? name : `${name} (the party sees: ${shownAs})`;
+
+/** Lens.partySees as a --gm view's data field beside the name: `{ shownAs }`, or {} for none. */
+export const shownAsOf = (lens: Lens, id: string) => {
+  const shownAs = lens.partySees(id);
+  return shownAs === undefined ? {} : { shownAs };
+};
 
 /** How `Lens.redact` treats a text that is not campaign prose. */
 export interface RedactOptions {
@@ -577,8 +593,11 @@ export function makeLens(
     readonly entities: ReadonlyMap<string, Entity>;
     readonly claims: readonly Claim[];
     readonly retired?: readonly Protected[];
+    /** The party's knowledge (viewClaims of the party), for a --gm view's partySees. */
+    readonly partyClaims?: readonly Claim[];
   },
 ): Lens {
+  const partySees = partySeesOf(spec, world);
   if (spec.kind === "gm")
     return {
       kind: "gm",
@@ -600,6 +619,7 @@ export function makeLens(
           world.entities.get(id)?.header.name ?? "",
           ...(world.retired ?? []).flatMap((p) => (p.id === id ? p.names : [])),
         ].find((n) => nameStamp(n) === stamp) ?? id,
+      partySees,
     };
   const viewers = spec.kind === "party" ? world.config.party : [spec.id];
   const nameKey = (n: string) => key(n.trim());
@@ -899,6 +919,23 @@ export function makeLens(
           ),
     tokenize,
     textName,
+    partySees,
+  };
+}
+
+/** Lens.partySees: the party's own lens, made the first time a --gm view asks. */
+function partySeesOf(
+  spec: ViewSpec,
+  world: Parameters<typeof makeLens>[1],
+): Lens["partySees"] {
+  const { partyClaims } = world;
+  if (viewLabel(spec) !== "gm" || partyClaims === undefined)
+    return () => undefined;
+  let party: Lens | undefined;
+  return (id) => {
+    if (world.entities.get(id)?.header.shownAs === undefined) return undefined;
+    party ??= makeLens({ kind: "party" }, { ...world, claims: partyClaims });
+    return party.knows(id) ? undefined : party.display(id).name;
   };
 }
 
