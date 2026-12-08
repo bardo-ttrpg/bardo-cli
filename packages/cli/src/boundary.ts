@@ -5,11 +5,12 @@ import {
   redactDeep,
   redactStrings,
   stripControl,
+  unreadShown,
   type Warning,
   warningsSeen,
 } from "@bardo/core";
 import { Effect } from "effect";
-import { BardoError, bardoError, messageOf } from "./errors.ts";
+import { BardoError, bardoError, errorText } from "./errors.ts";
 import { viewLens } from "./lens.ts";
 import type { Printable, Success } from "./output.ts";
 import { NAMED_FOLDER_TEXTS, type Store } from "./store.ts";
@@ -129,6 +130,23 @@ const redactWarnings = (lens: Lens, ws: readonly Warning[]): Warning[] =>
           }),
         }),
   }));
+
+/**
+ * A store refusal about a file the party view may not name (a table, a story file, an entity's or
+ * a knowledge file it could not read: unreadShown), as the party's check names it: by its kind,
+ * with the hint when that does not name the file either. Whether such a file is GM-only, and the
+ * name it hides, may be written in it alone, so the lens cannot hide what it cannot read.
+ */
+const unreadRefusal = (e: BardoError): BardoError => {
+  const shown = e.path === undefined ? null : unreadShown(e.path, e.message);
+  if (e.path === undefined || shown === null) return e;
+  const stem = e.path.slice(e.path.lastIndexOf("/") + 1, -".md".length);
+  return bardoError(
+    e.code,
+    shown.message,
+    e.hint?.toLowerCase().includes(stem.toLowerCase()) ? null : e.hint,
+  );
+};
 
 /** A command's result: `Success` as it comes out of the command, `Printable` once the text is final. */
 export type Outcome<S = Success> =
@@ -279,7 +297,7 @@ const rendered = (
       };
     return {
       outcome: failed(
-        bardoError("INTERNAL", `Unexpected error: ${String(messageOf(d))}`),
+        bardoError("INTERNAL", `Unexpected error: ${errorText(d)}`),
       ),
       fromData: false,
       marked: null,
@@ -350,6 +368,7 @@ export const protect = (outcome: Outcome) =>
         });
       return failed(bardoError("BAD_FILE", undefined, UNVIEWABLE));
     }
+    if (!o.ok) o = { ok: false, error: unreadRefusal(o.error) };
     const r = rendered(
       sanitizeOutcome(o, (k) => lens.redact(k)),
       (d) => redactStrings(lens, d),

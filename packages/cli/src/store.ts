@@ -1,6 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readFileSync, readlinkSync, truncateSync } from "node:fs";
+import {
+  accessSync,
+  constants as fsConstants,
+  readFileSync,
+  readlinkSync,
+  statSync,
+  truncateSync,
+} from "node:fs";
 import { hostname } from "node:os";
 import {
   CALENDAR_PATH,
@@ -106,7 +113,13 @@ import {
 } from "@bardo/core";
 import { Effect, FileSystem, Path } from "effect";
 import pkg from "../package.json" with { type: "json" };
-import { BardoError, bardoError, fromRefusal, messageOf } from "./errors.ts";
+import {
+  BardoError,
+  bardoError,
+  errnoOf,
+  errorText,
+  fromRefusal,
+} from "./errors.ts";
 import {
   type AppendRefusal,
   appendTo,
@@ -257,7 +270,123 @@ const isTag = (e: unknown, ...tags: string[]) => {
 const internal = (e: unknown) =>
   e instanceof BardoError
     ? e
-    : bardoError("INTERNAL", `File system error: ${String(messageOf(e))}`);
+    : bardoError("INTERNAL", `File system error: ${errorText(e)}`);
+
+/**
+ * Why a campaign file or folder cannot be read, by the errno its read failed with: its own
+ * problem, for the GM to fix. A file under a folder Bardo may not search fails as the file, so its
+ * hint names its folders too.
+ */
+const UNREADABLE: Readonly<
+  Record<string, readonly [string, { file: string; folder: string }]>
+> = {
+  EACCES: [
+    "Bardo may not read it (permission denied)",
+    {
+      file: "Give it read permission, and the folders it is in read and search (execute) permission, for the user who runs Bardo, then run bardo check.",
+      folder:
+        "Give it read and search (execute) permission for the user who runs Bardo, then run bardo check.",
+    },
+  ],
+  EPERM: [
+    "Bardo may not read it (operation not permitted)",
+    {
+      file: "Give it read permission, and the folders it is in read and search (execute) permission, for the user who runs Bardo, then run bardo check.",
+      folder:
+        "Give it read and search (execute) permission for the user who runs Bardo, then run bardo check.",
+    },
+  ],
+  ELOOP: [
+    "its symbolic links do not end",
+    {
+      file: "Replace the link with a real file.",
+      folder: "Replace the link with a real folder.",
+    },
+  ],
+  ENAMETOOLONG: [
+    "the path its link leads to is too long",
+    {
+      file: "Replace the link with a real file.",
+      folder: "Replace the link with a real folder.",
+    },
+  ],
+  EIO: [
+    "the disk gave an input/output error",
+    {
+      file: "Copy it back from a backup or version control, then run bardo check.",
+      folder:
+        "Copy it back from a backup or version control, then run bardo check.",
+    },
+  ],
+};
+/** EPERM is a permission refused, but on Windows also a file another program is deleting. */
+const unreadableOn = (code: string, platform: NodeJS.Platform) =>
+  code === "EPERM" && platform === "win32" ? undefined : UNREADABLE[code];
+const UNWRITABLE: Readonly<Record<string, string>> = {
+  EACCES: "Bardo may not write there (permission denied)",
+  EPERM: "Bardo may not write there (operation not permitted)",
+  EROFS: "the file system is read-only",
+};
+
+/**
+ * A file system failure on the campaign file or folder `rel` (a folder ends in /), named by its
+ * campaign path, never the absolute one the system error holds (nor a temp file's). A read that
+ * fails for the file's own reason (UNREADABLE), or a folder that is a file, is BAD_FILE, as a link
+ * out is; a write Bardo may not make stays INTERNAL, as it was, with a hint; any other failure is
+ * INTERNAL naming the file. On Windows an EPERM is not taken for a permission: a file another
+ * program is deleting gives it too.
+ */
+export const fileFailure = (
+  rel: string,
+  access: "read" | "write",
+  e: unknown,
+  platform: NodeJS.Platform = process.platform,
+): BardoError => {
+  if (e instanceof BardoError) return e;
+  const code = errnoOf(e);
+  if (code === undefined) return internal(e);
+  const folder = rel.endsWith("/");
+  if (access === "read" && folder && code === "ENOTDIR")
+    return bardoError(
+      "BAD_FILE",
+      `${rel} cannot be listed: it, or a folder above it, is a file.`,
+      "Move the file away, then run bardo check.",
+      rel,
+    );
+  const unreadable = access === "read" ? unreadableOn(code, platform) : null;
+  if (unreadable)
+    return bardoError(
+      "BAD_FILE",
+      `${rel} cannot be read: ${unreadable[0]}.`,
+      folder ? unreadable[1].folder : unreadable[1].file,
+      rel,
+    );
+  const unwritable =
+    access === "write" && !(code === "EPERM" && platform === "win32")
+      ? UNWRITABLE[code]
+      : undefined;
+  if (unwritable)
+    return bardoError(
+      "INTERNAL",
+      `${rel} cannot be written: ${unwritable}.`,
+      `Give ${folder ? "it" : "the folder it is in"} write and search (execute) permission${folder ? "" : ", and the file write permission,"} for the user who runs Bardo, then run bardo check before anything else: it says whether the command stopped part-way, which the next command finishes, or changed nothing.`,
+      rel,
+    );
+  return bardoError(
+    "INTERNAL",
+    `${rel} could not be ${access === "read" ? "read" : "written"}: file system error ${errorText(e)}.`,
+    undefined,
+    rel,
+  );
+};
+/** `op` on the campaign file `rel`, a failure named as fileFailure names it. */
+const onFile = <A>(rel: string, access: "read" | "write", op: () => A): A => {
+  try {
+    return op();
+  } catch (e) {
+    throw fileFailure(rel, access, e);
+  }
+};
 
 const errnoCode = (e: unknown): unknown => (isRecord(e) ? e.code : undefined);
 
@@ -483,6 +612,13 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       return rootResolved;
     };
     const readCapped = (rel: string, decode: (b: Buffer) => string) => {
+      try {
+        return readCappedNow(rel, decode);
+      } catch (e) {
+        throw fileFailure(rel, "read", e);
+      }
+    };
+    const readCappedNow = (rel: string, decode: (b: Buffer) => string) => {
       const real = resolved(abs(rel));
       if (real === null) return null;
       if (!isUnder(campaignRoot(), real))
@@ -490,6 +626,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           "BAD_FILE",
           `${rel} leads outside the campaign through a symbolic link.`,
           "Replace the link with a real file or folder.",
+          rel,
         );
       const cap = capOf(rel);
       const r = readBounded(real, cap.bytes, cap.parsed);
@@ -499,12 +636,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           "BAD_FILE",
           `${rel} is not a regular file.`,
           nonFileHint(rel),
+          rel,
         );
       if (r.over && !cap.parsed)
         throw bardoError(
           "BAD_FILE",
           `${rel} is larger than ${Math.floor(cap.bytes / (1024 * 1024))} MB.`,
           "Fix the file by hand, then run bardo check.",
+          rel,
         );
       // the same bytes read again (a commit reads the log once per phase) give the same string, which
       // readLog takes as its own without comparing or parsing it again
@@ -589,7 +728,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       Effect.gen(function* () {
         const real = yield* Effect.try({
           try: () => resolved(abs(folder)),
-          catch: internal,
+          catch: (e) => fileFailure(`${folder}/`, "read", e),
         });
         if (real !== null && !isUnder(campaignRoot(), real))
           return yield* bardoError(
@@ -605,7 +744,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             (e) => isTag(e, "NotFound"),
             (): Effect.Effect<string[]> => Effect.succeed([]),
           ),
-          Effect.mapError(internal),
+          Effect.mapError((e) => fileFailure(`${folder}/`, "read", e)),
         );
       });
 
@@ -698,6 +837,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${rel}: ${e.message}${e.line ? ` (line ${e.line})` : ""}`,
             "Fix the file by hand, then run bardo check.",
+            rel,
           );
         throw e;
       }
@@ -755,7 +895,10 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     >();
     const settleMs = options.settleMs ?? INDEX_SETTLE_MS;
     const stampAt = (rel: string) =>
-      Effect.try({ try: () => stampOf(abs(rel)), catch: internal });
+      Effect.try({
+        try: () => stampOf(abs(rel)),
+        catch: (e) => fileFailure(rel, "read", e),
+      });
 
     /** An entity from an index entry: its body is read only when something asks for it. */
     const indexedEntity = (rel: string, header: EntityHeader): Entity => {
@@ -827,6 +970,8 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             throw bardoError(
               "BAD_FILE",
               `${rel} and ${dup.path} both use the id ${entity.header.id}.`,
+              undefined,
+              rel,
             );
           }
           map.set(entity.header.id, entity);
@@ -861,7 +1006,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
                 add(rel, folder, e);
                 continue;
               }
-              const stamp = stampOf(abs(rel));
+              const stamp = onFile(rel, "read", () => stampOf(abs(rel)));
               const regular =
                 stamp !== null && stamp !== "other" ? stamp : null;
               const entry = indexed.get(rel);
@@ -983,6 +1128,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${rel} does not parse (${k.issues.join(", ")}).`,
             "Run bardo check.",
+            rel,
           );
         return {
           path: rel,
@@ -1054,15 +1200,18 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         );
       // events happened but their log is gone: a command would start the log over, and session
       // zero, the clocks and undo would read it as a new campaign (#74). A pending journal
-      // writes the log itself; an unreadable log is reported where the log is read.
+      // writes the log itself. A log that cannot be read is neither gone nor empty: its own
+      // BAD_FILE is reported where the log is read (#125).
       if (s.revision > 0) {
         const quiet = Effect.orElseSucceed(() => "");
-        const log = yield* readRaw(EVENTS).pipe(quiet);
+        const read = yield* Effect.result(readRaw(EVENTS));
         const pending = yield* readRaw(JOURNAL).pipe(quiet);
+        const log = read._tag === "Success" ? read.success : undefined;
         // missing, or emptied: no line of it is an event (PR #87 review)
         const none =
           log === null ||
-          !log.split("\n").some((l) => parseEventLine(l) !== null);
+          (log !== undefined &&
+            !log.split("\n").some((l) => parseEventLine(l) !== null));
         if (none && pending === null)
           return yield* bardoError(
             "BAD_CAMPAIGN",
@@ -1090,14 +1239,12 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           if (realRoot === null) {
             const r = realPathOf(root);
             if (r === "missing" || r === "unresolved")
-              throw new Error(
-                `The campaign folder ${root} cannot be resolved.`,
-              );
+              throw new Error("The campaign folder cannot be resolved.");
             realRoot = r;
           }
           return containmentOf(root, realRoot, rel);
         },
-        catch: internal,
+        catch: (e) => fileFailure(rel, "read", e),
       });
     const mustContain = (rel: string) =>
       Effect.gen(function* () {
@@ -1107,17 +1254,22 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${c.at} is a file, not a folder, so ${rel} cannot be written.`,
             "Move the file away, then run bardo check.",
+            rel,
           );
         if (c.kind === "outside")
           return yield* bardoError(
             "BAD_FILE",
             `${rel} leads outside the campaign through a symbolic link.`,
             "Replace the link with a real file or folder.",
+            rel,
           );
       });
 
     const nonFile = (rel: string) =>
-      Effect.try({ try: () => isNonFile(abs(rel)), catch: internal });
+      Effect.try({
+        try: () => isNonFile(abs(rel)),
+        catch: (e) => fileFailure(rel, "read", e),
+      });
     /** Refuses before anything is written when a folder (or a pipe) sits where a file goes. */
     const mustBeFileOrAbsent = (rel: string) =>
       Effect.gen(function* () {
@@ -1126,6 +1278,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${rel} is not a regular file.`,
             nonFileHint(rel),
+            rel,
           );
       });
 
@@ -1138,7 +1291,12 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     const ownFileSound = (rel: string) =>
       Effect.gen(function* () {
         yield* mustContain(rel);
-        if (yield* Effect.try({ try: () => isLink(abs(rel)), catch: internal }))
+        if (
+          yield* Effect.try({
+            try: () => isLink(abs(rel)),
+            catch: (e) => fileFailure(rel, "read", e),
+          })
+        )
           return yield* bardoError(
             "BAD_FILE",
             `${rel} is a symbolic link; Bardo keeps its own files as real files.`,
@@ -1149,7 +1307,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           (rel === EVENTS || rel === DICE) &&
           (yield* Effect.try({
             try: () => linkCount(abs(rel)),
-            catch: internal,
+            catch: (e) => fileFailure(rel, "read", e),
           })) > 1
         )
           return yield* logRefusal(rel, "linked");
@@ -1169,10 +1327,49 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       return out;
     });
 
+    /**
+     * The tracked folders Bardo may not write into (no write or search permission, a read-only
+     * file system), for check: every command that writes there would fail. Windows keeps no such
+     * permission on a folder.
+     */
+    const unwritableFolders = Effect.sync(() =>
+      process.platform === "win32"
+        ? []
+        : TRACKED_FOLDERS.flatMap((folder) => {
+            try {
+              // a file in a folder's place is reported as one where the folder is listed
+              if (!statSync(abs(folder)).isDirectory()) return [];
+              accessSync(abs(folder), fsConstants.W_OK | fsConstants.X_OK);
+              return [];
+            } catch (e) {
+              // ENOENT: no such folder yet, which the first write makes
+              const why = UNWRITABLE[errnoOf(e) ?? ""];
+              return why === undefined
+                ? []
+                : [
+                    bardoError(
+                      "BAD_FILE",
+                      `${folder}/ cannot be written: ${why}.`,
+                      "Give it write and search (execute) permission for the user who runs Bardo: until then every command that writes there fails.",
+                      `${folder}/`,
+                    ),
+                  ];
+            }
+          }),
+    );
+
     const ensureDir = (rel: string) =>
       fs
         .makeDirectory(path.dirname(abs(rel)), { recursive: true })
-        .pipe(Effect.mapError(internal));
+        .pipe(
+          Effect.mapError((e) =>
+            fileFailure(
+              rel.slice(0, rel.lastIndexOf("/") + 1) || rel,
+              "write",
+              e,
+            ),
+          ),
+        );
 
     // Windows: a rename can fail with EPERM (or a remove with Busy), so both are retried.
     const retryBusy = <A, E, R>(op: Effect.Effect<A, E, R>) =>
@@ -1202,13 +1399,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         yield* ensureDir(rel);
         const staged = yield* Effect.try({
           try: () => stage(abs(rel), content, campaignRoot()),
-          catch: internal,
+          catch: (e) => fileFailure(rel, "write", e),
         });
         if (staged === "outside")
           return yield* bardoError(
             "BAD_FILE",
             `${rel} leads outside the campaign through a symbolic link.`,
             "Replace the link with a real file or folder.",
+            rel,
           );
         let renamed = false;
         yield* retryBusy(fs.rename(staged.tmp, staged.target)).pipe(
@@ -1221,7 +1419,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           Effect.ensuring(Effect.sync(() => releaseStaged(staged, renamed))),
         );
         if (staged.dir === null) yield* syncDir(rel);
-      }).pipe(Effect.mapError(internal));
+      }).pipe(Effect.mapError((e) => fileFailure(rel, "write", e)));
 
     const remove = (rel: string) =>
       Effect.gen(function* () {
@@ -1234,7 +1432,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             () => Effect.void,
           ),
         );
-      }).pipe(Effect.mapError(internal));
+      }).pipe(Effect.mapError((e) => fileFailure(rel, "write", e)));
 
     const logRefusal = (rel: string, why: AppendRefusal) =>
       why === "linked"
@@ -1263,13 +1461,13 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         if (prefix !== "" && first !== undefined) {
           const bytes = yield* Effect.try({
             try: () => readFileSync(abs(rel)),
-            catch: internal,
+            catch: (e) => fileFailure(rel, "write", e),
           });
           const torn = tornTail(bytes);
           if (cutFrom(first, torn)) {
             yield* Effect.try({
               try: () => truncateSync(abs(rel), bytes.length - torn.length),
-              catch: internal,
+              catch: (e) => fileFailure(rel, "write", e),
             });
             prefix = "";
           }
@@ -1278,10 +1476,10 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         const refused = yield* Effect.try({
           try: () =>
             appendTo(abs(rel), prefix + add.map((l) => `${l}\n`).join("")),
-          catch: internal,
+          catch: (e) => fileFailure(rel, "write", e),
         });
         if (refused) return yield* logRefusal(rel, refused);
-      }).pipe(Effect.mapError(internal));
+      }).pipe(Effect.mapError((e) => fileFailure(rel, "write", e)));
 
     const tailSeq = Effect.gen(function* () {
       const { lines } = yield* eventLog;
@@ -1398,7 +1596,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       Effect.gen(function* () {
         const staged = yield* Effect.try({
           try: () => stage(abs(rel), body, campaignRoot()),
-          catch: internal,
+          catch: (e) => fileFailure(rel, "write", e),
         });
         if (staged === "outside")
           return yield* bardoError(
@@ -1477,7 +1675,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         );
         if (got._tag === "Failure") {
           if (!isTag(got.failure, "AlreadyExists"))
-            return yield* internal(got.failure);
+            return yield* fileFailure(guard, "write", got.failure);
           const held = yield* readRaw(guard);
           if (
             depth < 4 &&
@@ -1507,7 +1705,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       yield* mustContain(LOCK);
       yield* fs
         .makeDirectory(abs(".bardo"), { recursive: true })
-        .pipe(Effect.mapError(internal));
+        .pipe(Effect.mapError((e) => fileFailure(".bardo/", "write", e)));
       const token = randomBytes(8).toString("hex");
       const deadline = Date.now() + (options.lockWaitMs ?? LOCK_WAIT_MS);
       return yield* withLockFile(LOCK, lockBody(token), (create) =>
@@ -1519,7 +1717,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
               return token;
             }
             if (!isTag(got.failure, "AlreadyExists"))
-              return yield* internal(got.failure);
+              return yield* fileFailure(LOCK, "write", got.failure);
             const seen = yield* readRaw(LOCK);
             if (seen === null) continue;
             if ((yield* takeover(seen, LOCK)) !== null) {
@@ -1762,7 +1960,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         if (!parsedLog(abs(l.path), seen, l.parse).bad.length) continue;
         const bytes = yield* Effect.try({
           try: () => readFileSync(abs(l.path)),
-          catch: internal,
+          catch: (e) => fileFailure(l.path, "read", e),
         });
         const text = utf8Text(bytes);
         const starts = [0];
@@ -2617,6 +2815,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       repairGuide,
       journalIssue,
       ownFileProblems,
+      unwritableFolders,
       logDamage,
       repairLogs,
       clearGuards,

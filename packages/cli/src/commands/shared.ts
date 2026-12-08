@@ -42,7 +42,7 @@ import {
 import { Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 import { emission, type Outcome, type Printed, protect } from "../boundary.ts";
-import { BardoError, bardoError, fromRefusal, messageOf } from "../errors.ts";
+import { BardoError, bardoError, errorText, fromRefusal } from "../errors.ts";
 import { viewLens } from "../lens.ts";
 import { emitFailure, emitSuccess, erased, type Success } from "../output.ts";
 import { readSeams } from "../seams.ts";
@@ -122,7 +122,7 @@ export const open = openCampaign.pipe(Effect.tap((store) => store.recover));
 const asError = (d: unknown) =>
   d instanceof BardoError
     ? d
-    : bardoError("INTERNAL", `Unexpected error: ${String(messageOf(d))}`);
+    : bardoError("INTERNAL", `Unexpected error: ${errorText(d)}`);
 
 export const run = <R>(
   body: Effect.Effect<Success, BardoError, R>,
