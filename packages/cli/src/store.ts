@@ -382,6 +382,8 @@ type EngineContext = CommitContext & {
   readonly state: EngineState;
   /** The campaign secret made for this command, when its state had none (writePlan keeps it). */
   readonly minted: () => string | null;
+  /** Whether the state holds a secret that is not one, and a command asked for it. */
+  readonly secretInvalid: () => boolean;
 };
 
 /**
@@ -391,6 +393,19 @@ type EngineContext = CommitContext & {
  */
 export const SECRET_STATE_KEY = "secret";
 const SECRET = /^[0-9a-f]{32,128}$/;
+/** The state's secret key holds something that is not a secret (a hand edit): never replaced silently. */
+export const secretInvalid = (st: State) =>
+  st[SECRET_STATE_KEY] !== undefined &&
+  !(
+    typeof st[SECRET_STATE_KEY] === "string" &&
+    SECRET.test(st[SECRET_STATE_KEY])
+  );
+
+const badSecret = bardoError(
+  "BAD_CAMPAIGN",
+  `The "${SECRET_STATE_KEY}" key of .bardo/state.json does not hold a campaign secret (16 to 64 bytes as hex).`,
+  `Put .bardo/state.json back from a backup or version control (git), or remove the "${SECRET_STATE_KEY}" key to make a new secret: claims told under the old one will not be recognised as told by the same teller.`,
+);
 
 /** What a file's header protects, or null when the text is no entity file. */
 const protectionOf = (text: string): Protected | null => {
@@ -2215,6 +2230,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const decided = Effect.isEffect(d) ? yield* d : d;
             // what the commit decides from now on (the gates, the sights, the writes) reads anew
             forgetAll();
+            if (ctx.secretInvalid()) return yield* badSecret;
             if (isRefusal(decided)) return yield* fromRefusal(decided);
             if ("noop" in decided)
               return {
@@ -2240,6 +2256,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const d2 = decide(ctx2);
             const again = Effect.isEffect(d2) ? yield* d2 : d2;
             forgetAll();
+            if (ctx2.secretInvalid()) return yield* badSecret;
             if (isRefusal(again)) return yield* fromRefusal(again);
             if ("noop" in again)
               return {
@@ -2260,6 +2277,8 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     const contextAt = (st: State, seq: number): EngineContext => {
       const date = now();
       const stored = st[SECRET_STATE_KEY];
+      const invalid = secretInvalid(st);
+      let asked = false;
       let minted: string | null = null;
       return {
         seq,
@@ -2268,11 +2287,16 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         minute: st.clock,
         state: engineOf(st),
         secret: () => {
-          if (typeof stored === "string" && SECRET.test(stored)) return stored;
+          if (invalid) {
+            asked = true;
+            return "";
+          }
+          if (typeof stored === "string") return stored;
           minted ??= randomBytes(16).toString("hex");
           return minted;
         },
         minted: () => minted,
+        secretInvalid: () => asked,
       };
     };
 
