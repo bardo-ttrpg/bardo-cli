@@ -104,7 +104,8 @@ export function bardoIn(dir: string, ...args: string[]): Promise<Ran> {
 
 /**
  * bardoIn, with `before` run in the same turn of the queue, just before the command: what it sets
- * (a test's dice seed) no other queued call can change in between.
+ * (a test's dice seed, what the boundary is told was typed) no other queued call can change in
+ * between.
  */
 export function bardoInAfter(
   before: () => void,
@@ -112,6 +113,8 @@ export function bardoInAfter(
   ...args: string[]
 ): Promise<Ran> {
   const next = queue.then(async () => {
+    const argv = ["--campaign", dir, ...args];
+    emission.invoked(() => invocationOf(command, argv));
     before();
     const out: string[] = [];
     const err: string[] = [];
@@ -125,8 +128,6 @@ export function bardoInAfter(
     process.stdout.write = capture(out);
     process.stderr.write = capture(err);
     process.exitCode = 0;
-    const argv = ["--campaign", dir, ...args];
-    emission.invoked(() => invocationOf(command, argv));
     try {
       await Effect.runPromise(
         Command.runWith(command, { version: "0.0.0" })(argv).pipe(

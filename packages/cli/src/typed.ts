@@ -6,12 +6,35 @@ export interface Typed {
   readonly value: string;
 }
 
-/** What was typed on the command line: each value with its argument; whether the command takes --gm-reply, and whether --gm or --gm-reply was typed. */
+/**
+ * What was typed on the command line: each value with its argument; whether the command's
+ * --gm-reply gives the GM's whole refusal; and the names of the CLI's commands, which a hint
+ * names whatever was typed.
+ */
 export interface Invocation {
   readonly typed: readonly Typed[];
   readonly gmReply: boolean;
-  readonly gm: boolean;
+  readonly commands: ReadonlySet<string>;
 }
+
+/**
+ * The commands whose --gm-reply is still read through the party's lens, in a refusal at least
+ * (test/errors-typed-68.test.ts checks each against what it replies): their refusal cannot point to
+ * --gm-reply for the whole reply.
+ */
+export const LENSED_GM_REPLY: ReadonlySet<string> = new Set([
+  "learn",
+  "record",
+  "tell",
+  "distrust",
+  "undo",
+  "bond",
+  "profile",
+  "puzzle reveal",
+  "puzzle hint add",
+  "puzzle attempt",
+  "puzzle solve",
+]);
 
 interface FlagDoc {
   readonly name: string;
@@ -30,10 +53,26 @@ interface Node {
   readonly subcommands: readonly { readonly commands: readonly Node[] }[];
 }
 
+const children = (node: Node) => node.subcommands.flatMap((g) => g.commands);
+const names = (node: Node): string[] =>
+  children(node).flatMap((c) => [c.name, ...names(c)]);
+const ordinal = (n: number) =>
+  `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
 // As effect/cli's lexer reads them: a negative number is a value, not a flag.
 const NUMBER = /^-(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
-const TRUE = new Set(["true", "yes", "on", "1", "y"]);
-const FALSE = new Set(["false", "no", "off", "0", "n"]);
+const BOOLEAN = new Set([
+  "true",
+  "yes",
+  "on",
+  "1",
+  "y",
+  "false",
+  "no",
+  "off",
+  "0",
+  "n",
+]);
 
 /**
  * The values of `argv` and what each was typed for, read as effect/cli reads them (`--flag value`,
@@ -49,7 +88,6 @@ export function invocationOf(
   const flags: FlagDoc[] = [...node.buildHelpDoc([]).flags];
   const typed: Typed[] = [];
   const positional: string[] = [];
-  let gm = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] ?? "";
     if (a === "--") {
@@ -65,14 +103,7 @@ export function invocationOf(
       const label = flag === undefined ? raw : `--${flag.name}`;
       if (flag?.type === "boolean") {
         const next = argv[i + 1] ?? "";
-        const word =
-          eq === -1
-            ? TRUE.has(next) || FALSE.has(next)
-              ? argv[++i]
-              : ""
-            : a.slice(eq + 1);
-        if (label === "--gm" || label === "--gm-reply")
-          gm = !FALSE.has(word ?? "");
+        if (eq === -1 && BOOLEAN.has(next)) i++;
       } else if (eq !== -1) typed.push({ label, value: a.slice(eq + 1) });
       else if (i + 1 < argv.length)
         typed.push({ label, value: argv[++i] ?? "" });
@@ -80,7 +111,7 @@ export function invocationOf(
     }
     const sub =
       positional.length === 0
-        ? node.subcommands.flatMap((g) => g.commands).find((c) => c.name === a)
+        ? children(node).find((c) => c.name === a)
         : undefined;
     if (sub !== undefined) {
       node = sub;
@@ -101,5 +132,22 @@ export function invocationOf(
       value,
     });
   });
-  return { typed, gmReply: takesGmReply(root, path), gm };
+  // several values for one argument: the reply says which (`<ids>, 2nd`), as the GM typed them
+  const count = new Map<string, number>();
+  for (const t of typed) count.set(t.label, (count.get(t.label) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  const numbered = typed.map(({ label, value }) => {
+    const n = (seen.get(label) ?? 0) + 1;
+    seen.set(label, n);
+    return {
+      label: (count.get(label) ?? 0) > 1 ? `${label}, ${ordinal(n)}` : label,
+      value,
+    };
+  });
+  return {
+    typed: numbered,
+    gmReply:
+      takesGmReply(root, path) && !LENSED_GM_REPLY.has(path.slice(1).join(" ")),
+    commands: new Set(names(root as Node)),
+  };
 }

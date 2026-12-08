@@ -199,7 +199,7 @@ export function decideSet(
       if (has(h.secret, k))
         return refuse(
           "USAGE",
-          `“${k}” is a secret fact of ${h.id}: change it with --secret, or open it with --reveal ${k}.`,
+          `“${k}” is a secret fact of “${h.id}”: change it with --secret, or open it with --reveal ${k}.`,
         );
   for (const k of reveal)
     if (!has(h.secret, k))
