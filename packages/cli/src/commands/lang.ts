@@ -13,6 +13,7 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
+import { leakCheck } from "./session.ts";
 import { gmFlag, guarded, opt, requireModule, type Shown } from "./shared.ts";
 import { loadWorld } from "./worldLines.ts";
 
@@ -129,11 +130,20 @@ export const lang = Command.make(
         if (!validLine(phrase))
           return yield* bardoError("BAD_TEXT", badLine("The phrase", phrase));
         const r = renderPhrase(language, t.seed, phrase);
+        const leak = (yield* leakCheck(store))(phrase);
         return {
           command: "lang",
           revision,
           data: { ...head, phrase: r.text, english: phrase, words: r.words },
-          warnings: t.warnings,
+          warnings: leak
+            ? [
+                ...t.warnings,
+                {
+                  code: "PHRASE_REVEALS",
+                  message: `The phrase holds a secret value or a name the party has not learned (${[...leak.words, ...leak.unmet].join(", ")}): said aloud, the players hear it.`,
+                },
+              ]
+            : t.warnings,
           text: langText,
         } satisfies Shown<LangData>;
       }),

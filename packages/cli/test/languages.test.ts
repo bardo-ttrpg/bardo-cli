@@ -117,6 +117,30 @@ describe("bardo lang", () => {
     const r = await bardoIn(dir, "lang", "common", "hello", "--gm", "--json");
     expect(r.json).toMatchObject({ data: { languageName: "Common" } });
   });
+
+  it("warns when the phrase holds a name the party has not learned", async () => {
+    const dir = await speaking();
+    const hidden = await bardoIn(
+      dir,
+      "lang",
+      "hill",
+      "Sister Ide is here",
+      "--gm",
+      "--json",
+    );
+    expect(hidden.code).toBe(0);
+    expect(JSON.stringify(hidden.json)).toContain("PHRASE_REVEALS");
+    const plain = await bardoIn(
+      dir,
+      "lang",
+      "hill",
+      "the road is long",
+      "--gm",
+      "--json",
+    );
+    expect(plain.code).toBe(0);
+    expect(JSON.stringify(plain.json)).not.toContain("PHRASE_REVEALS");
+  });
 });
 
 const SECRET = "The vault opens at moonrise";
