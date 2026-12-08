@@ -18,7 +18,7 @@ import {
 import { Effect, FileSystem, Path } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { emission } from "../boundary.ts";
-import { bardoError, fromRefusal } from "../errors.ts";
+import { bardoError, errorText, fromRefusal } from "../errors.ts";
 import type { Success } from "../output.ts";
 import { locateCampaign, openStore } from "../store.ts";
 import {
@@ -163,7 +163,7 @@ export const init = Command.make(
             : [];
         yield* fs
           .makeDirectory(dir, { recursive: true })
-          .pipe(Effect.mapError((e) => bardoError("INTERNAL", String(e))));
+          .pipe(Effect.mapError((e) => bardoError("INTERNAL", errorText(e))));
         const store = yield* openStore(dir, storeOptions());
         // The party view applies to what init made or finished, and to the store's own refusals,
         // which can name a campaign file; init's own refusals name only the folder, and no view
@@ -221,7 +221,9 @@ export const init = Command.make(
                     recursive: true,
                   })
                   .pipe(
-                    Effect.mapError((e) => bardoError("INTERNAL", String(e))),
+                    Effect.mapError((e) =>
+                      bardoError("INTERNAL", errorText(e)),
+                    ),
                   );
               const warnings: Warning[] = [...nested];
               for (const [file, text] of [

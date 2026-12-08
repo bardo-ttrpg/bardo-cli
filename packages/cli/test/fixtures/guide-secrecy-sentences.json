@@ -81,7 +81,7 @@
   "A shown-as must not hold the name it hides (`Thug` shown as `a scarred thug` hides nothing), nor the hidden name of anyone else: `bardo add` refuses it and `bardo check` reports the error `SHOWN_AS_REVEALS_NAME`.",
   "Player views cannot search for a secret value that is a number, `true`, `false`, a word Bardo's own output uses (such as `order` or `name`) or only punctuation: they hide the secret field itself, but not that value elsewhere, and `bardo add` and `bardo check` warn `SECRET_NOT_HIDEABLE`.",
   "When a newer Bardo starts printing a word an older secret value holds (a command's name, a quest's kind or status), `bardo check` warns `SECRET_NOW_UNHIDEABLE`: player views no longer hide that value where it appears, so change it.",
-  "Use `bardo check --gm` when you need to repair files: it shows real file paths and names, where the party view of `check` shows a path with a hidden name replaced (`npcs/a hooded pilgrim.md`).",
+  "Use `bardo check --gm` when you need to repair files: it shows real file paths and names, where the party view of `check` shows a path with a hidden name replaced (`npcs/a hooded pilgrim.md`) and names a file it cannot read (a table, a thread or clue, an entity's or a knowledge file) only by its kind, as every party reply does (`A table's file leads outside the campaign`).",
   "`--secret` sets secret facts, `--reveal <key>` brings a secret into the open, `--unset <key>` removes a fact, and `--reason` says why.",
   "Values follow the rules of `bardo add`: a secret value needs at least 2 characters.",
   "Whoever is at the entity's place sees the change (for a thing, where it lies or where its carrier is); `--gm` lets nobody see it, and a secret change is seen by nobody.",

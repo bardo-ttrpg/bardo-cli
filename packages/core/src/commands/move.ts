@@ -327,6 +327,35 @@ const typedOnly = (
   );
 };
 
+/** A refusal in the party's reply starts with a capital, a shown-as name too: "A hooded pilgrim …" (#122). */
+const said = <T>(
+  result: T | Refusal,
+  world: Pick<MoveWorld, "gmView">,
+): T | Refusal =>
+  isRefusal(result) && !world.gmView
+    ? { ...result, message: capital(result.message) }
+    : result;
+
+/** The first letter upper-cased, where that keeps its length ("ß" stays, not "SS"). */
+const capital = (text: string) => {
+  const [first = ""] = text;
+  const up = first.toUpperCase();
+  return up.length === first.length ? up + text.slice(first.length) : text;
+};
+
+/** Where the party's characters stand at the minute: whoever stands there with them, the party sees (#122). */
+const partyPlaces = (
+  world: Pick<MoveWorld, "config" | "entities" | "calendar">,
+  minute: number,
+): Set<string> =>
+  new Set(
+    world.config.party.flatMap((id) => {
+      const e = world.entities.get(id);
+      const at = e ? startOf(e, world, minute) : null;
+      return at === null ? [] : [at];
+    }),
+  );
+
 /** Who moves and where to, resolved for the view (destinationFor). */
 interface Target {
   readonly movers: readonly Entity[];
@@ -361,19 +390,36 @@ const forParty = <T>(
   t: Target,
   world: MoveWorld,
 ): T | Refusal =>
-  isRefusal(result) && !world.gmView && !partyMayName(t.place, world)
-    ? (destination(t.place.header.id, new Map()) as Refusal)
-    : result;
+  said(
+    isRefusal(result) && !world.gmView && !partyMayName(t.place, world)
+      ? (destination(t.place.header.id, new Map()) as Refusal)
+      : result,
+    world,
+  );
 
-/** A journey's refusal in the party's reply (forParty); of NPCs alone, one about the way names them all (typedOnly). */
+/**
+ * A journey's refusal in the party's reply (forParty); of NPCs alone, one about the way names them
+ * all (typedOnly). NPCs the party does not see, already at the place typed, read as having no route
+ * there, as from anywhere else with none (a journey of no leg is no route): "already there" would
+ * tell where they are (#122).
+ */
 const forJourney = <T>(
   result: T | Refusal,
   t: Target,
   world: MoveWorld,
+  clock: number,
 ): T | Refusal =>
   forParty(
     isRefusal(result) && npcsAlone(t.movers, world)
-      ? typedOnly(result, t.movers, t.place.header.id, world)
+      ? typedOnly(
+          result.code === "ALREADY_THERE" &&
+            !partyPlaces(world, clock).has(t.place.header.id)
+            ? { ...result, code: "NO_ROUTE" }
+            : result,
+          t.movers,
+          t.place.header.id,
+          world,
+        )
       : result,
     t,
     world,
@@ -608,7 +654,7 @@ export function decideMove(
   if (input.reason !== null && !validLine(input.reason, 200))
     return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const t = targetOf(input, world, input.force);
-  if (isRefusal(t)) return t;
+  if (isRefusal(t)) return said(t, world);
   return forParty(moveTo(input, t, world, ctx), t, world);
 }
 
@@ -630,15 +676,35 @@ function moveTo(
   const from: Record<string, string | null> = {};
   const legOf: Record<string, number> = {};
   const engine0 = engineOf(ctx);
+  const withParty = partyPlaces(world, engine0.clock);
+  // the party's reply gives a refusal about a mover it sees before one about a mover it does not,
+  // whatever the order typed: which comes first would tell where the unseen one is (#122)
+  let unseenRefusal: Refusal | undefined;
   for (const m of movers) {
     const at = startOf(m, world, engine0.clock);
     from[m.header.id] = at;
+    // a mover the party does not see: an NPC standing with no party character (#122)
+    const unseen =
+      !world.gmView &&
+      !world.config.party.includes(m.header.id) &&
+      (at === null || !withParty.has(at));
     if (at === input.to) {
       const r = refuse(
         "ALREADY_THERE",
         `${show(m.header.id).name} is already at ${show(input.to).name}.`,
       );
-      return alone ? typedOnly(r, [m], input.to, world) : r;
+      if (!alone && !unseen) return r;
+      // an NPC the party does not see reads as from anywhere else with no exit there (none leads
+      // from a place to itself), not "already there"; a forced move refuses for nothing else (#122)
+      const told = typedOnly(
+        unseen && !input.force ? { ...r, code: "NO_EXIT" } : r,
+        [m],
+        input.to,
+        world,
+      );
+      if (!unseen) return told;
+      unseenRefusal ??= told;
+      continue;
     }
     if (input.force) continue;
     const here = at === null ? undefined : world.entities.get(at);
@@ -659,7 +725,7 @@ function moveTo(
           `The way from ${show(here.header.id).name} to ${show(input.to).name} is hidden, and a party character on the move has not discovered it.`,
           hint,
         );
-      if (sees(listing))
+      if (sees(listing) && !unseen)
         return refuse(
           "HIDDEN_WAY",
           `${lacking(movers, world, show, sees)} not found the way from ${show(here.header.id).name} to ${show(input.to).name}.`,
@@ -680,20 +746,26 @@ function moveTo(
           ? `Exits: ${listed || "none"}. Use bardo travel for a longer route, or move --force --reason for story fiat.`
           : "They are not at a place: move --force --reason puts them somewhere.",
       );
-      // of NPCs alone, or an NPC moving with the party from a secret place it has not found (#117)
-      return alone || (here && !partyMayName(here, world))
-        ? typedOnly(r, [m], input.to, world)
-        : r;
+      // of NPCs alone, an NPC the party does not see (#122), or one moving with the party from a
+      // secret place it has not found (#117)
+      const told =
+        alone || unseen || (here && !partyMayName(here, world))
+          ? typedOnly(r, [m], input.to, world)
+          : r;
+      if (!unseen) return told;
+      unseenRefusal ??= told;
+      continue;
     }
     const leg = Math.round(
       legTime(world, engine0, here.header.id, exit, engine0.clock).minutes,
     );
     legOf[m.header.id] = leg;
     if (exit.minutes !== null) minutes = Math.max(minutes, leg);
-    // the party's reply tells of an exit only on a move it goes on, from a place it may name (#117)
+    // the party's reply tells of an exit only on a move it goes on, from a place it may name (#117),
+    // where it sees the mover (#122)
     else if (
       !warnings.some((w) => w.path === here.path) &&
-      (world.gmView || (!alone && partyMayName(here, world)))
+      (world.gmView || (!alone && !unseen && partyMayName(here, world)))
     )
       warnings.push({
         path: here.path,
@@ -701,6 +773,7 @@ function moveTo(
         message: `The exit from ${show(here.header.id).name} to ${show(input.to).name} has no time, so the clock did not move for it. Set its minutes (place-id: minutes) in ${here.path}.`,
       });
   }
+  if (unseenRefusal) return unseenRefusal;
   const engine = engineOf(ctx);
   const reach = engine.clock + minutes;
   if (reach > MAX_CLOCK_MINUTES)
@@ -747,10 +820,23 @@ function moveTo(
     world.config.party,
     timed.masks,
   );
-  const starts = [...new Set(Object.values(from))].map((p) =>
-    p === null ? "nowhere" : nameOf(world.entities, p),
+  const starts = [...new Set(Object.values(from))];
+  const line = (froms: readonly string[]) =>
+    `${names(movers)} moved from ${froms.join(" and ")} to ${nameOf(world.entities, input.to)}${minutes ? ` (${formatDuration(minutes, minutesPerDay(world.calendar))})` : ""}${input.force ? ` [forced: ${input.reason}]` : input.reason ? ` (${input.reason})` : ""}`;
+  const named = (ps: readonly (string | null)[]) =>
+    ps.map((p) => (p === null ? "nowhere" : nameOf(world.entities, p)));
+  const shown = line(named(starts));
+  // the party's line names where its own characters set out from, and no other start: an NPC
+  // arriving with them came from elsewhere, secret or far (#121)
+  const ours = new Set(
+    movers
+      .filter((m) => world.config.party.includes(m.header.id))
+      .map((m) => from[m.header.id]),
   );
-  const shown = `${names(movers)} moved from ${starts.join(" and ")} to ${nameOf(world.entities, input.to)}${minutes ? ` (${formatDuration(minutes, minutesPerDay(world.calendar))})` : ""}${input.force ? ` [forced: ${input.reason}]` : input.reason ? ` (${input.reason})` : ""}`;
+  const partyShown =
+    ours.size > 0 && starts.some((p) => !ours.has(p))
+      ? line([...named(starts.filter((p) => ours.has(p))), "elsewhere"])
+      : shown;
   return plan({
     command: "move",
     summary: `${shown}${endedSummary(ended, (id) => nameOf(world.entities, id))}`,
@@ -772,7 +858,9 @@ function moveTo(
       ),
       fired: firedData(passed.fired),
       ...(passed.ticked.length ? { ticked: passed.ticked } : {}),
-      ...(ended.length ? { ended: endedData(ended), shown } : {}),
+      ...(ended.length ? { ended: endedData(ended) } : {}),
+      // the line the party reads (log/registry.ts withEnded)
+      ...(ended.length || partyShown !== shown ? { shown: partyShown } : {}),
       ...(met.length ? { met } : {}),
       ...simData(passed.sim),
     },
@@ -1003,7 +1091,7 @@ export function decideRoute(
   here?: LegWeather | null,
 ): RouteOutput | Refusal {
   const t = targetOf(input, world);
-  if (isRefusal(t)) return t;
+  if (isRefusal(t)) return said(t, world);
   const j = planJourney(
     input,
     t,
@@ -1028,6 +1116,7 @@ export function decideRoute(
         : j,
       t,
       world,
+      engine.clock,
     );
   return {
     movers: j.movers.map((m) => m.header.id),
@@ -1069,8 +1158,13 @@ export function decideTravel(
   ctx: CommitContext,
 ): Plan<WithSim<TravelOutput>> | Refusal {
   const t = targetOf(input, world);
-  if (isRefusal(t)) return t;
-  return forJourney(travelTo(input, t, world, ctx), t, world);
+  if (isRefusal(t)) return said(t, world);
+  return forJourney(
+    travelTo(input, t, world, ctx),
+    t,
+    world,
+    engineOf(ctx).clock,
+  );
 }
 
 function travelTo(
