@@ -10,6 +10,7 @@ import {
   isValidId,
 } from "../campaign/path.ts";
 import {
+  ENTITY_FOLDERS,
   EntityFileError,
   type EntityKind,
   folderFor,
@@ -130,7 +131,11 @@ export interface CheckInput {
   readonly packText?: string | null;
   /** The GM's report: a player's leaves GM-only rolls out of its warnings. */
   readonly gm?: boolean;
-  /** Tracked files that are there but could not be read (a link out, a pipe): the caller reports each; nothing else here should. */
+  /**
+   * Tracked files, and folders (ending in /), that are there but could not be read (a link out, a
+   * pipe): the caller reports each; nothing else here should, for them or for what the log says
+   * a refused folder holds.
+   */
   readonly refused?: readonly string[];
   /**
    * A player's report, from the party's sight log (ADR 0007): its re-rolls are those the party
@@ -203,6 +208,48 @@ function proseLine(
   const gm = gmOnlyLines(bodyLines.join("\n"));
   const i = bodyLines.findIndex((l, n) => !gm[n] && matches(l));
   return i < 0 ? 0 : offset + i + 1;
+}
+
+/** Whether `path` is one of check's refused paths (CheckInput.refused), or lies in a refused folder. */
+export const isRefusedPath = (refused: readonly string[], path: string) =>
+  refused.some((r) => r === path || (r.endsWith("/") && path.startsWith(r)));
+
+/** How the party's report names a file it could not read whose name it may not give: by kind. */
+const UNREAD_KINDS: readonly (readonly [RegExp, string, string])[] = [
+  [/^tables\//, "a table", "A table's file"],
+  [/^story\/(?:threads|clues)\//, "a story file", "A story file"],
+  [
+    new RegExp(`^(?:${ENTITY_FOLDERS.join("|")})/`),
+    "an entity file",
+    "An entity file",
+  ],
+  [/^knowledge\//, "a knowledge file", "A knowledge file"],
+];
+
+/**
+ * One of the party's errors for a tracked file check could not read (a link out, a pipe), whose
+ * message names its path. Whether a table, thread or clue is GM-only, and the name an entity
+ * hides (shown_as, a GM-only faction), may be in that file alone, and the lens cannot hide what
+ * it cannot read: the party's report names no such file, nor a knowledge file (its name is its
+ * holder's id), only its kind. check --gm names it.
+ */
+export function refusedShown(i: Issue): Issue {
+  const kind = UNREAD_KINDS.find(([re]) => re.test(i.path ?? ""));
+  if (kind === undefined || i.path === undefined) return i;
+  // the reason and the hint after the path, as the GM's report gives them, when they do not
+  // name the file (its id) either
+  const rest = i.message.startsWith(`${i.path} `)
+    ? i.message.slice(i.path.length)
+    : null;
+  const id = i.path.slice(i.path.lastIndexOf("/") + 1, -".md".length);
+  return {
+    ...i,
+    message:
+      rest !== null && !rest.toLowerCase().includes(id.toLowerCase())
+        ? `${kind[2]}${rest} bardo check --gm names it.`
+        : `${kind[2]} cannot be read: bardo check --gm names it and says why.`,
+    path: kind[1],
+  };
 }
 
 export function checkCampaign(input: CheckInput): CheckReport {
@@ -329,7 +376,16 @@ export function checkCampaign(input: CheckInput): CheckReport {
       } else throw e;
     }
   }
-  for (const path of input.refused ?? []) {
+  const refused = input.refused ?? [];
+  const isRefused = (path: string) => isRefusedPath(refused, path);
+  const expected = expectedHashes(input.events.lines);
+  // a file the log says a refused folder holds is as there as a refused file
+  for (const path of [
+    ...refused,
+    ...[...expected].flatMap(([p, want]) =>
+      want !== null && isRefused(p) ? [p] : [],
+    ),
+  ]) {
     const [folder = ""] = path.split("/");
     const kind = kindForFolder(folder);
     if (kind && path.endsWith(".md"))
@@ -676,24 +732,31 @@ export function checkCampaign(input: CheckInput): CheckReport {
   }
   if (config && isModuleOn(config, "oracle"))
     for (const id of TWIST_TABLES)
-      if (!files.some((f) => f.path === tablePath(id)))
+      if (
+        !files.some((f) => f.path === tablePath(id)) &&
+        !isRefused(tablePath(id))
+      )
         warn(
           "ORACLE_TABLE_MISSING",
           `The oracle is on, but its twist table tables/${id}.md is missing, so bardo oracle refuses. Copy the starter one back: bardo table add ${id} --from starter:${id}.`,
           tablePath(id),
         );
   const tableIssues = crossTableIssues(tables);
+  // a table check could not read is reported once, as its BAD_FILE; what one that names it
+  // can make is not known, so it is still skipped below
   for (const [id, issue, detail] of tableIssues)
-    err(
-      "BAD_TABLE",
-      crossIssueText(
-        issue,
-        detail,
-        input.gm === true,
-        gmTablePaths.has(tablePath(id)) || gmTablePaths.has(tablePath(detail)),
-      ),
-      tablePath(id),
-    );
+    if (!(issue === "UNKNOWN_TABLE" && isRefused(tablePath(detail))))
+      err(
+        "BAD_TABLE",
+        crossIssueText(
+          issue,
+          detail,
+          input.gm === true,
+          gmTablePaths.has(tablePath(id)) ||
+            gmTablePaths.has(tablePath(detail)),
+        ),
+        tablePath(id),
+      );
   if (
     config &&
     isModuleOn(config, "oracle") &&
@@ -945,7 +1008,11 @@ export function checkCampaign(input: CheckInput): CheckReport {
         `bardo.json names the module “${id}”, which this Bardo does not know (a newer Bardo's, or a typo); it stays off.`,
         "bardo.json",
       );
-  if (combat.kind === "rule" && !ruleIds.has(combat.rule))
+  if (
+    combat.kind === "rule" &&
+    !ruleIds.has(combat.rule) &&
+    !isRefused(`rules/${combat.rule}.md`)
+  )
     warn(
       "UNKNOWN_RULE",
       '"combat" names a rule that has no file under rules/.',
@@ -1052,7 +1119,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
 
   const baseline =
     input.events.lines.length === 0 && input.events.bad.length === 0;
-  const expected = expectedHashes(input.events.lines);
   const handEdits: { path: string; hash: Sha256 | null }[] = [];
   const present = new Map(files.map((f) => [f.path, f.hash]));
   for (const f of files) {
@@ -1068,13 +1134,12 @@ export function checkCampaign(input: CheckInput): CheckReport {
       f.path,
     );
   }
-  const refusedPaths = new Set(input.refused ?? []);
   for (const [path, want] of expected)
     if (
       want !== null &&
       !present.has(path) &&
       isTrackedPath(path) &&
-      !refusedPaths.has(path)
+      !isRefused(path)
     ) {
       handEdits.push({ path, hash: null });
       warn("HAND_EDIT", "This file was deleted outside Bardo.", path);

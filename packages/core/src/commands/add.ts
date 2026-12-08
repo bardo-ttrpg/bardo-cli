@@ -12,6 +12,7 @@ import {
   type EntityKind,
   type Exit,
   folderFor,
+  isHeaderField,
   isManagedKey,
   MAX_CAPACITY,
   MAX_ENTITIES,
@@ -80,7 +81,7 @@ export interface AddWorld {
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
 /** The header's own fields: none is a fact (issue #68). */
-const HEADER_FIELDS: Readonly<Record<string, string>> = {
+export const HEADER_FIELDS: Readonly<Record<string, string>> = {
   name: "Edit the name: line in the entity's file by hand, then run bardo check --accept; whoever knew the old name learns the new one with bardo learn <character> --name <id>.",
   shown_as:
     "Edit the shown_as: line in the entity's file by hand, then run bardo check --accept.",
@@ -91,7 +92,7 @@ const HEADER_FIELDS: Readonly<Record<string, string>> = {
 
 /** The refusal of a header field named as a fact, or null for any other key. */
 export const headerFieldRefusal = (key: string): Refusal | null =>
-  Object.hasOwn(HEADER_FIELDS, key)
+  isHeaderField(key)
     ? refuse(
         "USAGE",
         `${key} is a field of the file's header, not a fact.`,
