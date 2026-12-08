@@ -289,4 +289,88 @@ describe("hidden ways and secret places", () => {
     },
     60_000 * SLOW,
   );
+
+  it(
+    "an NPC's move to a secret place the party has not found never names it in the party's reply, and still goes by a real exit (issue #112)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "The Sunken Vault", "--gm", "--id", "cave");
+      const json = await bardoIn(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "cave",
+        "--json",
+      );
+      expect((json.json?.error as { code?: string } | undefined)?.code).toBe(
+        "UNKNOWN_ENTITY",
+      );
+      expect(
+        (json.json?.error as { message?: string } | undefined)?.message,
+      ).toBe("No place has the id “cave”.");
+      expect(json.stdout + json.stderr).not.toContain("Sunken Vault");
+      const text = await bardoIn(dir, "move", "hollis", "--to", "cave");
+      expect(text.stdout + text.stderr).not.toContain("Sunken Vault");
+      const gm = await bardoIn(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "cave",
+        "--gm-reply",
+      );
+      expect(gm.stdout + gm.stderr).toContain("The Sunken Vault");
+      await ok(
+        dir,
+        "exit",
+        "lantern-inn",
+        "cave",
+        "--minutes",
+        "2",
+        "--both",
+        "--gm",
+      );
+      const taken = await ok(dir, "move", "hollis", "--to", "cave");
+      expect(taken.stdout).toContain("Hollis leaves.");
+      expect(taken.stdout + taken.stderr).not.toContain("Sunken Vault");
+    },
+    60_000 * SLOW,
+  );
+
+  it(
+    "an NPC's refused move names a secret place once the party has discovered it (issue #112)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "The Sunken Vault", "--gm", "--id", "cave");
+      await ok(
+        dir,
+        "exit",
+        "lantern-inn",
+        "cave",
+        "--minutes",
+        "2",
+        "--both",
+        "--gm",
+      );
+      await ok(dir, "move", "hooded-pilgrim", "--to", "square");
+      expect(await code(dir, "move", "hooded-pilgrim", "--to", "cave")).toBe(
+        "UNKNOWN_ENTITY",
+      );
+      await ok(dir, "discover", "cave", "--by", "wren");
+      const known = await bardoIn(
+        dir,
+        "move",
+        "hooded-pilgrim",
+        "--to",
+        "cave",
+        "--json",
+      );
+      expect((known.json?.error as { code?: string } | undefined)?.code).toBe(
+        "NO_EXIT",
+      );
+      expect(known.stdout).toContain("The Sunken Vault");
+    },
+    60_000 * SLOW,
+  );
 });
