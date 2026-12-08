@@ -218,16 +218,19 @@ const readingOf = (cp: string): Reading => {
     plain: folded === cp && seen === cp && !MARK.test(cp),
   };
 };
-// the readings met so far: by code point in the Basic Multilingual Plane, the rest by a map
-const bmp: (Reading | undefined)[] = [];
+// the readings met so far: in the Basic Multilingual Plane, by where each is in `met` (plus one;
+// 0 for none yet), the rest by a map
+const met: Reading[] = [];
+const bmp = new Int32Array(0x10000);
 const READINGS_KEPT = 4096;
 const astral = new Map<number, Reading>();
 const readingAt = (code: number): Reading => {
   if (code <= 0xffff) {
-    const known = bmp[code];
-    if (known !== undefined) return known;
+    const at = bmp[code] ?? 0;
+    if (at !== 0) return met[at - 1] as Reading;
     const r = readingOf(String.fromCharCode(code));
-    bmp[code] = r;
+    met.push(r);
+    bmp[code] = met.length;
     return r;
   }
   const known = astral.get(code);

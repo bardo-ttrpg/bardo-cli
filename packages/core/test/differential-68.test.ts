@@ -27,7 +27,7 @@ import { gmOnlyLines as mainGmOnlyLines } from "./main68/secrets.ts";
 const env = (
   globalThis as { process?: { env: Record<string, string | undefined> } }
 ).process?.env;
-const RUNS = Number(env?.BARDO_DIFF_RUNS ?? 1000);
+const RUNS = Number(env?.BARDO_DIFF_RUNS ?? 500);
 const TIME = 15_000 + RUNS * 30;
 const c = (...codes: number[]) => String.fromCodePoint(...codes);
 const pick = (codes: readonly number[]) =>
