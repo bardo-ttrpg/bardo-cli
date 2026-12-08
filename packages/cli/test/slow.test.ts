@@ -20,7 +20,7 @@ const testFiles = (dir: string): string[] =>
 
 describe("test timeouts", () => {
   it("every timeout a test gives itself grows with SLOW", () => {
-    const files = ["cli", "mcp"].flatMap((p) =>
+    const files = ["core", "cli", "mcp"].flatMap((p) =>
       testFiles(join(PACKAGES, p, "test")),
     );
     expect(files.length).toBeGreaterThan(100);
