@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkCampaign, isTrackedPath } from "../src/commands/check.ts";
+import {
+  checkCampaign,
+  isTrackedPath,
+  refusedShown,
+} from "../src/commands/check.ts";
 import { sha256Hex } from "../src/hash.ts";
 import { type DiceLine, type EventLine, parseLog } from "../src/log/events.ts";
 
@@ -225,6 +229,84 @@ describe("check", () => {
       ["characters/wren.md", false],
       ["places/inn.md", true],
     ]);
+  });
+  it("says nothing of what the log says a refused folder holds (#119)", () => {
+    const event: EventLine = {
+      v: 1,
+      seq: 1,
+      id: "ev-1",
+      ts: "",
+      minute: 0,
+      command: "add",
+      summary: "",
+      data: {},
+      files: [
+        { path: "characters/wren.md", before: null, after: sha256Hex(wren) },
+        { path: "places/inn.md", before: null, after: sha256Hex(inn) },
+      ],
+      rolls: [],
+      undoes: null,
+      undoable: true,
+    };
+    const events = parseLog(
+      JSON.stringify(event),
+      (l) => JSON.parse(l) as EventLine,
+    );
+    const input = {
+      configText: config,
+      files: [file("characters/wren.md", wren)],
+      events,
+      dice: noLogs.dice,
+    };
+    // wren is at the inn, whose folder could not be read: neither unknown nor deleted
+    expect(codes(checkCampaign(input), "errors")).toContain(
+      "UNKNOWN_REFERENCE",
+    );
+    const r = checkCampaign({ ...input, refused: ["places/"] });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.handEdits).toEqual([]);
+  });
+  it("names a refused table, story file, entity or knowledge file to the party by its kind alone (#119)", () => {
+    const issue = (path: string) => ({
+      code: "BAD_FILE",
+      message: `${path} leads outside the campaign through a symbolic link.`,
+      path,
+    });
+    for (const [path, kind] of [
+      ["tables/abbess-plot.md", "a table"],
+      ["story/threads/th1.md", "a story file"],
+      ["story/clues/cl2.md", "a story file"],
+      ["npcs/sister-ide.md", "an entity file"],
+      ["factions/black-hand.md", "an entity file"],
+      ["knowledge/sister-ide.md", "a knowledge file"],
+    ] as const) {
+      const shown = refusedShown(issue(path));
+      expect(shown.path).toBe(kind);
+      // nothing of the file, nor whether it is GM-only, which only the file says
+      expect(JSON.stringify(shown)).not.toMatch(
+        /abbess|th1|cl2|sister|black|GM-only|\//,
+      );
+    }
+    // the reason and hint come along, unless they too name the file
+    expect(refusedShown(issue("tables/omens.md")).message).toBe(
+      "A table's file leads outside the campaign through a symbolic link. bardo check --gm names it.",
+    );
+    expect(
+      refusedShown({
+        code: "BAD_FILE",
+        message: "tables/omens.md is odd: Omens must go.",
+        path: "tables/omens.md",
+      }).message,
+    ).toBe(
+      "A table's file cannot be read: bardo check --gm names it and says why.",
+    );
+    // a folder's refusal names only Bardo's own folder; a file of no such kind is named
+    for (const i of [
+      issue("story/sessions/1.md"),
+      { code: "BAD_FILE", message: "tables/ leads outside the campaign." },
+    ])
+      expect(refusedShown(i)).toEqual(i);
   });
   it("tracks game-state files only", () => {
     for (const p of [

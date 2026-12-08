@@ -11,6 +11,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -132,6 +133,21 @@ const initIn = (dir: string, env: Record<string, string>, ...args: string[]) =>
 const jsonOf = (stdout: string) =>
   JSON.parse(stdout.trim().split("\n").pop() ?? "");
 
+/** Moves `rel` (a file or folder) of the campaign `dir` to `out` and links it back from there. */
+const linkOut = (dir: string, out: string, rel: string) => {
+  const away = join(out, rel.replaceAll("/", "-"));
+  renameSync(join(dir, rel), away);
+  symlinkSync(away, join(dir, rel));
+};
+
+/** A --json result's data, as check, thread add and the like give it. */
+const dataOf = (r: Ran) =>
+  (r.json?.data ?? {}) as {
+    errors?: { code: string; message: string; path?: string }[];
+    warnings?: unknown[];
+    threadId?: string;
+  };
+
 describe("check --json has one shape, and ok mirrors the exit code (issue #75)", () => {
   const SUCCESS = ["command", "data", "ok", "revision", "warnings"];
   const sound = (r: Ran) => {
@@ -252,7 +268,7 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
       data.warnings.some((e) => e.message.includes("deleted outside Bardo")),
     ).toBe(false);
   });
-  it("a linked file with a hidden name in its path gets PATHS_HIDDEN in the party's check, not in the GM's (#113)", async () => {
+  it("a linked file with a hidden name in its path: the party's check names no entity file, the GM's names it (#113, #119)", async () => {
     const out = tempDir("bardo-outside-");
     made.push(join(out, "x"));
     const dir = campaign();
@@ -265,18 +281,13 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     symlinkSync(join(out, "quillon.md"), join(dir, "npcs/quillon.md"));
     const party = await bardoIn(dir, "check", "--json");
     expect(party.code, party.stdout).toBe(2);
-    expect(party.stdout + party.stderr).not.toMatch(/quillon/i);
-    const partyJson = party.json as unknown as {
-      warnings: { code: string }[];
-    };
-    expect(partyJson.warnings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ code: "PATHS_HIDDEN" }),
-      ]),
-    );
+    expect(party.stdout + party.stderr).not.toMatch(/quillon|npcs\//i);
+    // the lens cannot read the file, so its path is never shown, hidden or not (#119)
+    expect(dataOf(party).errors?.map((e) => e.path)).toEqual([
+      "an entity file",
+    ]);
     const text2 = await bardoIn(dir, "check");
-    expect(text2.stdout + text2.stderr).not.toMatch(/quillon/i);
-    expect(text2.stdout + text2.stderr).toContain("PATHS_HIDDEN");
+    expect(text2.stdout + text2.stderr).not.toMatch(/quillon|npcs\//i);
     const gm = await bardoIn(dir, "check", "--gm", "--json");
     expect(gm.code, gm.stdout).toBe(2);
     const gmJson = gm.json as unknown as {
@@ -290,6 +301,212 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     expect(bad.length).toBe(1);
     const gmText = await bardoIn(dir, "check", "--gm");
     expect(gmText.stdout).toContain("npcs/quillon.md leads outside");
+  });
+  it("the party's check names a linked table or thread by its kind alone, GM-only or not; the GM's names both (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    const table = await bardoIn(
+      dir,
+      ...["table", "add", "abbess-betrayal", "--gm", "--name", "Abbess plot"],
+      ...["--entry", "poison", "--entry", "knife"],
+    );
+    expect(table.code, table.stdout).toBe(0);
+    const thread = await bardoIn(
+      dir,
+      ...["thread", "add", "The abbess plots", "--gm", "--json"],
+    );
+    expect(thread.code, thread.stdout).toBe(0);
+    const id = String(dataOf(thread).threadId);
+    expect(id).toMatch(/^th\d+$/);
+    const linked = ["tables/abbess-betrayal.md", `story/threads/${id}.md`];
+    for (const rel of linked) linkOut(dir, out, rel);
+    const party = await bardoIn(dir, "check", "--json");
+    expect(party.code, party.stdout).toBe(2);
+    const text = await bardoIn(dir, "check");
+    expect(text.code, text.stdout).toBe(2);
+    for (const shown of [party.stdout, text.stdout + text.stderr]) {
+      expect(shown).not.toMatch(/abbess|tables\/|story\/threads/i);
+      expect(shown).not.toMatch(new RegExp(`\\b${id}\\b`));
+      // whether it is GM-only is in the file: nothing says it is, or is not
+      expect(shown).not.toMatch(/GM-only/);
+    }
+    expect(
+      dataOf(party)
+        .errors?.map((e) => e.path)
+        .sort(),
+    ).toEqual(["a story file", "a table"]);
+    const gm = await bardoIn(dir, "check", "--gm", "--json");
+    expect(
+      dataOf(gm)
+        .errors?.map((e) => e.path)
+        .sort(),
+    ).toEqual(linked.sort());
+  });
+  it("check --gm reports a linked folder once: nothing of the files the log says it holds (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const base = campaign();
+    // an NPC and what it knows, the oracle's twist tables, a thread and a clue pointing to it,
+    // and the combat rule: each folder holds something another file or the config names
+    for (const args of [
+      ["add", "npc", "Wraith", "--id", "wraith"],
+      ["learn", "wraith", "The wraith knows the ford."],
+      ["module", "on", "oracle"],
+    ])
+      expect((await bardoIn(base, ...args)).code, args.join(" ")).toBe(0);
+    const thread = await bardoIn(base, "thread", "add", "Who rang?", "--json");
+    const th = String(dataOf(thread).threadId);
+    const clue = await bardoIn(
+      base,
+      "clue",
+      "add",
+      "A rope",
+      "--points-to",
+      th,
+    );
+    expect(clue.code, clue.stdout).toBe(0);
+    const sound = await bardoIn(base, "check", "--gm", "--json");
+    expect(sound.json?.ok, sound.stdout).toBe(true);
+    expect(sound.json?.data).toMatchObject({ warnings: [] });
+    for (const folder of [
+      "npcs",
+      "rules",
+      "story",
+      "story/threads",
+      "tables",
+    ]) {
+      const dir = join(tempDir(), "campaign");
+      made.push(dir);
+      cpSync(base, dir, { recursive: true });
+      linkOut(dir, out, folder);
+      const r = await bardoIn(dir, "check", "--gm", "--json");
+      expect(r.code, r.stdout).toBe(2);
+      expect(dataOf(r).warnings, folder).toEqual([]);
+      // one BAD_FILE, the linked folder's: not one more for each folder inside it
+      expect(
+        dataOf(r).errors?.map((e) => [e.code, e.message.split(" ")[0]]),
+        folder,
+      ).toEqual([["BAD_FILE", `${folder}/`]]);
+    }
+  });
+  it("check --gm asks for no main quest when the session-zero file is linked out: whether it is done is in that file (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = join(tempDir(), "campaign");
+    made.push(dir);
+    expect(initIn(dir, {}, "--name", "Linked").status).toBe(0);
+    const rel = "story/session-zero.md";
+    renameSync(join(dir, rel), join(out, "session-zero.md"));
+    symlinkSync(join(out, "session-zero.md"), join(dir, rel));
+    const r = await bardoIn(dir, "check", "--gm", "--json");
+    expect(r.code, r.stdout).toBe(2);
+    expect(dataOf(r).warnings).toEqual([]);
+    expect(dataOf(r).errors?.map((e) => e.path)).toEqual([rel]);
+  });
+  it("check --gm with the quests linked out says nothing of them, and keeps every other warning (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    for (const args of [
+      ["limits", "add", "line", "spiders"],
+      ["thread", "add", "Who keeps the spiders in the mill?"],
+      ["module", "on", "exploration"],
+      ["add", "place", "Hidden Crypt", "--id", "crypt"],
+      ["hide", "crypt"],
+      ["module", "off", "exploration"],
+    ])
+      expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
+    linkOut(dir, out, "story/quests.md");
+    const r = await bardoIn(dir, "check", "--gm", "--json");
+    expect(r.code, r.stdout).toBe(2);
+    expect(dataOf(r).errors?.map((e) => [e.code, e.path])).toEqual([
+      ["BAD_FILE", "story/quests.md"],
+    ]);
+    // no NO_MAIN_QUEST: the main quest may be in the file
+    expect(
+      (dataOf(r).warnings as { code: string }[]).map((w) => w.code).sort(),
+    ).toEqual(["LINE_CROSSED", "SECRET_PLACE_OFF"]);
+  });
+  it("check --gm says nothing of what names a linked thread or table, and the rest as before (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    const thread = await bardoIn(dir, "thread", "add", "Who rang?", "--json");
+    const th = String(dataOf(thread).threadId);
+    const clue = async (text: string) => {
+      const r = await bardoIn(dir, "clue", "add", text, "--points-to", th);
+      expect(r.code, r.stdout).toBe(0);
+      return r;
+    };
+    await clue("A rope");
+    await clue("A knot");
+    for (const [id, entry] of [
+      ["inner", "a"],
+      ["outer", "{table:inner}"],
+    ] as const) {
+      const args = ["table", "add", id, "--name", id, "--entry", entry];
+      expect(
+        (await bardoIn(dir, ...args, "--entry", "plain")).code,
+        args.join(" "),
+      ).toBe(0);
+    }
+    // the second clue, by hand, points to a thread there is none of
+    const clues = readdirSync(join(dir, "story/clues")).sort();
+    const knot = join(dir, "story/clues", clues.at(-1) ?? "");
+    writeFileSync(
+      knot,
+      readFileSync(knot, "utf8").replace(`points:${th} `, "points:th99 "),
+    );
+    for (const rel of [`story/threads/${th}.md`, "tables/inner.md"])
+      linkOut(dir, out, rel);
+    const r = await bardoIn(dir, "check", "--gm", "--json");
+    expect(r.code, r.stdout).toBe(2);
+    expect(
+      dataOf(r)
+        .errors?.map((e) => [e.code, e.path])
+        .sort(),
+    ).toEqual([
+      ["BAD_FILE", `story/threads/${th}.md`],
+      ["BAD_FILE", "tables/inner.md"],
+    ]);
+    const warnings = dataOf(r).warnings as { code: string; path?: string }[];
+    expect(warnings.map((w) => [w.code, w.path]).sort()).toEqual([
+      ["HAND_EDIT", `story/clues/${clues.at(-1)}`],
+      ["UNKNOWN_REFERENCE", `story/clues/${clues.at(-1)}`],
+    ]);
+  });
+  it("the party's check names no linked entity file: a GM-only faction, a hidden name no event recorded (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    for (const args of [
+      ["module", "on", "factions"],
+      ["add", "faction", "Black Hand", "--gm"],
+    ])
+      expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
+    linkOut(dir, out, "factions/black-hand.md");
+    // made by hand and linked in, never accepted: only the file knows the name it hides
+    writeFileSync(
+      join(out, "sister-ide.md"),
+      '---\nbardo: npc\nid: sister-ide\nname: "Sister Ide"\nshown_as: "a grey nun"\nat: lantern-inn\n---\n',
+    );
+    symlinkSync(join(out, "sister-ide.md"), join(dir, "npcs/sister-ide.md"));
+    const party = await bardoIn(dir, "check", "--json");
+    expect(party.code, party.stdout).toBe(2);
+    const text = await bardoIn(dir, "check");
+    for (const shown of [party.stdout, text.stdout + text.stderr])
+      expect(shown).not.toMatch(/black|sister|\bide\b|factions\/|npcs\//i);
+    expect(dataOf(party).errors?.map((e) => e.path)).toEqual([
+      "an entity file",
+      "an entity file",
+    ]);
+    const gm = await bardoIn(dir, "check", "--gm", "--json");
+    expect(
+      dataOf(gm)
+        .errors?.map((e) => e.path)
+        .sort(),
+    ).toEqual(["factions/black-hand.md", "npcs/sister-ide.md"]);
   });
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "a stopped command keeps its report when the state cannot be read for another reason",
