@@ -17,6 +17,7 @@ import {
   seenBondReply,
   standingAt,
   storedSight,
+  TWIST_TABLES,
   thingHistoryLines,
 } from "@bardo/core";
 import { Effect } from "effect";
@@ -140,7 +141,13 @@ const equipping = (op: "equip" | "unequip") =>
           const r = yield* store.commit((ctx) =>
             decideEquip(
               { who: input.who, thing: input.thing, slot, op },
-              { entities: map, calendar, party, gm: lens.kind === "gm" },
+              {
+                entities: map,
+                calendar,
+                party,
+                gm: lens.kind === "gm",
+                display: (id) => lens.display(id),
+              },
               ctx,
             ),
           );
@@ -342,7 +349,9 @@ export const item = Command.make("item", {}, () =>
       const files = yield* tableFiles(store);
       const ids = [...files]
         .filter(
-          ([, f]) =>
+          ([id, f]) =>
+            // the oracle's twist words are no items (issue #77)
+            !(TWIST_TABLES as readonly string[]).includes(id) &&
             f.parse.ok &&
             !f.parse.table.gm &&
             !f.gmLogged &&

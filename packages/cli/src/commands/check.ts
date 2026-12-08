@@ -16,6 +16,7 @@ import {
   type EventLine,
   eventContext,
   GM_TABLE,
+  imageMatches,
   isCurrentGuide,
   isModuleOn,
   isRecord,
@@ -61,6 +62,7 @@ import {
   storyIssues as threadIssues,
   UNDO_KEEP,
   type UndoBlob,
+  undoBlobPath,
   undoneSeqs,
   type Warning,
 } from "@bardo/core";
@@ -172,22 +174,27 @@ const campaignReport = (store: Store, gm: boolean) =>
     };
   });
 
-/** How many of the latest events' undo images check reads for STATE_EDITED: each may be large. */
+/**
+ * How many of the latest events check looks over for STATE_EDITED and UNDO_EDITED, and whose undo
+ * images it reads: each may be large.
+ */
 const STATE_CHECK_EVENTS = 25;
 
 /**
- * STATE_EDITED when .bardo/state.json changed outside Bardo, as the undo images of the latest
- * STATE_CHECK_EVENTS events show it (stateEditedAt): what makes undo refuse, and what
- * INTERNAL_STATE's hint sends the agent here to find (review m10-fixes-5 P3-2). None while a
- * stopped command's journal waits (PENDING_RECOVERY), whose state the next command rewrites.
+ * STATE_EDITED when .bardo/state.json changed outside Bardo within the latest STATE_CHECK_EVENTS
+ * events, as the state hashes they log show it (and, for an event logged before Bardo logged
+ * them, its undo image; stateEditedAt): what makes undo refuse, and what INTERNAL_STATE's hint
+ * sends the agent here to find (review m10-fixes-5 P3-2). An older edit is no longer reported,
+ * nor one check --accept adopted. UNDO_EDITED for each of those events' images, of an event not
+ * undone, that does not hold what the log says its event changed (imageMatches), which undo
+ * refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
+ * (PENDING_RECOVERY), whose state the next command rewrites.
  */
 const stateIssues = (store: Store, events: readonly EventLine[]) =>
   Effect.gen(function* () {
     // a stopped command's journal is not yet in the log: its state is Bardo's, not a hand edit
     if ((yield* store.journalIssue) !== null) return [];
-    const st = yield* Effect.result(store.state);
-    const engine = st._tag === "Success" ? parseEngine(st.success) : null;
-    if (engine === null || events.length === 0) return [];
+    if (events.length === 0) return [];
     const last = lastSeq(events);
     const read = new Map<number, UndoBlob | null>();
     for (const e of events) {
@@ -200,13 +207,39 @@ const stateIssues = (store: Store, events: readonly EventLine[]) =>
       const blob = yield* Effect.result(store.undoBlob(seq));
       read.set(seq, blob._tag === "Success" ? blob.success : null);
     }
-    const at = stateEditedAt(events, (seq) => read.get(seq) ?? null, engine);
+    const bySeq = new Map(events.map((e) => [e.seq, e]));
+    // the image of an event already undone is one undo no longer restores
+    const undone = undoneSeqs(events);
+    const edited = [...read].flatMap(([seq, blob]) => {
+      const e = bySeq.get(seq);
+      return blob === null ||
+        e === undefined ||
+        undone.has(seq) ||
+        imageMatches(e, blob)
+        ? []
+        : [
+            {
+              code: "UNDO_EDITED",
+              message: `The undo image of event ${seq} was changed outside Bardo: it does not hold what the event log says the event changed, so undo will not take event ${seq} back (BAD_UNDO). Put back what was there (from a copy or version control).`,
+              path: undoBlobPath(seq),
+            },
+          ];
+    });
+    const st = yield* Effect.result(store.state);
+    const engine = st._tag === "Success" ? parseEngine(st.success) : null;
+    if (engine === null) return edited;
+    // the same window as the images: an edit further back is not worth putting back (PR #103)
+    const latest = events.filter(
+      (e) => e.seq > last - Math.min(UNDO_KEEP, STATE_CHECK_EVENTS),
+    );
+    const at = stateEditedAt(latest, (seq) => read.get(seq) ?? null, engine);
     return at === null
-      ? []
+      ? edited
       : [
+          ...edited,
           {
             code: "STATE_EDITED",
-            message: `This file was changed outside Bardo ${at.before === null ? "after the last event" : `before event ${at.before}`}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE.`,
+            message: `This file was changed outside Bardo ${at.before === null ? "after the last event" : `before event ${at.before}`}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE. To keep the edit instead, run bardo check --accept: undo still cannot go back past it.`,
             path: ".bardo/state.json",
           },
         ];

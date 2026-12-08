@@ -316,7 +316,7 @@ export const ERROR_CODES = {
   ],
   HIDDEN_WAY: [
     "refusal",
-    "That way is hidden, and a party character who would take it has not discovered it. This is the GM's refusal (--gm-reply): the party's reads as no such way. Discover it first (bardo discover, after a check), tell them of it, or move --force --reason for story fiat. NPCs may take any hidden way.",
+    "That way is hidden, and a party character who would take it has not discovered it. The GM's reply (--gm-reply) always gives it; the party's reads as no such way until one of its characters knows the way, and then says who has not found it. Discover it first (bardo discover, after a check), tell them of it, or move --force --reason for story fiat. NPCs may take any hidden way.",
   ],
   NOTHING_HIDDEN: [
     "refusal",

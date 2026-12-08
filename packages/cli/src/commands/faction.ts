@@ -89,13 +89,14 @@ const factionView = (v: PeopleView, id: string) => {
 };
 type FactionShown = NonNullable<ReturnType<typeof factionView>>;
 
-const factionText = (f: FactionShown) =>
+// the GM knows every member and standing: none is none, not "none known" (issue #77)
+const factionText = (f: FactionShown, gm: boolean) =>
   [
     `${f.factionId && f.factionId !== f.factionName ? `${f.factionName} [${f.factionId}]` : f.factionName} (faction)`,
     ...(f.text ? [f.text.replace(/\n+/g, " ")] : []),
     ...(f.gmText ? [`GM only: ${joinLines(f.gmText)}`] : []),
-    `Members: ${f.factionMembers.map((m) => `${m.name}${m.rank ? ` (${m.rank})` : ""}`).join(", ") || "none known"}`,
-    `Reputation: ${bondsLine(f.factionReputation) || "none known"}`,
+    `Members: ${f.factionMembers.map((m) => `${m.name}${m.rank ? ` (${m.rank})` : ""}`).join(", ") || (gm ? "none" : "none known")}`,
+    `Reputation: ${bondsLine(f.factionReputation) || (gm ? "none" : "none known")}`,
     ...(f.factionBonds.length ? [`Bonds: ${bondsLine(f.factionBonds)}`] : []),
     ...(f.profile
       ? [
@@ -185,7 +186,7 @@ const show = Command.make(
           text: gmMark(
             v.lens.view,
             [
-              factionText(f),
+              factionText(f, v.gm),
               ...factionClocks.map((c) => `Clock ${clockText(c)}`),
             ].join("\n"),
           ),

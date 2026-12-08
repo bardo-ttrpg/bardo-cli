@@ -1041,7 +1041,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           return yield* bardoError(
             "BAD_CAMPAIGN",
             ".bardo/state.json is missing, but the event log holds events: Bardo will not start the game state over.",
-            "Put .bardo/state.json back from a copy or version control.",
+            "Put .bardo/state.json back from a backup or version control (git). Bardo cannot rebuild it: the undo images keep only a hash of the state each event left.",
           );
         const fresh: State = { bardo: 1, revision: 0, clock: 0 };
         return fresh;
@@ -1986,7 +1986,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           return yield* bardoError(
             "INTERNAL_STATE",
             "The command would write a .bardo/state.json that Bardo could not read back. Nothing was changed.",
-            "This is a hand edit of .bardo/state.json or a Bardo bug. Run bardo check: STATE_EDITED says the file was edited, so put back what was there (from a copy or version control); without it, report it at https://github.com/bardo-ttrpg/bardo-cli/issues. Running the command again with other input will not help.",
+            "This is a hand edit of .bardo/state.json or a Bardo bug. Run bardo check: STATE_EDITED says the file was edited, so put back what was there (from a copy or version control); without it, unless the file was edited by hand and the edit accepted, report it at https://github.com/bardo-ttrpg/bardo-cli/issues. Running the command again with other input will not help.",
           );
         const spec = eventSpecOf(plan);
         if (spec === null)
@@ -2101,6 +2101,11 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             note(rel, text);
           }
         }
+        const stateBefore = engineHash(ctx.state);
+        const stateHashes = {
+          before: stateBefore,
+          after: plan.state ? engineHash(plan.state) : stateBefore,
+        };
         const unseen: EventLine = {
           v: LOG_VERSION,
           seq,
@@ -2115,6 +2120,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           undoes: plan.undoes,
           undoable: plan.undoable,
           ...(protect.size ? { protect: [...protect.values()] } : {}),
+          state: stateHashes,
         };
         const dice: DiceLine[] = [
           ...plan.rolls.map((r) => ({
@@ -2177,7 +2183,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
                   ? {
                       state: {
                         before: engineFields(ctx.state),
-                        after: engineHash(plan.state),
+                        after: stateHashes.after,
                       },
                     }
                   : {}),

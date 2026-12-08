@@ -26,6 +26,7 @@ import {
   seenCounters,
   sellsGood,
   standingAt,
+  viewKnowsPlace,
   type WorldData,
 } from "@bardo/core";
 import { Effect } from "effect";
@@ -257,7 +258,14 @@ export const pay = Command.make(
               force: input.force,
               reason: opt(input.reason),
             },
-            { entities: map, calendar, party, pack, gm: lens.kind === "gm" },
+            {
+              entities: map,
+              calendar,
+              party,
+              pack,
+              gm: lens.kind === "gm",
+              display: (id) => lens.display(id),
+            },
             ctx,
           ),
         );
@@ -341,6 +349,12 @@ const trading = (op: "buy" | "sell") =>
                   world: w.broken || w.world.seed === null ? null : w.world,
                   engine,
                   gm: lens.kind === "gm",
+                  display: (id) => lens.display(id),
+                  knowsPlace: viewKnowsPlace(
+                    map,
+                    lens.kind === "gm" ? null : lens.viewers,
+                    (id) => knowledge(id).claims,
+                  ),
                   believedPeople: (place, who) =>
                     believedFacts(
                       place,
@@ -424,12 +438,18 @@ export const market = Command.make(
             return p === null ? [] : [p];
           }),
         );
-        // when the view last saw each market: the latest event it went on that took it there,
-        // or the latest thing one of its characters was told of it
+        // when the view last saw each market: the latest event it went on that took it there or
+        // away from there (it stood there until it left), or the latest thing one of its
+        // characters was told of it
         const seen = new Map<string, number>();
         if (!v.gm) {
           for (const s of v.log)
-            for (const p of s.sight.visits ?? [])
+            for (const p of [
+              ...(s.sight.visits ?? []),
+              ...(s.sight.ways ?? [])
+                .filter((w) => w.whole && !w.through)
+                .map((w) => w.at),
+            ])
               seen.set(p, Math.max(seen.get(p) ?? -1, s.minute));
           const at = new Map(v.log.map((s) => [s.seq, s.minute]));
           for (const c of v.claims)
@@ -465,7 +485,9 @@ export const market = Command.make(
           return yield* bardoError(
             "NO_MARKET",
             `The view knows no market at “${wanted}”.`,
-            "A market is a settlement of the seeded world the party has been to, stands at, or was told of.",
+            simulating && !v.gm
+              ? "While the world simulates, the view knows a market's prices only where its characters stand: those seen elsewhere have moved since."
+              : "A market is a settlement of the seeded world the party has been to, stands at, or was told of.",
           );
         // a market's currency as the view believes its place's people (review m13 fixes 1 P2-B)
         const history = factHistory(v.logs.events.lines);
@@ -586,7 +608,9 @@ export const market = Command.make(
                   ? ["No markets: there is no seeded world (the world module)."]
                   : d.marketList.length === 0
                     ? [
-                        "No market the view knows: it has been to none, stands at none and was told of none.",
+                        simulating && !v.gm
+                          ? "No market where the view stands: while the world simulates, prices are known only where its characters stand, since those seen elsewhere have moved."
+                          : "No market the view knows: it has been to none, stands at none and was told of none.",
                       ]
                     : d.marketList.map(
                         (m) =>

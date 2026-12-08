@@ -637,7 +637,12 @@ describe("bardo give", () => {
         reason: null,
         ...over,
       },
-      { entities: w, paths: new Set([...w.values()].map((e) => e.path)) },
+      {
+        entities: w,
+        paths: new Set([...w.values()].map((e) => e.path)),
+        display: (id) => ({ id, name: w.get(id)?.header.name ?? id }),
+        knowsPlace: () => true,
+      },
       ctx(),
     );
   it("hands a whole thing over at the same place; witnesses learn it", () => {

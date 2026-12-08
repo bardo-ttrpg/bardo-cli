@@ -22,6 +22,7 @@ import { setStock, tradeLot } from "../sim/stock.ts";
 import { simTuning } from "../sim/tuning.ts";
 import type { EngineState } from "../state.ts";
 import type { CalendarDef } from "../time/calendar.ts";
+import type { Shown } from "../views/lens.ts";
 import { type EconomyProfile, tradeQuote } from "../world/economy.ts";
 import { type Canon, pairKey } from "../world/geography.ts";
 import { currenciesOf, goodNames, type WorldPack } from "../world/pack.ts";
@@ -163,6 +164,7 @@ export const purseOf = (e: Entity, currency: string) =>
  */
 const notEnough = (
   who: Entity,
+  name: string,
   need: number,
   have: number,
   c: Currency,
@@ -171,11 +173,11 @@ const notEnough = (
   shows
     ? refuse(
         "NOT_ENOUGH_MONEY",
-        `${who.header.id} holds ${moneyText(have, c)}, ${amountText(need - have, c)} short of ${amountText(need, c)}.`,
+        `${name} holds ${moneyText(have, c)}, ${amountText(need - have, c)} short of ${amountText(need, c)}.`,
       )
     : refuse(
         "NOT_ENOUGH_MONEY",
-        `${who.header.id}'s purse does not hold ${amountText(need, c)} (${c.name}).`,
+        `${name}'s purse does not hold ${amountText(need, c)} (${c.name}).`,
         `bardo purse ${who.header.id} --gm shows it (never to the player).`,
       );
 
@@ -218,9 +220,12 @@ export function decidePay(
     /** The GM's reply (--gm-reply): a refusal may say what an NPC holds. */
     readonly gm?: boolean;
     readonly pack: WorldPack;
+    /** How the reply's view names an entity (Lens.display), for a refusal. */
+    readonly display: (id: string) => Shown;
   },
   ctx: CommitContext,
 ): Plan<PayOutput> | Refusal {
+  const name = (id: string) => world.display(id).name;
   const standing = standingAt(
     world.entities,
     world.calendar ?? null,
@@ -273,6 +278,7 @@ export function decidePay(
   if (have < amount)
     return notEnough(
       from,
+      name(from.header.id),
       amount,
       have,
       c,
@@ -416,6 +422,9 @@ export function marketLot(
   return price === undefined ? null : { first: price, total: price * qty };
 }
 
+/** The name of a stack a buy makes of a good. */
+const madeName = (good: string) => good.charAt(0).toUpperCase() + good.slice(1);
+
 /**
  * `bardo buy` and `bardo sell`: one event that moves money and goods together, so undo restores
  * both. The price of one is the market's today (world module: its settlement's economy, season,
@@ -443,9 +452,14 @@ export function decideTrade(
       place: Entity,
       who: string,
     ) => Scalar | undefined;
+    /** How the reply's view names an entity (Lens.display), for a refusal. */
+    readonly display: (id: string) => Shown;
+    /** Whether the reply's view knows of a place: a secret one only once discovered (world/ways.ts). */
+    readonly knowsPlace: (id: string) => boolean;
   },
   ctx: CommitContext,
 ): Plan<TradeOutput> | Refusal {
+  const name = (id: string) => world.display(id).name;
   const standing = standingAt(
     world.entities,
     world.calendar ?? null,
@@ -468,12 +482,21 @@ export function decideTrade(
   const here = placeOf(who, standing);
   const marketId = input.at ?? here;
   const place = marketId === null ? undefined : standing.get(marketId);
-  if (input.at !== null && place?.header.kind !== "place")
+  // a secret place the view has not discovered is no place to it, as in move (issue #77)
+  if (
+    input.at !== null &&
+    (place?.header.kind !== "place" || !world.knowsPlace(input.at))
+  )
     return refuse("UNKNOWN_ENTITY", `No place has the id “${input.at}”.`);
+  // where the trade is, as a refusal names it: never a secret place the view has not discovered
+  const tradedAt =
+    marketId !== null && world.knowsPlace(marketId)
+      ? `at ${name(marketId)}`
+      : `where ${name(who.header.id)} stands`;
   if (input.at !== null && input.at !== here)
     return refuse(
       "NOT_TOGETHER",
-      `${who.header.id} is not at ${input.at}.`,
+      `${name(who.header.id)} is not at ${name(input.at)}.`,
       "Move them there first: a trade is made at the market.",
     );
   const profile =
@@ -505,7 +528,7 @@ export function decideTrade(
   if (input.op === "sell" && !sold)
     return refuse(
       "NOT_CARRIED",
-      `${who.header.id} carries no ${input.good} in hand.`,
+      `${name(who.header.id)} carries no ${input.good} in hand.`,
     );
   const good =
     input.op === "buy"
@@ -516,7 +539,7 @@ export function decideTrade(
   if (sold && input.qty > quantityOf(sold.header))
     return refuse(
       "USAGE",
-      `${sold.header.id} is ${quantityOf(sold.header) === 1 ? "a single thing" : `a stack of ${quantityOf(sold.header)}`}.`,
+      `${name(sold.header.id)} is ${quantityOf(sold.header) === 1 ? "a single thing" : `a stack of ${quantityOf(sold.header)}`}.`,
     );
   // the market's currency, and the currency the trader pays in
   // the market's currency as the trader knows it: a party character never trades by a truth it
@@ -560,7 +583,7 @@ export function decideTrade(
           )
         : refuse(
             "NO_MARKET",
-            `${marketId ?? "Nowhere"} is no market of the seeded world.`,
+            `There is no market of the seeded world ${tradedAt}.`,
             "Trade at a settlement's market, or give the price with --price <amount>.",
           );
     if (!goodNames(world.pack).includes(good))
@@ -571,12 +594,12 @@ export function decideTrade(
           )
         : refuse(
             "PRICE_REQUIRED",
-            `${sold?.header.id} is no good of the world pack: give the price with --price <amount>.`,
+            `${sold ? name(sold.header.id) : input.good} is no good of the world pack: give the price with --price <amount>.`,
           );
     if (input.op === "buy" && !sellsGood(market, good))
       return refuse(
         "NOT_SOLD_HERE",
-        `The market at ${marketId} has no ${good}: it sells only what it produces (${market.produces.join(", ")}).`,
+        `The market ${tradedAt} has no ${good}: it sells only what it produces (${market.produces.join(", ")}).`,
       );
     const lot = marketLot(
       world,
@@ -615,6 +638,7 @@ export function decideTrade(
   if (input.op === "buy" && have < paid)
     return notEnough(
       who,
+      name(who.header.id),
       paid,
       have,
       paidC,
@@ -665,7 +689,7 @@ export function decideTrade(
       const header: EntityHeader = {
         kind: "thing",
         id,
-        name: good.charAt(0).toUpperCase() + good.slice(1),
+        name: madeName(good),
         at: who.header.id,
         ...(input.qty > 1 ? { quantity: input.qty } : {}),
         exits: [],
@@ -752,7 +776,8 @@ export function decideTrade(
       ...(priceC.id === paidC.id ? {} : { paidMoney: moneyText(paid, paidC) }),
       ...(market !== null && marketId !== null ? { at: marketId } : {}),
       stackNow,
-      ...(created ? { created: true } : {}),
+      // the name of a stack the trade made, for its lines once an undo took it away (retiredOf)
+      ...(created ? { created: true, madeName: madeName(good) } : {}),
       counters: [
         {
           id: who.header.id,
