@@ -129,7 +129,11 @@ describe("bardo lang", () => {
       "--json",
     );
     expect(hidden.code).toBe(0);
-    expect(JSON.stringify(hidden.json)).toContain("PHRASE_REVEALS");
+    expect(
+      (hidden.json as unknown as { warnings: { code: string }[] }).warnings.map(
+        (w) => w.code,
+      ),
+    ).toContain("PHRASE_REVEALS");
     const plain = await bardoIn(
       dir,
       "lang",
@@ -139,7 +143,25 @@ describe("bardo lang", () => {
       "--json",
     );
     expect(plain.code).toBe(0);
-    expect(JSON.stringify(plain.json)).not.toContain("PHRASE_REVEALS");
+    expect(
+      (plain.json as unknown as { warnings: { code: string }[] }).warnings.map(
+        (w) => w.code,
+      ),
+    ).not.toContain("PHRASE_REVEALS");
+    const secret = await bardoIn(
+      dir,
+      "lang",
+      "hill",
+      "find the cellar key",
+      "--gm",
+      "--json",
+    );
+    expect(secret.code).toBe(0);
+    expect(
+      (secret.json as unknown as { warnings: { code: string }[] }).warnings.map(
+        (w) => w.code,
+      ),
+    ).toContain("PHRASE_REVEALS");
   });
 });
 

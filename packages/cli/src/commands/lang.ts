@@ -140,7 +140,11 @@ export const lang = Command.make(
                 ...t.warnings,
                 {
                   code: "PHRASE_REVEALS",
-                  message: `The phrase holds a secret value or a name the party has not learned (${[...leak.words, ...leak.unmet].join(", ")}): said aloud, the players hear it.`,
+                  message: `The phrase holds a secret value or a name the party has not learned${
+                    leak.words.length + leak.unmet.length
+                      ? ` (${[...leak.words, ...leak.unmet].join(", ")})`
+                      : ""
+                  }: said aloud, the players hear it.`,
                 },
               ]
             : t.warnings,
