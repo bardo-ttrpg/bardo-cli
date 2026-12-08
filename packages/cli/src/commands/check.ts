@@ -550,16 +550,10 @@ const reportLines = (
     .map(([k, v]) => `${k} ${v}`)
     .join(", ")}`,
   ...report.errors.map(
-    (e) =>
-      `error ${e.code}: ${e.message}${
-        e.path && !e.message.includes(e.path) ? ` (${e.path})` : ""
-      }`,
+    (e) => `error ${e.code}: ${e.message}${e.path ? ` (${e.path})` : ""}`,
   ),
   ...report.warnings.map(
-    (w) =>
-      `warning ${w.code}: ${w.message}${
-        w.path && !w.message.includes(w.path) ? ` (${w.path})` : ""
-      }`,
+    (w) => `warning ${w.code}: ${w.message}${w.path ? ` (${w.path})` : ""}`,
   ),
 ];
 

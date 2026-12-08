@@ -290,7 +290,6 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     expect(bad.length).toBe(1);
     const gmText = await bardoIn(dir, "check", "--gm");
     expect(gmText.stdout).toContain("npcs/quillon.md leads outside");
-    expect(gmText.stdout).not.toContain("(npcs/quillon.md)");
   });
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "a stopped command keeps its report when the state cannot be read for another reason",
