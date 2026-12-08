@@ -59,7 +59,7 @@ import {
   entitiesAfter,
   metOnArrival,
 } from "../time/timers.ts";
-import { HIDDEN, type Lens, redactKeys } from "../views/lens.ts";
+import { HIDDEN, type Lens, redactKeys, shownAsOf } from "../views/lens.ts";
 import { fightPerceivers, placeOf } from "../world/perception.ts";
 import { routineWhere, standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
@@ -253,7 +253,10 @@ export function fightView(
     action: o.action,
     round: counted.round,
     turns: counted.turns,
-    current: o.current === null ? null : lens.display(o.current),
+    current:
+      o.current === null
+        ? null
+        : { ...lens.display(o.current), ...shownAsOf(lens, o.current) },
     order: o.order.map(({ secretInit: _s, ...seen }) => {
       // one the view did not see go reads as it last saw them: still in the fight
       const { reason: _gone, ...still } = seen;
@@ -272,6 +275,7 @@ export function fightView(
           : open),
         ...lens.display(c.id),
         id: lens.display(c.id).id,
+        ...shownAsOf(lens, c.id),
         init: c.init !== null && secretInit(c.id) ? HIDDEN : c.init,
       };
     }),

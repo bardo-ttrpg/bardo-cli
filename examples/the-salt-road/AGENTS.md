@@ -1,5 +1,5 @@
 # Game Master guide: The Salt Road
-<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:7f3333e97810ee5be884d52ad157683f3299c8a5a5f18c39351730a9dd5f59ea -->
+<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:e7c47fb9a56b5f944cfd4bdd23d0d08df48f70dfc309b9991f8fd721a741e1b4 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -70,7 +70,7 @@ GM: Behind the casks, drag marks end at a flagstone that rocks under your boot. 
 
 - Put a secret in `--gm-text`, `--secret key=value` or a `## GM only` part of a file, never in `--text`. A secret value needs at least 2 characters.
 - Give an NPC whose name the party has not learned a `--shown-as "<what the party sees>"` and an id that names nothing (`hooded-pilgrim`). Before you name a new NPC, run `bardo name --gm` and pick one of its names. Make each `--shown-as` tell that NPC apart from the others the party can see (`a heavy-set thug`, `a wiry thug with a cudgel`, never two `a thug`), so you can say which one you mean without its name, in narration and in asides alike.
-- `--gm` on a view (`bardo scene --gm`, `bardo brief --gm`, `bardo history --gm`, `bardo check --gm`) shows you everything. On a change, see hard rule 3; which commands take `--gm` or `--gm-reply`: `bardo guide secrets`.
+- `--gm` on a view (`bardo scene --gm`, `bardo brief --gm`, `bardo history --gm`, `bardo check --gm`) shows you everything; `(to the party: <shown-as>)` after a name is how to name them to the player until the party learns it; a bare name in a `--gm` view may still be hidden. On a change, see hard rule 3; which commands take `--gm` or `--gm-reply`: `bardo guide secrets`.
 - A refusal about something the party does not know of is yours alone: tell the player only what their characters notice.
 
 ## Story

@@ -12,10 +12,13 @@ import {
   tolerantEntities,
   type ViewSpec,
   viewClaims,
+  viewLabel,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { type BardoError, bardoError, fromRefusal } from "./errors.ts";
 import type { Store } from "./store.ts";
+
+const PARTY: ViewSpec = { kind: "party" };
 
 export type LensMode = "fail-closed" | "tolerant" | "optional";
 
@@ -53,7 +56,28 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
     for (const id of lensViewers(spec, config, map))
       known.set(id, (yield* store.knowledge(id)).claims);
     const claims = viewClaims(spec, config, map, (id) => known.get(id) ?? []);
-    return { config, entities: map, claims, retired } satisfies LensSource;
+    if (viewLabel(spec) !== "gm")
+      return { config, entities: map, claims, retired } satisfies LensSource;
+    // what the party calls each entity (Lens.partyName): knowledge it cannot read counts as
+    // none, so the GM's view names more by their shown-as, never fewer
+    for (const id of lensViewers(PARTY, config, map))
+      if (!known.has(id)) {
+        const k = yield* Effect.result(store.knowledge(id));
+        known.set(id, k._tag === "Success" ? k.success.claims : []);
+      }
+    const partyClaims = viewClaims(
+      PARTY,
+      config,
+      map,
+      (id) => known.get(id) ?? [],
+    );
+    return {
+      config,
+      entities: map,
+      claims,
+      retired,
+      partyClaims,
+    } satisfies LensSource;
   });
 
 const tolerantSource = (store: Store, spec: ViewSpec) =>

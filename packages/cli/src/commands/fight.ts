@@ -32,6 +32,7 @@ import {
   voidedRolls,
   type WithSim,
   withoutSim,
+  withShownAs,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -68,6 +69,7 @@ type FightStatusView = Pick<FightView, "round" | "current" | "standing"> & {
   readonly order: readonly {
     readonly id?: string | undefined;
     readonly name: string;
+    readonly shownAs?: string;
     readonly init: number | string | null;
     readonly in: boolean;
     readonly reason?: string | null;
@@ -78,11 +80,11 @@ type FightStatusView = Pick<FightView, "round" | "current" | "standing"> & {
 export const fightLines = (v: FightStatusView) => {
   const sides = [...new Set(v.order.flatMap((c) => (c.side ? [c.side] : [])))];
   return [
-    `Round ${v.round}${v.current ? `: ${v.current.name}'s turn` : ": whoever had the turn has left; bardo fight turn passes it on"}.`,
+    `Round ${v.round}${!v.current ? ": whoever had the turn has left; bardo fight turn passes it on" : v.current.shownAs === undefined ? `: ${v.current.name}'s turn` : `, turn: ${withShownAs(v.current.name, v.current.shownAs)}`}.`,
     `Order: ${v.order
       .map(
         (c) =>
-          `${c.name}${c.init === null ? "" : ` (${c.init})`}${c.in ? "" : ` [out${"reason" in c && c.reason ? `: ${c.reason}` : ""}]`}`,
+          `${withShownAs(c.name, c.shownAs)}${c.init === null ? "" : ` (${c.init})`}${c.in ? "" : ` [out${"reason" in c && c.reason ? `: ${c.reason}` : ""}]`}`,
       )
       .join(", ")}`,
     ...(sides.length
@@ -92,7 +94,10 @@ export const fightLines = (v: FightStatusView) => {
               (side) =>
                 `${side}: ${v.order
                   .filter((c) => c.side === side)
-                  .map((c) => `${c.name}${c.in ? "" : " [out]"}`)
+                  .map(
+                    (c) =>
+                      `${withShownAs(c.name, c.shownAs)}${c.in ? "" : " [out]"}`,
+                  )
                   .join(", ")}`,
             )
             .join("; ")}`,
