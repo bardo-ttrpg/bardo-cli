@@ -180,6 +180,7 @@ const escaped = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 /** Text standing apart from the words around it (a value is never a piece of a longer word). */
 const apart = (s: string) =>
   `${/^[\p{L}\p{M}\p{N}]/u.test(s) ? "(?<![\\p{L}\\p{M}\\p{N}])" : ""}${escaped(s)}${/[\p{L}\p{M}\p{N}]$/u.test(s) ? "(?![\\p{L}\\p{M}\\p{N}])" : ""}`;
+const NUMBER = /^\p{N}+$/u;
 /** A value that is one word, such as an id: it may stand bare in a suggested command. */
 const ONE_WORD = /^[\p{L}\p{M}\p{N}_-]+$/u;
 /**
@@ -220,7 +221,9 @@ const bare = (value: string) =>
  *    it shares a word with anything typed;
  * 4. a one-word value, or a one-word piece of one, standing bare as an argument of a command the
  *    refusal suggests or as a file's name reads `…`, unless it is the name of one of the CLI's commands.
- * Where the command's --gm-reply gives the GM's whole refusal, the hint ends by pointing to it.
+ * A number typed stands (the lens never hides one). RECAP_LEAK, which quotes the GM's words that
+ * counted so they can be rewritten, keeps the quotes the lens would not change. Where the
+ * command's --gm-reply gives the GM's whole refusal, the hint ends by pointing to it.
  * The rule holds wherever the reply is the party's, whatever flags were typed.
  */
 export const typedRefusal = (
@@ -231,9 +234,10 @@ export const typedRefusal = (
   const { typed: all, gmReply, commands } = invocation();
   const typed = all.filter(({ value }) => words(value).length > 0);
   if (typed.length === 0) return e;
+  // a number is never hidden (the lens never searches for one), so a number typed may stand
   const labelOf = new Map<string, string>();
   for (const { label, value } of typed)
-    for (const w of words(value))
+    for (const w of words(value).filter((w) => !NUMBER.test(w)))
       for (const k of keys(w))
         if (k !== "" && !labelOf.has(k)) labelOf.set(k, label);
   const shared = (span: string) =>
@@ -251,8 +255,27 @@ export const typedRefusal = (
   // the pieces of every value (`carries` of `carries=1`) that a suggested command may repeat
   const single = typed
     .flatMap((t) => t.value.normalize("NFC").split(/[^\p{L}\p{M}\p{N}_-]+/u))
-    .filter((v) => ONE_WORD.test(v) && !commands.has(v.toLowerCase()));
+    .filter(
+      (v) =>
+        ONE_WORD.test(v) && !NUMBER.test(v) && !commands.has(v.toLowerCase()),
+    );
   let changed = false;
+  // RECAP_LEAK's quotes are the words of the GM's text that counted, quoted so the GM can rewrite
+  // them: it refuses for a hidden thing whatever the quotes say, so only what the lens would
+  // change in them is left out
+  const ended = (hint: string | null) =>
+    [hint ?? "", gmReply ? GM_REPLY_WHOLE : ""].filter(Boolean).join(" ") ||
+    null;
+  const blank = (label: string | undefined) =>
+    label === undefined ? "“…”" : `“…” (${label})`;
+  if (e.code === "RECAP_LEAK") {
+    const message = e.message.replace(QUOTED, (span, quoted: string) =>
+      masks(quoted) ? blank(shared(quoted)) : span,
+    );
+    return message === e.message
+      ? e
+      : bardoError(e.code, message, ended(e.hint));
+  }
   const unquote = (text: string) => {
     const marked = whole.reduce(
       (t, { value, i }) =>
@@ -269,9 +292,7 @@ export const typedRefusal = (
         const m = VALUE.exec(quoted);
         const label =
           m === null ? shared(quoted) : typed[index(m[1] ?? "")]?.label;
-        quotes.push(
-          label !== undefined ? `“…” (${label})` : masks(quoted) ? "“…”" : span,
-        );
+        quotes.push(label !== undefined || masks(quoted) ? blank(label) : span);
         return mark("quote", quotes.length - 1);
       })
       .replace(STRAY, (run) =>
@@ -284,11 +305,7 @@ export const typedRefusal = (
   };
   const message = unquote(e.message);
   const hint = e.hint === null ? null : unquote(e.hint);
-  if (!changed) return e;
-  const ended = [hint ?? "", gmReply ? GM_REPLY_WHOLE : ""]
-    .filter(Boolean)
-    .join(" ");
-  return bardoError(e.code, message, ended === "" ? null : ended);
+  return changed ? bardoError(e.code, message, ended(hint)) : e;
 };
 
 export const GM_REPLY_WHOLE = "--gm-reply gives the whole reply.";
