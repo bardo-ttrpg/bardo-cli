@@ -14,6 +14,7 @@
 // sight written by either side is read back by both.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { SLOW } from "../../cli/test/slow.ts";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { recapChecker } from "../src/commands/recap.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
@@ -45,7 +46,7 @@ const SEED =
   env?.BARDO_DIFF_SEED === undefined
     ? {}
     : { seed: Number(env.BARDO_DIFF_SEED) };
-const TIME = 15_000 + RUNS * 30;
+const TIME = (15_000 + RUNS * 30) * SLOW;
 const c = (...codes: number[]) => String.fromCodePoint(...codes);
 const pick = (codes: readonly number[]) =>
   fc.constantFrom(...codes).map((n) => c(n));
