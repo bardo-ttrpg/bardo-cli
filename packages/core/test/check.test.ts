@@ -159,6 +159,8 @@ describe("check", () => {
         npc("j", '  word: "Ide"', "Fine.\n日本語Ideです。"),
         // whole on one line, joined on another: both warnings, each with its own line
         npc("b", '  word: "지수"', "그는 지수 를 안다.\n지수를 보았다."),
+        // whole and joined on the same line: the joined one still shows
+        npc("m", '  word: "지수"', "지수 는 안다 지수를 본다."),
       ],
       ...noLogs,
     });
@@ -168,8 +170,13 @@ describe("check", () => {
       "npcs/k.md",
       "npcs/j.md",
       "npcs/b.md",
+      "npcs/m.md",
     ]);
-    expect(at("SECRET_IN_PROSE")).toEqual(["npcs/s.md", "npcs/b.md"]);
+    expect(at("SECRET_IN_PROSE")).toEqual([
+      "npcs/s.md",
+      "npcs/b.md",
+      "npcs/m.md",
+    ]);
     const shown = r.warnings.find(
       (w) => w.code === "SECRET_SHOWN_IN_PROSE" && w.path === "npcs/b.md",
     );
