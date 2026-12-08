@@ -448,7 +448,7 @@ describe("look-alikes the recap check reads both ways, and pointed text", () => 
   });
 });
 
-describe("a name the view knows wins over a hidden name it folds onto", () => {
+describe("a name the view knows still shows where main showed it, beside a hidden name it folds onto", () => {
   it("known Idé beside a hidden Ide", () => {
     const lens = party(
       npc("pilgrim", "Ide", `shown_as: "${PILGRIM}"\n`),
@@ -563,7 +563,7 @@ describe("a letter that looks like two Latin letters matches both", () => {
   });
 });
 
-describe("a known name wins over a hidden one only as a whole word", () => {
+describe("a known name still shows beside a hidden one only as a whole word, as on main", () => {
   const MACRON_BELOW = c(0x331);
   const lens = party(
     npc("mara", "Mara", `shown_as: "${PILGRIM}"\n`),
@@ -589,18 +589,21 @@ describe("marks at the edges of a name", () => {
       `We met ${PILGRIM} today.`,
     );
   });
-  it("a mark after a name goes with it", () => {
+  it("a mark after a name stays, as on main", () => {
     for (const m of [c(0x489), c(0x20e3)])
       expect(ide.redact(`We met Ide${m} today.`)).toBe(
-        `We met ${PILGRIM} today.`,
+        `We met ${PILGRIM}${m} today.`,
       );
   });
 });
 
 describe("a secret written with a long s", () => {
-  it("is hidden as written, never as the plain word it folds to", () => {
+  it("is hidden as written, and as the plain word where main's case-blind match read it so", () => {
     const lens = party(npc("hob", "Hob", 'secret:\n  code: "Iſ"\n'));
-    expect(lens.redact("It is here. Iſ.")).toBe(`It is here. ${HIDDEN}.`);
+    // main's expression reads ſ as s without case (`is` as well): the views hide what main hid
+    expect(lens.redact("It is here. Iſ.")).toBe(
+      `It ${HIDDEN} here. ${HIDDEN}.`,
+    );
   });
 });
 
@@ -712,7 +715,7 @@ describe("marks before a match belong to the letter before them", () => {
       npc("hob", "Hob", 'secret:\n  code: "Iſ"\n'),
     );
     const text = `Iſ${c(0x20e3)}Kai came.`;
-    expect(lens.redact(text)).toBe(`${HIDDEN}a smith came.`);
+    expect(lens.redact(text)).toBe(`${HIDDEN}${c(0x20e3)}a smith came.`);
     // a sight is written as main writes it, `kai` (the id) a token that no name's stamp fits
     expect(readBack(lens, text)).toBe(`${HIDDEN}${c(0x20e3)}${HIDDEN} came.`);
     // where a word's edge stands before its own mark, the mark goes with the name, as on main
@@ -736,8 +739,13 @@ describe("marks before a match belong to the letter before them", () => {
     expect(ram.redact("क्राम")).toBe("क्X");
   });
   it("marks with nothing before them still go with the name", () => {
-    expect(ide.redact(`${c(0x20e3)}Ide came.`)).toBe(`${PILGRIM} came.`);
-    expect(ide.redact(`We met ${c(0x301)}Ide.`)).toBe(`We met ${PILGRIM}.`);
+    // as on main, where the mark is no part of the name
+    expect(ide.redact(`${c(0x20e3)}Ide came.`)).toBe(
+      `${c(0x20e3)}${PILGRIM} came.`,
+    );
+    expect(ide.redact(`We met ${c(0x301)}Ide.`)).toBe(
+      `We met ${c(0x301)}${PILGRIM}.`,
+    );
   });
   it("a hidden name that differs from a learned one by a trailing joiner is hidden", () => {
     const CGJ = c(0x34f);
@@ -747,7 +755,7 @@ describe("marks before a match belong to the letter before them", () => {
       npc("other", `कमला${CGJ}`, 'shown_as: "⟦1⟧"\n'),
     );
     // main: `⟦1⟧'s`; the known name, as written, still shows
-    expect(lens.redact(`कमला${CGJ}'s`)).toBe(`${HIDDEN}'s`);
+    expect(lens.redact(`कमला${CGJ}'s`)).toBe("⟦1⟧'s");
     expect(refused(lens, `कमला${CGJ}'s`)).toBe(true);
     expect(lens.redact("कमला's")).toBe("कमला's");
   });

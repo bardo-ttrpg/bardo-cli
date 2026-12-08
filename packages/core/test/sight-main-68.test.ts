@@ -4,22 +4,24 @@
 // shows of it, `now` what this one does (the same, or more).
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
+import { recapChecker } from "../src/commands/recap.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { resolveNames } from "../src/sight/sight.ts";
 import { makeLens } from "../src/views/lens.ts";
 import { makeLens as mainMakeLens } from "./main68/lens.ts";
 
 const yaml = (s: string) => JSON.stringify(s);
-/** A hidden entity is `name`, or `name|alias|alias`; every one is shown as `shown`. */
+/** A hidden entity is `name`, or `name|alias|alias`, with `@id` for an id; every one is shown as `shown`. */
 const world = (hidden: string[], secrets: string[], shown: string) => {
   const texts = [
     '---\nbardo: character\nid: oda\nname: "Oda"\nat: road\n---\n',
     '---\nbardo: place\nid: road\nname: "Road"\n---\n',
     ...hidden.map((h, i) => {
-      const [name = "", ...aliases] = h.split("|");
+      const [spec = "", id = `npc-${i}`] = h.split("@");
+      const [name = "", ...aliases] = spec.split("|");
       const more =
         aliases.length > 0 ? `aliases: ${JSON.stringify(aliases)}\n` : "";
-      return `---\nbardo: npc\nid: npc-${i}\nname: ${yaml(name)}\n${more}shown_as: ${yaml(shown)}\nat: road\n---\n`;
+      return `---\nbardo: npc\nid: ${id}\nname: ${yaml(name)}\n${more}shown_as: ${yaml(shown)}\nat: road\n---\n`;
     }),
     `---\nbardo: npc\nid: keeper\nname: "Keeper"\nat: road\nsecret:\n${secrets.map((v, i) => `  s${i}: ${yaml(v)}\n`).join("")}---\n`,
   ];
@@ -237,8 +239,7 @@ const CASES: {
     shown: "⟦0⟧",
     text: "x \u0301To x",
     main: "x ⟦0⟧ x",
-    now: "x [hidden] x",
-    back: "x ⟦0⟧ x",
+    now: "x ⟦0⟧ x",
   },
 ];
 
@@ -287,5 +288,120 @@ describe("fourth review: names with two-way letters stay fast", () => {
     lens.redact(text);
     // measured at about 0.1 s; the limit leaves room for a slow runner
     expect(Date.now() - started).toBeLessThan(1000);
+  });
+});
+
+// The fifth review: a known entity whose name is a fold-variant of a hidden one, and a secret
+// value that is a word of it. The branch's first matching left the known name, and with it the
+// secret word main hid. A view now runs main's matching first.
+describe("fifth review: a view never shows what main hid (known name, hidden variant, secret word)", () => {
+  const C = (...n: number[]) => String.fromCodePoint(...n);
+  // [what, hidden (name|alias..), known entity names, secrets, text]
+  const REPROS: [string, string[], string[], string[], string][] = [
+    [
+      "alias Marà Vell",
+      ["Keeper2|Marà Vell"],
+      ["Mara Vell"],
+      ["Mara"],
+      "Mara Vell",
+    ],
+    [
+      "alias MARA V्ELL",
+      ["Keeper2|MARA V\u094dELL"],
+      ["Mara Vell"],
+      ["Mara"],
+      "Mara Vell",
+    ],
+    [
+      "alias Ｍara Vell",
+      ["Keeper2|Ｍara Vell"],
+      ["Mara Vell"],
+      ["Mara"],
+      "Mara Vell",
+    ],
+    [
+      "alias Cyrillic Mаra Vell",
+      ["Keeper2|M\u0430ra Vell"],
+      ["Mara Vell"],
+      ["Mara"],
+      "Mara Vell",
+    ],
+    [
+      "hidden Mara Vell, known mara véll",
+      ["Mara Vell"],
+      ["mara véll"],
+      ["mara"],
+      "mara véll",
+    ],
+    [
+      "class B: hidden IDÉ, known Ide Kai",
+      ["IDÉ@ide"],
+      ["Ide Kai"],
+      [],
+      "Ide Kai",
+    ],
+  ];
+  for (const [what, hidden, known, secrets, text] of REPROS) {
+    const base = world(hidden, secrets, "a stranger");
+    const extra = known.map((n, i) =>
+      parseEntityFile(
+        `---\nbardo: npc\nid: known-${i}\nname: ${yaml(n)}\nat: road\n---\n`,
+      ),
+    );
+    for (const x of extra)
+      if (x.header)
+        (base.entities as Map<string, unknown>).set(x.header.id, {
+          path: `npcs/${x.header.id}.md`,
+          header: x.header,
+          body: x.body,
+        });
+    const main = mainMakeLens({ kind: "party" }, base);
+    const now = makeLens({ kind: "party" }, base);
+    describe(what, () => {
+      it("redact hides at least what main hid", () => {
+        const m = main.redact(text);
+        expect(m).not.toBe(text);
+        expect(now.redact(text)).toBe(m);
+      });
+      it("read-back hides at least what main hid", () => {
+        const back = now.redact(resolveNames(now.tokenize(text), now));
+        expect(back).toBe(
+          main.redact(resolveNames(main.tokenize(text), main as never)),
+        );
+      });
+      it("the recap check refuses what main's does", () => {
+        const check = (l: typeof now) =>
+          recapChecker({ terms: [], prose: [], party: [] }, l)(text)?.hidden;
+        expect(check(now)).toBe(true);
+      });
+      it("redact is idempotent", () => {
+        const once = now.redact(text);
+        expect(now.redact(once)).toBe(once);
+      });
+    });
+  }
+  it("a retired protection of a variant, a learned entity and a secret word", () => {
+    const w = world([], ["Mara"], "x");
+    const k = parseEntityFile(
+      `---\nbardo: npc\nid: known-0\nname: "Mara Vell"\nat: road\n---\n`,
+    );
+    (w.entities as Map<string, unknown>).set("known-0", {
+      path: "npcs/known-0.md",
+      header: k.header,
+      body: k.body,
+    });
+    const retired = [
+      {
+        id: "gone",
+        names: [`${C(0x1e3e)}ARA V${C(0x301)}ELL`],
+        shownAs: "旅人",
+        secrets: ["Mara"],
+      },
+    ];
+    const main = mainMakeLens({ kind: "party" }, { ...w, retired });
+    const now = makeLens({ kind: "party" }, { ...w, retired });
+    for (const text of ["Mara Vell", "Mara"])
+      expect(now.redact(text)).toBe(main.redact(text));
+    expect(now.redact("Mara Vell")).not.toContain("Mara");
   });
 });

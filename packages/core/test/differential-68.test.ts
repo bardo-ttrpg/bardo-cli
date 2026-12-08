@@ -21,22 +21,18 @@ import { type Claim, nameStamp } from "../src/knowledge/knowledge.ts";
 import { type Limit, lineWarnings } from "../src/safety/limits.ts";
 import { gmOnlyLines } from "../src/secrets.ts";
 import { resolveNames } from "../src/sight/sight.ts";
-import { caseless, fold, foldOf, SEAM } from "../src/skeleton.ts";
-import { escapeRe, stripControl } from "../src/text.ts";
+import { fold } from "../src/skeleton.ts";
+import { stripControl } from "../src/text.ts";
 import {
   type Lens,
   MIN_REDACTED,
   makeLens,
   PROTOCOL_WORDS,
-  secretFit,
 } from "../src/views/lens.ts";
 import type { Entity } from "../src/world.ts";
 import { makeLens as mainMakeLens } from "./main68/lens.ts";
 import { lineWarnings as mainLineWarnings } from "./main68/limits.ts";
-import {
-  readAs as mainReadAs,
-  recapChecker as mainRecapChecker,
-} from "./main68/recap.ts";
+import { recapChecker as mainRecapChecker } from "./main68/recap.ts";
 import { gmOnlyLines as mainGmOnlyLines } from "./main68/secrets.ts";
 
 // core has no process: a longer campaign sets BARDO_DIFF_RUNS, and a replay BARDO_DIFF_SEED, through
@@ -566,82 +562,11 @@ const missing = (
     while (main?.has(b)) b++;
     return t.slice(a, b);
   };
-  // a space between two spans the branch replaced hides nothing: where main replaced a whole name,
-  // the branch may replace its two words (main skipped them in a text with a control character and
-  // read the name whole in a second pass; the branch reads it whole through the fold at once)
-  const between = (i: number) =>
-    /^\s$/u.test(t.charAt(i)) && now?.has(i - 1) && now?.has(i + 1);
   return [...(main ?? [])].filter(
-    (i) => !now?.has(i) && !between(i) && !bareWord(s, spanAt(i)),
+    (i) => !now?.has(i) && !bareWord(s, spanAt(i)),
   );
 };
 
-// main's word edges (main68/lens.ts)
-const BEFORE = "(?<![\\p{L}\\p{N}])(?<![\\p{L}\\p{N}]_+)(?<!\\p{N}[.,])";
-const AFTER = "(?![\\p{L}\\p{N}])(?!_+[\\p{L}\\p{N}])(?![.,]\\p{N})";
-const UNSPACED =
-  "[\\p{Script=Hangul}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}]";
-/** What each letter of a key may be met as: the letters that look like two Latin ones. */
-const EITHER: Readonly<Record<string, string>> = {
-  n: "nνη",
-  v: "vν",
-  h: "hη",
-  u: "uυ",
-  y: "yυ",
-  ν: "nvν",
-  υ: "uyυ",
-  η: "hnη",
-};
-/**
- * Whether a hidden name or a secret value of `s` occurs in `text` under the rule the branch
- * states, written apart from lens.ts: its key, in the fold, across seams, at main's word edges, or
- * (two characters or more) next to a letter of a script that writes no spaces, as the recap check
- * reads it; not where it is the bare word of bareWord, and not where it is written as a known or
- * learned name, with the marks and invisible characters after it, and as no hidden one.
- */
-const occurs = (s: Setup, text: string) => {
-  const blind = (t: string) =>
-    caseless(stripControl(t).normalize("NFC")).replace(/^\p{M}+/u, "");
-  const learned = learnedOf(s).map((i) => s.hidden[i] ?? "");
-  const hidden = s.hidden.filter((h) => !learned.includes(h));
-  const known = new Set(
-    [...s.known, ...learned].flatMap((n) => [n, ...n.split(" ")].map(blind)),
-  );
-  const hiddenAs = new Set(hidden.map(blind));
-  const trailing = /[\p{M}\p{Default_Ignorable_Code_Point}]*/uy;
-  return [text, mainReadAs(text)].some((raw) => {
-    const t = raw.normalize("NFC");
-    const f = foldOf(t);
-    // a secret value Bardo cannot search for (`to`) is hidden by its key alone
-    const searched = s.secrets.filter((v) => secretFit(v) === "searchable");
-    return [...hidden, ...searched].some((h) => {
-      const k = keyOf(h);
-      if (k === "") return false;
-      const body = Array.from(k, (ch) =>
-        EITHER[ch] ? `[${EITHER[ch]}]` : escapeRe(ch),
-      ).join(`${SEAM}*`);
-      const long = Array.from(k).length >= 2;
-      const re = new RegExp(
-        long
-          ? `(?:${BEFORE}|(?<=${UNSPACED}))${body}(?:${AFTER}|(?=${UNSPACED}))`
-          : `${BEFORE}${body}${AFTER}`,
-        "gu",
-      );
-      return [...f.text.matchAll(re)].some((m) => {
-        const end = m.index + m[0].length;
-        const from = f.from === null ? m.index : (f.from[m.index] ?? 0);
-        const to = f.to === null ? end : (f.to[end - 1] ?? from);
-        const word = t.slice(from, to);
-        if (bareWord(s, word)) return false;
-        trailing.lastIndex = to;
-        const as = blind(
-          t.slice(from, to + (trailing.exec(t)?.[0].length ?? 0)),
-        );
-        return s.secrets.includes(h) || !known.has(as) || hiddenAs.has(as);
-      });
-    });
-  });
-};
 const case_ = setup.chain((s) => fc.tuple(fc.constant(s), textFor(s)));
 
 describe("never hides less than origin/main (differential properties)", () => {
@@ -726,15 +651,7 @@ describe("never hides less than origin/main (differential properties)", () => {
           const { main, now } = lenses(s);
           const sources = { terms: s.secrets, prose: [], party: [] };
           const was = mainRecapChecker(sources, main)(text);
-          // the one refusal not kept: main refused it as hidden, and no hidden name or secret
-          // occurs in it (main refused any recap its lens only normalized: a Korean one, read as
-          // jamo, came back composed)
-          const exempt =
-            was !== null &&
-            was.words.length === 0 &&
-            was.unmet.length === 0 &&
-            !occurs(s, text);
-          if (was !== null && !exempt)
+          if (was !== null)
             expect(recapChecker(sources, now)(text)).not.toBeNull();
         }),
         { numRuns: RUNS, ...SEED },
