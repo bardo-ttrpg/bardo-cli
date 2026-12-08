@@ -140,8 +140,9 @@ export function decideSet(
         `“${k}” is reserved for Bardo${k.startsWith("relationship.") ? ": change a bond with bardo bond" : ""}.`,
       );
 
-  // a header field is not a fact: set would add a fact of that name beside it (issue #68)
-  for (const k of all)
+  // a header field is not a fact: set would add a fact of that name beside it (issue #68);
+  // --unset and --reveal still take one, to clear a fact an older Bardo let in
+  for (const k of Object.keys(assigned))
     if (HEADER_FIELDS.has(k))
       return refuse(
         "USAGE",

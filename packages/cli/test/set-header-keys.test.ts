@@ -1,6 +1,6 @@
 // bardo set refuses the header's own fields as fact names (issue #68): a header field is not a
 // fact, so set would add a fact of that name beside it instead of changing the header.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -37,13 +37,17 @@ describe("set and the header's fields (issue #68)", () => {
     const before = readFileSync(file, "utf8");
     for (const key of ["name", "shown_as", "id", "at", "bardo"]) {
       expect(await code(dir, "set", "hollis", `${key}=x`), key).toBe("USAGE");
-      expect(await code(dir, "set", "hollis", "--unset", key), key).toBe(
-        "USAGE",
-      );
     }
     expect(readFileSync(file, "utf8")).toBe(before);
     const at = await bardoIn(dir, "set", "hollis", "at=square");
     expect(at.stdout + at.stderr).toContain("bardo move");
+    // a fact of that name an older Bardo let in can still be removed
+    const planted = before.replace("facts:\n", 'facts:\n  name: "Bob"\n');
+    expect(planted).not.toBe(before);
+    writeFileSync(file, planted);
+    await ok(dir, "check", "--accept");
+    await ok(dir, "set", "hollis", "--unset", "name");
+    expect(readFileSync(file, "utf8")).not.toContain('name: "Bob"');
     // an ordinary fact still sets, kind among them (the header says bardo: npc)
     await ok(dir, "set", "hollis", "kind=innkeeper");
     expect(readFileSync(file, "utf8")).toContain("kind:");
