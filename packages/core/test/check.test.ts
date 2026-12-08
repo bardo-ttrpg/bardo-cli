@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkCampaign, isTrackedPath } from "../src/commands/check.ts";
+import {
+  checkCampaign,
+  isTrackedPath,
+  refusedShown,
+} from "../src/commands/check.ts";
 import { sha256Hex } from "../src/hash.ts";
 import { type DiceLine, type EventLine, parseLog } from "../src/log/events.ts";
 
@@ -225,6 +229,66 @@ describe("check", () => {
       ["characters/wren.md", false],
       ["places/inn.md", true],
     ]);
+  });
+  it("says nothing of what the log says a refused folder holds (#119)", () => {
+    const event: EventLine = {
+      v: 1,
+      seq: 1,
+      id: "ev-1",
+      ts: "",
+      minute: 0,
+      command: "add",
+      summary: "",
+      data: {},
+      files: [
+        { path: "characters/wren.md", before: null, after: sha256Hex(wren) },
+        { path: "places/inn.md", before: null, after: sha256Hex(inn) },
+      ],
+      rolls: [],
+      undoes: null,
+      undoable: true,
+    };
+    const events = parseLog(
+      JSON.stringify(event),
+      (l) => JSON.parse(l) as EventLine,
+    );
+    const input = {
+      configText: config,
+      files: [file("characters/wren.md", wren)],
+      events,
+      dice: noLogs.dice,
+    };
+    // wren is at the inn, whose folder could not be read: neither unknown nor deleted
+    expect(codes(checkCampaign(input), "errors")).toContain(
+      "UNKNOWN_REFERENCE",
+    );
+    const r = checkCampaign({ ...input, refused: ["places/"] });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.handEdits).toEqual([]);
+  });
+  it("names a refused table, thread or clue to the party only as GM-only, whatever it holds (#119)", () => {
+    const issue = (path: string) => ({
+      code: "BAD_FILE",
+      message: `${path} leads outside the campaign through a symbolic link.`,
+      path,
+    });
+    for (const path of ["tables/omens.md", "tables/abbess-plot.md"]) {
+      const shown = refusedShown(issue(path));
+      expect(shown.path).toBe("a GM-only table");
+      expect(JSON.stringify(shown)).not.toMatch(/omens|abbess|tables\//);
+    }
+    for (const path of ["story/threads/th1.md", "story/clues/cl2.md"]) {
+      const shown = refusedShown(issue(path));
+      expect(shown.path).toBe("a GM-only story file");
+      expect(JSON.stringify(shown)).not.toMatch(/th1|cl2|story\//);
+    }
+    // any other file is named as it is, the lens redacting a hidden name in it
+    for (const i of [
+      issue("npcs/wren.md"),
+      { code: "BAD_FILE", message: "tables/ leads outside the campaign." },
+    ])
+      expect(refusedShown(i)).toEqual(i);
   });
   it("tracks game-state files only", () => {
     for (const p of [

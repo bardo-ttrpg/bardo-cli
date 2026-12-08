@@ -20,6 +20,7 @@ import {
   isCurrentGuide,
   isModuleOn,
   isRecord,
+  isRefusedPath,
   itemWarnings,
   knowledgePath,
   knownEntities,
@@ -49,6 +50,7 @@ import {
   profileWarnings,
   QUESTS_PATH,
   questIssues,
+  refusedShown,
   SESSION_ZERO_PATH,
   type StoryParse,
   seenSince,
@@ -90,7 +92,8 @@ import {
  * changing command refuse: Bardo's own .bardo files (a link, a hard-linked log), a log over its
  * ceiling, a folder linked out of the campaign. Their messages name only Bardo's own folders
  * and files, never what lies outside. When a folder or a log could not be read, the party view
- * also lacks the protections they carry, so the party report holds those errors alone.
+ * also lacks the protections they carry, so the party report holds those errors alone, a table's,
+ * thread's or clue's named only as checkCampaign names a GM-only one (refusedShown).
  */
 const campaignReport = (store: Store, gm: boolean) =>
   Effect.gen(function* (): Effect.fn.Return<CheckReport, BardoError> {
@@ -108,6 +111,7 @@ const campaignReport = (store: Store, gm: boolean) =>
       if (listed._tag === "Failure") {
         if (listed.failure.code !== "BAD_FILE") return yield* listed.failure;
         note(listed.failure);
+        refusedPaths.push(`${folder}/`);
         continue;
       }
       for (const name of listed.success) {
@@ -137,7 +141,7 @@ const campaignReport = (store: Store, gm: boolean) =>
     }
     if (refused.length && !gm)
       return {
-        errors: refused,
+        errors: refused.map(refusedShown),
         warnings: [],
         counts: {},
         handEdits: [],
@@ -162,7 +166,7 @@ const campaignReport = (store: Store, gm: boolean) =>
       refused: refusedPaths,
       ...(gm ? {} : { seen: yield* partySeen(store) }),
     } satisfies CheckInput);
-    const story = yield* storyIssues(store, files, gm);
+    const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines);
     return {
       ...report,
@@ -332,10 +336,17 @@ const guideIssues = (store: Store, configText: string | null) =>
  * check's story issues, from what can be read: session zero (sessionZeroIssues: its phase comes
  * from the log) and the quests (questIssues; none when the quests, the config or the entities
  * cannot be read, which checkCampaign reports). The party view leaves out every issue about a
- * secret quest, so its count gives none away.
+ * secret quest, so its count gives none away. A story file check could not read (`refused`) is
+ * reported once, as its BAD_FILE: nothing is said of what it may hold.
  */
-const storyIssues = (store: Store, files: CheckInput["files"], gm: boolean) =>
+const storyIssues = (
+  store: Store,
+  files: CheckInput["files"],
+  gm: boolean,
+  refused: readonly string[],
+) =>
   Effect.gen(function* () {
+    const unread = (path: string) => isRefusedPath(refused, path);
     const text = (path: string) =>
       files.find((f) => f.path === path)?.text ?? null;
     const questsText = text(QUESTS_PATH);
@@ -361,7 +372,7 @@ const storyIssues = (store: Store, files: CheckInput["files"], gm: boolean) =>
       errors: [...records, ...zero.errors],
       warnings: zero.warnings,
     };
-    if (parsed !== null && !parsed.ok) return none;
+    if ((parsed !== null && !parsed.ok) || unread(QUESTS_PATH)) return none;
     const loaded = yield* Effect.result(
       Effect.gen(function* () {
         const config = yield* store.config;
@@ -382,7 +393,8 @@ const storyIssues = (store: Store, files: CheckInput["files"], gm: boolean) =>
       stalls?.eventsSince ?? seenSince(events.lines, () => true);
     const touched = stalls ?? lastTouches(events.lines, () => true);
     const issues = questIssues(quests, {
-      setUp: phase !== "setup",
+      // whether session zero is done is in its file too (the gate fails without it)
+      setUp: phase !== "setup" && !unread(SESSION_ZERO_PATH),
       eventsSince,
       touched: touched.quest,
       engine: parseEngine(st) ?? defaultEngine,
@@ -401,9 +413,17 @@ const storyIssues = (store: Store, files: CheckInput["files"], gm: boolean) =>
         const p = parse(f.text);
         return p.ok ? [p.value] : [];
       });
+    // a thread check could not read may be the one a clue points to
+    const threadsUnread =
+      unread(`${THREADS_DIR}/`) ||
+      refused.some((r) => r.startsWith(`${THREADS_DIR}/`));
     const story = threadIssues({
       threads: parsedFiles(THREADS_DIR, parseThread),
-      clues: parsedFiles(CLUES_DIR, parseClue),
+      clues: parsedFiles(CLUES_DIR, parseClue).map((c) =>
+        threadsUnread && c.points?.kind === "thread"
+          ? { ...c, points: null }
+          : c,
+      ),
       quests,
       entities: map,
       eventsSince,

@@ -11,6 +11,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -131,6 +132,14 @@ const initIn = (dir: string, env: Record<string, string>, ...args: string[]) =>
   });
 const jsonOf = (stdout: string) =>
   JSON.parse(stdout.trim().split("\n").pop() ?? "");
+
+/** A --json result's data, as check, thread add and the like give it. */
+const dataOf = (r: Ran) =>
+  (r.json?.data ?? {}) as {
+    errors?: { code: string; message: string; path?: string }[];
+    warnings?: unknown[];
+    threadId?: string;
+  };
 
 describe("check --json has one shape, and ok mirrors the exit code (issue #75)", () => {
   const SUCCESS = ["command", "data", "ok", "revision", "warnings"];
@@ -290,6 +299,112 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     expect(bad.length).toBe(1);
     const gmText = await bardoIn(dir, "check", "--gm");
     expect(gmText.stdout).toContain("npcs/quillon.md leads outside");
+  });
+  it("the party's check names a linked GM-only table or thread only as a GM-only table or story file; the GM's names both (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    const table = await bardoIn(
+      dir,
+      ...["table", "add", "abbess-betrayal", "--gm", "--name", "Abbess plot"],
+      ...["--entry", "poison", "--entry", "knife"],
+    );
+    expect(table.code, table.stdout).toBe(0);
+    const thread = await bardoIn(
+      dir,
+      ...["thread", "add", "The abbess plots", "--gm", "--json"],
+    );
+    expect(thread.code, thread.stdout).toBe(0);
+    const id = String(dataOf(thread).threadId);
+    expect(id).toMatch(/^th\d+$/);
+    const linked = ["tables/abbess-betrayal.md", `story/threads/${id}.md`];
+    for (const rel of linked) {
+      const copy = join(out, rel.replaceAll("/", "-"));
+      writeFileSync(copy, readFileSync(join(dir, rel)));
+      unlinkSync(join(dir, rel));
+      symlinkSync(copy, join(dir, rel));
+    }
+    const party = await bardoIn(dir, "check", "--json");
+    expect(party.code, party.stdout).toBe(2);
+    const text = await bardoIn(dir, "check");
+    expect(text.code, text.stdout).toBe(2);
+    for (const shown of [party.stdout, text.stdout + text.stderr]) {
+      expect(shown).not.toMatch(/abbess|tables\/|story\/threads/i);
+      expect(shown).not.toMatch(new RegExp(`\\b${id}\\b`));
+    }
+    expect(
+      dataOf(party)
+        .errors?.map((e) => e.path)
+        .sort(),
+    ).toEqual(["a GM-only story file", "a GM-only table"]);
+    const gm = await bardoIn(dir, "check", "--gm", "--json");
+    expect(
+      dataOf(gm)
+        .errors?.map((e) => e.path)
+        .sort(),
+    ).toEqual(linked.sort());
+  });
+  it("check --gm reports a linked folder once: nothing of the files the log says it holds (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const base = campaign();
+    // an NPC and what it knows, the oracle's twist tables, a thread and a clue pointing to it,
+    // and the combat rule: each folder holds something another file or the config names
+    for (const args of [
+      ["add", "npc", "Wraith", "--id", "wraith"],
+      ["learn", "wraith", "The wraith knows the ford."],
+      ["module", "on", "oracle"],
+    ])
+      expect((await bardoIn(base, ...args)).code, args.join(" ")).toBe(0);
+    const thread = await bardoIn(base, "thread", "add", "Who rang?", "--json");
+    const th = String(dataOf(thread).threadId);
+    const clue = await bardoIn(
+      base,
+      "clue",
+      "add",
+      "A rope",
+      "--points-to",
+      th,
+    );
+    expect(clue.code, clue.stdout).toBe(0);
+    const sound = await bardoIn(base, "check", "--gm", "--json");
+    expect(sound.json?.ok, sound.stdout).toBe(true);
+    expect(sound.json?.data).toMatchObject({ warnings: [] });
+    for (const folder of [
+      "npcs",
+      "rules",
+      "story",
+      "story/threads",
+      "tables",
+    ]) {
+      const dir = join(tempDir(), "campaign");
+      made.push(dir);
+      cpSync(base, dir, { recursive: true });
+      const away = join(out, folder.replaceAll("/", "-"));
+      renameSync(join(dir, folder), away);
+      symlinkSync(away, join(dir, folder));
+      const r = await bardoIn(dir, "check", "--gm", "--json");
+      expect(r.code, r.stdout).toBe(2);
+      expect(dataOf(r).warnings, folder).toEqual([]);
+      for (const e of dataOf(r).errors ?? []) {
+        expect(e.code, folder).toBe("BAD_FILE");
+        expect(e.message, folder).toMatch(/^[a-z/]+\/ leads outside/);
+      }
+    }
+  });
+  it("check --gm asks for no main quest when the session-zero file is linked out: whether it is done is in that file (#119)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = join(tempDir(), "campaign");
+    made.push(dir);
+    expect(initIn(dir, {}, "--name", "Linked").status).toBe(0);
+    const rel = "story/session-zero.md";
+    renameSync(join(dir, rel), join(out, "session-zero.md"));
+    symlinkSync(join(out, "session-zero.md"), join(dir, rel));
+    const r = await bardoIn(dir, "check", "--gm", "--json");
+    expect(r.code, r.stdout).toBe(2);
+    expect(dataOf(r).warnings).toEqual([]);
+    expect(dataOf(r).errors?.map((e) => e.path)).toEqual([rel]);
   });
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "a stopped command keeps its report when the state cannot be read for another reason",
