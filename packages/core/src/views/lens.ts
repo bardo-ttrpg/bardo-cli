@@ -193,6 +193,7 @@ const blind = (s: string) =>
   caseless(stripControl(s).normalize("NFC")).replace(LEADING_MARKS, "");
 // a mark a name begins with is on the character before it, which a reader may not see as its own
 const LEADING_MARKS = /^\p{M}+/u;
+const ONLY_MARKS = /^\p{M}+$/u;
 // `_` joins a word to the next (max_hp, pip_max): a name inside such a word is no name. But a run
 // of `_` at a word's edge is Markdown's _emphasis_ or __strong__ around a name, which counts (#68)
 const BEFORE = "(?<![\\p{L}\\p{N}])(?<![\\p{L}\\p{N}]_+)(?<!\\p{N}[.,])";
@@ -352,10 +353,16 @@ interface ReplaceOptions {
   readonly unspaced?: boolean;
   /**
    * The text is a sight's, read again once its name tokens read as a shown-as: marks after a
-   * match that a letter or digit follows stay where they are, as the edge of the word after it
-   * (`Tovy️word` keeps a secret `word` apart from Tovy's shown-as).
+   * match that no word's edge follows (a letter or a digit does) stay where they are, as the edge
+   * of the word after it (`Tovy️word` keeps a secret `word` apart from Tovy's shown-as).
    */
   readonly sight?: boolean;
+}
+
+/** The marks the forms of each key are written with at their start and end (`leads`, `tails`). */
+interface Marks {
+  readonly leads: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly tails: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 function replacer(
@@ -375,9 +382,10 @@ function replacer(
   // what a key stands for: a match that reads as keys standing for different things (`Νina`
   // beside a hidden Nina and a hidden Vina) reads [hidden]
   owner: (term: string) => unknown = (t) => terms.get(t),
-  // the marks a name or value written with a key begins with, which its key leaves out: a match
-  // takes them along where they stand right before it, as main's match of the whole name did
-  leads: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
+  // the marks a name or value written with a key begins and ends with, which the fold reads
+  // through: a match takes them along where they stand right before or after it at a word's edge,
+  // as main's match of the whole name did
+  marks: Marks = { leads: new Map(), tails: new Map() },
 ) {
   if (terms.size === 0)
     return (
@@ -455,17 +463,30 @@ function replacer(
       }
       let rep = got ?? HIDDEN;
       // with the marks around it, which would otherwise stand on what replaces it (`҉`, `⃣`)
-      const lead = [...(leads.get(t) ?? [])].find(
+      const leads = [...(marks.leads.get(t) ?? [])].filter(
         (m) => at - m.length >= last && text.startsWith(m, at - m.length),
       );
+      const lead = leads.find((m) => edgeAt(EDGE_BEFORE, text, at - m.length));
+      // a sight keeps as written a name whose own marks a letter stands before (`Iſ⃣Kai`): taken
+      // along, the word before them would lose its edge; left, they would stand on the shown-as.
+      // Read back, the view finds it there as it does in any text
+      if (opts.sight && lead === undefined && leads.length > 0) {
+        left = false;
+        continue;
+      }
       const start = Math.min(
         marksBefore(text, at, last),
         at - (lead?.length ?? 0),
       );
       const after = marksAfter(text, to);
+      // ...but in a sight, only up to a word's edge, which the word after keeps
+      const tail = [...(marks.tails.get(t) ?? [])].find(
+        (m) =>
+          text.startsWith(m, own) && edgeAt(EDGE_AFTER, text, own + m.length),
+      );
       const end =
-        opts.sight && GLUE_AFTER.test(text.slice(after, after + 2))
-          ? Math.max(own, at)
+        opts.sight && !edgeAt(EDGE_AFTER, text, after)
+          ? Math.max(own + (tail?.length ?? 0), at)
           : after;
       let head = text.slice(last, start);
       const art = ARTICLE_BEFORE.exec(head);
@@ -488,16 +509,20 @@ function replacer(
 
 const MARK_BEFORE = /\p{M}$/u;
 const MARK_AFTER = /^\p{M}/u;
-// what joins the words on either side into one, or ends a number: `_`, and `.` or `,`
-const GLUE_BEFORE = /[\p{L}\p{N}_.,]$/u;
-const GLUE_AFTER = /^[\p{L}\p{N}_.,]/u;
+// a word's edge, as a match needs one (BEFORE, AFTER), at a place in a text
+const EDGE_BEFORE = new RegExp(BEFORE, "uy");
+const EDGE_AFTER = new RegExp(AFTER, "uy");
+const edgeAt = (edge: RegExp, text: string, at: number) => {
+  edge.lastIndex = at;
+  return edge.test(text);
+};
 /** The marks and invisible characters right after a match. */
 const TRAILING = /[\p{M}\p{Default_Ignorable_Code_Point}]+/uy;
 /**
  * Where the run of combining marks right before `at` in `text` starts, not before `floor`: only
- * where no letter or digit (nor `_`, `.` or `,`) stands before the run: marks at the text's
- * start, or after a space or punctuation. After a letter they are that letter's (`कमला`'s vowel
- * sign, a variation selector after a secret), and stay with it.
+ * where a word's edge stands before the run (BEFORE: the text's start, a space, punctuation).
+ * After a letter they are that letter's (`कमला`'s vowel sign, a variation selector after a
+ * secret), and stay with it.
  */
 const marksBefore = (text: string, at: number, floor: number) => {
   let i = at;
@@ -506,9 +531,7 @@ const marksBefore = (text: string, at: number, floor: number) => {
     if (m === null) break;
     i -= m[0].length;
   }
-  return i === at || GLUE_BEFORE.test(text.slice(Math.max(0, i - 2), i))
-    ? at
-    : i;
+  return i === at || !edgeAt(EDGE_BEFORE, text, i) ? at : i;
 };
 /** Where the run of combining marks at `at` in `text` ends. */
 const marksAfter = (text: string, at: number) => {
@@ -888,12 +911,22 @@ export function makeLens(
   // the forms each key is written in, and blind to case as a case-blind regular expression is
   const writtenOf = new Map<string, Set<string>>();
   const caselessOf = new Map<string, Set<string>>();
-  const leads = new Map<string, Set<string>>();
+  const marks = {
+    leads: new Map<string, Set<string>>(),
+    tails: new Map<string, Set<string>>(),
+  };
   const writes = (k: string, n: string) => {
     writtenOf.set(k, (writtenOf.get(k) ?? new Set()).add(written(n.trim())));
     caselessOf.set(k, (caselessOf.get(k) ?? new Set()).add(blind(n.trim())));
-    const lead = LEADING_MARKS.exec(normalName(n.trim()))?.[0];
-    if (lead !== undefined) leads.set(k, (leads.get(k) ?? new Set()).add(lead));
+    const name = normalName(n.trim());
+    const add = (m: Map<string, Set<string>>, found: string | undefined) => {
+      if (found) m.set(k, (m.get(k) ?? new Set()).add(found));
+    };
+    add(marks.leads, LEADING_MARKS.exec(name)?.[0]);
+    // ...and after the last letter the key reads (`कमला͏`'s joiner, not its vowel sign)
+    const own = foldMatches(name, wholeWords([k])).next().value?.own;
+    if (own !== undefined)
+      add(marks.tails, ONLY_MARKS.exec(name.slice(own))?.[0]);
   };
   // a key that is one of Bardo's words or a single letter, of a name or value that is not, is
   // hidden in the variants of that name or value, never as that word (`to` of `Tô`)
@@ -914,7 +947,7 @@ export function makeLens(
     undefined,
     (k, w) => bare(k, written(w)),
     undefined,
-    leads,
+    marks,
   );
   const terms = new Map(secrets);
   const kinds = new Map<string, string>();
@@ -1077,7 +1110,7 @@ export function makeLens(
     (k, word, text, from, to) =>
       bare(k, written(word)) || knownOnly(k, text, from, to),
     (k) => `${terms.get(k)}${SEAM}${tokenOf.get(k)}`,
-    leads,
+    marks,
   );
   const termsIn = (text: string, opts: ReplaceOptions = {}) => {
     const found: string[] = [];

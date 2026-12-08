@@ -703,6 +703,21 @@ describe("marks before a match belong to the letter before them", () => {
       expect(readBack(lens, text), text).toBe(back);
     }
   });
+  it("a name's own leading mark after a letter: a sight keeps the name as written, the view hides both", () => {
+    const lens = party(
+      npc("kai", `${c(0x20e3)}Kai`, 'shown_as: "a smith"\n'),
+      npc("hob", "Hob", 'secret:\n  code: "Iſ"\n'),
+    );
+    const text = `Iſ${c(0x20e3)}Kai came.`;
+    expect(lens.tokenize(text)).toBe(text);
+    expect(lens.redact(text)).toBe(`${HIDDEN}a smith came.`);
+    expect(readBack(lens, text)).toBe(`${HIDDEN}a smith came.`);
+    // where a word's edge stands before its own mark, the mark goes with the name, as on main
+    const acute = party(npc("x", `${c(0x301)}Ide`, `shown_as: "${PILGRIM}"\n`));
+    expect(acute.redact(`rosé${c(0x301, 0x301)}Ide`)).toBe(
+      `rosé${c(0x301)}${PILGRIM}`,
+    );
+  });
   it("the next word keeps its own marks", () => {
     const ram = party(npc("ram", "राम", 'shown_as: "X"\n'));
     // main: `क्X`
@@ -723,6 +738,19 @@ describe("marks before a match belong to the letter before them", () => {
     expect(lens.redact(`कमला${CGJ}'s`)).toBe(`${HIDDEN}'s`);
     expect(refused(lens, `कमला${CGJ}'s`)).toBe(true);
     expect(lens.redact("कमला's")).toBe("कमला's");
+  });
+});
+
+describe("a match left as written hides no other match that begins inside it", () => {
+  it("a word of a hidden name in lower case, read across an invisible character, before a secret", () => {
+    const lens = party(
+      npc("x", "Ekjwxdt Es", `shown_as: "${PILGRIM}"\n`),
+      npc("hob", "Hob", 'secret:\n  code: "shi"\n'),
+    );
+    // `e`, a zero-width space and `s` read as the word `Es` of the name, in lower case: left
+    const text = `the e${ZWSP}s${c(0x301)}hi${c(0x2122)}`;
+    expect(lens.redact(text)).toBe(`the e${ZWSP}${HIDDEN}${c(0x2122)}`);
+    expect(refused(lens, text)).toBe(true);
   });
 });
 
