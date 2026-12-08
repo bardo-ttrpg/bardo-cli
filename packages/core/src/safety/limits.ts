@@ -8,7 +8,7 @@ import { isForeignFile, notBardosFileText } from "../campaign/path.ts";
 import { type Plan, plan } from "../commands/plan.ts";
 import { STOP } from "../commands/recap.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
-import { skeleton } from "../skeleton.ts";
+import { readAs } from "../skeleton.ts";
 import {
   type Answer,
   builtInQuestion,
@@ -382,7 +382,7 @@ const stem = (w: string) =>
       : w;
 const WORD = /\p{L}[\p{L}\p{N}]*/gu;
 const wordsOf = (text: string) =>
-  [...skeleton(text).matchAll(WORD)].map((m) => stem(m[0]));
+  [...readAs(text).toLowerCase().matchAll(WORD)].map((m) => stem(m[0]));
 
 /** The content words of a line, as the check compares them: no function word, none under 3 letters. */
 export const lineWords = (l: Limit): readonly string[] => [

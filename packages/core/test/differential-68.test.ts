@@ -17,7 +17,10 @@ import { type Lens, makeLens } from "../src/views/lens.ts";
 import type { Entity } from "../src/world.ts";
 import { makeLens as mainMakeLens } from "./main68/lens.ts";
 import { lineWarnings as mainLineWarnings } from "./main68/limits.ts";
-import { recapChecker as mainRecapChecker } from "./main68/recap.ts";
+import {
+  readAs as mainReadAs,
+  recapChecker as mainRecapChecker,
+} from "./main68/recap.ts";
 import { gmOnlyLines as mainGmOnlyLines } from "./main68/secrets.ts";
 
 // core has no process: a longer campaign sets BARDO_DIFF_RUNS through the global the runner has
@@ -25,6 +28,7 @@ const env = (
   globalThis as { process?: { env: Record<string, string | undefined> } }
 ).process?.env;
 const RUNS = Number(env?.BARDO_DIFF_RUNS ?? 1000);
+const TIME = 15_000 + RUNS * 30;
 const c = (...codes: number[]) => String.fromCodePoint(...codes);
 const pick = (codes: readonly number[]) =>
   fc.constantFrom(...codes).map((n) => c(n));
@@ -164,6 +168,7 @@ const OTHER_NAMES = [
   "Zoë Brontë",
   "Jose",
   "End",
+  "김민준",
 ];
 const latinName = fc
   .tuple(
@@ -195,6 +200,7 @@ const secret = fc.oneof(
 );
 const FILLER = [
   "the",
+  "오늘",
   "to",
   "an",
   "An",
@@ -326,93 +332,118 @@ const missing = (main: Set<number> | null, now: Set<number> | null) => {
 const case_ = setup.chain((s) => fc.tuple(fc.constant(s), textFor(s)));
 
 describe("never hides less than origin/main (differential properties)", () => {
-  it("player views: every character main replaced is replaced, in a reply and read back from a sight", () => {
-    fc.assert(
-      fc.property(case_, ([s, text]) => {
-        const { main, now } = lenses(s);
-        expect(
-          missing(
-            replaced(text, main.redact(text)),
-            replaced(text, now.redact(text)),
-          ),
-        ).toEqual([]);
-        expect(
-          missing(
-            replaced(text, readBack(main, text)),
-            replaced(text, readBack(now, text)),
-          ),
-        ).toEqual([]);
-      }),
-      { numRuns: RUNS },
-    );
-  });
-  it("the recap check: every recap main refused is refused", () => {
-    fc.assert(
-      fc.property(case_, ([s, text]) => {
-        const { main, now } = lenses(s);
-        const sources = { terms: s.secrets, prose: [], party: [] };
-        const recap = text.normalize("NFC");
-        if (mainRecapChecker(sources, main)(recap) !== null)
-          expect(recapChecker(sources, now)(recap)).not.toBeNull();
-      }),
-      { numRuns: RUNS },
-    );
-  });
-  it("GM only headings: every line main hid is hidden", () => {
-    const heading = fc.constantFrom(
-      "## GM only",
-      "**GM only**",
-      "### gm-only ###",
-      "GM only\n-----",
-      "# GM only notes",
-    );
-    const doc = fc
-      .tuple(heading.chain(variant), edge, edge)
-      .map(([h, a, b]) =>
-        [
-          "# Rook",
-          "Public line.",
-          `${a}${h}${b}`,
-          "",
-          "SECRET body.",
-          "## Public",
-          "Seen.",
-        ].join("\n"),
+  it(
+    "player views: every character main replaced is replaced, in a reply and read back from a sight",
+    () => {
+      fc.assert(
+        fc.property(case_, ([s, text]) => {
+          const { main, now } = lenses(s);
+          expect(
+            missing(
+              replaced(text, main.redact(text)),
+              replaced(text, now.redact(text)),
+            ),
+          ).toEqual([]);
+          expect(
+            missing(
+              replaced(text, readBack(main, text)),
+              replaced(text, readBack(now, text)),
+            ),
+          ).toEqual([]);
+        }),
+        { numRuns: RUNS },
       );
-    fc.assert(
-      fc.property(doc, (d) => {
-        const main = mainGmOnlyLines(d);
-        const now = gmOnlyLines(d);
-        expect(main.map((g, i) => g && !now[i])).not.toContain(true);
-      }),
-      { numRuns: RUNS * 4 },
-    );
-  });
-  it("lines and veils: every hit main gave is given", () => {
-    const LINES = [
-      "vomit",
-      "suicide",
-      "יין",
-      "خمر",
-      "قتل",
-      "spiders",
-      "torture",
-    ];
-    fc.assert(
-      fc.property(
-        fc
-          .constantFrom(...LINES)
-          .chain((l) => fc.tuple(fc.constant(l), variant(l), edge, edge)),
-        ([line, v, a, b]) => {
-          const limits: Limit[] = [{ id: 1, kind: "line", text: line }];
-          const texts = [
-            { what: "A record", text: `They saw ${a}${v}${b} there.` },
-          ];
-          if (mainLineWarnings(limits, texts).length > 0)
-            expect(lineWarnings(limits, texts).length).toBeGreaterThan(0);
-        },
-      ),
-      { numRuns: RUNS },
-    );
-  });
+    },
+    TIME,
+  );
+  it(
+    "the recap check: every recap main refused is refused",
+    () => {
+      fc.assert(
+        fc.property(case_, ([s, text]) => {
+          const { main, now } = lenses(s);
+          const sources = { terms: s.secrets, prose: [], party: [] };
+          const was = mainRecapChecker(sources, main)(text);
+          // main also refused, as hidden, a recap its lens only normalized (a Korean recap, read
+          // as jamo, comes back composed): that refusal hid nothing, and is the one not kept
+          const normalizedOnly =
+            was !== null &&
+            was.words.length === 0 &&
+            was.unmet.length === 0 &&
+            [text, mainReadAs(text)].every(
+              (t) => main.redact(t) === t.normalize("NFC"),
+            );
+          if (was !== null && !normalizedOnly)
+            expect(recapChecker(sources, now)(text)).not.toBeNull();
+        }),
+        { numRuns: RUNS },
+      );
+    },
+    TIME,
+  );
+  it(
+    "GM only headings: every line main hid is hidden",
+    () => {
+      const heading = fc.constantFrom(
+        "## GM only",
+        "**GM only**",
+        "### gm-only ###",
+        "GM only\n-----",
+        "# GM only notes",
+      );
+      const doc = fc
+        .tuple(heading.chain(variant), edge, edge)
+        .map(([h, a, b]) =>
+          [
+            "# Rook",
+            "Public line.",
+            `${a}${h}${b}`,
+            "",
+            "SECRET body.",
+            "## Public",
+            "Seen.",
+          ].join("\n"),
+        );
+      fc.assert(
+        fc.property(doc, (d) => {
+          const main = mainGmOnlyLines(d);
+          const now = gmOnlyLines(d);
+          expect(main.map((g, i) => g && !now[i])).not.toContain(true);
+        }),
+        { numRuns: RUNS * 4 },
+      );
+    },
+    TIME,
+  );
+  it(
+    "lines and veils: every hit main gave is given",
+    () => {
+      const LINES = [
+        "vomit",
+        "suicide",
+        "יין",
+        "خمر",
+        "قتل",
+        "spiders",
+        "torture",
+      ];
+      fc.assert(
+        fc.property(
+          fc
+            .constantFrom(...LINES)
+            .chain((l) => fc.tuple(fc.constant(l), variant(l), edge, edge)),
+          ([line, v, a, b]) => {
+            const limits: Limit[] = [{ id: 1, kind: "line", text: line }];
+            const texts = [
+              { what: "A record", text: `They saw ${a}${v}${b} there.` },
+            ];
+            if (mainLineWarnings(limits, texts).length > 0)
+              expect(lineWarnings(limits, texts).length).toBeGreaterThan(0);
+          },
+        ),
+        { numRuns: RUNS },
+      );
+    },
+    TIME,
+  );
 });

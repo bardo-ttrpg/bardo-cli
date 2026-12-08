@@ -1,6 +1,6 @@
 import { groupAt } from "./guards.ts";
 import { atxHeading, isGmHeadingText } from "./headings.ts";
-import { skeleton } from "./skeleton.ts";
+import { foldLookalikes, skeleton } from "./skeleton.ts";
 import { stripControl } from "./text.ts";
 
 const EMPHASIS_GM = /^[ \t>]*(?:\*\*|__|\*|_)[ \t]*gm[\s-]*only(?:\b|(?=_))/i;
@@ -33,19 +33,16 @@ interface Span {
  * compatibility form (a fullwidth `＃＃`) may be read as its plain twin, and a character that
  * renders as nothing (a variation selector, a combining mark) or as another letter's lookalike (a
  * Cyrillic `М`) may go unnoticed, so a GM marker or a fence counts if any of the four reads as
- * one; in the last, an `I` may be the `l` of "only". Anything that ends a span uses the raw line
- * only: both choices can only make a span longer.
+ * one. Anything that ends a span uses the raw line only: both choices can only make a span longer.
  */
 const PLAIN = /^[\t -~]*$/;
 
 const readings = (line: string): readonly string[] => {
   if (PLAIN.test(line))
-    return line.includes("I") ? [line, line.replaceAll("I", "l")] : [line];
+    return line.includes("I") ? [line, foldLookalikes(line)] : [line];
   const seen = stripControl(line);
   const folded = stripControl(seen.normalize("NFKC"));
-  return [
-    ...new Set([line, seen, folded, skeleton(line).replaceAll("i", "l")]),
-  ];
+  return [...new Set([line, seen, folded, skeleton(line)])];
 };
 
 const fenceRun = (re: RegExp, rs: readonly string[]): string | null => {

@@ -1,13 +1,13 @@
 // Issue #68, item 1: a hidden name or a secret value written in a variant a reader cannot tell
 // from it (case, accents either way, full width, look-alike letters, invisible characters) is
-// hidden by player views and refused by the recap check alike: both read it through one skeleton.
+// hidden by player views (they search for its fold, skeleton.ts) and refused by the recap check.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { recapChecker } from "../src/commands/recap.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { resolveNames } from "../src/sight/sight.ts";
-import { seenForm, skeleton, skeletonOf } from "../src/skeleton.ts";
+import { fold, foldOf, SEAM, seenForm } from "../src/skeleton.ts";
 import {
   HIDDEN,
   hasWord,
@@ -64,6 +64,12 @@ describe("the issue's cases: views hide them and the recap check refuses them", 
     ["full-width ＩＤＥ", ide, "We met ＩＤＥ.", `We met ${PILGRIM}.`],
     ["Cyrillic І", ide, `We met ${c(0x406)}de.`, `We met ${PILGRIM}.`],
     ["a zero-width space", ide, `We met I${ZWSP}de.`, `We met ${PILGRIM}.`],
+    [
+      "a mark that composes with nothing",
+      ide,
+      `We met I${c(0x336)}de.`,
+      `We met ${PILGRIM}.`,
+    ],
     [
       "Zoe for Zoë",
       party(npc("girl", "Zoë", 'shown_as: "a red-haired girl"\n')),
@@ -155,9 +161,9 @@ describe("what folding must not hide", () => {
     expect(nameClashes([h], ["the ane was dry"])(h)).toBe("HIDDEN_NAME_COMMON");
     expect(nameClashes([h], ["the anger was dry"])(h)).toBeNull();
   });
-  it("a secret value that folds to a word of Bardo's output, or to one letter, is not searched for", () => {
-    expect(secretFit("Nöne")).toBe("unsearchable");
-    expect(secretFit(`a${c(0x300, 0x316)}`)).toBe("short");
+  it("a secret value is judged as written: one that folds to a word of Bardo's output is still searched for", () => {
+    expect(secretFit("None")).toBe("unsearchable");
+    expect(secretFit("Nöne")).toBe("searchable");
     expect(secretFit("Ångström")).toBe("searchable");
   });
 });
@@ -240,7 +246,7 @@ describe("views and the recap check agree on every variant (property)", () => {
         const n = name.charAt(0).toUpperCase() + name.slice(1);
         const lens = party(npc("pilgrim", n, `shown_as: "${PILGRIM}"\n`));
         const text = `We met ${v} today.`;
-        expect(skeleton(v)).toBe(name);
+        expect(fold(v)).toBe(name);
         // a lower-case variant of a name written with a capital reads [hidden] (issue #66)
         expect([
           `We met ${PILGRIM} today.`,
@@ -262,38 +268,195 @@ describe("views and the recap check agree on every variant (property)", () => {
   });
 });
 
-describe("the skeleton (property)", () => {
-  const text = fc.string({ unit: "binary", maxLength: 40 });
-  it("is printable ASCII in lower case, and reads its own skeleton as itself", () => {
+describe("the fold (property)", () => {
+  // whole graphemes of any script, and any code points at all
+  const texts = [
+    fc.string({ unit: "grapheme", maxLength: 30 }),
+    fc.string({ unit: "binary", maxLength: 30 }),
+  ];
+  it("reads printable ASCII as itself in lower case", () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 40 }), (t) => {
-        expect(skeleton(t)).toBe(t.toLowerCase());
-      }),
-    );
-    fc.assert(
-      fc.property(text, (t) => {
-        expect(skeleton(skeleton(t))).toBe(skeleton(t));
-        expect(skeleton(seenForm(t))).toBe(skeleton(t));
+        expect(fold(t)).toBe(t.toLowerCase());
       }),
     );
   });
+  it("reads its own fold, and the seen form, as the text", () => {
+    for (const text of texts)
+      fc.assert(
+        fc.property(text, (t) => {
+          expect(fold(fold(t))).toBe(fold(t));
+          expect(fold(seenForm(t))).toBe(fold(t));
+        }),
+      );
+  });
+  it("is blind to case as a case-blind regular expression is", () => {
+    for (const text of texts)
+      fc.assert(
+        fc.property(text, (t) => {
+          expect(fold(t.toUpperCase())).toBe(fold(t.toLowerCase()));
+        }),
+      );
+  });
   it("says where in the text each code unit comes from", () => {
-    fc.assert(
-      fc.property(text, (t) => {
-        const s = skeletonOf(t);
-        expect(s.text).toBe(skeleton(t));
-        if (s.from === null || s.to === null) return;
-        for (let i = 0; i < s.text.length; i++) {
-          const a = s.from[i] ?? -1;
-          const b = s.to[i] ?? -1;
-          expect(0 <= a && a < b && b <= t.length).toBe(true);
-          if (i > 0) expect(a).toBeGreaterThanOrEqual(s.from[i - 1] ?? 0);
-          // a mark kept on the letter before it reads otherwise alone
-          const u = String.fromCodePoint(s.text.codePointAt(i) ?? 0);
-          if (!/^\p{M}|^[\udc00-\udfff]/u.test(u))
-            expect(skeleton(t.slice(a, b))).toContain(u);
-        }
-      }),
+    for (const text of texts)
+      fc.assert(
+        fc.property(text, (raw) => {
+          const t = raw.normalize("NFC");
+          const s = foldOf(t);
+          expect(s.text.split(SEAM).join("")).toBe(fold(t));
+          if (s.from === null || s.to === null) return;
+          for (let i = 0; i < s.text.length; i++) {
+            const a = s.from[i] ?? -1;
+            const b = s.to[i] ?? -1;
+            expect(0 <= a && a < b && b <= t.length).toBe(true);
+            if (i > 0) expect(a).toBeGreaterThanOrEqual(s.from[i - 1] ?? 0);
+            // a mark kept on the letter before it reads otherwise alone
+            const u = String.fromCodePoint(s.text.codePointAt(i) ?? 0);
+            if (u !== SEAM && !/^\p{M}|^[\udc00-\udfff]/u.test(u))
+              expect(fold(t.slice(a, b))).toContain(u);
+          }
+        }),
+      );
+  });
+});
+
+// The review of the first fix (issue #68): each case main hid, refused or warned about, and the
+// first fix let through, with what origin/main gave.
+describe("what a character next to a name does: the name is still a whole word", () => {
+  const SMITH = "a tall smith";
+  const rook = party(
+    npc("rook", "Rook", `shown_as: "${SMITH}"\n`),
+    npc("hob", "Hob", 'secret:\n  code: "Acme"\n'),
+  );
+  it("the review's repro: a zero-width space and a trademark sign", () => {
+    const text = `Rook${ZWSP}was here. Rook™ tools. Acme™ crates.`;
+    const shown = `${SMITH}${ZWSP}was here. ${SMITH}™ tools. ${HIDDEN}™ crates.`;
+    expect(rook.redact(text)).toBe(shown);
+    expect(readBack(rook, text)).toBe(shown);
+    expect(refused(rook, text)).toBe(true);
+  });
+  const after: [string, string][] = [
+    ["word joiner", c(0x2060)],
+    ["soft hyphen", c(0xad)],
+    ["variation selector 16", c(0xfe0f)],
+    ["tag character", c(0xe0041)],
+    ["combining grapheme joiner", c(0x34f)],
+    ["Arabic letter mark", c(0x61c)],
+    ["line separator", c(0x2028)],
+    ["vertical tab", c(0x0b)],
+    ["next line", c(0x85)],
+    ["a lone carriage return", "\r"],
+    ["service mark", "℠"],
+    ["numero sign", "№"],
+    ["kilogram sign", "㎏"],
+    ["account of", "℀"],
+  ];
+  for (const [what, ch] of after)
+    it(`a ${what} right after a name`, () => {
+      const text = `Rook${ch}was here. Acme${ch}crates.`;
+      // a mark after a name (a variation selector, a joiner) is replaced with it
+      const left = /\p{M}/u.test(ch) ? "" : ch;
+      expect(rook.redact(text)).toBe(
+        `${SMITH}${left}was here. ${HIDDEN}${left}crates.`,
+      );
+      expect(refused(rook, text)).toBe(true);
+    });
+  it("Thai, its words set apart by zero-width spaces", () => {
+    const somchai = party(npc("somchai", "สมชาย", `shown_as: "${PILGRIM}"\n`));
+    const text = `เราเจอ${ZWSP}สมชาย${ZWSP}วันนี้`;
+    expect(somchai.redact(text)).toBe(`เราเจอ${ZWSP}${PILGRIM}${ZWSP}วันนี้`);
+    expect(refused(somchai, text)).toBe(true);
+  });
+  it("a match that starts inside an expanded character takes the whole character", () => {
+    const cab = party(npc("hob", "Hob", 'secret:\n  code: "cab"\n'));
+    expect(cab.redact("x ℀ab y")).toBe(`x ${HIDDEN} y`);
+  });
+});
+
+describe("a name or value whose fold is one of Bardo's words or one letter", () => {
+  it("is hidden in its written form and variants of it, never as the bare word", () => {
+    const tran = party(npc("tran", "Trần Ân", `shown_as: "${PILGRIM}"\n`));
+    expect(tran.redact("Ân came.")).toBe(`${HIDDEN} came.`);
+    expect(refused(tran, "Ân came.")).toBe(true);
+    expect(tran.redact("An owl came.")).toBe("An owl came.");
+    const to = party(npc("ferryman", "Tô", `shown_as: "${PILGRIM}"\n`));
+    expect(to.redact("Tô came to town.")).toBe(`${PILGRIM} came to town.`);
+    expect(to.redact("TÔ came.")).toBe(`${PILGRIM} came.`);
+    expect(to.redact("To town.")).toBe("To town.");
+  });
+  for (const value of ["Códe", "Dáta", "Hídden", "Nó", "Tô", "Ás"])
+    it(`the secret ${value}`, () => {
+      const lens = party(npc("hob", "Hob", `secret:\n  code: "${value}"\n`));
+      const bare = fold(value);
+      expect(lens.redact(`It was ${value}.`)).toBe(`It was ${HIDDEN}.`);
+      expect(refused(lens, `It was ${value}.`)).toBe(true);
+      expect(lens.redact(`It was ${value.toUpperCase()}.`)).toBe(
+        `It was ${HIDDEN}.`,
+      );
+      expect(lens.redact(`It was ${bare}.`)).toBe(`It was ${bare}.`);
+    });
+});
+
+describe("look-alikes the recap check reads both ways, and pointed text", () => {
+  const cases: [string, string][] = [
+    ["Eve", `E${c(0x3bd)}e`],
+    ["Luke", `L${c(0x3c5)}ke`],
+    ["خالد", "خَالِد"],
+    ["דוד", "דָּוִד"],
+    ["Вера", `${c(0x1c80)}ера`],
+  ];
+  for (const [name, written] of cases)
+    it(`${written} for ${name}`, () => {
+      const lens = party(npc("x", name, `shown_as: "${PILGRIM}"\n`));
+      expect(refused(lens, `We met ${written}.`)).toBe(true);
+    });
+  it("views hide the old Cyrillic form, the pointed spellings and ν for v", () => {
+    // the old form of в is a small letter: a lower-case use of a name (issue #66)
+    for (const [i, shown] of [
+      [0, PILGRIM],
+      [2, PILGRIM],
+      [3, PILGRIM],
+      [4, HIDDEN],
+    ] as const) {
+      const [name, written] = cases[i] ?? ["", ""];
+      const lens = party(npc("x", name, `shown_as: "${PILGRIM}"\n`));
+      expect(lens.redact(`We met ${written}.`), name).toBe(`We met ${shown}.`);
+    }
+  });
+});
+
+describe("a name the view knows wins over a hidden name it folds onto", () => {
+  it("known Idé beside a hidden Ide", () => {
+    const lens = party(
+      npc("pilgrim", "Ide", `shown_as: "${PILGRIM}"\n`),
+      npc("baker", "Idé"),
     );
+    expect(lens.redact("Idé baked.")).toBe("Idé baked.");
+    expect(lens.redact("Ide came.")).not.toContain("Ide");
+  });
+  it("known Rosé Marin beside a hidden Rose", () => {
+    const lens = party(
+      npc("rose", "Rose", `shown_as: "${PILGRIM}"\n`),
+      npc("marin", "Rosé Marin"),
+    );
+    expect(lens.redact("Rosé Marin baked.")).toBe("Rosé Marin baked.");
+    expect(lens.redact("Rosé baked.")).toBe("Rosé baked.");
+    expect(lens.redact("Rose came.")).not.toContain("Rose");
+  });
+});
+
+describe("over-masking, as the written rule has it", () => {
+  // a lower-case use of a name written with a capital reads [hidden] (issue #66); an accented
+  // ordinary word is that word in a reader's eyes, and HIDDEN_NAME_COMMON warns of it
+  it("rosé with a hidden Rose, and και with a hidden Kai, read [hidden]", () => {
+    const rose = party(npc("rose", "Rose", `shown_as: "${PILGRIM}"\n`));
+    expect(rose.redact("a glass of rosé")).toBe(`a glass of ${HIDDEN}`);
+    const kai = party(npc("kai", "Kai", `shown_as: "${PILGRIM}"\n`));
+    expect(kai.redact("ο Νίκος και η Ελένη")).toBe(`ο Νίκος ${HIDDEN} η Ελένη`);
+  });
+  it("check warns where a hidden name folds onto a common word", () => {
+    const h = entity(npc("rose", "Rose", `shown_as: "${PILGRIM}"\n`)).header;
+    expect(nameClashes([h], ["a glass of rosé"])(h)).toBe("HIDDEN_NAME_COMMON");
   });
 });

@@ -1,118 +1,245 @@
+import { escapeRe, stripControl } from "./text.ts";
+
 /**
- * Letters of other scripts, and Latin's own small capitals and clicks, that a reader takes for a
- * basic Latin letter, by their lower-case form. Both cases of a pair read as one letter, the one
- * the capital looks like (Greek nu as n), so the skeleton stays blind to case. A short table
- * picked from Unicode's confusables (UTS #39) for the letters names and the "gm only" marker are
- * written in, not the whole list: a look-alike outside it is a residual (SECURITY.md). Keys are
- * escapes: the letters are invisible to review.
+ * What a reader may take a character of "gm only" for: the plain letter, then the characters that
+ * look like it (code points, because the letters are invisible to review). A small table for the
+ * letters of one marker, not the Unicode confusables list: a lookalike outside it is a residual
+ * (review m5-sec P2-1).
  */
-const LOOKALIKE: Readonly<Record<string, string>> = {
-  // Cyrillic
-  "\u0430": "a", // cyrillic small letter a
-  "\u0432": "b", // cyrillic small letter ve
-  "\u0441": "c", // cyrillic small letter es
-  "\u0501": "d", // cyrillic small letter komi de
-  "\u0435": "e", // cyrillic small letter ie
-  "\u050d": "g", // cyrillic small letter komi sje
-  "\u043d": "h", // cyrillic small letter en
-  "\u0456": "i", // cyrillic small letter byelorussian-ukrainian i
-  "\u0458": "j", // cyrillic small letter je
-  "\u043a": "k", // cyrillic small letter ka
-  "\u04cf": "l", // cyrillic small letter palochka
-  "\u043c": "m", // cyrillic small letter em
-  "\u043e": "o", // cyrillic small letter o
-  "\u0440": "p", // cyrillic small letter er
-  "\u051b": "q", // cyrillic small letter qa
-  "\u0455": "s", // cyrillic small letter dze
-  "\u0442": "t", // cyrillic small letter te
-  "\u051d": "w", // cyrillic small letter we
-  "\u0445": "x", // cyrillic small letter ha
-  "\u0443": "y", // cyrillic small letter u
-  "\u04af": "y", // cyrillic small letter straight u
-  // Greek
-  "\u03b1": "a", // greek small letter alpha
-  "\u03b2": "b", // greek small letter beta
-  "\u03b5": "e", // greek small letter epsilon
-  "\u03b6": "z", // greek small letter zeta
-  "\u03b7": "h", // greek small letter eta
-  "\u03b9": "i", // greek small letter iota
-  "\u03ba": "k", // greek small letter kappa
-  "\u03bc": "m", // greek small letter mu
-  "\u03bd": "n", // greek small letter nu
-  "\u03bf": "o", // greek small letter omicron
-  "\u03c1": "p", // greek small letter rho
-  "\u03c4": "t", // greek small letter tau
-  "\u03c5": "y", // greek small letter upsilon
-  "\u03b3": "y", // greek small letter gamma
-  "\u03c7": "x", // greek small letter chi
-  // Armenian, Coptic
-  "\u0578": "n", // armenian small letter vo
-  "\u0585": "o", // armenian small letter oh
-  "\u057d": "u", // armenian small letter seh
-  "\u2c9f": "o", // coptic small letter o
-  // Latin small capitals, script g, iota and the dental click
-  "\u0261": "g", // latin small letter script g
-  "\u0269": "l", // latin small letter iota
-  "\u01c0": "l", // latin letter dental click
-  "\u0274": "n", // latin letter small capital n
-  "\u1d0f": "o", // latin letter small capital o
-  "\u028f": "y", // latin letter small capital y
-  // case folding, not a look-alike: final sigma is sigma
-  "\u03c2": "\u03c3", // greek small letter final sigma
+const LOOKALIKES: Readonly<Record<string, readonly number[]>> = {
+  g: [0x261, 0x50d],
+  m: [0x39c, 0x41c, 0x43c],
+  o: [0x39f, 0x3bf, 0x41e, 0x43e, 0x585, 0x1d0f, 0x2c9e, 0x2c9f],
+  n: [0x274, 0x578],
+  l: [0x49, 0x196, 0x1c0, 0x4c0, 0x4cf],
+  y: [0x28f, 0x3a5, 0x3b3, 0x443, 0x4ae, 0x4af],
 };
 
-/** What a renderer draws as nothing: control, format and default-ignorable characters. */
-const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
-const MARK = /\p{M}/u;
-/** Bases whose combining marks are accents to read through: on other scripts a mark spells. */
-const ACCENTED =
-  /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/u;
+const FOLD = new Map<string, string>(
+  Object.entries(LOOKALIKES).flatMap(([letter, codes]) =>
+    codes.map((code) => [String.fromCharCode(code), letter] as const),
+  ),
+);
 
-/** How one code point reads (its NFKD form): in its own letters and case, and as skeleton reads it. */
+/** Characters a renderer draws as nothing, or draws on the letter before them. */
+const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{M}]/gu;
+
+/** `text` with each lookalike of a letter of "gm only" read as that letter. */
+export const foldLookalikes = (text: string): string => {
+  let out = "";
+  for (const ch of text) out += FOLD.get(ch) ?? ch;
+  return out;
+};
+
+/**
+ * `text` as a viewer who cannot tell the unseen from the absent reads it: compatibility forms
+ * folded, control, format, default-ignorable and combining characters dropped, lookalikes of the
+ * letters of "gm only" read as those letters. Only ever used to widen what is hidden.
+ */
+export const skeleton = (text: string): string =>
+  foldLookalikes(stripControl(text.normalize("NFKD")).replace(UNSEEN, ""));
+
+/**
+ * Latin letters' look-alikes from other scripts (Cyrillic, Greek) that the leak check reads as
+ * the letter they look like, besides those skeleton folds: the recap check and the lines check
+ * read text through both (readAs). Only ever used to widen what counts.
+ */
+const SCRIPT_LOOKALIKES: Readonly<Record<string, string>> = {
+  "\u0430": "a", // cyrillic small letter a
+  "\u0432": "b", // cyrillic small letter ve
+  "\u0435": "e", // cyrillic small letter ie
+  "\u0451": "e", // cyrillic small letter io
+  "\u043a": "k", // cyrillic small letter ka
+  "\u043c": "m", // cyrillic small letter em
+  "\u043d": "h", // cyrillic small letter en
+  "\u043e": "o", // cyrillic small letter o
+  "\u0440": "p", // cyrillic small letter er
+  "\u0441": "c", // cyrillic small letter es
+  "\u0442": "t", // cyrillic small letter te
+  "\u0443": "y", // cyrillic small letter u
+  "\u0445": "x", // cyrillic small letter ha
+  "\u0456": "i", // cyrillic small letter byelorussian-ukrainian i
+  "\u0457": "i", // cyrillic small letter yi
+  "\u0458": "j", // cyrillic small letter je
+  "\u0455": "s", // cyrillic small letter dze
+  "\u0501": "d", // cyrillic small letter komi de
+  "\u04cf": "l", // cyrillic small letter palochka
+  "\u0261": "g", // latin small letter script g
+  "\u03bf": "o", // greek small letter omicron
+  "\u03b1": "a", // greek small letter alpha
+  "\u03b5": "e", // greek small letter epsilon
+  "\u03b9": "i", // greek small letter iota
+  "\u03ba": "k", // greek small letter kappa
+  "\u03bd": "v", // greek small letter nu
+  "\u03c1": "p", // greek small letter rho
+  "\u03c4": "t", // greek small letter tau
+  "\u03c5": "u", // greek small letter upsilon
+  "\u03c7": "x", // greek small letter chi
+};
+const foldScripts = (text: string) => {
+  let out = "";
+  for (const ch of text) {
+    const low = ch.toLowerCase();
+    const f = SCRIPT_LOOKALIKES[low];
+    out += f === undefined ? ch : ch === low ? f : f.toUpperCase();
+  }
+  return out;
+};
+/** `text` as a reader who cannot tell look-alike letters apart reads it. */
+export const readAs = (text: string) => foldScripts(skeleton(text));
+
+/**
+ * How the fold reads a look-alike, by its lower-case form: as the two lists above read it, the
+ * capital's reading first (a Greek capital Υ is read as Y, so υ is too), so the fold stays blind to
+ * case. Derived from the lists, so they stay the one table; Latin's own I, which the marker list
+ * reads as l, is left out: the fold would read every i as l.
+ */
+/**
+ * `text` blind to case: every letter a case-blind regular expression takes for another reads as
+ * the same (`ᲀ`, an old form of `в`, as `в`), and a few more (`ß` as `ss`, dotless `ı` as `i`).
+ */
+const caseless = (text: string) =>
+  text.toLowerCase().toUpperCase().toLowerCase();
+const FOLD_LOOKALIKES: ReadonlyMap<string, string> = (() => {
+  const exact = new Map(FOLD);
+  const out = new Map<string, string>();
+  for (const ch of [...exact.keys(), ...Object.keys(SCRIPT_LOOKALIKES)]) {
+    const low = caseless(ch);
+    if (low.charCodeAt(0) < 0x80) continue;
+    const read =
+      exact.get(low.toUpperCase()) ?? SCRIPT_LOOKALIKES[low] ?? exact.get(low);
+    if (read !== undefined) out.set(low, read.toLowerCase());
+  }
+  return out;
+})();
+
+/** Dropped by the fold: control, format, separator and default-ignorable characters, but letters. */
+const DROPPED =
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|(?![\p{L}\p{N}])\p{Default_Ignorable_Code_Point}/u;
+const MARK = /\p{M}/u;
+const IOTA_BELOW = "\u0345";
+const LEADING_MARKS = /^\p{M}+/u;
+const GLUES = /[\p{L}\p{N}\p{M}_.,]/u;
+/** Hangul syllables: no accent to drop, and nothing to read otherwise. */
+const HANGUL = /^[\uac00-\ud7a3]$/;
+const LETTER = /[\p{L}\p{N}]/u;
+/**
+ * Scripts whose combining marks are accents or vowel points a reader may add or leave out: on
+ * other scripts (Devanagari, Thai, kana) a mark spells, and the fold keeps it.
+ */
+const ACCENTED =
+  /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Armenian}\p{Script=Coptic}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Common}\p{Script=Inherited}]/u;
+/**
+ * What the fold puts where it dropped or rewrote a character that is no letter or digit (a
+ * zero-width space, a control, `™`): a word ends there for a whole-word match, as it did where
+ * that character stood, and a name matches across it (`I<ZWSP>de` is `Ide`). Never in a key.
+ */
+export const SEAM = "\u0000";
+
+/** How one code point reads (its NFKD form): in its own letters and case, and folded. */
 interface Reading {
-  /** Whether it is a combining mark, which the base before it reads through or keeps. */
-  readonly mark: boolean;
+  readonly kind: "letter" | "mark" | "other";
   readonly seen: string;
   readonly folded: string;
-  /** Whether a mark after it is an accent to read through. */
-  readonly accented: boolean;
+  /** Whether a mark after it is an accent; null: it has no base, and leaves that as it was. */
+  readonly accented: boolean | null;
+  /** Whether it reads as itself. */
+  readonly same: boolean;
+  /**
+   * `seen` and `folded` but for the marks they start with (`ำ` is a nikhahit, then a letter): after
+   * a letter whose accents are read through, as a mark written there reads.
+   */
+  readonly seenOn: string;
+  readonly foldedOn: string;
+  /**
+   * Whether, read so, it could join the words around it into one, or end one where it did not
+   * (it reads as nothing, or as a letter, digit or `_`, `.`, `,`): a SEAM goes around it.
+   */
+  readonly glues: boolean;
+  /** Whether it reads as itself in both readings, alone and after any letter: no mark. */
+  readonly plain: boolean;
 }
 const readingOf = (cp: string): Reading => {
+  if (HANGUL.test(cp))
+    return {
+      kind: "letter",
+      seen: cp,
+      folded: cp,
+      accented: false,
+      same: true,
+      seenOn: cp,
+      foldedOn: cp,
+      glues: true,
+      plain: true,
+    };
   let seen = "";
-  let folded = "";
+  // ...and what is folded: as seen (the iota subscript, an iota in another case, kept: `ᾳ`, `ΑΙ`)
+  let kept = "";
   let accented: boolean | null = null;
+  // a mark of the same code point after its base: as that base decides
+  let base: boolean | null = null;
   for (const ch of cp.normalize("NFKD")) {
-    if (UNSEEN.test(ch)) continue;
+    if (DROPPED.test(ch)) continue;
     if (MARK.test(ch)) {
-      // a mark after a base of the same code point: as that base decides
-      if (accented !== true) {
+      if (base !== true || ch === IOTA_BELOW) {
         seen += ch;
-        folded += ch;
+        kept += ch;
       }
       continue;
     }
-    if (accented === null) accented = ACCENTED.test(ch);
+    base = ACCENTED.test(ch);
+    if (accented === null) accented = base;
     seen += ch;
-    const low = ch.toLowerCase();
-    folded += LOOKALIKE[low] ?? low;
+    kept += ch;
   }
-  return accented === null
-    ? { mark: seen !== "", seen, folded, accented: true }
-    : { mark: false, seen, folded, accented };
+  // in another case a letter may decompose anew (`İ` is `i` and a dot above)
+  let folded = "";
+  base = null;
+  for (const ch of caseless(kept).normalize("NFKD")) {
+    if (MARK.test(ch)) {
+      if (base !== true) folded += ch;
+      continue;
+    }
+    base = ACCENTED.test(ch);
+    folded += FOLD_LOOKALIKES.get(ch) ?? ch;
+  }
+  // composed again, as the text it is met in is (Hangul jamo, `㈒` read as `(마)`)
+  seen = seen.normalize("NFC");
+  folded = folded.normalize("NFC");
+  return {
+    kind: LETTER.test(cp) ? "letter" : MARK.test(cp) ? "mark" : "other",
+    seen,
+    folded,
+    accented,
+    same: folded === cp,
+    seenOn: seen.replace(LEADING_MARKS, ""),
+    foldedOn: folded.replace(LEADING_MARKS, ""),
+    glues: folded === "" || GLUES.test(folded),
+    plain: folded === cp && seen === cp && !MARK.test(cp),
+  };
 };
+// the readings met so far: by code point in the Basic Multilingual Plane, the rest by a map
+const bmp: (Reading | undefined)[] = [];
 const READINGS_KEPT = 4096;
-const readings = new Map<number, Reading>();
+const astral = new Map<number, Reading>();
 const readingAt = (code: number): Reading => {
-  const known = readings.get(code);
+  if (code <= 0xffff) {
+    const known = bmp[code];
+    if (known !== undefined) return known;
+    const r = readingOf(String.fromCharCode(code));
+    bmp[code] = r;
+    return r;
+  }
+  const known = astral.get(code);
   if (known !== undefined) return known;
   const r = readingOf(String.fromCodePoint(code));
-  if (readings.size >= READINGS_KEPT) readings.clear();
-  readings.set(code, r);
+  if (astral.size >= READINGS_KEPT) astral.clear();
+  astral.set(code, r);
   return r;
 };
 
-/** A text's skeleton, with where in the text each of its code units comes from. */
-export interface Skeleton {
+/** A text's fold, with where in the text each of its code units comes from. */
+export interface Folded {
   readonly text: string;
   /**
    * For each code unit of `text`: the start and the end, in the text, of what it was read from.
@@ -125,7 +252,7 @@ export interface Skeleton {
 /** Printable ASCII, tab and newline: each reads as itself, lower-cased. */
 const PLAIN = /^[\t\n\x20-\x7e]*$/;
 
-const walk = (text: string, cased: boolean): Skeleton => {
+const walk = (text: string, cased: boolean, seams: boolean): Folded => {
   if (PLAIN.test(text))
     return { text: cased ? text : text.toLowerCase(), from: null, to: null };
   let out = "";
@@ -141,74 +268,110 @@ const walk = (text: string, cased: boolean): Skeleton => {
     from = f;
     to = t;
   };
-  // the run of printable ASCII not yet written out, from `run` to `i`
-  let run = 0;
-  const flush = (i: number) => {
-    if (run < i)
-      out += cased ? text.slice(run, i) : text.slice(run, i).toLowerCase();
+  // every code unit of a code point's reading comes from the whole code point
+  const put = (s: string, i: number, end: number) => {
+    out += s;
+    room(s.length);
+    for (let k = 0; k < s.length; k++, n++) {
+      from[n] = i;
+      to[n] = end;
+    }
   };
-  // whether a combining mark here sits on a base whose accents are read through
-  let accented = true;
+  // a run of code units that read as themselves (but for the case of ASCII letters, lowered at
+  // the end), copied whole
+  let run = 0;
+  const flush = (at: number) => {
+    if (run === at) return;
+    out += text.slice(run, at);
+    room(at - run);
+    for (let k = run; k < at; k++, n++) {
+      from[n] = k;
+      to[n] = k + 1;
+    }
+  };
+  // whether a combining mark here sits on a base whose accents are read through: one with no
+  // base is kept, as a reading of it alone keeps it
+  let accented = false;
   let i = 0;
   while (i < text.length) {
     const c = text.charCodeAt(i);
     if (c < 0x80) {
-      if (c >= 0x20 ? c !== 0x7f : c === 0x09 || c === 0x0a) {
-        accented = true;
-        room(1);
-        from[n] = i;
-        to[n] = i + 1;
-        n++;
-      } else {
-        // another ASCII control: dropped
+      if (c >= 0x20 ? c !== 0x7f : c === 0x09 || c === 0x0a) accented = true;
+      else {
         flush(i);
+        if (seams) put(SEAM, i, i + 1);
         run = i + 1;
       }
       i++;
       continue;
     }
-    flush(i);
     const code = text.codePointAt(i) ?? c;
     const end = i + (code > 0xffff ? 2 : 1);
     const r = readingAt(code);
-    if (r.mark && accented) {
-      // an accent read through belongs to its letter: a match that ends there takes it along
-      if (n > 0) to[n - 1] = end;
-    } else if (r.seen !== "") {
-      if (!r.mark) accented = r.accented;
-      // every code unit of a code point's reading comes from the whole code point
-      const s = cased ? r.seen : r.folded;
-      out += s;
-      room(s.length);
-      for (let k = 0; k < s.length; k++, n++) {
-        from[n] = i;
-        to[n] = end;
+    if (r.plain && end === i + 1) {
+      if (r.accented !== null) accented = r.accented;
+      i = end;
+      continue;
+    }
+    flush(i);
+    run = end;
+    if (r.kind === "mark") {
+      // the iota subscript is an iota in another case
+      if (r.folded !== r.seen) put(cased ? r.seen : r.folded, i, end);
+      else if (accented) {
+        // an accent read through belongs to its letter: a match that ends there takes it along
+        if (n > 0) to[n - 1] = end;
+        if (seams) put(SEAM, i, end);
+      } else if (r.seen !== "") put(r.seen, i, end);
+      else if (seams) put(SEAM, i, end);
+    } else if (r.kind === "letter" || r.same) {
+      if (accented) put(cased ? r.seenOn : r.foldedOn, i, end);
+      else put(cased ? r.seen : r.folded, i, end);
+      if (r.accented !== null) accented = r.accented;
+    } else {
+      const seam = seams && r.glues;
+      if (seam) put(SEAM, i, end);
+      if (r.folded !== "") {
+        put(cased ? r.seen : r.folded, i, end);
+        if (seam) put(SEAM, i, end);
       }
+      if (r.accented !== null) accented = r.accented;
     }
     i = end;
-    run = i;
   }
-  flush(i);
-  return { text: out, from: from.subarray(0, n), to: to.subarray(0, n) };
+  flush(text.length);
+  return {
+    text: cased ? out : out.toLowerCase(),
+    from: from.subarray(0, n),
+    to: to.subarray(0, n),
+  };
 };
 
 /**
- * `text` as a reader who cannot tell variants apart reads it, the one form player views and the
- * recap check compare hidden names and secret values in: compatibility forms read as their plain
- * twins (NFKD: a full-width `Ｉ`, a ligature), case folded, what renders as nothing dropped
- * (control, format and default-ignorable characters: a zero-width space, a variation selector),
- * accents dropped (a combining mark on a Latin, Greek or Cyrillic letter, or on no letter; on
- * another script it spells, and stays), and the look-alikes of LOOKALIKE read as the Latin letter
- * they imitate. Only ever used to widen what is hidden, never to show anything.
+ * `text` as a reader who cannot tell variants apart reads it, the form player views compare hidden
+ * names and secret values in: compatibility forms read as their plain twins (NFKD: a full-width
+ * `Ｉ`, `™` as `tm`), case folded, control, format and default-ignorable characters dropped (a
+ * zero-width space, a variation selector), accents and vowel points dropped on Latin, Greek,
+ * Cyrillic, Armenian, Coptic, Arabic, Hebrew and Syriac letters (on other scripts a mark spells,
+ * and stays), and the look-alikes of the lists above read as the Latin letter they imitate. Only
+ * ever used to widen what is hidden.
  */
-export const skeleton = (text: string): string => walk(text, false).text;
-
-/** skeleton(text) with where each of its code units comes from in `text`. */
-export const skeletonOf = (text: string): Skeleton => walk(text, false);
+export const fold = (text: string): string =>
+  walk(text.normalize("NFC"), false, false).text;
 
 /**
- * `text` as skeleton reads it, but in its own letters and case: compatibility forms read as their
+ * fold(text) with a SEAM where a character that is no letter or digit was dropped or rewritten,
+ * and where each code unit comes from in `text` (NFC): what a whole-word match runs on.
+ */
+export const foldOf = (text: string): Folded => walk(text, false, true);
+
+/** A regular expression source that matches `key` (a fold) in a foldOf text, across seams. */
+export const foldSource = (key: string): string =>
+  Array.from(key, escapeRe).join(`${SEAM}*`);
+
+/**
+ * `text` read as fold reads it, but in its own letters and case: compatibility forms read as their
  * plain twins, what renders as nothing and accents dropped. What tells whether a variant of a
  * name is written with a capital.
  */
-export const seenForm = (text: string): string => walk(text, true).text;
+export const seenForm = (text: string): string => walk(text, true, false).text;

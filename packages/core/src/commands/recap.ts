@@ -5,9 +5,8 @@
  *
  * - A **GM word** is a content word (not a function word: STOP) that some GM-only text holds and
  *   no text the party may see holds anywhere.
- * - A **secret value** or a **name** the party has not learned counts wherever it appears, in any
- *   variant the party lens hides (skeleton.ts: case, accents, width, invisible characters and
- *   look-alike letters): the lens decides.
+ * - A **secret value** or a **name** the party has not learned counts wherever it appears, also
+ *   spelled with look-alike letters: the party lens would hide it.
  * - A **GM fact value** (one the truth holds that the party does not believe: a `--gm` set, the
  *   truth behind a told falsehood), of any entity, met or not, counts whole wherever it appears;
  *   so does the **name** or an alias **of an entity the party has not met** (a whole name: "the
@@ -26,7 +25,7 @@ import { seenHistory } from "../playerView/known.ts";
 import { seenPuzzles } from "../playerView/puzzles.ts";
 import { gmOnlyProse, stripGmOnly } from "../secrets.ts";
 import { sightLogOf } from "../sight/perceive.ts";
-import { skeleton } from "../skeleton.ts";
+import { readAs } from "../skeleton.ts";
 import type { Puzzle } from "../story/puzzles.ts";
 import type { Quest } from "../story/quests.ts";
 import type { PlaySession } from "../story/sessions.ts";
@@ -64,9 +63,10 @@ export const STOP: ReadonlySet<string> = new Set(
     .filter(Boolean),
 );
 
-/** The sentences of `text`, each as its words, read as their skeletons (skeleton.ts). */
+/** The sentences of `text`, each as its words, read through look-alikes and lower-cased. */
 const sentences = (text: string): string[][] =>
-  skeleton(text)
+  readAs(text)
+    .toLowerCase()
     .split(/[.!?;:\n]+/)
     .map((s) => [...s.matchAll(WORD)].map((m) => m[0]))
     .filter((s) => s.length > 0);
@@ -142,9 +142,10 @@ export function recapChecker(
     const named = unmet.filter((t) => flat.includes(` ${t} `));
     const hidden =
       lens !== null &&
-      // the lens hides it, as [hidden] or behind a shown_as: it reads names and secret values
-      // through their skeletons, as the views do
-      lens.redact(text) !== text.normalize("NFC");
+      // the lens hides it, as [hidden] or behind a shown_as: as written (the lens reads names and
+      // secret values through their fold, skeleton.ts), or read through look-alike letters. A
+      // text the lens only normalizes hides nothing (a Hangul recap read as its jamo).
+      [text, readAs(text)].some((t) => lens.redact(t) !== t.normalize("NFC"));
     return found.size === 0 && named.length === 0 && !hidden
       ? null
       : { words: [...found].sort(), unmet: named.sort(), hidden };
