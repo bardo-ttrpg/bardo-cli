@@ -397,7 +397,8 @@ const forParty = <T>(
 /**
  * A journey's refusal in the party's reply (forParty); of NPCs alone, one about the way names them
  * all (typedOnly). NPCs the party does not see, already at the place typed, read as having no route
- * there, which a journey of no leg is not (#122): "already there" would tell where they are.
+ * there, as from anywhere else with none (a journey of no leg is no route): "already there" would
+ * tell where they are (#122).
  */
 const forJourney = <T>(
   result: T | Refusal,
@@ -687,8 +688,8 @@ function moveTo(
         `${show(m.header.id).name} is already at ${show(input.to).name}.`,
       );
       if (!alone && !unseen) return r;
-      // no exit leads from a place to itself: unseen there, it reads as no exit there, unless the
-      // move is forced, which nothing else refuses (#122)
+      // an NPC the party does not see reads as from anywhere else with no exit there (none leads
+      // from a place to itself), not "already there"; a forced move refuses for nothing else (#122)
       return typedOnly(
         unseen && !input.force ? { ...r, code: "NO_EXIT" } : r,
         [m],
