@@ -289,4 +289,36 @@ describe("hidden ways and secret places", () => {
     },
     60_000 * SLOW,
   );
+
+  it(
+    "moving an NPC to a secret place the party has not found never names it in the party's reply (issue #112)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "The Sunken Vault", "--gm", "--id", "cave");
+      const json = await bardoIn(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "cave",
+        "--json",
+      );
+      expect((json.json?.error as { code?: string } | undefined)?.code).toBe(
+        "UNKNOWN_ENTITY",
+      );
+      expect(json.stdout + json.stderr).not.toContain("Sunken Vault");
+      const text = await bardoIn(dir, "move", "hollis", "--to", "cave");
+      expect(text.stdout + text.stderr).not.toContain("Sunken Vault");
+      const gm = await bardoIn(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "cave",
+        "--gm-reply",
+      );
+      expect(gm.stdout + gm.stderr).toContain("The Sunken Vault");
+    },
+    60_000 * SLOW,
+  );
 });

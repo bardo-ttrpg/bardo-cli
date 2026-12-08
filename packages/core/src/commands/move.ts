@@ -292,6 +292,18 @@ function hiddenDestination(
   >,
 ): Refusal | null {
   const only = new Map([[place.header.id, place]]);
+  // the party's reply never names a secret place it has not found, whoever moves (issue #112)
+  if (
+    !world.gmView &&
+    !seesPlace(only, place.header.id, viewKnows(world)) &&
+    !world.config.party.some(
+      (id) => world.entities.get(id)?.header.at === place.header.id,
+    )
+  )
+    return refuse(
+      "UNKNOWN_ENTITY",
+      `No place has the id “${place.header.id}”.`,
+    );
   if (seesPlace(only, place.header.id, know)) return null;
   const hint = `bardo discover ${place.header.id} --by <character> after a check, bardo tell, or move --force --reason for story fiat.`;
   if (world.gmView)
