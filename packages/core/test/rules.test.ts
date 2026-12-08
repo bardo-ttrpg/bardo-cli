@@ -393,8 +393,8 @@ levels:
 const issue = (r: { ok: boolean; issue?: string }) => (r.ok ? "ok" : r.issue);
 
 describe("the header's fields are not stats or start facts (issue #68)", () => {
-  it("refuses a creation stat named name, at or id with BAD_STAT", () => {
-    for (const name of ["name", "at", "id"]) {
+  it("refuses a creation stat named after any header field with BAD_STAT", () => {
+    for (const name of ["name", "at", "id", "bardo", "shown_as"]) {
       const r = parseCreation(
         CREATION.replace("  - wits: 2d6", `  - ${name}: 2d6`),
       );
@@ -409,7 +409,7 @@ describe("the header's fields are not stats or start facts (issue #68)", () => {
     const r = parseAdvancement(ADVANCE);
     expect(issue(r)).toBe("BAD_GAIN");
   });
-  it("refuses a counter, a counter gain and an experience key named after a header field", () => {
+  it("refuses a counter, a counter gain and an experience key named after a header field, and accepts the rule without them", () => {
     expect(
       issue(parseCreation(CREATION.replace("  - hp: 10", "  - at: 10"))),
     ).toBe("BAD_START");
