@@ -10,6 +10,7 @@ import {
   nameStamp,
 } from "../knowledge/knowledge.ts";
 import {
+  legacyTellerTag,
   MAX_VOICED_CLAIMS,
   tellerTag,
   toldClaims,
@@ -280,7 +281,13 @@ export function decideTell(
         },
       ]
     : [];
-  const tag = tellerTag(input.teller, teller.header.shownAs !== undefined);
+  const hidden = teller.header.shownAs !== undefined;
+  if (hidden && ctx.secret === undefined)
+    return refuse(
+      "INTERNAL",
+      "The campaign has no secret to tag a hidden teller with.",
+    );
+  const tag = tellerTag(input.teller, hidden, ctx.secret?.() ?? "");
   const changes: FileWrite[] = [];
   const made = new Map<string, Claim>();
   // In a language, who follows it may be the GM's secret, and so is what each hearer learned
@@ -299,6 +306,7 @@ export function decideTell(
       at: ctx.seq,
       existing: k.claims,
       tag,
+      ...(hidden ? { legacyTag: legacyTellerTag(input.teller) } : {}),
     }).map((c) => ({ ...c, time: ctx.minute }));
     if (hearing === null && told.length === 0) continue;
     fresh = true;
@@ -393,7 +401,10 @@ export function decideDistrust(
     const given = world.fromTeller(input.target);
     const prefixes = [
       toldPrefix(input.target),
-      toldPrefix(tellerTag(input.target, true)),
+      toldPrefix(legacyTellerTag(input.target)),
+      ...(ctx.secret
+        ? [toldPrefix(tellerTag(input.target, true, ctx.secret()))]
+        : []),
     ];
     targets = live.filter(
       (c) => given.has(c.id) || prefixes.some((p) => c.id.startsWith(p)),

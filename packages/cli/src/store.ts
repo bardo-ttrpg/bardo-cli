@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   accessSync,
   constants as fsConstants,
@@ -91,7 +92,6 @@ import {
   shardPath,
   specWrites,
   stateObject,
-  stateText,
   TRACKED_FOLDERS,
   UNDO_KEEP,
   type UndoBlob,
@@ -133,11 +133,11 @@ import {
   type IndexWrite,
   type Journal,
   type JournalWrite,
-  parseJournal,
   parseState,
   type State,
 } from "./journal.ts";
 import { lockOf } from "./lock.ts";
+import { recoveryOf } from "./recovery.ts";
 
 export { startOf } from "./lock.ts";
 
@@ -377,7 +377,34 @@ const onFile = <A>(rel: string, access: "read" | "write", op: () => A): A => {
 };
 
 /** A commit context that carries the engine state it was made from. */
-type EngineContext = CommitContext & { readonly state: EngineState };
+type EngineContext = CommitContext & {
+  readonly state: EngineState;
+  /** The campaign secret made for this command, when its state had none (writePlan keeps it). */
+  readonly minted: () => string | null;
+  /** Whether the state holds a secret that is not one, and a command asked for it. */
+  readonly secretInvalid: () => boolean;
+};
+
+/**
+ * The key of `.bardo/state.json` that holds the campaign's secret (hex), made once, the first time
+ * a command asks for it, and kept by every later commit and undo like any key Bardo does not own
+ * (state.ts). An older Bardo ignores it and keeps it.
+ */
+export const SECRET_STATE_KEY = "secret";
+const SECRET = /^[0-9a-f]{32,128}$/;
+/** The state's secret key holds something that is not a secret (a hand edit): never replaced silently. */
+export const secretInvalid = (st: State) =>
+  st[SECRET_STATE_KEY] !== undefined &&
+  !(
+    typeof st[SECRET_STATE_KEY] === "string" &&
+    SECRET.test(st[SECRET_STATE_KEY])
+  );
+
+const badSecret = bardoError(
+  "BAD_CAMPAIGN",
+  `The "${SECRET_STATE_KEY}" key of .bardo/state.json does not hold a campaign secret (16 to 64 bytes as hex).`,
+  `Put .bardo/state.json back from a backup or version control (git), or remove the "${SECRET_STATE_KEY}" key to make a new secret: claims told under the old one will not be recognised as told by the same teller.`,
+);
 
 /** What a file's header protects, or null when the text is no entity file. */
 const protectionOf = (text: string): Protected | null => {
@@ -1448,171 +1475,6 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     const step = (name: string) =>
       fault(upgrading ? `upgrade-${name}` : name).pipe(Effect.orDie);
 
-    const preflight = (j: Journal) =>
-      Effect.gen(function* () {
-        const conflicts: string[] = [];
-        for (const w of j.writes) {
-          const now = yield* onDisk(w.path);
-          const cur = now === null ? null : sha256Hex(now);
-          const after = w.content === null ? null : sha256Hex(w.content);
-          if (cur !== after && cur !== w.before) conflicts.push(w.path);
-        }
-        const raw = (yield* onDisk(EVENTS)) ?? "";
-        const log = parsedLog(abs(EVENTS), raw, parseEventLine);
-        const tail = lastSeq(log.lines);
-        if (tail >= j.seq && !hasLine(raw, j.event)) conflicts.push(EVENTS);
-        if (conflicts.length)
-          return yield* bardoError(
-            "RECOVERY_CONFLICT",
-            `The unfinished command ${j.seq} would overwrite changes made since it stopped: ${conflicts.join(", ")}.`,
-            "Keep the version you want, then remove .bardo/pending.json by hand and run bardo check. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player).",
-          );
-      });
-
-    const rollForward = (j: Journal, token: string) =>
-      Effect.gen(function* () {
-        yield* preflight(j);
-        yield* own(token);
-        if (j.undo)
-          yield* writeAtomic(
-            undoBlobPath(j.seq),
-            `${JSON.stringify(j.undo)}\n`,
-          );
-        if (j.prune) yield* remove(j.prune);
-        yield* step("undo");
-        for (const w of j.writes) {
-          const now = yield* onDisk(w.path);
-          const after = w.content === null ? null : sha256Hex(w.content);
-          if ((now === null ? null : sha256Hex(now)) === after) continue;
-          yield* own(token);
-          if (w.content === null) yield* remove(w.path);
-          else yield* writeAtomic(w.path, w.content);
-        }
-        yield* step("files");
-        for (const w of j.index ?? []) {
-          yield* own(token);
-          const n = shardNumber(w.path);
-          const readable =
-            w.content !== null &&
-            n !== null &&
-            parseShard(w.content, n, sha256Hex, INDEX_MADE) !== null;
-          if (readable && w.content !== null)
-            yield* writeAtomic(w.path, w.content);
-          else yield* remove(w.path);
-        }
-        yield* step("index");
-        yield* own(token);
-        const st = yield* state;
-        yield* writeAtomic(
-          STATE,
-          stateText(
-            Math.max(j.state.revision, st.revision),
-            engineOf(j.state),
-            j.state,
-          ),
-        );
-        yield* step("state");
-        yield* own(token);
-        yield* appendNew(EVENTS, [j.event]);
-        yield* step("events");
-        yield* own(token);
-        yield* appendNew(DICE, j.dice);
-        yield* step("dice");
-        yield* own(token);
-        yield* remove(JOURNAL);
-        yield* step("clear");
-      });
-
-    const pendingJournal = Effect.gen(function* () {
-      const text = yield* readRaw(JOURNAL);
-      if (text === null) return null;
-      const bad = (why: string) =>
-        bardoError(
-          "BAD_JOURNAL",
-          `.bardo/pending.json cannot be replayed: ${why}. Nothing was changed.`,
-          "bardo check still reports on the campaign. Check the files the journal names, then remove .bardo/pending.json by hand.",
-        );
-      const j = parseJournal(text);
-      if (!j)
-        return yield* bad(
-          "it is damaged, or writes a file Bardo does not manage or could not read back",
-        );
-      for (const rel of [
-        ...j.writes.map((w) => w.path),
-        ...(j.prune ? [j.prune] : []),
-        undoBlobPath(j.seq),
-      ]) {
-        const c = yield* contained(rel);
-        if (c.kind === "blocked")
-          return yield* bad(`${c.at} is a file, not a folder`);
-        if (c.kind === "outside")
-          return yield* bad(`${rel} leads outside the campaign`);
-      }
-      for (const rel of [
-        ...j.writes.map((w) => w.path),
-        ...(j.prune ? [j.prune] : []),
-        ...(j.undo ? [undoBlobPath(j.seq)] : []),
-      ])
-        if (yield* nonFile(rel))
-          return yield* bad(`${rel} is not a regular file`);
-      return j;
-    });
-
-    const journalIssue = Effect.gen(function* () {
-      if ((yield* readRaw(JOURNAL)) === null) return null;
-      const issue = (code: string, message: string) => ({
-        code,
-        message,
-        path: JOURNAL,
-      });
-      const j = yield* Effect.result(pendingJournal);
-      if (j._tag === "Failure")
-        return issue(
-          j.failure.code,
-          `${j.failure.message} ${j.failure.hint ?? ""}`.trim(),
-        );
-      if (j.success === null) return null;
-      const pf = yield* Effect.result(preflight(j.success));
-      if (pf._tag === "Failure")
-        return issue(
-          pf.failure.code,
-          `${pf.failure.message} ${pf.failure.hint ?? ""}`.trim(),
-        );
-      // the files it writes, by path, so a view that hides a name in one says how to see it
-      return {
-        ...issue(
-          "PENDING_RECOVERY",
-          `Command ${j.success.seq} stopped before it finished (it writes ${j.success.writes.map((w) => w.path).join(", ") || "no files"}). The next bardo command completes it, a read such as bardo history too; only bardo check without --accept or --fix leaves it.`,
-        ),
-        writes: j.success.writes.map((w) => ({ path: w.path })),
-      };
-    });
-
-    /**
-     * A journal a stopped command left, rolled forward; the command stopped before it wrote
-     * AGENTS.md again, so a journal that writes bardo.json syncs the guide too (review m7 P3-7).
-     */
-    const recoverJournal = (j: Journal, token: string) =>
-      Effect.gen(function* () {
-        yield* rollForward(j, token);
-        if (j.writes.some((w) => w.path === "bardo.json"))
-          yield* syncGuide({ always: false, force: false, seq: j.seq, token });
-      });
-
-    const recover = Effect.gen(function* () {
-      if ((yield* readRaw(JOURNAL)) === null) return false;
-      return yield* withLock((token) =>
-        Effect.gen(function* () {
-          const j = yield* pendingJournal;
-          if (!j) return false;
-          yield* ownFilesSound;
-          yield* logsSound(j);
-          yield* recoverJournal(j, token);
-          return true;
-        }),
-      );
-    });
-
     const LOGS: readonly {
       readonly path: string;
       readonly parse: (line: string) => unknown;
@@ -1898,10 +1760,19 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         );
         // A campaign made before session zero keeps no mirror: it has no gate to guard.
         const { [SETUP_STATE_KEY]: _old, ...rest } = st;
+        const secret = ctx.minted();
+        const kept: State =
+          secret === null ? st : { ...st, [SECRET_STATE_KEY]: secret };
         const mirrored: State =
           mirror === "legacy"
-            ? { ...rest, bardo: 1, revision: st.revision, clock: st.clock }
-            : { ...st, [SETUP_STATE_KEY]: mirror };
+            ? {
+                ...rest,
+                ...(secret === null ? {} : { [SECRET_STATE_KEY]: secret }),
+                bardo: 1,
+                revision: st.revision,
+                clock: st.clock,
+              }
+            : { ...kept, [SETUP_STATE_KEY]: mirror };
         for (const c of plan.changes) {
           // First, so a hand-named entity file (npcs/Hollis.md) is the BAD_INPUT `check`
           // warns about (ID_MISMATCH), not the gate's INTERNAL.
@@ -2086,6 +1957,37 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       writeAtomic,
     });
 
+    const {
+      rollForward,
+      pendingJournal,
+      journalIssue,
+      recoverJournal,
+      recover,
+    } = recoveryOf({
+      onDisk,
+      abs,
+      own,
+      writeAtomic,
+      remove,
+      step,
+      state,
+      appendNew,
+      readRaw,
+      contained,
+      nonFile,
+      syncGuide,
+      withLock,
+      ownFilesSound,
+      logsSound,
+      parsedLog,
+      engineOf,
+      INDEX_MADE,
+      JOURNAL,
+      STATE,
+      EVENTS,
+      DICE,
+    });
+
     const afterCommit = <O>(done: Committed<O>, token: string) =>
       Effect.gen(function* () {
         const { plan } = done;
@@ -2193,6 +2095,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const decided = Effect.isEffect(d) ? yield* d : d;
             // what the commit decides from now on (the gates, the sights, the writes) reads anew
             forgetAll();
+            if (ctx.secretInvalid()) return yield* badSecret;
             if (isRefusal(decided)) return yield* fromRefusal(decided);
             if ("noop" in decided)
               return {
@@ -2218,6 +2121,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const d2 = decide(ctx2);
             const again = Effect.isEffect(d2) ? yield* d2 : d2;
             forgetAll();
+            if (ctx2.secretInvalid()) return yield* badSecret;
             if (isRefusal(again)) return yield* fromRefusal(again);
             if ("noop" in again)
               return {
@@ -2237,12 +2141,27 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
 
     const contextAt = (st: State, seq: number): EngineContext => {
       const date = now();
+      const stored = st[SECRET_STATE_KEY];
+      const invalid = secretInvalid(st);
+      let asked = false;
+      let minted: string | null = null;
       return {
         seq,
         ts: date.toISOString(),
         today: dayOf(date),
         minute: st.clock,
         state: engineOf(st),
+        secret: () => {
+          if (invalid) {
+            asked = true;
+            return "";
+          }
+          if (typeof stored === "string") return stored;
+          minted ??= randomBytes(16).toString("hex");
+          return minted;
+        },
+        minted: () => minted,
+        secretInvalid: () => asked,
       };
     };
 
