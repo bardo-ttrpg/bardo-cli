@@ -144,7 +144,8 @@ export function recapChecker(
       lens !== null &&
       // the lens hides it, as [hidden] or behind a shown_as: as written (the lens reads names and
       // secret values through their fold, skeleton.ts), or read through look-alike letters. A
-      // text the lens only normalizes hides nothing (a Hangul recap read as its jamo).
+      // text the lens only normalizes hides nothing (a Hangul recap read as its jamo); a name a
+      // Korean particle follows is still found (UNSPACED_CLASS in views/lens.ts).
       [text, readAs(text)].some((t) => lens.redact(t) !== t.normalize("NFC"));
     return found.size === 0 && named.length === 0 && !hidden
       ? null
