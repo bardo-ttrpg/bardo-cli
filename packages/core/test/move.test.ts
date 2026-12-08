@@ -1,7 +1,7 @@
 // move and travel, decided in core.
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
-import { decideMove, decideTravel } from "../src/commands/move.ts";
+import { decideMove, decideRoute, decideTravel } from "../src/commands/move.ts";
 import type { Plan } from "../src/commands/plan.ts";
 import { decideSchedule } from "../src/commands/time.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
@@ -176,5 +176,67 @@ describe("travel", () => {
       ["A bell rings at B.", ["crow", "tam", "wren"]],
       ["Hooves on the road to C.", ["guard"]],
     ]);
+  });
+});
+
+describe("the party's reply about an NPC it does not see (issue #122)", () => {
+  const hint = "--gm-reply gives the whole reply.";
+  const refusal = (r: unknown) => {
+    if (!isRefusal(r)) throw new Error("not refused");
+    return { code: r.code, message: r.message, hint: r.hint };
+  };
+  // the owl stands with the party at A; the guard alone at C
+  const owl = ent('---\nbardo: npc\nid: owl\nname: "Owl"\nat: a\n---\n');
+  const seen = { ...world, entities: new Map(entities).set("owl", owl) };
+  it("a journey or route of an unseen NPC already there reads as no route; the GM's, as before", () => {
+    const route = (ids: string[], to: string, gmView = false) =>
+      decideRoute({ ids, to, by: null }, { ...seen, gmView }, defaultEngine);
+    const travel = (ids: string[], to: string, gmView = false) =>
+      decideTravel(
+        { ids, to, by: null },
+        { ...seen, gmView },
+        ctx(defaultEngine),
+      );
+    for (const decide of [route, travel]) {
+      expect(refusal(decide(["guard"], "c"))).toEqual({
+        code: "NO_ROUTE",
+        message: "Guard cannot go to C: no route of exits leads there.",
+        hint,
+      });
+      expect(refusal(decide(["guard"], "c", true))).toEqual({
+        code: "ALREADY_THERE",
+        message: "They are already at C.",
+        hint: null,
+      });
+      // one the party sees there is already there
+      expect(refusal(decide(["owl"], "a"))).toEqual({
+        code: "ALREADY_THERE",
+        message: "Owl cannot go to A: already there.",
+        hint,
+      });
+    }
+  });
+  it("a refusal in the party's reply starts with a capital where that keeps its length", () => {
+    const shownAs = (name: string) => ({
+      ...seen,
+      display: (id: string) =>
+        id === "guard" ? { name } : { id, name: id.toUpperCase() },
+    });
+    const move = (name: string, gmView = false) =>
+      decideMove(
+        { ids: ["guard"], to: "a", force: false, reason: null },
+        { ...shownAs(name), gmView },
+        ctx(defaultEngine),
+      );
+    expect(refusal(move("a hooded guard")).message).toBe(
+      "A hooded guard cannot go to A: no exit leads straight there.",
+    );
+    expect(refusal(move("ßtraße guard")).message).toBe(
+      "ßtraße guard cannot go to A: no exit leads straight there.",
+    );
+    // the GM's reply is as it was written
+    expect(refusal(move("a hooded guard", true)).message).toBe(
+      "a hooded guard cannot go straight to A from C.",
+    );
   });
 });
