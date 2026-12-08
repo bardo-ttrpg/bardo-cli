@@ -337,4 +337,40 @@ describe("hidden ways and secret places", () => {
     },
     60_000 * SLOW,
   );
+
+  it(
+    "an NPC's refused move names a secret place once the party has discovered it (issue #112)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "The Sunken Vault", "--gm", "--id", "cave");
+      await ok(
+        dir,
+        "exit",
+        "lantern-inn",
+        "cave",
+        "--minutes",
+        "2",
+        "--both",
+        "--gm",
+      );
+      await ok(dir, "move", "hooded-pilgrim", "--to", "square");
+      expect(await code(dir, "move", "hooded-pilgrim", "--to", "cave")).toBe(
+        "UNKNOWN_ENTITY",
+      );
+      await ok(dir, "discover", "cave", "--by", "wren");
+      const known = await bardoIn(
+        dir,
+        "move",
+        "hooded-pilgrim",
+        "--to",
+        "cave",
+        "--json",
+      );
+      expect((known.json?.error as { code?: string } | undefined)?.code).toBe(
+        "NO_EXIT",
+      );
+      expect(known.stdout).toContain("The Sunken Vault");
+    },
+    60_000 * SLOW,
+  );
 });
