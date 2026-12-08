@@ -192,7 +192,7 @@ bardo add thing "Brass Key" --at wren
 - Never copy rulebook text into the campaign. Write the rules in your own words.
 - Give every exit its minutes (\`--exit place:minutes\`): \`move\` and \`travel\` run the clock by them, and \`travel\` refuses a leg without a time. Travel modes go in \`bardo.json\`: \`"travel": {"modes": {"foot": 1, "horse": 0.5}}\` multiplies the minutes.
 - After editing a file by hand, run \`bardo check\`; \`bardo check --accept\` adopts the edit. Files that were already there before Bardo's first change (a copied example, files you wrote first) are adopted as they are by that first change; only later edits count as hand edits.
-- Use \`bardo check --gm\` when you need to repair files: it shows real file paths and names, where the party view of \`check\` shows a path with a hidden name replaced (\`npcs/a hooded pilgrim.md\`). Never paste its output to the player.`;
+- Use \`bardo check --gm\` when you need to repair files: it shows real file paths and names, where the party view of \`check\` shows a path with a hidden name replaced (\`npcs/a hooded pilgrim.md\`) and names a file it cannot read (a table, a thread or clue, an entity's or a knowledge file) only by its kind, as every party reply does (\`A table's file leads outside the campaign\`). Never paste its output to the player.`;
 };
 
 const growth = `## Advancement and character creation by rule

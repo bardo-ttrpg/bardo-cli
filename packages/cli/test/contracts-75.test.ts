@@ -12,6 +12,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  statSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -30,6 +31,7 @@ import {
   spawnBounded,
   tempDir,
 } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -497,8 +499,8 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     const text = await bardoIn(dir, "check");
     for (const shown of [party.stdout, text.stdout + text.stderr])
       expect(shown).not.toMatch(/black|sister|\bide\b|factions\/|npcs\//i);
+    // both fail alike: one line, so the party counts no unreadable files (#125 review)
     expect(dataOf(party).errors?.map((e) => e.path)).toEqual([
-      "an entity file",
       "an entity file",
     ]);
     const gm = await bardoIn(dir, "check", "--gm", "--json");
@@ -744,5 +746,491 @@ describe("review of PR #107", () => {
       ok: true,
       warnings: [expect.objectContaining({ code: "NESTED_CAMPAIGN" })],
     });
+  });
+});
+
+describe("files Bardo cannot read (issue #125)", () => {
+  /** chmod and a link to itself: not on Windows, and root reads a file of mode 0 all the same. */
+  const noChmod = process.platform === "win32" || process.getuid?.() === 0;
+  /** A GM-only table and a GM-only thread, each linked out of the campaign. */
+  const linkedSecrets = async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    const entries = ["--entry", "a", "--entry", "b"];
+    for (const args of [
+      ["module", "on", "exploration", "items"],
+      ["table", "add", "abbess-plot", "--gm", "--name", "Abbess", ...entries],
+      ["table", "add", "inner", "--name", "Inner", ...entries],
+    ])
+      expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
+    const thread = await bardoIn(
+      dir,
+      ...["thread", "add", "The abbess plots", "--gm", "--json"],
+    );
+    const th = String(dataOf(thread).threadId);
+    expect(th).toMatch(/^th\d+$/);
+    const linked = ["tables/abbess-plot.md", `story/threads/${th}.md`];
+    for (const rel of linked) linkOut(dir, out, rel);
+    return { dir, th, linked };
+  };
+  it(
+    "the party's commands name a linked GM-only table or thread by its kind alone, read or write, text or --json; --gm names it",
+    async () => {
+      const { dir, th, linked } = await linkedSecrets();
+      const leak = new RegExp(`abbess|tables/|story/|\\b${th}\\b`, "i");
+      // every command that reads the tables or the threads, the rest of the party's reads, and
+      // those that write
+      const refused = [
+        ["table", "list"],
+        ["table", "show", "inner"],
+        ["table", "roll", "inner"],
+        ["thread", "list"],
+        ["clue", "list"],
+        ["search", "abbess"],
+        ["brief"],
+        ["quest", "show", "q0"],
+        ["clock"],
+        ["item"],
+        ["thread", "add", "Who rang?"],
+        ["clue", "add", "A rope"],
+        ["table", "add", "outer", "--name", "Outer", "--entry", "x"],
+      ];
+      const read = [
+        ["scene"],
+        ["history"],
+        ["map"],
+        ["quest", "list"],
+        ["rules", "list"],
+        ["faction"],
+        ["time"],
+        ["check"],
+        ["record", "The bell rings."],
+      ];
+      for (const args of [...refused, ...read])
+        for (const json of [false, true]) {
+          const r = await bardoIn(dir, ...args, ...(json ? ["--json"] : []));
+          const what = `${args.join(" ")}${json ? " --json" : ""}`;
+          expect(r.stdout + r.stderr, what).not.toMatch(leak);
+          if (!refused.includes(args)) continue;
+          expect(r.code, what).toBe(4);
+          expect(r.stdout + r.stderr, what).toMatch(
+            /BAD_FILE: (A table's file|A story file) leads outside the campaign through a symbolic link\. bardo check --gm names it\.|"code":"BAD_FILE","message":"(A table's file|A story file) leads outside/,
+          );
+        }
+      // the GM's view names the file, as before
+      const gmTables = await bardoIn(dir, "table", "list", "--gm");
+      expect(gmTables.stdout + gmTables.stderr).toContain(
+        `${linked[0]} leads outside the campaign`,
+      );
+      const gmThreads = await bardoIn(dir, "thread", "list", "--gm", "--json");
+      expect(gmThreads.json?.error).toMatchObject({
+        code: "BAD_FILE",
+        message: `${linked[1]} leads outside the campaign through a symbolic link.`,
+      });
+    },
+    60_000 * SLOW,
+  );
+  it.skipIf(noChmod)(
+    "a file Bardo may not open, or a link to itself, is BAD_FILE with its campaign path, never INTERNAL with the machine's (party: its kind)",
+    async () => {
+      const dir = campaign();
+      writeFileSync(
+        join(dir, "npcs/sister-ide.md"),
+        '---\nbardo: npc\nid: sister-ide\nname: "Sister Ide"\nshown_as: "a grey nun"\nat: lantern-inn\n---\n',
+      );
+      expect((await bardoIn(dir, "check", "--accept")).code).toBe(0);
+      symlinkSync("loop.md", join(dir, "things/loop.md"));
+      // a link to a name longer than the file system takes: ENAMETOOLONG
+      symlinkSync("x".repeat(300), join(dir, "things/far.md"));
+      const sister = join(dir, "npcs/sister-ide.md");
+      chmodSync(sister, 0);
+      try {
+        const replies: Ran[] = [];
+        const party = await bardoIn(dir, "check", "--json");
+        replies.push(party);
+        expect(party.code, party.stdout).toBe(2);
+        expect(dataOf(party).errors).toEqual([
+          {
+            code: "BAD_FILE",
+            message: expect.stringMatching(
+              /^An entity file cannot be read: Bardo may not read it \(permission denied\)\./,
+            ),
+            path: "an entity file",
+          },
+          {
+            code: "BAD_FILE",
+            message: expect.stringMatching(
+              /^An entity file cannot be read: the path its link leads to is too long\./,
+            ),
+            path: "an entity file",
+          },
+          {
+            code: "BAD_FILE",
+            message: expect.stringMatching(
+              /^An entity file cannot be read: its symbolic links do not end\./,
+            ),
+            path: "an entity file",
+          },
+        ]);
+        expect(party.stdout).not.toMatch(/sister|grey nun|loop|\bfar\b/i);
+        const gm = await bardoIn(dir, "check", "--gm", "--json");
+        replies.push(gm);
+        expect(
+          dataOf(gm).errors?.map((e) => [e.code, e.path, e.message]),
+        ).toEqual([
+          [
+            "BAD_FILE",
+            "npcs/sister-ide.md",
+            "npcs/sister-ide.md cannot be read: Bardo may not read it (permission denied). Give it read permission, and the folders it is in read and search (execute) permission, for the user who runs Bardo, then run bardo check.",
+          ],
+          [
+            "BAD_FILE",
+            "things/far.md",
+            "things/far.md cannot be read: the path its link leads to is too long. Replace the link with a real file.",
+          ],
+          [
+            "BAD_FILE",
+            "things/loop.md",
+            "things/loop.md cannot be read: its symbolic links do not end. Replace the link with a real file.",
+          ],
+        ]);
+        // any command, party or GM: the store's refusal, never INTERNAL
+        for (const args of [["scene"], ["scene", "--gm"], ["record", "x"]]) {
+          const r = await bardoIn(dir, ...args, "--json");
+          replies.push(r);
+          expect(r.code, args.join(" ")).toBe(4);
+          expect(r.json?.error, args.join(" ")).toMatchObject({
+            code: "BAD_FILE",
+          });
+        }
+        const gmScene = await bardoIn(dir, "scene", "--gm");
+        expect(gmScene.stderr).toContain(
+          "npcs/sister-ide.md cannot be read: Bardo may not read it (permission denied).",
+        );
+        replies.push(gmScene);
+        for (const r of replies) {
+          expect(r.stdout + r.stderr).not.toContain(dir);
+          expect(r.stdout + r.stderr).not.toMatch(
+            /EACCES|ELOOP|ENAMETOOLONG|INTERNAL/,
+          );
+        }
+        // a table Bardo may not open: the party's table list names it as a linked one is
+        chmodSync(sister, 0o644);
+        unlinkSync(join(dir, "things/loop.md"));
+        unlinkSync(join(dir, "things/far.md"));
+        const table = ["table", "add", "abbess-plot", "--gm", "--name", "P"];
+        expect(
+          (await bardoIn(dir, ...table, "--entry", "a", "--entry", "b")).code,
+        ).toBe(0);
+        chmodSync(join(dir, "tables/abbess-plot.md"), 0);
+        const list = await bardoIn(dir, "table", "list");
+        expect(list.code, list.stdout).toBe(4);
+        expect(list.stderr).toContain(
+          "BAD_FILE: A table's file cannot be read: Bardo may not read it (permission denied). bardo check --gm names it.",
+        );
+        expect(list.stdout + list.stderr).not.toMatch(/abbess|tables\//);
+        chmodSync(join(dir, "tables/abbess-plot.md"), 0o644);
+      } finally {
+        chmodSync(sister, 0o644);
+      }
+    },
+  );
+  it("check --gm keeps the story warnings while an entity file is linked out, and invents none about it", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    for (const args of [
+      [
+        "thread",
+        "add",
+        "Whose key?",
+        "--about",
+        "brass-key",
+        "--about",
+        "hollis",
+      ],
+      ["thread", "add", "Who rang?"],
+    ])
+      expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
+    // by hand: the second thread is about an entity there is none of
+    const th2 = join(dir, "story/threads/th2.md");
+    writeFileSync(
+      th2,
+      readFileSync(th2, "utf8").replace(" -->", " about:ghost -->"),
+    );
+    for (const args of [
+      ["time", "advance", "15d"],
+      ["check", "--accept"],
+    ])
+      expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
+    const warned = async () => {
+      const r = await bardoIn(dir, "check", "--gm", "--json");
+      return {
+        r,
+        codes: (dataOf(r).warnings as { code: string; path?: string }[])
+          .map((w) => [w.code, w.path])
+          .sort(),
+      };
+    };
+    const before = await warned();
+    expect(before.r.code, before.r.stdout).toBe(0);
+    expect(before.codes).toEqual([
+      ["QUEST_STALLED", "story/quests.md"],
+      ["THREAD_STALLED", "story/threads/th1.md"],
+      ["THREAD_STALLED", "story/threads/th2.md"],
+      ["UNKNOWN_REFERENCE", "story/threads/th2.md"],
+    ]);
+    linkOut(dir, out, "things/brass-key.md");
+    const after = await warned();
+    expect(after.r.code, after.r.stdout).toBe(2);
+    expect(dataOf(after.r).errors?.map((e) => [e.code, e.path])).toEqual([
+      ["BAD_FILE", "things/brass-key.md"],
+    ]);
+    // the same warnings: th1 is about the key, which is there unread, so none is added
+    expect(after.codes).toEqual(before.codes);
+  });
+  it("check --gm with an empty log and an entity folder linked out: nothing of what may be in it, the rest as before", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    for (const folder of ["characters", "places", "npcs"]) {
+      const dir = campaign();
+      // an NPC whose at: names nothing: it stands at a place, so only places/ may hold it
+      writeFileSync(
+        join(dir, "npcs/lost.md"),
+        '---\nbardo: npc\nid: lost\nname: "Lost"\nat: nowhere\n---\n',
+      );
+      linkOut(dir, out, folder);
+      const r = await bardoIn(dir, "check", "--gm", "--json");
+      expect(r.code, r.stdout).toBe(2);
+      expect(dataOf(r).warnings, folder).toEqual([]);
+      expect(
+        dataOf(r).errors?.map((e) => [
+          e.code,
+          e.path ?? e.message.split(" ")[0],
+        ]),
+        folder,
+      ).toEqual([
+        ["BAD_FILE", `${folder}/`],
+        ...(folder === "characters"
+          ? [["UNKNOWN_REFERENCE", "npcs/lost.md"]]
+          : []),
+      ]);
+    }
+  });
+});
+
+describe("files Bardo cannot read or write, GM side (issue #125 review)", () => {
+  const noChmod = process.platform === "win32" || process.getuid?.() === 0;
+  /** Runs `body` with `rel` of `dir` at `mode`, then puts the mode back. */
+  const withMode = async (
+    dir: string,
+    rel: string,
+    mode: number,
+    body: () => Promise<void>,
+  ) => {
+    const was = statSync(join(dir, rel)).mode & 0o777;
+    chmodSync(join(dir, rel), mode);
+    try {
+      await body();
+    } finally {
+      chmodSync(join(dir, rel), was);
+    }
+  };
+  const errorsOf = (r: Ran) =>
+    dataOf(r).errors?.map((e) => [e.code, e.message.split(":")[0]]);
+  it("a file in a folder's place is BAD_FILE naming the folder, in check and in any command", async () => {
+    const dir = campaign();
+    cleanup(join(dir, "tables"));
+    writeFileSync(join(dir, "tables"), "hi\n");
+    const gm = await bardoIn(dir, "check", "--gm", "--json");
+    expect(gm.code, gm.stdout).toBe(2);
+    expect(dataOf(gm).errors).toEqual([
+      {
+        code: "BAD_FILE",
+        message:
+          "tables/ cannot be listed: it, or a folder above it, is a file. Move the file away, then run bardo check.",
+      },
+    ]);
+    for (const args of [
+      ["table", "list", "--gm"],
+      ["table", "list"],
+      ["table", "add", "x", "--name", "X", "--entry", "a", "--entry", "b"],
+    ]) {
+      const r = await bardoIn(dir, ...args, "--json");
+      expect(r.code, args.join(" ")).toBe(4);
+      expect(r.json?.error, args.join(" ")).toEqual({
+        code: "BAD_FILE",
+        message:
+          "tables/ cannot be listed: it, or a folder above it, is a file.",
+        hint: "Move the file away, then run bardo check.",
+      });
+    }
+  });
+  it.skipIf(noChmod)(
+    "a write Bardo may not make names the campaign file, kind-only for the party, and check names a folder it cannot write into",
+    async () => {
+      const dir = campaign();
+      expect((await bardoIn(dir, "record", "The bell rings.")).code).toBe(0);
+      await withMode(dir, "knowledge", 0o555, async () => {
+        const gm = await bardoIn(dir, "check", "--gm", "--json");
+        expect(errorsOf(gm)).toEqual([
+          ["BAD_FILE", "knowledge/ cannot be written"],
+        ]);
+        const party = await bardoIn(dir, "record", "Again.", "--json");
+        expect(party.code, party.stdout).toBe(5);
+        expect(party.json?.error).toMatchObject({
+          code: "INTERNAL",
+          message:
+            "A knowledge file cannot be written: Bardo may not write there (permission denied). bardo check --gm names it.",
+        });
+        expect(party.stdout).not.toMatch(/knowledge\/|EACCES/);
+        expect(party.stdout).not.toContain(dir);
+      });
+      // the stopped record is finished by the next command, once the folder can be written
+      expect((await bardoIn(dir, "check", "--json")).json?.error).toMatchObject(
+        { code: "PENDING_RECOVERY" },
+      );
+      expect((await bardoIn(dir, "history")).code).toBe(0);
+      await withMode(dir, ".bardo", 0o555, async () => {
+        for (const args of [
+          ["record", "x"],
+          ["check", "--gm"],
+        ]) {
+          const r = await bardoIn(dir, ...args, "--json");
+          expect(r.code, args.join(" ")).toBe(5);
+          expect(r.json?.error, args.join(" ")).toMatchObject({
+            code: "INTERNAL",
+            message:
+              ".bardo/lock cannot be written: Bardo may not write there (permission denied).",
+          });
+        }
+      });
+    },
+  );
+  it.skipIf(noChmod)(
+    "a folder Bardo may read but not search: BAD_FILE naming its file, party and GM, never INTERNAL",
+    async () => {
+      const dir = campaign();
+      await withMode(dir, "npcs", 0o644, async () => {
+        const gm = await bardoIn(dir, "scene", "--gm", "--json");
+        expect(gm.code, gm.stdout).toBe(4);
+        expect(gm.json?.error).toMatchObject({
+          code: "BAD_FILE",
+          message:
+            "npcs/hollis.md cannot be read: Bardo may not read it (permission denied).",
+        });
+        for (const args of [["scene"], ["record", "x"]]) {
+          const r = await bardoIn(dir, ...args, "--json");
+          expect(r.code, args.join(" ")).toBe(4);
+          expect(r.json?.error, args.join(" ")).toMatchObject({
+            code: "BAD_FILE",
+          });
+        }
+        const check = await bardoIn(dir, "check", "--gm", "--json");
+        expect(errorsOf(check)).toEqual([
+          ["BAD_FILE", "npcs/hollis.md cannot be read"],
+          ["BAD_FILE", "npcs/hooded-pilgrim.md cannot be read"],
+          ["BAD_FILE", "npcs/ cannot be written"],
+        ]);
+      });
+    },
+  );
+  it.skipIf(noChmod)(
+    "an event log Bardo may not read is reported as such, never read as empty, and nothing is written past it",
+    async () => {
+      const dir = campaign();
+      for (const text of ["One.", "Two.", "Three."])
+        expect((await bardoIn(dir, "record", text)).code).toBe(0);
+      const state = readFileSync(join(dir, ".bardo/state.json"), "utf8");
+      await withMode(dir, ".bardo/events.jsonl", 0, async () => {
+        for (const mode of [[], ["--gm"]]) {
+          const r = await bardoIn(dir, "check", ...mode, "--json");
+          expect(r.code, r.stdout).toBe(2);
+          expect(dataOf(r).errors, mode.join(" ")).toEqual([
+            {
+              code: "BAD_FILE",
+              message:
+                ".bardo/events.jsonl cannot be read: Bardo may not read it (permission denied). Give it read permission, and the folders it is in read and search (execute) permission, for the user who runs Bardo, then run bardo check.",
+            },
+          ]);
+          // no count of events it could not read
+          expect(dataOf(r)).toHaveProperty("counts");
+          expect(dataOf(r)).not.toHaveProperty("counts.events");
+        }
+        for (const args of [
+          ["record", "x"],
+          ["record", "x", "--gm-reply"],
+        ]) {
+          const r = await bardoIn(dir, ...args, "--json");
+          expect(r.code, args.join(" ")).toBe(4);
+        }
+        expect(readFileSync(join(dir, ".bardo/state.json"), "utf8")).toBe(
+          state,
+        );
+        expect(existsSync(join(dir, ".bardo/pending.json"))).toBe(false);
+        // with the state gone too, a command makes no new one
+        renameSync(join(dir, ".bardo/state.json"), join(dir, "state.away"));
+        expect((await bardoIn(dir, "record", "y")).code).toBe(4);
+        expect(existsSync(join(dir, ".bardo/state.json"))).toBe(false);
+        expect(existsSync(join(dir, ".bardo/pending.json"))).toBe(false);
+        renameSync(join(dir, "state.away"), join(dir, ".bardo/state.json"));
+      });
+      expect((await bardoIn(dir, "check", "--json")).json?.ok).toBe(true);
+    },
+  );
+  it.skipIf(noChmod)(
+    "the party's check gives one line for files of a kind that fail alike; the GM's one per file",
+    async () => {
+      const dir = campaign();
+      expect((await bardoIn(dir, "module", "on", "factions")).code).toBe(0);
+      for (const name of ["Black Hand", "Grey Veil", "Red Oath"])
+        expect((await bardoIn(dir, "add", "faction", name, "--gm")).code).toBe(
+          0,
+        );
+      await withMode(dir, "factions", 0o644, async () => {
+        const party = await bardoIn(dir, "check", "--json");
+        expect(errorsOf(party)).toEqual([
+          ["BAD_FILE", "An entity file cannot be read"],
+          ["BAD_FILE", "factions/ cannot be written"],
+        ]);
+        expect(party.stdout).not.toMatch(/black|grey|red/i);
+        const gm = await bardoIn(dir, "check", "--gm", "--json");
+        expect(errorsOf(gm)).toEqual([
+          ["BAD_FILE", "factions/black-hand.md cannot be read"],
+          ["BAD_FILE", "factions/grey-veil.md cannot be read"],
+          ["BAD_FILE", "factions/red-oath.md cannot be read"],
+          ["BAD_FILE", "factions/ cannot be written"],
+        ]);
+      });
+    },
+  );
+  it("check's story warnings read factions/ as the store does: a file of another kind there is no entity", async () => {
+    const dir = campaign();
+    mkdirSync(join(dir, "factions"));
+    writeFileSync(
+      join(dir, "factions/old-hall.md"),
+      '---\nbardo: place\nid: old-hall\nname: "Old Hall"\n---\n',
+    );
+    expect(
+      (await bardoIn(dir, "thread", "add", "Who rang?", "--json")).code,
+    ).toBe(0);
+    const th = join(dir, "story/threads/th1.md");
+    writeFileSync(
+      th,
+      readFileSync(th, "utf8").replace(" -->", " about:old-hall -->"),
+    );
+    const r = await bardoIn(dir, "check", "--gm", "--json");
+    const warnings = (dataOf(r).warnings as { code: string; path?: string }[])
+      .map((w) => [w.code, w.path])
+      .sort();
+    expect(warnings).toContainEqual([
+      "UNKNOWN_REFERENCE",
+      "story/threads/th1.md",
+    ]);
+    expect(warnings).toContainEqual([
+      "FACTIONS_FOLDER",
+      "factions/old-hall.md",
+    ]);
   });
 });

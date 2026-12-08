@@ -4,8 +4,10 @@ import {
   isTrackedPath,
   refusedShown,
 } from "../src/commands/check.ts";
+import { storyIssues } from "../src/commands/thread.ts";
 import { sha256Hex } from "../src/hash.ts";
 import { type DiceLine, type EventLine, parseLog } from "../src/log/events.ts";
+import { defaultEngine } from "../src/state.ts";
 
 const file = (path: string, text: string) => ({
   path,
@@ -266,6 +268,80 @@ describe("check", () => {
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
     expect(r.handEdits).toEqual([]);
+  });
+  it("with an empty log, an id that may be in a refused folder is no unknown reference; one that cannot be still is (#125)", () => {
+    const hollis =
+      '---\nbardo: npc\nid: hollis\nname: "Hollis"\nat: inn\n---\n';
+    const lost = '---\nbardo: npc\nid: lost\nname: "Lost"\nat: nowhere\n---\n';
+    const knows = "<!-- bardo:knowledge v1 holder:ghost -->\n";
+    const run = (refused: string[], files: ReturnType<typeof file>[]) =>
+      checkCampaign({ configText: config, files, ...noLogs, refused });
+    const all = [
+      file("characters/wren.md", wren),
+      file("places/inn.md", inn),
+      file("npcs/hollis.md", hollis),
+      file("npcs/lost.md", lost),
+      file("knowledge/ghost.md", knows),
+    ];
+    const without = (folder: string) =>
+      all.filter((f) => !f.path.startsWith(`${folder}/`));
+    const found = (r: ReturnType<typeof checkCampaign>) =>
+      [...r.errors, ...r.warnings].map((i) => [i.code, i.path]).sort();
+    // as read: lost's at: names nothing, the inn's exit leads nowhere, ghost holds no one
+    expect(found(run([], all))).toEqual([
+      ["DANGLING_EXIT", "places/inn.md"],
+      ["UNKNOWN_HOLDER", "knowledge/ghost.md"],
+      ["UNKNOWN_REFERENCE", "npcs/lost.md"],
+    ]);
+    // characters/ refused: wren may be there (no BAD_PARTY), ghost may be one; lost stands at
+    // no place, and places/ was read
+    expect(found(run(["characters/"], without("characters")))).toEqual([
+      ["DANGLING_EXIT", "places/inn.md"],
+      ["UNKNOWN_REFERENCE", "npcs/lost.md"],
+    ]);
+    // places/ refused: every at: and exit may lead there; ghost is still no one's
+    expect(found(run(["places/"], without("places")))).toEqual([
+      ["UNKNOWN_HOLDER", "knowledge/ghost.md"],
+    ]);
+    // npcs/ refused: ghost may be an NPC
+    expect(found(run(["npcs/"], without("npcs")))).toEqual([
+      ["DANGLING_EXIT", "places/inn.md"],
+    ]);
+    // things/ refused: no person and no place may be there
+    expect(found(run(["things/"], all))).toEqual(found(run([], all)));
+  });
+  it("a clue's finder or place that cannot be of a refused folder's kind is still unknown (#125)", () => {
+    const clue = {
+      id: "cl1",
+      text: "A rope",
+      gm: false,
+      points: null,
+      at: "nowhere",
+      made: 1,
+      found: [{ who: "ghost-finder", at: 1 }],
+    };
+    const unknown = (folders: ("thing" | "npc" | "place" | "faction")[]) =>
+      storyIssues({
+        threads: [],
+        clues: [clue],
+        quests: [],
+        entities: new Map(),
+        unread: { ids: new Map(), folders: new Set(folders) },
+        eventsSince: () => 0,
+        engine: defaultEngine,
+        calendar: null,
+      }).map((i) => i.message);
+    const lies = "Clue cl1 lies at nowhere, which does not exist.";
+    const found = "Clue cl1 was found by ghost-finder, who does not exist.";
+    // things/ refused: a clue may lie on a thing there, but no thing finds one
+    expect(unknown(["thing"])).toEqual([found]);
+    // npcs/ refused: either may be an NPC
+    expect(unknown(["npc"])).toEqual([]);
+    // places/ refused: it may lie at a place there; a place finds nothing
+    expect(unknown(["place"])).toEqual([found]);
+    // factions/ refused: a clue may lie at a faction there; a faction finds nothing
+    expect(unknown(["faction"])).toEqual([found]);
+    expect(unknown([])).toEqual([lies, found]);
   });
   it("names a refused table, story file, entity or knowledge file to the party by its kind alone (#119)", () => {
     const issue = (path: string) => ({

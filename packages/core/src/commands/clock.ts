@@ -1,5 +1,6 @@
 import type { CampaignConfig } from "../campaign/config.ts";
 import { isValidId, MADE_ID, madeId, slugify } from "../campaign/path.ts";
+import { mayBeUnread, type Unread } from "../entity/entityFile.ts";
 import { type Refusal, refuse, type Warning } from "../errors.ts";
 import type { EventLine } from "../log/events.ts";
 import type { FactChange } from "../log/factChanges.ts";
@@ -399,6 +400,8 @@ export function clockWarnings(
     readonly quests: readonly { readonly id: string }[];
     readonly threads: readonly { readonly id: string }[];
     readonly entities: ReadonlyMap<string, Entity>;
+    /** The entities check could not read: a faction among them is not gone. */
+    readonly unread?: Unread;
     readonly minutesPerDay: number;
     /** The deep world's polities: a clock may belong to one as to a faction. */
     readonly polities?: readonly string[];
@@ -437,7 +440,11 @@ export function clockWarnings(
         : null,
       c.faction !== undefined &&
       world.entities.get(c.faction)?.header.kind !== "faction" &&
-      !(world.polities ?? []).includes(c.faction)
+      !(world.polities ?? []).includes(c.faction) &&
+      !(
+        !world.entities.has(c.faction) &&
+        mayBeUnread(world.unread, c.faction, ["faction"])
+      )
         ? `faction ${c.faction}`
         : null,
     ].filter((x): x is string => x !== null);
