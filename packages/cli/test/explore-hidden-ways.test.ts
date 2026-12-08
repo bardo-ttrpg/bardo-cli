@@ -547,18 +547,30 @@ describe("hidden ways and secret places", () => {
         },
         "The travellers start at different places.",
       );
-      // a refusal about one of several NPCs names that one alone
-      for (const [ids, error] of [
+      // a refusal about one of several NPCs names that one alone; one about an NPC the party sees
+      // (the pilgrim, at the inn) comes first, whatever the order typed (#122)
+      for (const [ids, to, error] of [
         [
-          ["hollis", "hooded-pilgrim"],
+          ["hooded-pilgrim", "hollis"],
+          "square",
           {
             code: "NO_EXIT",
             message:
-              "Hollis cannot go to Far Cove: no exit leads straight there.",
+              "Hollis cannot go to Millbrook Square: no exit leads straight there.",
+          },
+        ],
+        [
+          ["hollis", "hooded-pilgrim"],
+          "cove",
+          {
+            code: "NO_EXIT",
+            message:
+              "A hooded pilgrim cannot go to Far Cove: no exit leads straight there.",
           },
         ],
         [
           ["hooded-pilgrim", "hollis"],
+          "cove",
           {
             code: "NO_EXIT",
             message:
@@ -567,7 +579,7 @@ describe("hidden ways and secret places", () => {
         ],
       ] as const)
         expect(
-          (await bardoIn(dir, "move", ...ids, "--to", "cove", "--json")).json
+          (await bardoIn(dir, "move", ...ids, "--to", to, "--json")).json
             ?.error,
           ids.join(" "),
         ).toEqual({ ...error, hint });
@@ -884,7 +896,8 @@ describe("hidden ways and secret places", () => {
         hidden,
       );
       await ok(dir, "exit", "ford", "square", "--remove", "--gm");
-      // 2. Hollis already at the cove reads as Hollis anywhere else with no exit to it
+      // 2. Hollis already at the cove reads as Hollis anywhere else with no exit to it (Wren has one)
+      await ok(dir, "exit", "lantern-inn", "cove", "--minutes", "3");
       await ok(dir, "move", "hollis", "--to", "cove", ...gm);
       const there = {
         code: "ALREADY_THERE",
@@ -1003,7 +1016,7 @@ describe("hidden ways and secret places", () => {
   );
 
   it(
-    "an NPC the party does not see, already at the place typed, reads as one with no exit or route there; a refusal starts with a capital (issue #122)",
+    "an NPC the party does not see, already at the place typed, reads as one with no exit (move) or route (travel) there; a refusal starts with a capital (issue #122)",
     async () => {
       const dir = await campaign();
       await ok(dir, "add", "place", "Lonely Isle", "--id", "isle");
@@ -1017,7 +1030,8 @@ describe("hidden ways and secret places", () => {
       ];
       await ok(dir, "move", "hollis", "--to", "ford", ...gm);
       const there: Record<string, string[]> = {};
-      for (const c of ["move", "travel", "route"])
+      // (a player view's route plans only the party's journeys: core's move.test.ts covers it)
+      for (const c of ["move", "travel"])
         there[c] = await both(c, "hollis", "--to", "ford");
       expect(JSON.parse(there.move?.[1] ?? "").error).toEqual({
         code: "NO_EXIT",
@@ -1041,12 +1055,13 @@ describe("hidden ways and secret places", () => {
             ? "error ALREADY_THERE: Hollis is already at Millbrook Ford.\n"
             : "error ALREADY_THERE: They are already at Millbrook Ford.\n",
         );
-      // the same reply as from a place with no exit there (move), or no route (travel, route)
+      // the same reply as from a place with no exit there (move), or no route (travel)
       await ok(dir, "move", "hollis", "--to", "square", ...gm);
       expect(await both("move", "hollis", "--to", "ford")).toEqual(there.move);
       await ok(dir, "move", "hollis", "--to", "isle", ...gm);
-      for (const c of ["travel", "route"])
-        expect(await both(c, "hollis", "--to", "ford"), c).toEqual(there[c]);
+      expect(await both("travel", "hollis", "--to", "ford")).toEqual(
+        there.travel,
+      );
       // an NPC standing with the party is seen there: already there, with a capital
       expect(
         (
@@ -1241,5 +1256,72 @@ describe("hidden ways and secret places", () => {
       );
     },
     240_000 * SLOW,
+  );
+
+  it(
+    "the party's reply gives a refusal about a mover it sees before one about an NPC it does not, whatever the order typed (issue #122)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "Far Cove", "--id", "cove");
+      const gm = ["--force", "--reason", "fiat", "--gm-reply"];
+      const said = (r: { stdout: string; stderr: string }) =>
+        r.stdout + r.stderr;
+      const args = ["move", "hollis", "wren", "--to", "old-mill"];
+      const replies = async () => [
+        said(await bardoIn(dir, ...args)),
+        said(await bardoIn(dir, ...args, "--json")),
+      ];
+      const wren = {
+        code: "NO_EXIT",
+        message:
+          "Wren cannot go straight to The Old Mill from The Lantern Inn.",
+        hint: "Exits: Millbrook Square [square] (4 min). Use bardo travel for a longer route, or move --force --reason for story fiat.",
+      };
+      // Hollis at the ford has a straight exit to the mill: Wren refuses
+      await ok(dir, "move", "hollis", "--to", "ford", ...gm);
+      const fromFord = await replies();
+      expect(JSON.parse(fromFord[1] ?? "").error).toEqual(wren);
+      // at the cove he has none, typed first: the party's reply is still Wren's
+      await ok(dir, "move", "hollis", "--to", "cove", ...gm);
+      expect(await replies()).toEqual(fromFord);
+      // the GM's reply keeps the order typed
+      expect(said(await bardoIn(dir, ...args, "--gm-reply"))).toBe(
+        "error NO_EXIT: Hollis cannot go straight to The Old Mill from Far Cove.\nhint: Exits: none. Use bardo travel for a longer route, or move --force --reason for story fiat.\n",
+      );
+      expect(
+        (
+          await bardoIn(
+            dir,
+            "move",
+            "wren",
+            "hollis",
+            "--to",
+            "old-mill",
+            "--gm-reply",
+            "--json",
+          )
+        ).json?.error,
+      ).toEqual(wren);
+      // an unseen NPC's refusal still comes when no mover the party sees refuses
+      expect(
+        (
+          await bardoIn(
+            dir,
+            "move",
+            "hollis",
+            "wren",
+            "--to",
+            "square",
+            "--json",
+          )
+        ).json?.error,
+      ).toEqual({
+        code: "NO_EXIT",
+        message:
+          "Hollis cannot go to Millbrook Square: no exit leads straight there.",
+        hint: "--gm-reply gives the whole reply.",
+      });
+    },
+    60_000 * SLOW,
   );
 });

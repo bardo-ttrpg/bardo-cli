@@ -333,12 +333,15 @@ const said = <T>(
   world: Pick<MoveWorld, "gmView">,
 ): T | Refusal =>
   isRefusal(result) && !world.gmView
-    ? {
-        ...result,
-        message:
-          result.message.charAt(0).toUpperCase() + result.message.slice(1),
-      }
+    ? { ...result, message: capital(result.message) }
     : result;
+
+/** The first letter upper-cased, where that keeps its length ("ß" stays, not "SS"). */
+const capital = (text: string) => {
+  const [first = ""] = text;
+  const up = first.toUpperCase();
+  return up.length === first.length ? up + text.slice(first.length) : text;
+};
 
 /** Where the party's characters stand at the minute: whoever stands there with them, the party sees (#122). */
 const partyPlaces = (
@@ -674,6 +677,9 @@ function moveTo(
   const legOf: Record<string, number> = {};
   const engine0 = engineOf(ctx);
   const withParty = partyPlaces(world, engine0.clock);
+  // the party's reply gives a refusal about a mover it sees before one about a mover it does not,
+  // whatever the order typed: which comes first would tell where the unseen one is (#122)
+  let unseenRefusal: Refusal | undefined;
   for (const m of movers) {
     const at = startOf(m, world, engine0.clock);
     from[m.header.id] = at;
@@ -690,12 +696,15 @@ function moveTo(
       if (!alone && !unseen) return r;
       // an NPC the party does not see reads as from anywhere else with no exit there (none leads
       // from a place to itself), not "already there"; a forced move refuses for nothing else (#122)
-      return typedOnly(
+      const told = typedOnly(
         unseen && !input.force ? { ...r, code: "NO_EXIT" } : r,
         [m],
         input.to,
         world,
       );
+      if (!unseen) return told;
+      unseenRefusal ??= told;
+      continue;
     }
     if (input.force) continue;
     const here = at === null ? undefined : world.entities.get(at);
@@ -739,9 +748,13 @@ function moveTo(
       );
       // of NPCs alone, an NPC the party does not see (#122), or one moving with the party from a
       // secret place it has not found (#117)
-      return alone || unseen || (here && !partyMayName(here, world))
-        ? typedOnly(r, [m], input.to, world)
-        : r;
+      const told =
+        alone || unseen || (here && !partyMayName(here, world))
+          ? typedOnly(r, [m], input.to, world)
+          : r;
+      if (!unseen) return told;
+      unseenRefusal ??= told;
+      continue;
     }
     const leg = Math.round(
       legTime(world, engine0, here.header.id, exit, engine0.clock).minutes,
@@ -760,6 +773,7 @@ function moveTo(
         message: `The exit from ${show(here.header.id).name} to ${show(input.to).name} has no time, so the clock did not move for it. Set its minutes (place-id: minutes) in ${here.path}.`,
       });
   }
+  if (unseenRefusal) return unseenRefusal;
   const engine = engineOf(ctx);
   const reach = engine.clock + minutes;
   if (reach > MAX_CLOCK_MINUTES)
