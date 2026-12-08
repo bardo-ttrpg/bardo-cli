@@ -89,26 +89,69 @@ const foldScripts = (text: string) => {
 export const readAs = (text: string) => foldScripts(skeleton(text));
 
 /**
- * How the fold reads a look-alike, by its lower-case form: as the two lists above read it, the
- * capital's reading first (a Greek capital Υ is read as Y, so υ is too), so the fold stays blind to
- * case. Derived from the lists, so they stay the one table; Latin's own I, which the marker list
- * reads as l, is left out: the fold would read every i as l.
- */
-/**
  * `text` blind to case: every letter a case-blind regular expression takes for another reads as
  * the same (`ᲀ`, an old form of `в`, as `в`), and a few more (`ß` as `ss`, dotless `ı` as `i`).
  */
-const caseless = (text: string) =>
+export const caseless = (text: string) =>
   text.toLowerCase().toUpperCase().toLowerCase();
+
+/**
+ * Capitals of Greek and Cyrillic that look like a Latin capital and neither list above reads, by
+ * their lower-case form (the fold is blind to case): Β, Ζ, Ϲ, Ϳ, Ԛ, Ԝ and Һ.
+ */
+const MORE_LOOKALIKES: Readonly<Record<string, string>> = {
+  "\u03b2": "b", // greek small letter beta, for Β
+  "\u03b6": "z", // greek small letter zeta, for Ζ
+  "\u03f2": "c", // greek lunate sigma symbol, for Ϲ
+  "\u03f3": "j", // greek letter yot, for Ϳ
+  "\u051b": "q", // cyrillic small letter qa, for Ԛ
+  "\u051d": "w", // cyrillic small letter we, for Ԝ
+  "\u04bb": "h", // cyrillic small letter shha, for Һ
+};
+
+/**
+ * Letters the fold keeps as they are, because they look like more than one Latin letter, a
+ * capital like one and the small letter like another (Ν like N, ν like v): a key matches either
+ * (foldSource): Ν and Υ, which the lists read one way each, and Η, whose small letter looks like n.
+ */
+const TWO_WAY: Readonly<Record<string, string>> = {
+  "\u03bd": "nv", // greek small letter nu: Ν, ν
+  "\u03c5": "uy", // greek small letter upsilon: Υ, υ
+  "\u03b7": "hn", // greek small letter eta: Η, η
+};
+
+/**
+ * How the fold reads a look-alike, by its lower-case form: as the lists above read it, the
+ * capital's reading first (a Greek capital Μ is read as M, so μ is too), so the fold stays blind to
+ * case. Derived from the lists, so they stay the tables; Latin's own I, which the marker list
+ * reads as l, is left out: the fold would read every i as l.
+ */
 const FOLD_LOOKALIKES: ReadonlyMap<string, string> = (() => {
   const exact = new Map(FOLD);
   const out = new Map<string, string>();
-  for (const ch of [...exact.keys(), ...Object.keys(SCRIPT_LOOKALIKES)]) {
+  for (const ch of [
+    ...exact.keys(),
+    ...Object.keys(SCRIPT_LOOKALIKES),
+    ...Object.keys(MORE_LOOKALIKES),
+  ]) {
     const low = caseless(ch);
-    if (low.charCodeAt(0) < 0x80) continue;
+    if (low.charCodeAt(0) < 0x80 || TWO_WAY[low] !== undefined) continue;
     const read =
-      exact.get(low.toUpperCase()) ?? SCRIPT_LOOKALIKES[low] ?? exact.get(low);
+      exact.get(low.toUpperCase()) ??
+      SCRIPT_LOOKALIKES[low] ??
+      MORE_LOOKALIKES[low] ??
+      exact.get(low);
     if (read !== undefined) out.set(low, read.toLowerCase());
+  }
+  return out;
+})();
+
+/** What one code unit of a key matches: itself, and a two-way letter that may read as it. */
+const MATCHES: ReadonlyMap<string, string> = (() => {
+  const out = new Map<string, string>();
+  for (const [ch, reads] of Object.entries(TWO_WAY)) {
+    out.set(ch, ch + reads);
+    for (const r of reads) out.set(r, (out.get(r) ?? r) + ch);
   }
   return out;
 })();
@@ -368,9 +411,33 @@ export const fold = (text: string): string =>
  */
 export const foldOf = (text: string): Folded => walk(text, false, true);
 
-/** A regular expression source that matches `key` (a fold) in a foldOf text, across seams. */
-export const foldSource = (key: string): string =>
-  Array.from(key, escapeRe).join(`${SEAM}*`);
+/**
+ * A regular expression source that matches `key` (a fold) in a fold, or across seams in a foldOf
+ * text (`seams`): each two-way letter as itself or what it may read as, and, where the text holds
+ * a two-way letter (`twoWay`, TWO_WAY_IN), each Latin letter as itself or one that may read as it.
+ */
+export const foldSource = (
+  key: string,
+  seams: boolean,
+  twoWay: boolean,
+): string =>
+  Array.from(key, (ch) => {
+    const m = twoWay || TWO_WAY[ch] !== undefined ? MATCHES.get(ch) : undefined;
+    return m === undefined ? escapeRe(ch) : `[${m}]`;
+  }).join(seams ? `${SEAM}*` : "");
+
+/** Whether a fold holds a two-way letter. */
+export const TWO_WAY_IN = new RegExp(`[${Object.keys(TWO_WAY).join("")}]`);
+
+/** Whether `text` (a fold) is what foldSource(key) matches, without seams. */
+export const readsAs = (text: string, key: string): boolean => {
+  const t = Array.from(text);
+  const k = Array.from(key);
+  return (
+    t.length === k.length &&
+    k.every((ch, i) => (MATCHES.get(ch) ?? ch).includes(t[i] ?? ""))
+  );
+};
 
 /**
  * `text` read as fold reads it, but in its own letters and case: compatibility forms read as their

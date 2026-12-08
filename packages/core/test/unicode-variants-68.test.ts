@@ -174,6 +174,9 @@ describe("the checks that compare names agree with the views", () => {
       nameInShownAs({ name: "Zoë Brontë", shownAs: "a girl called Zoe" }),
     ).toBe(true);
     expect(hasWord("Code was Angstrom.", "Ångström")).toBe(true);
+    expect(nameInShownAs({ name: "Rose", shownAs: "a rosé seller" })).toBe(
+      true,
+    );
   });
 });
 
@@ -459,4 +462,108 @@ describe("over-masking, as the written rule has it", () => {
     const h = entity(npc("rose", "Rose", `shown_as: "${PILGRIM}"\n`)).header;
     expect(nameClashes([h], ["a glass of rosé"])(h)).toBe("HIDDEN_NAME_COMMON");
   });
+});
+
+// The second review of the fix (issue #68).
+describe("a name next to the letters of a script that writes no spaces", () => {
+  const cases: [string, string, string][] = [
+    ["김민준", "오늘 김민준을 만났다.", `오늘 ${PILGRIM}을 만났다.`],
+    ["지수", "지수가 웃었다.", `${PILGRIM}가 웃었다.`],
+    ["Ide", "Ide를 만났다", `${PILGRIM}를 만났다`],
+    ["สมชาย", "เราเจอสมชายวันนี้", `เราเจอ${PILGRIM}วันนี้`],
+    ["王明", "我们见到王明了。", `我们见到${PILGRIM}了。`],
+  ];
+  for (const [name, text, shown] of cases)
+    it(`${text} for ${name}`, () => {
+      const lens = party(npc("x", name, `shown_as: "${PILGRIM}"\n`));
+      expect(lens.redact(text)).toBe(shown);
+      expect(readBack(lens, text)).toBe(shown);
+      expect(refused(lens, text)).toBe(true);
+    });
+  it("a name of one character still needs a word's edges", () => {
+    const wang = party(npc("w", "王", `shown_as: "${PILGRIM}"\n`));
+    expect(wang.redact("王明来了。")).toBe("王明来了。");
+    expect(wang.redact("We met 王.")).toBe(`We met ${PILGRIM}.`);
+  });
+  it("a longer word that holds the name is masked: the cost, as documented", () => {
+    const jisu = party(npc("j", "지수", `shown_as: "${PILGRIM}"\n`));
+    expect(jisu.redact("지수함수")).toBe(`${PILGRIM}함수`);
+  });
+});
+
+describe("a letter that looks like two Latin letters matches both", () => {
+  const cases: [string, string][] = [
+    ["Anna", "ΑΝΝΑ"],
+    ["Nina", "ΝΙΝΑ"],
+    ["Nike", "ΝΙΚΕ"],
+    ["Tony", "ΤΟΝΥ"],
+    ["Eve", `E${c(0x3bd)}e`],
+    ["Luke", `L${c(0x3c5)}ke`],
+    ["Bob", "ΒΟΒ"],
+    ["Zeke", "ΖΕΚΕ"],
+    ["Hana", "ΗΑΝΑ"],
+  ];
+  for (const [name, text] of cases)
+    it(`${text} for ${name}`, () => {
+      const lens = party(npc("x", name, `shown_as: "${PILGRIM}"\n`));
+      expect(lens.redact(`We met ${text}.`)).toBe(`We met ${PILGRIM}.`);
+      expect(refused(lens, `We met ${text}.`)).toBe(true);
+    });
+  it("a Greek name with ν is still found as written and in capitals", () => {
+    const lens = party(npc("x", "Ελένη", `shown_as: "${PILGRIM}"\n`));
+    expect(lens.redact("ΕΛΕΝΗ came.")).toBe(`${PILGRIM} came.`);
+    expect(lens.redact("Ελένη came.")).toBe(`${PILGRIM} came.`);
+  });
+});
+
+describe("a known name wins over a hidden one only as a whole word", () => {
+  const MACRON_BELOW = c(0x331);
+  const lens = party(
+    npc("mara", "Mara", `shown_as: "${PILGRIM}"\n`),
+    npc("other", `Mara${MACRON_BELOW}`),
+  );
+  it("as main's keep would, or written as the known name between word edges", () => {
+    expect(lens.redact(`Mara${MACRON_BELOW} came.`)).toBe(
+      `Mara${MACRON_BELOW} came.`,
+    );
+    expect(lens.redact(`_Mara${MACRON_BELOW}_ came.`)).toBe(
+      `_${HIDDEN}_ came.`,
+    );
+    expect(lens.redact(`Mara${MACRON_BELOW}_x came.`)).toBe(
+      `${HIDDEN}_x came.`,
+    );
+  });
+});
+
+describe("marks at the edges of a name", () => {
+  it("a name that begins with a combining mark is found in a text", () => {
+    const lens = party(npc("x", `${c(0x301)}Ide`, `shown_as: "${PILGRIM}"\n`));
+    expect(lens.redact(`We met ${c(0x301)}Ide today.`)).toBe(
+      `We met ${PILGRIM} today.`,
+    );
+  });
+  it("a mark after a name goes with it", () => {
+    for (const m of [c(0x489), c(0x20e3)])
+      expect(ide.redact(`We met Ide${m} today.`)).toBe(
+        `We met ${PILGRIM} today.`,
+      );
+  });
+});
+
+describe("a secret written with a long s", () => {
+  it("is hidden as written, never as the plain word it folds to", () => {
+    const lens = party(npc("hob", "Hob", 'secret:\n  code: "Iſ"\n'));
+    expect(lens.redact("It is here. Iſ.")).toBe(`It is here. ${HIDDEN}.`);
+  });
+});
+
+describe("check warns where a hidden name folds onto a word of another script or spelling", () => {
+  for (const [name, text] of [
+    ["Kai", "ο Νίκος και η Ελένη"],
+    ["Weiss", "ich weiß es nicht"],
+  ] as const)
+    it(`${name} beside ${text}`, () => {
+      const h = entity(npc("x", name, `shown_as: "${PILGRIM}"\n`)).header;
+      expect(nameClashes([h], [text])(h)).toBe("HIDDEN_NAME_COMMON");
+    });
 });
