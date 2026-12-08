@@ -78,6 +78,7 @@ Example: Wren's backpack is closed, with a letter inside. Tamsin, beside her, pe
   - `record` text, to its witnesses;
   - `learn` facts and beliefs, in the learner's own view.
 - Public text is still redacted: a hidden name in it reads as its shown-as, and a secret value as `[hidden]`, until the view learns it.
+- A hidden name or a secret value is found as a whole word in any variant a reader cannot tell from it: another case, accents added or dropped (`Zoe` for `Zoë`, `José` for `Jose`), full-width letters, the common look-alike letters of other scripts (a Cyrillic `і` for `i`) and invisible characters inside it. The views and the recap check read text through the same form (`skeleton.ts`), so whatever a view hides, the recap check refuses. An accent on a letter of another script (a kana's voicing mark, a Devanagari vowel sign) spells, and is kept.
 
 ## Things a character carries
 
