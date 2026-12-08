@@ -1049,7 +1049,7 @@ describe("files Bardo cannot read or write, GM side (issue #125 review)", () => 
       {
         code: "BAD_FILE",
         message:
-          "tables/ is not a folder: a file stands in its place. Move the file away, then run bardo check.",
+          "tables/ cannot be listed: it, or a folder above it, is a file. Move the file away, then run bardo check.",
       },
     ]);
     for (const args of [
@@ -1061,7 +1061,7 @@ describe("files Bardo cannot read or write, GM side (issue #125 review)", () => 
       expect(r.code, args.join(" ")).toBe(4);
       expect(r.json?.error, args.join(" ")).toEqual({
         code: "BAD_FILE",
-        message: "tables/ is not a folder: a file stands in its place.",
+        message: "tables/ cannot be listed: it, or a folder above it, is a file.",
         hint: "Move the file away, then run bardo check.",
       });
     }

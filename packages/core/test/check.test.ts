@@ -320,7 +320,7 @@ describe("check", () => {
       made: 1,
       found: [{ who: "ghost-finder", at: 1 }],
     };
-    const unknown = (folders: ("thing" | "npc" | "place")[]) =>
+    const unknown = (folders: ("thing" | "npc" | "place" | "faction")[]) =>
       storyIssues({
         threads: [],
         clues: [clue],
@@ -339,6 +339,8 @@ describe("check", () => {
     expect(unknown(["npc"])).toEqual([]);
     // places/ refused: it may lie at a place there; a place finds nothing
     expect(unknown(["place"])).toEqual([found]);
+    // factions/ refused: a clue may lie at a faction there; a faction finds nothing
+    expect(unknown(["faction"])).toEqual([found]);
     expect(unknown([])).toEqual([lies, found]);
   });
   it("names a refused table, story file, entity or knowledge file to the party by its kind alone (#119)", () => {

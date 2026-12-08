@@ -349,7 +349,7 @@ export const fileFailure = (
   if (access === "read" && folder && code === "ENOTDIR")
     return bardoError(
       "BAD_FILE",
-      `${rel} is not a folder: a file stands in its place.`,
+      `${rel} cannot be listed: it, or a folder above it, is a file.`,
       "Move the file away, then run bardo check.",
       rel,
     );

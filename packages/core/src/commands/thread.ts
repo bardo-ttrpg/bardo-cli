@@ -678,7 +678,7 @@ export function storyIssues(world: {
         issue(`Clue ${c.id} points to ${targetText(p)}, which does not exist.`);
     }
     // a clue lies at a place, on a thing or with an NPC; a character or an NPC finds it
-    if (c.at !== null && !has(c.at, ["place", "thing", "npc"]))
+    if (c.at !== null && !has(c.at, ["place", "thing", "npc", "faction"]))
       issue(`Clue ${c.id} lies at ${c.at}, which does not exist.`);
     for (const f of c.found)
       if (!has(f.who, ["character", "npc"]))
