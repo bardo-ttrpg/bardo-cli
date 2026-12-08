@@ -207,10 +207,10 @@ const bare = (word: string) =>
  */
 export const typedRefusal = (
   e: BardoError,
-  invocation: Invocation,
+  invocation: () => Invocation,
 ): BardoError => {
   if (!e.message.includes("“") && !e.hint?.includes("“")) return e;
-  const { typed, gmReply, gm } = invocation;
+  const { typed, gmReply, gm } = invocation();
   if (gm) return e;
   const said = new Set<string>();
   for (const text of [e.message, e.hint ?? ""])
@@ -460,7 +460,7 @@ export const protect = (outcome: Outcome) =>
     if (!o.ok)
       o = {
         ok: false,
-        error: typedRefusal(unreadRefusal(o.error), lensing.invocation()),
+        error: typedRefusal(unreadRefusal(o.error), lensing.invocation),
       };
     const r = rendered(
       sanitizeOutcome(o, (k) => lens.redact(k)),
