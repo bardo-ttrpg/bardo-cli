@@ -130,6 +130,8 @@ export interface CheckInput {
   readonly packText?: string | null;
   /** The GM's report: a player's leaves GM-only rolls out of its warnings. */
   readonly gm?: boolean;
+  /** Tracked files that are there but could not be read (a link out, a pipe): the caller reports each; nothing else here should. */
+  readonly refused?: readonly string[];
   /**
    * A player's report, from the party's sight log (ADR 0007): its re-rolls are those the party
    * reads (playerView/rerolls.ts seenRerolls), `read` naming and redacting what the log holds as
@@ -326,6 +328,12 @@ export function checkCampaign(input: CheckInput): CheckReport {
         unread.set(f.path.slice(folder.length + 1, -".md".length), kind);
       } else throw e;
     }
+  }
+  for (const path of input.refused ?? []) {
+    const [folder = ""] = path.split("/");
+    const kind = kindForFolder(folder);
+    if (kind && path.endsWith(".md"))
+      unread.set(path.slice(folder.length + 1, -".md".length), kind);
   }
   if (entities.size > MAX_ENTITIES)
     err(
@@ -1060,8 +1068,14 @@ export function checkCampaign(input: CheckInput): CheckReport {
       f.path,
     );
   }
+  const refusedPaths = new Set(input.refused ?? []);
   for (const [path, want] of expected)
-    if (want !== null && !present.has(path) && isTrackedPath(path)) {
+    if (
+      want !== null &&
+      !present.has(path) &&
+      isTrackedPath(path) &&
+      !refusedPaths.has(path)
+    ) {
       handEdits.push({ path, hash: null });
       warn("HAND_EDIT", "This file was deleted outside Bardo.", path);
     }
