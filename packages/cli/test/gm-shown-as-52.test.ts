@@ -157,14 +157,50 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       expect(t).toContain(`- Here: Sister Ide ${PILGRIM}\n`);
       expect(t).toContain("- Here: Brother Cole\n");
       expect(t).toContain("- Here: Hollis\n");
-      // once per brief: the people here follow who is here
-      expect(t).toContain("- Sister Ide: grit 1");
-      expect(t.split(PILGRIM)).toHaveLength(2);
+      // every line that names her: the cap may leave any one of them out
+      expect(t).toContain(`- Sister Ide ${PILGRIM}: grit 1`);
       const lines = (await data(dir, ...args)).briefSections.flatMap(
         (s: { briefLines: string[] }) => s.briefLines,
       );
       expect(lines).toContain(`Here: Sister Ide ${PILGRIM}`);
       expect(lines).toContain("Here: Brother Cole");
+    }
+  });
+
+  it("brief --gm: no line the word cap keeps names them bare", async () => {
+    const dir = copyExample();
+    made.push(dir);
+    await ok(
+      dir,
+      "add",
+      "npc",
+      "Brother Cole",
+      "--id",
+      "cowled-monk",
+      "--shown-as",
+      "a cowled monk",
+      "--at",
+      "lantern-inn",
+    );
+    // a long limit leaves room for short lines alone: at 380 words for none that names him
+    for (const [words, kept] of [
+      [340, 1],
+      [380, 0],
+    ] as const) {
+      await ok(
+        dir,
+        "limits",
+        "add",
+        "line",
+        Array(words).fill("hush").join(" "),
+      );
+      const named = (await text(dir, "brief", "--gm"))
+        .split("\n")
+        .filter((l) => l.includes("Brother Cole"));
+      expect(named, `${words} words`).toHaveLength(kept);
+      for (const l of named)
+        expect(l).toContain("Brother Cole (to the party: a cowled monk)");
+      await ok(dir, "undo");
     }
   });
 
