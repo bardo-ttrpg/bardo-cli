@@ -5,7 +5,13 @@
  * it is never undone (undo while paused rewinds the game, and the pause stays), and resume ends
  * it. Its reason is the GM's alone.
  */
-import { type Noop, type Plan, plan, validLine } from "../commands/plan.ts";
+import {
+  badLine,
+  type Noop,
+  type Plan,
+  plan,
+  validLine,
+} from "../commands/plan.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import type { EventLine } from "../log/events.ts";
 
@@ -92,10 +98,7 @@ export function decidePause(
   events: readonly EventLine[],
 ): Plan<PauseOutput> | Noop<PauseOutput> | Refusal {
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const p = pauseOf(events);
   if (p !== null) return { noop: true, output: { gamePaused: true } };
   return plan({

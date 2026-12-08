@@ -46,6 +46,10 @@ export const ERROR_CODES = {
     "refusal",
     "This folder already holds a campaign (bardo.json exists).",
   ],
+  INIT_STOPPED: [
+    "refusal",
+    "This folder holds a campaign whose bardo init stopped part-way: it has no bardo.json yet. Run the same bardo init again with --here to finish it.",
+  ],
   BAD_CAMPAIGN: [
     "campaign",
     "bardo.json or a file under .bardo/ cannot be read.",
@@ -447,7 +451,7 @@ export const ERROR_CODES = {
   ],
   CHECK_FAILED: [
     "refusal",
-    "check found errors; --accept adopts hand edits only when every file is valid.",
+    "check found errors (its report lists them); --accept adopts hand edits only when every file is valid.",
   ],
   WORLD_CONFLICT: [
     "refusal",

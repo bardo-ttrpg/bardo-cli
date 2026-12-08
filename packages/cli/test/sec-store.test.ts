@@ -473,10 +473,18 @@ describe.skipIf(process.platform === "win32")(
           expect(spawnBounded("mkfifo", [join(dir, rel)]).status).toBe(0);
           const r = timed(dir, [...args]);
           expect(r.signal).toBeNull();
-          expect(r.json).toMatchObject({
-            ok: false,
-            error: { code: "BAD_FILE" },
-          });
+          // check reports it among its errors (#75)
+          expect(r.json).toMatchObject(
+            args[0] === "check"
+              ? {
+                  ok: false,
+                  error: { code: "CHECK_FAILED" },
+                  data: {
+                    errors: [expect.objectContaining({ code: "BAD_FILE" })],
+                  },
+                }
+              : { ok: false, error: { code: "BAD_FILE" } },
+          );
         },
         20_000 * SLOW,
       );
@@ -750,7 +758,10 @@ describe("store #11: the event number has an upper bound", () => {
       `${first}\n${JSON.stringify({ ...line, seq: HUGE, id: `ev-${HUGE}` })}\n`,
     );
     const c = await bardoIn(dir, "--json", "check");
-    expect(c.json).toMatchObject({ ok: true });
+    expect(c.json).toMatchObject({
+      ok: false,
+      error: { code: "CHECK_FAILED" },
+    });
     expect(JSON.stringify(c.json)).toContain("BAD_LOG");
     const r = await bardoIn(dir, "--json", "counter", "wren", "hp", "-1");
     if (r.json?.ok) expect(r.json).toMatchObject({ revision: 2 });
@@ -1165,7 +1176,7 @@ describe("final round N-P3-3: party check reports what makes changing commands r
     const c = await bardoIn(dir, "--json", "check");
     expect(c.code).toBe(2);
     expect(c.json).toMatchObject({
-      ok: true,
+      ok: false,
       data: {
         errors: [
           {

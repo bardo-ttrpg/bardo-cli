@@ -88,7 +88,7 @@ describe("undo names an entity it removes as the party knows it, from the file a
   });
 });
 
-describe("an error that carries a report names check --gm when a path is shown with a hidden name replaced", () => {
+describe("a report that fails names check --gm when a path is shown with a hidden name replaced", () => {
   const crash = (dir: string, who: string) => {
     const crashed = bardoBin(dir, ["counter", who, "hp", "-1", "--json"], {
       BARDO_TESTING: "1",
@@ -96,8 +96,9 @@ describe("an error that carries a report names check --gm when a path is shown w
     });
     expect(crashed.code, crashed.stdout + crashed.stderr).toBe(86);
   };
+  // check answers with its report, so the note is the PATHS_HIDDEN warning any report gets (#75)
   const hintOf = (r: { json: unknown }) =>
-    String((r.json as { error?: { hint?: string } }).error?.hint);
+    JSON.stringify((r.json as { warnings?: unknown }).warnings);
 
   it("a pending journal that writes a hidden-name path gets the hint, and no hidden name", async () => {
     const dir = fresh();

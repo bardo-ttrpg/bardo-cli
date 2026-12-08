@@ -9,7 +9,7 @@ import {
   warningsSeen,
 } from "@bardo/core";
 import { Effect } from "effect";
-import { BardoError, bardoError, messageOf, ReportedError } from "./errors.ts";
+import { BardoError, bardoError, messageOf } from "./errors.ts";
 import { viewLens } from "./lens.ts";
 import type { Printable, Success } from "./output.ts";
 import { NAMED_FOLDER_TEXTS, type Store } from "./store.ts";
@@ -110,6 +110,9 @@ export const UNVIEWABLE =
  * m7 P3-14). Fixed text only, never the campaign's.
  */
 const UNVIEWABLE_HINTS: Readonly<Record<string, string>> = {
+  // check cannot run while another command holds the lock either
+  LOCK_TIMEOUT:
+    "Try again. Bardo never takes the lock from a running command; if none is running, remove .bardo/lock by hand.",
   CAMPAIGN_TOO_NEW:
     "Update Bardo (pnpm add -g @bardo-ttrpg/cli), then run the command again; bardo check names the campaign's format.",
 };
@@ -161,6 +164,15 @@ const sanitize = (value: unknown, key: (k: string) => string): unknown => {
     }),
   );
 };
+/** An error's words as `shown` makes them: sanitised, or seen through a lens. */
+const errorShown = (
+  e: NonNullable<Success["error"]>,
+  shown: (text: string) => string,
+) => ({
+  code: e.code,
+  message: shown(e.message),
+  hint: e.hint === null ? null : shown(e.hint),
+});
 const sanitizeOutcome = (o: Outcome, key: (k: string) => string): Outcome => {
   const s = (t: string) => stripControl(t);
   if (o.ok) {
@@ -172,6 +184,9 @@ const sanitizeOutcome = (o: Outcome, key: (k: string) => string): Outcome => {
         message: s(w.message),
         ...(w.path === undefined ? {} : { path: s(w.path) }),
       })),
+      ...(success.error === undefined
+        ? {}
+        : { error: errorShown(success.error, s) }),
     };
     return {
       ok: true,
@@ -181,23 +196,7 @@ const sanitizeOutcome = (o: Outcome, key: (k: string) => string): Outcome => {
           : { ...success, ...common },
     };
   }
-  const e = o.error;
-  const props = {
-    code: e.code,
-    message: s(e.message),
-    hint: e.hint === null ? null : s(e.hint),
-  };
-  return {
-    ok: false,
-    error:
-      e instanceof ReportedError
-        ? new ReportedError(props, {
-            command: e.report.command,
-            data: sanitize(e.report.data, key),
-            text: s(e.report.text),
-          })
-        : new BardoError(props),
-  };
+  return { ok: false, error: new BardoError(errorShown(o.error, s)) };
 };
 
 /** Bytes around the parts of a rendered text that came from data. Control characters, so no sanitised data holds them. */
@@ -358,29 +357,15 @@ export const protect = (outcome: Outcome) =>
       true,
     );
     const p = r.outcome;
-    if (!p.ok) {
-      const e = p.error;
-      const report = e instanceof ReportedError ? e.report : null;
-      const pathsHidden = report ? hidesPath(lens, report.data) : false;
-      const hint =
-        e.hint === null
-          ? null
-          : `${lens.redact(e.hint)}${pathsHidden ? ` To repair files, ${PATHS_HIDDEN_HINT}.` : ""}`;
-      const props = { code: e.code, message: lens.redact(e.message), hint };
-      return failed(
-        report
-          ? new ReportedError(props, {
-              command: report.command,
-              data: redactDeep(lens, report.data),
-              text: lens.redact(report.text),
-            })
-          : new BardoError(props),
-      );
-    }
+    if (!p.ok)
+      return failed(new BardoError(errorShown(p.error, (t) => lens.redact(t))));
     const s = p.success;
     const pathsHidden = hidesPath(lens, s.data) || hidesPath(lens, s.warnings);
     return printed({
       ...s,
+      ...(s.error === undefined
+        ? {}
+        : { error: errorShown(s.error, (t) => lens.redact(t)) }),
       data: redactDeep(lens, s.data),
       warnings: [
         ...redactWarnings(lens, s.warnings),

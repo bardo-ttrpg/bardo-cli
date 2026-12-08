@@ -22,7 +22,7 @@ import { hasControl, utf8Length } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import { type Noop, type Plan, plan, validLine } from "./plan.ts";
+import { badLine, type Noop, type Plan, plan, validLine } from "./plan.ts";
 import { type Beliefs, beliefOf, believedAt, type Seen } from "./set.ts";
 
 /** What `<toward>` names the whole party with. */
@@ -109,10 +109,7 @@ export function decideBond(
   if (input.toward === h.id)
     return refuse("USAGE", "A bond is toward someone else.");
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   if (
     input.note !== null &&
     (input.note.trim() === "" ||

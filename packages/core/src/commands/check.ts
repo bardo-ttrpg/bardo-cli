@@ -248,6 +248,8 @@ export function checkCampaign(input: CheckInput): CheckReport {
       );
 
   const entities = new Map<string, Entity>();
+  /** The kind of each entity file that does not parse, by its file name: its BAD_FILE is the one report of it. */
+  const unread = new Map<string, EntityKind>();
   const texts = new Map<string, string>();
   const text = (e: Entity) => texts.get(e.header.id) ?? "";
   // factions/ last: the other folders keep an id a file there shares (SHARED_FOLDER)
@@ -315,13 +317,14 @@ export function checkCampaign(input: CheckInput): CheckReport {
           `factions/ is where the factions module keeps its factions, and this file does not read as one (${e.message}${e.line ? `, line ${e.line}` : ""} [${e.code}]), so Bardo skips it.`,
           f.path,
         );
-      else if (e instanceof EntityFileError)
+      else if (e instanceof EntityFileError) {
         err(
           "BAD_FILE",
           `${e.message}${e.line ? ` (line ${e.line})` : ""} [${e.code}]`,
           f.path,
         );
-      else throw e;
+        unread.set(f.path.slice(folder.length + 1, -".md".length), kind);
+      } else throw e;
     }
   }
   if (entities.size > MAX_ENTITIES)
@@ -329,8 +332,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
       "TOO_MANY_ENTITIES",
       `More than ${MAX_ENTITIES.toLocaleString("en-US")} entities.`,
     );
+  // an id whose file does not parse is of its folder's kind: what names it is no error of its own
   const kindOf = (id: string): EntityKind | undefined =>
-    entities.get(id)?.header.kind;
+    entities.get(id)?.header.kind ?? unread.get(id);
   // what tells a hidden name is also an ordinary word: the words of the campaign's text and log
   const clashOf = nameClashes(
     [...entities.values()].map((e) => e.header),
@@ -359,6 +363,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
           (h.kind === "thing" &&
             (k === "character" ||
               k === "npc" ||
+              unread.has(h.at) ||
               entities.get(h.at)?.header.capacity !== undefined))
         )
       )
@@ -538,7 +543,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     allClaims.push(...k.claims);
   }
   for (const c of allClaims)
-    if (c.about.kind === "name" && !entities.has(c.about.id))
+    if (c.about.kind === "name" && kindOf(c.about.id) === undefined)
       warn(
         "UNKNOWN_REFERENCE",
         `A name claim (${c.id}) points at an entity that does not exist.`,

@@ -39,6 +39,7 @@ import { carrierOf, presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import { parseAssignments } from "./add.ts";
 import {
+  badLine,
   type FileWrite,
   type Noop,
   type Plan,
@@ -118,10 +119,7 @@ export function decideSet(
       "Name what changes: key=value, --unset <key> or --reveal <key>.",
     );
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const assigned = parseAssignments(
     input.assign,
     input.secret ? "secret" : "fact",

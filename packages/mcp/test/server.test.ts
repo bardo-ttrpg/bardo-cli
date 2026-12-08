@@ -1,6 +1,7 @@
 // The MCP server, driven as a desktop app drives it: the SDK's client over stdio, against the
 // built bin (pnpm build), with a campaigns folder of its own.
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -271,6 +272,18 @@ setInterval(() => undefined, 1000);
     });
     expect(create.text).toContain("NO_CREATION_RULE");
     expect(create.text).not.toContain(HAND_EDIT_HERE.trim());
+    // check's own CHECK_FAILED line names --accept's hand edits and asks for none: a torn log
+    // line is one bardo check --fix repairs (PR #107 review)
+    rmSync(join(root, "torn"), { recursive: true, force: true });
+    expect(
+      (await call({ campaign: "torn", args: ["init", "--name", "T"] })).isError,
+    ).toBe(false);
+    appendFileSync(join(root, "torn", ".bardo", "events.jsonl"), '{"seq":');
+    const failed = await call({ campaign: "torn", args: ["check"] });
+    expect(failed.isError).toBe(true);
+    expect(failed.text).toContain("CHECK_FAILED");
+    expect(failed.text).toContain("bardo check --fix");
+    expect(failed.text).not.toContain(HAND_EDIT_HERE.trim());
     rmSync(join(root, "torn"), { recursive: true, force: true });
   });
   // #72: parallel calls on one campaign raced, and all but one got STALE

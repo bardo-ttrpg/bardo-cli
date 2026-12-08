@@ -19,7 +19,7 @@ import { peopleAt } from "../world/perception.ts";
 import { exitWords, hiddenWrite, wayId, wayKnowledge } from "../world/ways.ts";
 import { standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import { type FileWrite, type Plan, plan, validLine } from "./plan.ts";
+import { badLine, type FileWrite, type Plan, plan, validLine } from "./plan.ts";
 import { knowledgeWrite } from "./record.ts";
 
 export const EXPLORATION = "exploration";
@@ -39,7 +39,7 @@ const placeOrRefuse = (
 const reasonOk = (reason: string | null) =>
   reason === null || validLine(reason, 200)
     ? null
-    : refuse("BAD_TEXT", "--reason must be one line of up to 200 characters.");
+    : refuse("BAD_TEXT", badLine("--reason", reason, 200));
 
 export interface ExitInput {
   readonly from: string;

@@ -15,7 +15,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
-import { type ErrorCode, validCampaignName } from "@bardo/core";
+import { ERROR_CODES, type ErrorCode, validCampaignName } from "@bardo/core";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { jsonMode } from "../../cli/src/argv.ts";
@@ -232,7 +232,10 @@ const answer = (args: readonly string[], r: Ran) => {
   const tail =
     r.code !== 0 &&
     plain &&
-    /\bby hand\b|\bhand edits?\b|\bedit the file\b/i.test(said)
+    // CHECK_FAILED's own line names --accept's hand edits; it asks for none (PR #107 review)
+    /\bby hand\b|\bhand edits?\b|\bedit the file\b/i.test(
+      said.replaceAll(ERROR_CODES.CHECK_FAILED[1], ""),
+    )
       ? HAND_EDIT_HERE
       : "";
   return text(`${said}${tail}`, r.code !== 0);

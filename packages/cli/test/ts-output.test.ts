@@ -1,7 +1,6 @@
 import { stripControl } from "@bardo/core";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { DATA_CLOSE, DATA_OPEN, emission } from "../src/boundary.ts";
-import { BardoError, bardoError, ReportedError } from "../src/errors.ts";
 import { erased, type Printable, type Success } from "../src/output.ts";
 import { readSeams } from "../src/seams.ts";
 
@@ -30,26 +29,6 @@ describe("Success", () => {
     expect(shown.data).toEqual({ n: 2 });
     expect(shown.render({ n: 5 })).toBe("n=5");
     expectTypeOf(shown.data).toEqualTypeOf<unknown>();
-  });
-});
-
-describe("ReportedError", () => {
-  it("only a reported error carries a report", () => {
-    const plain = bardoError("USAGE", "m");
-    const reported = new ReportedError(
-      { code: "PENDING_RECOVERY", message: "m", hint: null },
-      { command: "check", data: { a: 1 }, text: "t" },
-    );
-    expect(plain instanceof ReportedError).toBe(false);
-    expect(reported instanceof BardoError).toBe(true);
-    expect(reported._tag).toBe("BardoError");
-    expect(reported.report).toEqual({
-      command: "check",
-      data: { a: 1 },
-      text: "t",
-    });
-    expectTypeOf<BardoError>().not.toHaveProperty("report");
-    expectTypeOf<ReportedError>().toHaveProperty("report");
   });
 });
 

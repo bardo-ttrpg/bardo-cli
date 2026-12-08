@@ -26,7 +26,7 @@ import type { CalendarDef } from "../time/calendar.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
 import { type CounterOutput, decideCounter, MAX_COUNTER } from "./counter.ts";
-import { type Plan, plan, validLine } from "./plan.ts";
+import { badLine, type Plan, plan, validLine } from "./plan.ts";
 import { type Beliefs, believedAt } from "./set.ts";
 
 export const MAX_XP_STEP = 1_000_000;
@@ -157,10 +157,7 @@ export function decideAdvance(
       `“${input.id}” is a ${e.header.kind}: only characters and NPCs advance.`,
     );
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse(
-      "BAD_TEXT",
-      "--reason must be one line of up to 200 characters.",
-    );
+    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const h = e.header;
   const party = world.party.includes(h.id);
   // a counter's value is the party's when it is a party character's and not secret (counterSeen)
