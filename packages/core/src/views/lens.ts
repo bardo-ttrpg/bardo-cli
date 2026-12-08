@@ -467,10 +467,21 @@ function replacer(
         (m) => at - m.length >= last && text.startsWith(m, at - m.length),
       );
       const lead = leads.find((m) => edgeAt(EDGE_BEFORE, text, at - m.length));
-      // a sight keeps as written a name whose own marks a letter stands before (`Iſ⃣Kai`): taken
-      // along, the word before them would lose its edge; left, they would stand on the shown-as.
-      // Read back, the view finds it there as it does in any text
-      if (opts.sight && lead === undefined && leads.length > 0) {
+      const after = marksAfter(text, to);
+      // ...but in a sight, only up to a word's edge, which the word after keeps
+      const tails = [...(marks.tails.get(t) ?? [])].filter((m) =>
+        text.startsWith(m, own),
+      );
+      const tail = tails.find((m) => edgeAt(EDGE_AFTER, text, own + m.length));
+      const cut = opts.sight === true && !edgeAt(EDGE_AFTER, text, after);
+      // a sight keeps as written a name whose own marks a letter stands beside (`Iſ⃣Kai`,
+      // `कमला͏Nó` for a hidden `कमला͏`): taken along, the word beside would lose its edge; left,
+      // they would stand on the shown-as. Read back, the view finds it there as in any text
+      if (
+        opts.sight &&
+        ((lead === undefined && leads.length > 0) ||
+          (cut && tail === undefined && tails.length > 0))
+      ) {
         left = false;
         continue;
       }
@@ -478,16 +489,7 @@ function replacer(
         marksBefore(text, at, last),
         at - (lead?.length ?? 0),
       );
-      const after = marksAfter(text, to);
-      // ...but in a sight, only up to a word's edge, which the word after keeps
-      const tail = [...(marks.tails.get(t) ?? [])].find(
-        (m) =>
-          text.startsWith(m, own) && edgeAt(EDGE_AFTER, text, own + m.length),
-      );
-      const end =
-        opts.sight && !edgeAt(EDGE_AFTER, text, after)
-          ? Math.max(own + (tail?.length ?? 0), at)
-          : after;
+      const end = cut ? Math.max(own + (tail?.length ?? 0), at) : after;
       let head = text.slice(last, start);
       const art = ARTICLE_BEFORE.exec(head);
       if (art && STARTS_WITH_ARTICLE.test(rep)) {

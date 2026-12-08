@@ -718,6 +718,16 @@ describe("marks before a match belong to the letter before them", () => {
       `rosé${c(0x301)}${PILGRIM}`,
     );
   });
+  it("a name's own trailing joiner before a letter: a sight keeps the name as written", () => {
+    const lens = party(
+      npc("kamala", `कमला${c(0x34f)}`, 'shown_as: "a weaver"\n'),
+      npc("hob", "Hob", 'secret:\n  code: "Nó"\n'),
+    );
+    const text = `कमला${c(0x34f)}Nó came.`;
+    expect(lens.tokenize(text)).toBe(text);
+    expect(lens.redact(text)).toBe(`a weaver${HIDDEN} came.`);
+    expect(readBack(lens, text)).toBe(`a weaver${HIDDEN} came.`);
+  });
   it("the next word keeps its own marks", () => {
     const ram = party(npc("ram", "राम", 'shown_as: "X"\n'));
     // main: `क्X`
