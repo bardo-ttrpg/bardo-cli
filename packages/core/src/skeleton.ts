@@ -131,7 +131,12 @@ const walk = (text: string, cased: boolean): Skeleton => {
     const cp = String.fromCodePoint(text.codePointAt(i) ?? c);
     const end = i + cp.length;
     for (const p of partsOf(cp)) {
-      if (p.kind === "unseen" || (p.kind === "mark" && accented)) continue;
+      if (p.kind === "unseen") continue;
+      if (p.kind === "mark" && accented) {
+        // an accent read through belongs to its letter: a match that ends there takes it along
+        if (to.length > 0) to[to.length - 1] = end;
+        continue;
+      }
       if (p.kind === "base") accented = p.accented;
       const s = cased ? p.seen : p.folded;
       out += s;
