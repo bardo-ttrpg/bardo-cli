@@ -10,6 +10,7 @@ import {
 } from "../knowledge/knowledge.ts";
 import { CORE, MODULES } from "../modules/modules.ts";
 import { nameToken, outsideTokens } from "../sight/sight.ts";
+import { seenForm, skeleton, skeletonOf } from "../skeleton.ts";
 import { escapeRe, stripControl } from "../text.ts";
 import type { Entity } from "../world.ts";
 
@@ -148,9 +149,10 @@ export function secretFit(value: Scalar): SecretFit {
   if (s === "") return "empty";
   // before the length: a one-digit secret stat is hidden by its key, never refused (PR #80 review)
   if (numericSecret(value)) return "unsearchable";
-  if (s.length < MIN_REDACTED) return "short";
-  if (!/[\p{L}\p{N}]/u.test(s) || PROTOCOL_WORDS.has(s.toLowerCase()))
-    return "unsearchable";
+  // a value is searched for by its skeleton: one shorter than the value (`à̖` reads `a`) is too short
+  const k = skeleton(s);
+  if (s.length < MIN_REDACTED || k.length < MIN_REDACTED) return "short";
+  if (!/[\p{L}\p{N}]/u.test(k) || PROTOCOL_WORDS.has(k)) return "unsearchable";
   return "searchable";
 }
 
@@ -159,18 +161,36 @@ export function secretToken(value: Scalar): string | null {
   return secretFit(value) === "searchable" ? normalSecret(value) : null;
 }
 
-const key = (s: string) => stripControl(s).normalize("NFC").toLowerCase();
+/** The form names and secret values are compared in: their skeleton (skeleton.ts). */
+const key = skeleton;
 // `_` joins a word to the next (max_hp, pip_max): a name inside such a word is no name. But a run
 // of `_` at a word's edge is Markdown's _emphasis_ or __strong__ around a name, which counts (#68)
 const BEFORE = "(?<![\\p{L}\\p{N}])(?<![\\p{L}\\p{N}]_+)(?<!\\p{N}[.,])";
 const AFTER = "(?![\\p{L}\\p{N}])(?!_+[\\p{L}\\p{N}])(?![.,]\\p{N})";
 
-/** Whether `text` holds `term` as a whole word, ignoring case. */
+/** Whether `text` holds `term` as a whole word, in any variant its skeleton reads through. */
 export function hasWord(text: string, term: string): boolean {
-  return new RegExp(`${BEFORE}${escapeRe(key(term))}${AFTER}`, "iu").test(
-    stripControl(text).normalize("NFC"),
+  return new RegExp(`${BEFORE}${escapeRe(key(term))}${AFTER}`, "u").test(
+    skeleton(text),
   );
 }
+
+/**
+ * The whole-word matches of `re` (built from keys) in `text`, read through its skeleton: each
+ * match's key, where it is in the skeleton, and the text it was read from, as written.
+ */
+function* skeletonMatches(text: string, re: RegExp) {
+  const s = skeletonOf(text);
+  for (const m of s.text.matchAll(re)) {
+    const k = m[0];
+    const end = m.index + k.length;
+    const from = s.from[m.index] ?? 0;
+    const to = s.to[end - 1] ?? from;
+    yield { k, sat: m.index, s: s.text, from, to, word: text.slice(from, to) };
+  }
+}
+/** Whether a variant of a name, as written, begins with a capital. */
+const capital = (word: string) => /^\p{Lu}/u.test(seenForm(word));
 
 interface Keep {
   readonly core: string;
@@ -198,29 +218,30 @@ function replacer(
   cased: ReadonlyMap<string, readonly boolean[]> = new Map(),
   nameOnly: ReadonlySet<string> = new Set(),
 ) {
-  if (terms.size === 0)
+  const sorted = [...terms.keys()]
+    .filter((t) => t !== "")
+    .sort((a, b) => b.length - a.length);
+  if (sorted.length === 0)
     return (
       text: string,
       _get?: (term: string, asWord: boolean) => string | null,
       _opts?: ReplaceOptions,
     ) => text.normalize("NFC");
-  const sorted = [...terms.keys()].sort((a, b) => b.length - a.length);
+  // terms are keys, and are matched in the text's skeleton: every variant a reader cannot tell
+  // from the name or value (case, accents, width, invisible characters, look-alikes, issue #68)
   const re = new RegExp(
     `${BEFORE}(?:${sorted.map(escapeRe).join("|")})${AFTER}`,
-    "giu",
+    "gu",
   );
-  const termOf = (m: string) =>
-    terms.has(key(m))
-      ? key(m)
-      : sorted.find((t) => new RegExp(`^${escapeRe(t)}$`, "iu").test(m));
-  const fits = (text: string, at: number, k: Keep) => {
+  // in the skeleton, as keeps are
+  const fits = (s: string, at: number, k: Keep) => {
     const start = at - k.at;
     const end = start + k.core.length;
-    if (start < 0 || end > text.length) return false;
-    if (key(text.slice(start, end)) !== key(k.core)) return false;
+    if (start < 0 || end > s.length) return false;
+    if (s.slice(start, end) !== k.core) return false;
     return (
-      !WORDISH.test(text.slice(start - 1, start) || " ") &&
-      !WORDISH.test(text.slice(end, end + 1) || " ")
+      !WORDISH.test(s.slice(start - 1, start) || " ") &&
+      !WORDISH.test(s.slice(end, end + 1) || " ")
     );
   };
   return (
@@ -229,48 +250,31 @@ function replacer(
     opts: ReplaceOptions = {},
   ) => {
     const text = input.normalize("NFC");
-    // a word of a hidden name may be part of the whole name a control character splits
-    // ("Sis\u001bter Ide"): the output boundary strips them and redacts again, and finds it then
-    const split = nameOnly.size > 0 && stripControl(text) !== text;
     let out = "";
     let last = 0;
-    for (const m of text.matchAll(re)) {
-      const at = m.index;
-      const word = m[0];
-      const t = termOf(word);
-      if (
-        t !== undefined &&
-        (keeps.get(t) ?? []).some((k) => fits(text, at, k))
-      )
-        continue;
-      if (t !== undefined && opts.skip?.(t)) continue;
+    for (const { k: t, sat, s, from: at, to, word } of skeletonMatches(
+      text,
+      re,
+    )) {
+      if (at < last) continue;
+      if ((keeps.get(t) ?? []).some((k) => fits(s, sat, k))) continue;
+      if (opts.skip?.(t)) continue;
       // a word of a hidden name counts only where it is written as a name ("Vell" of "Mara
       // Vell"): in lower case it is an ordinary word (issue #66)
-      if (
-        t !== undefined &&
-        nameOnly.has(t) &&
-        (split || !/^\p{Lu}/u.test(word))
-      )
-        continue;
-      if (opts.bookkeeping && inBookkeeping(text, at, word)) continue;
-      if (at > 0 && key(text.slice(at - 1, at + word.length + 1)) === HIDDEN)
-        continue;
+      if (nameOnly.has(t) && !capital(word)) continue;
+      if (opts.bookkeeping && inBookkeeping(s, sat, t)) continue;
+      if (sat > 0 && s.slice(sat - 1, sat + t.length + 1) === HIDDEN) continue;
       // a name written with a capital, met with a word of it in lower case, may be ordinary words
       // ("will" for "Will"): it is hidden, never shown as the name's disguise, which would tell
       // the party whose name it is and that they exist (issue #66). `get` decides; without one it
       // is hidden.
-      const caps = t === undefined ? undefined : cased.get(t);
+      const caps = cased.get(t);
       const asWord =
         caps !== undefined &&
-        runsOf(word).some((r, i) => caps[i] === true && !/^\p{Lu}/u.test(r));
-      const got =
-        t === undefined
-          ? undefined
-          : get
-            ? get(t, asWord)
-            : asWord
-              ? undefined
-              : terms.get(t);
+        runsOf(seenForm(word)).some(
+          (r, i) => caps[i] === true && !/^\p{Lu}/u.test(r),
+        );
+      const got = get ? get(t, asWord) : asWord ? undefined : terms.get(t);
       // null: the term stays as it is written
       if (got === null) continue;
       let rep = got ?? HIDDEN;
@@ -286,7 +290,7 @@ function replacer(
           rep = rep.charAt(0).toUpperCase() + rep.slice(1);
       }
       out += head + rep;
-      last = at + word.length;
+      last = to;
     }
     return out + text.slice(last);
   };
@@ -315,17 +319,19 @@ export function nameWords(name: string): string[] {
         (w) =>
           /^\p{Lu}/u.test(w) &&
           w.length >= MIN_REDACTED &&
-          !PROTOCOL_WORDS.has(w.toLowerCase()),
+          key(w).length >= MIN_REDACTED &&
+          !PROTOCOL_WORDS.has(key(w)),
       );
 }
 
 /** Whether `text` holds `word` written as a name: as a whole word that begins with a capital. */
 const writtenAsName = (text: string, word: string) =>
   [
-    ...normalName(text).matchAll(
-      new RegExp(`${BEFORE}${escapeRe(key(word))}${AFTER}`, "giu"),
+    ...skeletonMatches(
+      text,
+      new RegExp(`${BEFORE}${escapeRe(key(word))}${AFTER}`, "gu"),
     ),
-  ].some((m) => /^\p{Lu}/u.test(m[0]));
+  ].some((m) => capital(m.word));
 
 /**
  * Whether an entity's id gives away the name it hides behind shown_as: the id holds a word of
@@ -651,6 +657,8 @@ export function makeLens(
   const terms = new Map(secrets);
   const kinds = new Map<string, string>();
   const tokenOf = new Map<string, string | null>();
+  // the stamp of the name a key is a variant of: what a token keeps (nameStamp, textName)
+  const stampOf = new Map<string, string>();
   const cased = new Map<string, readonly boolean[]>();
   // a hidden name that is a name the view knows another entity by, or a word of one, may mean
   // that entity: it reads [hidden], never the shown-as (issue #66)
@@ -701,6 +709,7 @@ export function makeLens(
             ? p.id
             : null,
         );
+        stampOf.set(k, nameStamp(n));
       }
   }
   // each word of a hidden name of more than one, where it is written as a name, reads [hidden]
@@ -725,9 +734,9 @@ export function makeLens(
       .map(nameKey)
       .filter((k) => terms.get(k) !== undefined);
     own.set(p.id, new Set([...(own.get(p.id) ?? []), ...names]));
-    const core = withoutArticle(p.shownAs).normalize("NFC");
+    const core = key(withoutArticle(p.shownAs));
     for (const k of names) {
-      const at = new RegExp(`${BEFORE}${escapeRe(k)}${AFTER}`, "iu").exec(
+      const at = new RegExp(`${BEFORE}${escapeRe(k)}${AFTER}`, "u").exec(
         core,
       )?.index;
       if (at !== undefined) keep(k, core, at);
@@ -741,26 +750,26 @@ export function makeLens(
             .sort((a, b) => b.length - a.length)
             .map(escapeRe)
             .join("|")})${AFTER}`,
-          "giu",
+          "gu",
         );
   const ids = new Set([...world.entities.keys(), ...all.map((p) => p.id)]);
   if (nameRe !== null)
     for (const id of ids) {
       if (terms.has(key(id))) continue;
-      for (const m of id.matchAll(nameRe)) {
-        const k = key(m[0]);
+      for (const m of key(id).matchAll(nameRe)) {
+        const k = m[0];
         if (secrets.has(k) || nameOnly.has(k)) continue;
         if (own.get(id)?.has(k) || (world.entities.has(id) && knows(id)))
-          keep(k, id, m.index);
+          keep(k, key(id), m.index);
         else terms.set(key(id), HIDDEN);
       }
     }
   // a known name that holds a hidden one is that entity's name, and reads as it is
   if (nameRe !== null)
-    for (const n of knownNames)
+    for (const n of knownNames.map(key))
       for (const m of n.matchAll(nameRe)) {
-        const k = key(m[0]);
-        if (!secrets.has(k) && m[0].length < n.length) keep(k, n, m.index);
+        const k = m[0];
+        if (!secrets.has(k) && k.length < n.length) keep(k, n, m.index);
       }
   const base = replacer(terms, keeps, cased, nameOnly);
   const termsIn = (text: string, opts: ReplaceOptions = {}) => {
@@ -839,7 +848,7 @@ export function makeLens(
         // learned, and the name after (textName), whatever its case
         return id === null
           ? shownOrHidden(t, asWord)
-          : nameToken(id, nameStamp(t), asWord);
+          : nameToken(id, stampOf.get(t) ?? nameStamp(t), asWord);
       }),
     );
   const textName = (id: string, stamp: string, asWord = false) => {

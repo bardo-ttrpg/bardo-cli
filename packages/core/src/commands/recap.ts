@@ -5,8 +5,9 @@
  *
  * - A **GM word** is a content word (not a function word: STOP) that some GM-only text holds and
  *   no text the party may see holds anywhere.
- * - A **secret value** or a **name** the party has not learned counts wherever it appears, also
- *   spelled with look-alike letters: the party lens would hide it.
+ * - A **secret value** or a **name** the party has not learned counts wherever it appears, in any
+ *   variant the party lens hides (skeleton.ts: case, accents, width, invisible characters and
+ *   look-alike letters): the lens decides.
  * - A **GM fact value** (one the truth holds that the party does not believe: a `--gm` set, the
  *   truth behind a told falsehood), of any entity, met or not, counts whole wherever it appears;
  *   so does the **name** or an alias **of an entity the party has not met** (a whole name: "the
@@ -63,58 +64,9 @@ export const STOP: ReadonlySet<string> = new Set(
     .filter(Boolean),
 );
 
-/**
- * Latin letters' look-alikes from other scripts (Cyrillic, Greek) that the leak check reads as
- * the letter they look like, besides those skeleton folds. Only ever used to widen what counts.
- */
-const LOOKALIKE: Readonly<Record<string, string>> = {
-  а: "a",
-  в: "b",
-  е: "e",
-  ё: "e",
-  к: "k",
-  м: "m",
-  н: "h",
-  о: "o",
-  р: "p",
-  с: "c",
-  т: "t",
-  у: "y",
-  х: "x",
-  і: "i",
-  ї: "i",
-  ј: "j",
-  ѕ: "s",
-  ԁ: "d",
-  ӏ: "l",
-  ɡ: "g",
-  ο: "o",
-  α: "a",
-  ε: "e",
-  ι: "i",
-  κ: "k",
-  ν: "v",
-  ρ: "p",
-  τ: "t",
-  υ: "u",
-  χ: "x",
-};
-const foldScripts = (text: string) => {
-  let out = "";
-  for (const ch of text) {
-    const low = ch.toLowerCase();
-    const f = LOOKALIKE[low];
-    out += f === undefined ? ch : ch === low ? f : f.toUpperCase();
-  }
-  return out;
-};
-/** `text` as a reader who cannot tell look-alike letters apart reads it. */
-export const readAs = (text: string) => foldScripts(skeleton(text));
-
-/** The sentences of `text`, each as its words, read through look-alikes and lower-cased. */
+/** The sentences of `text`, each as its words, read as their skeletons (skeleton.ts). */
 const sentences = (text: string): string[][] =>
-  readAs(text)
-    .toLowerCase()
+  skeleton(text)
     .split(/[.!?;:\n]+/)
     .map((s) => [...s.matchAll(WORD)].map((m) => m[0]))
     .filter((s) => s.length > 0);
@@ -188,11 +140,11 @@ export function recapChecker(
     const flat = ` ${said.map((s) => s.join(" ")).join(" ")} `;
     for (const t of terms) if (flat.includes(` ${t} `)) found.add(t);
     const named = unmet.filter((t) => flat.includes(` ${t} `));
-    const folded = readAs(text);
     const hidden =
       lens !== null &&
-      // the lens hides it: as [hidden], or behind a shown_as
-      [text, folded].some((t) => lens.redact(t) !== t);
+      // the lens hides it, as [hidden] or behind a shown_as: it reads names and secret values
+      // through their skeletons, as the views do
+      lens.redact(text) !== text.normalize("NFC");
     return found.size === 0 && named.length === 0 && !hidden
       ? null
       : { words: [...found].sort(), unmet: named.sort(), hidden };
