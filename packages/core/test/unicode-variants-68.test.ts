@@ -280,7 +280,10 @@ describe("views and the recap check agree on every variant (property)", () => {
       fc.property(varied, ([value, v]) => {
         const lens = party(npc("hob", "Hob", `secret:\n  code: "${value}"\n`));
         const text = `The code was ${v}.`;
-        expect(lens.redact(text)).toBe(`The code was ${HIDDEN}.`);
+        // a mark left beside the hidden value is no leak: only a space or the end takes it along
+        expect(lens.redact(text).replace(/\p{M}/gu, "")).toBe(
+          `The code was ${HIDDEN}.`,
+        );
         expect(refused(lens, text)).toBe(true);
       }),
     );
@@ -374,10 +377,10 @@ describe("what a character next to a name does: the name is still a whole word",
   for (const [what, ch] of after)
     it(`a ${what} right after a name`, () => {
       const text = `Rook${ch}was here. Acme${ch}crates.`;
-      // a mark after a name (a variation selector, a joiner) is replaced with it
-      const left = /\p{M}/u.test(ch) ? "" : ch;
+      // a mark after a name stays where it is, as on main: a letter beside what replaces the name
+      // would take the word after it
       expect(rook.redact(text)).toBe(
-        `${SMITH}${left}was here. ${HIDDEN}${left}crates.`,
+        `${SMITH}${ch}was here. ${HIDDEN}${ch}crates.`,
       );
       expect(refused(rook, text)).toBe(true);
     });
@@ -571,10 +574,10 @@ describe("a known name wins over a hidden one only as a whole word", () => {
       `Mara${MACRON_BELOW} came.`,
     );
     expect(lens.redact(`_Mara${MACRON_BELOW}_ came.`)).toBe(
-      `_${HIDDEN}_ came.`,
+      `_${HIDDEN}${MACRON_BELOW}_ came.`,
     );
     expect(lens.redact(`Mara${MACRON_BELOW}_x came.`)).toBe(
-      `${HIDDEN}_x came.`,
+      `${HIDDEN}${MACRON_BELOW}_x came.`,
     );
   });
 });
@@ -642,23 +645,23 @@ describe("marks before a match belong to the letter before them", () => {
         "the droid",
         "Zoë",
         `Zoë${VS16}3P${c(0x39f)}`,
-        `${HIDDEN}the droid`,
-        `${HIDDEN}the droid`,
+        `${HIDDEN}${VS16}the droid`,
+        `${HIDDEN}${VS16}the droid`,
       ],
       [
         "Tovy",
         "a tinker",
         "word",
         `pass: word${VS16}Tovy`,
-        `pass: ${HIDDEN}a tinker`,
-        `pass: ${HIDDEN}a tinker`,
+        `pass: ${HIDDEN}${VS16}a tinker`,
+        `pass: ${HIDDEN}${VS16}a tinker`,
       ],
       [
         "Tovy",
         "a tinker",
         "word",
         `Tovy${VS16}word`,
-        `a tinker${HIDDEN}`,
+        `a tinker${VS16}${HIDDEN}`,
         `a tinker${VS16}${HIDDEN}`,
       ],
       [
@@ -666,7 +669,7 @@ describe("marks before a match belong to the letter before them", () => {
         "a tinker",
         "word",
         `Tovy${CGJ}word`,
-        `a tinker${HIDDEN}`,
+        `a tinker${CGJ}${HIDDEN}`,
         `a tinker${CGJ}${HIDDEN}`,
       ],
       [
@@ -674,24 +677,24 @@ describe("marks before a match belong to the letter before them", () => {
         "a sailor",
         "암호",
         `암호${VS16}Øyvind`,
-        `${HIDDEN}a sailor`,
-        `${HIDDEN}a sailor`,
+        `${HIDDEN}${VS16}a sailor`,
+        `${HIDDEN}${VS16}a sailor`,
       ],
       [
         "さくら",
         "a dancer",
         "ｱﾝﾀｹｯﾝ",
         `ｱﾝﾀｹｯﾝ${c(0x331)}さくら`,
-        `${HIDDEN}a dancer`,
-        `${HIDDEN}a dancer`,
+        `${HIDDEN}${c(0x331)}a dancer`,
+        `${HIDDEN}${c(0x331)}a dancer`,
       ],
       [
         "ｱﾝﾀｹｯﾝ",
         "⟦0⟧",
         "さくら",
         `ｱﾝﾀｹｯﾝ${c(0x331)}さくら`,
-        `⟦0⟧${HIDDEN}`,
-        `⟦0⟧${HIDDEN}`,
+        `⟦0⟧${c(0x331)}${HIDDEN}`,
+        `⟦0⟧${c(0x331)}${HIDDEN}`,
       ],
     ];
     for (const [name, shown, value, text, out, back] of cases) {
@@ -709,9 +712,9 @@ describe("marks before a match belong to the letter before them", () => {
       npc("hob", "Hob", 'secret:\n  code: "Iſ"\n'),
     );
     const text = `Iſ${c(0x20e3)}Kai came.`;
-    expect(lens.tokenize(text)).toBe(text);
-    expect(lens.redact(text)).toBe(`${HIDDEN}a smith came.`);
-    expect(readBack(lens, text)).toBe(`${HIDDEN}a smith came.`);
+    expect(lens.redact(text)).toBe(`${HIDDEN}${c(0x20e3)}a smith came.`);
+    // a sight is written as main writes it, `kai` (the id) a token that no name's stamp fits
+    expect(readBack(lens, text)).toBe(`${HIDDEN}${c(0x20e3)}${HIDDEN} came.`);
     // where a word's edge stands before its own mark, the mark goes with the name, as on main
     const acute = party(npc("x", `${c(0x301)}Ide`, `shown_as: "${PILGRIM}"\n`));
     expect(acute.redact(`rosé${c(0x301, 0x301)}Ide`)).toBe(
@@ -724,9 +727,8 @@ describe("marks before a match belong to the letter before them", () => {
       npc("hob", "Hob", 'secret:\n  code: "Nó"\n'),
     );
     const text = `कमला${c(0x34f)}Nó came.`;
-    expect(lens.tokenize(text)).toBe(text);
-    expect(lens.redact(text)).toBe(`a weaver${HIDDEN} came.`);
-    expect(readBack(lens, text)).toBe(`a weaver${HIDDEN} came.`);
+    expect(lens.redact(text)).toBe(`a weaver${c(0x34f)}${HIDDEN} came.`);
+    expect(readBack(lens, text)).toBe(`a weaver${c(0x34f)}${HIDDEN} came.`);
   });
   it("the next word keeps its own marks", () => {
     const ram = party(npc("ram", "राम", 'shown_as: "X"\n'));

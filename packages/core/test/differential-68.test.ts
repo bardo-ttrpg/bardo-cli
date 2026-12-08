@@ -138,6 +138,13 @@ const charVariant = (ch: string): fc.Arbitrary<string> => {
   ];
   const code = ch.codePointAt(0) ?? 0;
   if (code > 0x20 && code < 0x7f) ways.push(fc.constant(c(code + 0xfee0)));
+  // circled (U+24B6, U+24D0) and parenthesized (U+249C) letters: symbols that read as letters
+  if (/^[A-Z]$/.test(ch)) ways.push(fc.constant(c(code - 0x41 + 0x24b6)));
+  if (/^[a-z]$/.test(ch))
+    ways.push(
+      fc.constant(c(code - 0x61 + 0x24d0)),
+      fc.constant(c(code - 0x61 + 0x249c)),
+    );
   const looks = LOOKS[ch];
   if (looks)
     ways.push(
@@ -217,6 +224,17 @@ const OTHER_NAMES = [
   "さくら",
   "ｱﾝﾀｹｯﾝ",
   "\u20e3Kai",
+  // names that begin with a mark, and a name of nothing but marks and invisibles
+  "\u0301U",
+  "\u0301To",
+  "\u20e3Η",
+  "\u00302",
+  "\u0308\u0301",
+  "\u0308",
+  "Hun",
+  "Elena",
+  "42",
+  "Ιωάννα",
   // a known or learned name but for a combining grapheme joiner
   "कमला\u034f",
   "Ide\u034f",
@@ -252,6 +270,17 @@ const SECRETS = [
   "word",
   "ｱﾝﾀｹｯﾝ",
   "さくら",
+  // edged by punctuation or symbols, hyphenated, in Greek and in two-way letters
+  "#42 vault",
+  "“Blackfang”",
+  "key🔑",
+  "(vault)",
+  "fire-opal",
+  "fireopal",
+  "vault",
+  "Ιωάννα",
+  "Ιωαννα",
+  "ΝΥΗα",
 ];
 const secret = fc.oneof(
   fc.stringMatching(/^[a-z]{2,8}$/),
@@ -289,6 +318,8 @@ interface Setup {
   readonly learned: readonly number[];
   /** What each shown-as has before and after its number: a Latin letter or nothing. */
   readonly around: readonly [string, string];
+  /** Whether every hidden entity is shown as the same thing. */
+  readonly same: boolean;
 }
 /** A Latin letter no generated text holds, so a shown-as is told from the text around it. */
 const LATIN = "\ua757";
@@ -313,6 +344,7 @@ const setup: fc.Arbitrary<Setup> = fc.record({
   ),
   learned: fc.uniqueArray(fc.nat(2), { maxLength: 2 }),
   around: fc.tuple(fc.constantFrom("", LATIN), fc.constantFrom("", LATIN)),
+  same: fc.boolean(),
 });
 const learnedOf = (s: Setup) => s.learned.filter((i) => i < s.hidden.length);
 const yaml = (s: string) => JSON.stringify(s);
@@ -322,7 +354,7 @@ const entities = (s: Setup): Map<string, Entity> => {
     '---\nbardo: place\nid: road\nname: "Road"\n---\n',
     ...s.hidden.map(
       (n, i) =>
-        `---\nbardo: npc\nid: npc-${i}\nname: ${yaml(n)}\nshown_as: "${s.around[0]}⟦${i}⟧${s.around[1]}"\nat: road\n---\n`,
+        `---\nbardo: npc\nid: npc-${i}\nname: ${yaml(n)}\nshown_as: "${s.around[0]}⟦${s.same ? 0 : i}⟧${s.around[1]}"\nat: road\n---\n`,
     ),
     ...s.known.map(
       (n, i) =>
@@ -368,17 +400,26 @@ const lenses = (s: Setup) => {
     now: makeLens({ kind: "party" }, w),
   };
 };
-/** What may stand between two words glued together: nothing, a variation selector, a joiner or a mark. */
+/**
+ * What may stand between two words glued together: nothing, a variation selector, a joiner, a
+ * mark, a vowel sign, a voiced-sound mark, a zero-width or a bidi or a soft-hyphen character.
+ */
+const GLUES = [
+  0xfe0f, 0xfe00, 0x34f, 0x20e3, 0xe31, 0x93e, 0x3099, 0x301, 0x331, 0x200d,
+  0x200b, 0x2060, 0x200f, 0xad,
+];
 const glue = fc.oneof(
-  { weight: 3, arbitrary: fc.constant("") },
-  {
-    weight: 3,
-    arbitrary: pick([0xfe0f, 0x34f, 0x331, 0x301, 0x20e3, 0x200b, 0x200d]),
-  },
+  { weight: 2, arbitrary: fc.constant("") },
+  { weight: 5, arbitrary: pick(GLUES) },
   {
     weight: 1,
     arbitrary: pick(MARKS).chain((m) => pick(INVISIBLE).map((z) => m + z)),
   },
+  {
+    weight: 1,
+    arbitrary: fc.tuple(pick(GLUES), pick(GLUES)).map(([a, b]) => a + b),
+  },
+  { weight: 1, arbitrary: fc.constantFrom(",", "-", "_", ".", " ") },
 );
 /**
  * A text with variants of the setup's names, their words and its secrets, each with its edges,
@@ -406,6 +447,19 @@ const textFor = (s: Setup): fc.Arbitrary<string> => {
         .tuple(fc.constantFrom("", ...FILLER), either, glue, either, edge)
         .map(([f, v, g, w, b]) => `${f}${v}${g}${w}${b}`),
     },
+    // a name or a value alone, then with a glue and an edge on either side
+    {
+      weight: 1,
+      arbitrary: fc
+        .tuple(glue, either, glue)
+        .map(([a, v, b]) => `${a}${v}${b}`),
+    },
+    {
+      weight: 2,
+      arbitrary: fc
+        .tuple(either, glue, either, glue, either)
+        .map(([a, g, b, h, d]) => `${a}${g}${b}${h}${d}`),
+    },
   );
   return fc
     .array(piece, { minLength: 1, maxLength: 4 })
@@ -415,31 +469,54 @@ const textFor = (s: Setup): fc.Arbitrary<string> => {
 const REP = /\[hidden\]|\ua757?⟦\d+⟧\ua757?/gu;
 /**
  * The characters of `text` (NFC) that `out` replaced, `out` being `text` with spans replaced by
- * `[hidden]` or a shown-as `⟦n⟧`: null when `out` is not such a rewrite of it.
+ * `[hidden]` or a shown-as `⟦n⟧`: null when `out` is not such a rewrite of it. Where a literal
+ * between two replacements can be read at more than one place (a space inside a name), the
+ * reading that replaced the fewest characters, or, given `toCover`, the most of those: what main
+ * replaced is read the first way and what the branch did the second, so a reading made up cannot
+ * count against the branch.
  */
-export function replaced(text: string, out: string): Set<number> | null {
+export function replaced(
+  text: string,
+  out: string,
+  toCover?: ReadonlySet<number>,
+): Set<number> | null {
   const t = text.normalize("NFC");
   const lits = out.split(REP);
   const first = lits[0] ?? "";
   if (!t.startsWith(first)) return null;
-  const go = (k: number, end: number, hidden: number[]): number[] | null => {
-    if (k === lits.length) return end === t.length ? hidden : null;
-    const lit = lits[k] ?? "";
-    const last = k === lits.length - 1;
-    for (
-      let p = last ? t.length - lit.length : t.indexOf(lit, end + 1);
-      p > end && p >= 0;
-      p = last ? -1 : t.indexOf(lit, p + 1)
-    ) {
-      if (!t.startsWith(lit, p)) continue;
-      const span = Array.from({ length: p - end }, (_, i) => end + i);
-      const r = go(k + 1, p + lit.length, [...hidden, ...span]);
-      if (r) return r;
+  if (lits.length === 1) return first === t ? new Set() : null;
+  const score = (span: number[]) =>
+    toCover === undefined
+      ? -span.length
+      : span.filter((i) => toCover.has(i)).length * 1e6 + span.length;
+  const memo = new Map<number, number[] | null>();
+  const go = (k: number, end: number): number[] | null => {
+    const id = k * (t.length + 1) + end;
+    if (memo.has(id)) return memo.get(id) ?? null;
+    let best: number[] | null = null;
+    if (k === lits.length) best = end === t.length ? [] : null;
+    else {
+      const lit = lits[k] ?? "";
+      const last = k === lits.length - 1;
+      for (
+        let p = last ? t.length - lit.length : t.indexOf(lit, end + 1);
+        p > end && p >= 0;
+        p = last || p >= t.length ? -1 : t.indexOf(lit, p + 1)
+      ) {
+        if (!t.startsWith(lit, p)) continue;
+        const rest = go(k + 1, p + lit.length);
+        if (rest === null) continue;
+        const all = [
+          ...Array.from({ length: p - end }, (_, i) => end + i),
+          ...rest,
+        ];
+        if (best === null || score(all) > score(best)) best = all;
+      }
     }
-    return null;
+    memo.set(id, best);
+    return best;
   };
-  const r =
-    lits.length === 1 ? (first === t ? [] : null) : go(1, first.length, []);
+  const r = go(1, first.length);
   return r === null ? null : new Set(r);
 }
 
@@ -469,6 +546,10 @@ const bareWord = (s: Setup, word: string) =>
  * The characters main replaced that the branch does not, but those of a span main replaced that
  * is a bare word (bareWord): the one place the branch hides less, on purpose.
  */
+const pair = (text: string, main: string, now: string) => {
+  const was = replaced(text, main);
+  return [was, replaced(text, now, was ?? undefined)] as const;
+};
 const missing = (
   s: Setup,
   text: string,
@@ -569,18 +650,32 @@ describe("never hides less than origin/main (differential properties)", () => {
             missing(
               s,
               text,
-              replaced(text, main.redact(text)),
-              replaced(text, now.redact(text)),
+              ...pair(text, main.redact(text), now.redact(text)),
             ),
           ).toEqual([]);
           expect(
             missing(
               s,
               text,
-              replaced(text, readBack(main, text)),
-              replaced(text, readBack(now, text)),
+              ...pair(text, readBack(main, text), readBack(now, text)),
             ),
           ).toEqual([]);
+        }),
+        { numRuns: RUNS, ...SEED },
+      );
+    },
+    TIME,
+  );
+  it(
+    "a sight is written byte for byte as main writes it",
+    () => {
+      fc.assert(
+        fc.property(case_, ([s, text]) => {
+          const { main, now } = lenses(s);
+          expect(now.tokenize(text)).toBe(main.tokenize(text));
+          expect(now.tokenize(text.normalize("NFD"))).toBe(
+            main.tokenize(text.normalize("NFD")),
+          );
         }),
         { numRuns: RUNS, ...SEED },
       );
@@ -604,7 +699,11 @@ describe("never hides less than origin/main (differential properties)", () => {
                 s,
                 text,
                 was,
-                replaced(text, readBack(writer, text, reader)),
+                replaced(
+                  text,
+                  readBack(writer, text, reader),
+                  was ?? undefined,
+                ),
               ),
               what,
             ).toEqual([]);
