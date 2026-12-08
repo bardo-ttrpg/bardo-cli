@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, tempDir } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const SALT = fileURLToPath(
   new URL("../../../examples/the-salt-road", import.meta.url),
@@ -126,31 +127,36 @@ describe("the player view and the recap check agree (property)", () => {
       fc.constantFrom("came.", "was there.", "sang."),
     )
     .map(([a, b, n, d, e]) => `${a} ${b}${n}${d} ${e}`);
-  it("record, read back by history, against session end --recap", async () => {
-    const dir = await salt();
-    await ok(dir, "session", "start");
-    await fc.assert(
-      fc.asyncProperty(said, async (text) => {
-        await ok(dir, "record", text);
-        const out = (await ok(dir, "history", "-n", "1", "--as", "oda")).stdout;
-        const hid = ["[hidden]", "a hooded pilgrim", "a quiet fisher"].some(
-          (h) => out.includes(h),
-        );
-        const r = await bardoIn(
-          dir,
-          "session",
-          "end",
-          "--recap",
-          text,
-          "--json",
-        );
-        if (r.code === 0) await ok(dir, "session", "start");
-        if (hid)
-          expect(r.json, `${text}\n${out}`).toMatchObject({
-            error: { code: "RECAP_LEAK" },
-          });
-      }),
-      { numRuns: 25 },
-    );
-  }, 120_000);
+  it(
+    "record, read back by history, against session end --recap",
+    async () => {
+      const dir = await salt();
+      await ok(dir, "session", "start");
+      await fc.assert(
+        fc.asyncProperty(said, async (text) => {
+          await ok(dir, "record", text);
+          const out = (await ok(dir, "history", "-n", "1", "--as", "oda"))
+            .stdout;
+          const hid = ["[hidden]", "a hooded pilgrim", "a quiet fisher"].some(
+            (h) => out.includes(h),
+          );
+          const r = await bardoIn(
+            dir,
+            "session",
+            "end",
+            "--recap",
+            text,
+            "--json",
+          );
+          if (r.code === 0) await ok(dir, "session", "start");
+          if (hid)
+            expect(r.json, `${text}\n${out}`).toMatchObject({
+              error: { code: "RECAP_LEAK" },
+            });
+        }),
+        { numRuns: 25 },
+      );
+    },
+    120_000 * SLOW,
+  );
 });
