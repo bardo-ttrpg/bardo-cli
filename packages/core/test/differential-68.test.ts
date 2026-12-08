@@ -6,12 +6,18 @@
 // invisible, control and compatibility characters before, after and inside names, look-alike
 // letters of other scripts with combining marks, pointed Arabic and Hebrew, Thai with ZWSP,
 // Korean particles after names, names and secrets that begin with a combining mark, known names
-// with a mark that composes with nothing, final sigma and long s.
+// with a mark that composes with nothing, final sigma and long s. Since the third review: names
+// ending in a vowel sign or a tone mark glued to another name or a secret, a secret and a name with
+// a variation selector or a mark between them, known and learned names equal to a hidden name that
+// begins with a mark or differing from one by a combining grapheme joiner, and shown-as that begin
+// or end with a Latin letter, so a sight read back puts a letter right beside what follows it; a
+// sight written by either side is read back by both.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { recapChecker } from "../src/commands/recap.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
+import { type Claim, nameStamp } from "../src/knowledge/knowledge.ts";
 import { type Limit, lineWarnings } from "../src/safety/limits.ts";
 import { gmOnlyLines } from "../src/secrets.ts";
 import { resolveNames } from "../src/sight/sight.ts";
@@ -196,6 +202,19 @@ const OTHER_NAMES = [
   "Tony",
   "Bob",
   "Zeke",
+  // a vowel sign or a tone mark at the end, glued to what follows in a text
+  "कमला",
+  "ที่",
+  "สมศรี",
+  "3PO",
+  "Tovy",
+  "Øyvind",
+  "さくら",
+  "ｱﾝﾀｹｯﾝ",
+  "\u20e3Kai",
+  // a known or learned name but for a combining grapheme joiner
+  "कमला\u034f",
+  "Ide\u034f",
 ];
 const latinName = fc
   .tuple(
@@ -222,6 +241,12 @@ const SECRETS = [
   "vomit",
   "Iſ",
   "\u0301Acme",
+  "Zoë",
+  "ทองคำ",
+  "암호",
+  "word",
+  "ｱﾝﾀｹｯﾝ",
+  "さくら",
 ];
 const secret = fc.oneof(
   fc.stringMatching(/^[a-z]{2,8}$/),
@@ -255,7 +280,13 @@ interface Setup {
   readonly hidden: readonly string[];
   readonly secrets: readonly string[];
   readonly known: readonly string[];
+  /** The hidden names the party has learned, by their place in `hidden`. */
+  readonly learned: readonly number[];
+  /** What each shown-as has before and after its number: a Latin letter or nothing. */
+  readonly around: readonly [string, string];
 }
+/** A Latin letter no generated text holds, so a shown-as is told from the text around it. */
+const LATIN = "\ua757";
 const setup: fc.Arbitrary<Setup> = fc.record({
   hidden: fc.uniqueArray(name, { minLength: 1, maxLength: 3 }),
   secrets: fc.uniqueArray(secret, { maxLength: 2 }),
@@ -268,10 +299,17 @@ const setup: fc.Arbitrary<Setup> = fc.record({
       "Mara\u0331",
       "Ide\u0331",
       "ΝΙΚΟΣ",
+      "\u20e3Kai",
+      "\u0301Ide",
+      "कमला",
+      "Ide",
     ),
     { maxLength: 2 },
   ),
+  learned: fc.uniqueArray(fc.nat(2), { maxLength: 2 }),
+  around: fc.tuple(fc.constantFrom("", LATIN), fc.constantFrom("", LATIN)),
 });
+const learnedOf = (s: Setup) => s.learned.filter((i) => i < s.hidden.length);
 const yaml = (s: string) => JSON.stringify(s);
 const entities = (s: Setup): Map<string, Entity> => {
   const texts = [
@@ -279,7 +317,7 @@ const entities = (s: Setup): Map<string, Entity> => {
     '---\nbardo: place\nid: road\nname: "Road"\n---\n',
     ...s.hidden.map(
       (n, i) =>
-        `---\nbardo: npc\nid: npc-${i}\nname: ${yaml(n)}\nshown_as: "⟦${i}⟧"\nat: road\n---\n`,
+        `---\nbardo: npc\nid: npc-${i}\nname: ${yaml(n)}\nshown_as: "${s.around[0]}⟦${i}⟧${s.around[1]}"\nat: road\n---\n`,
     ),
     ...s.known.map(
       (n, i) =>
@@ -298,10 +336,25 @@ const entities = (s: Setup): Map<string, Entity> => {
     }),
   );
 };
+/** Oda has learned the name of each hidden entity of `s.learned`. */
+const claims = (s: Setup): Claim[] =>
+  learnedOf(s).map((i) => ({
+    id: `k_${i}`,
+    holder: "oda",
+    about: { kind: "name", id: `npc-${i}` },
+    mode: "told",
+    aware: true,
+    state: "active",
+    source: { kind: "event", ref: "ev-1" },
+    sourceRevision: 1,
+    at: 1,
+    secret: false,
+    named: nameStamp(s.hidden[i] ?? ""),
+  }));
 const world = (s: Setup) => ({
   config: { ...defaultConfig("T"), party: ["oda"] },
   entities: entities(s),
-  claims: [],
+  claims: claims(s),
 });
 const lenses = (s: Setup) => {
   const w = world(s);
@@ -310,7 +363,22 @@ const lenses = (s: Setup) => {
     now: makeLens({ kind: "party" }, w),
   };
 };
-/** A text with variants of the setup's names, their words and its secrets, each with its edges. */
+/** What may stand between two words glued together: nothing, a variation selector, a joiner or a mark. */
+const glue = fc.oneof(
+  { weight: 3, arbitrary: fc.constant("") },
+  {
+    weight: 3,
+    arbitrary: pick([0xfe0f, 0x34f, 0x331, 0x301, 0x20e3, 0x200b, 0x200d]),
+  },
+  {
+    weight: 1,
+    arbitrary: pick(MARKS).chain((m) => pick(INVISIBLE).map((z) => m + z)),
+  },
+);
+/**
+ * A text with variants of the setup's names, their words and its secrets, each with its edges,
+ * and now and then two of them glued together, as written or in a variant.
+ */
 const textFor = (s: Setup): fc.Arbitrary<string> => {
   const words = [
     ...s.hidden,
@@ -318,22 +386,28 @@ const textFor = (s: Setup): fc.Arbitrary<string> => {
     ...s.secrets,
     ...s.known,
   ];
+  const word = fc.constantFrom(...words);
+  const either = word.chain((w) => fc.oneof(fc.constant(w), variant(w)));
+  const piece = fc.oneof(
+    {
+      weight: 3,
+      arbitrary: fc
+        .tuple(fc.constantFrom(...FILLER), edge, word.chain(variant), edge)
+        .map(([f, a, v, b]) => `${f}${a}${v}${b}`),
+    },
+    {
+      weight: 2,
+      arbitrary: fc
+        .tuple(fc.constantFrom("", ...FILLER), either, glue, either, edge)
+        .map(([f, v, g, w, b]) => `${f}${v}${g}${w}${b}`),
+    },
+  );
   return fc
-    .array(
-      fc.tuple(
-        fc.constantFrom(...FILLER),
-        edge,
-        fc.constantFrom(...words).chain(variant),
-        edge,
-      ),
-      { minLength: 1, maxLength: 4 },
-    )
-    .map((pieces) =>
-      pieces.map(([f, a, v, b], i) => `zq${i} ${f}${a}${v}${b}`).join(" "),
-    );
+    .array(piece, { minLength: 1, maxLength: 4 })
+    .map((pieces) => pieces.map((p, i) => `zq${i} ${p}`).join(" "));
 };
 
-const REP = /\[hidden\]|⟦\d+⟧/gu;
+const REP = /\[hidden\]|\ua757?⟦\d+⟧\ua757?/gu;
 /**
  * The characters of `text` (NFC) that `out` replaced, `out` being `text` with spans replaced by
  * `[hidden]` or a shown-as `⟦n⟧`: null when `out` is not such a rewrite of it.
@@ -364,8 +438,9 @@ export function replaced(text: string, out: string): Set<number> | null {
   return r === null ? null : new Set(r);
 }
 
-const readBack = (lens: Lens, text: string) =>
-  lens.redact(resolveNames(lens.tokenize(text), lens));
+/** A sight `writer` kept of `text`, read back by `reader` (by default the writer). */
+const readBack = (writer: Lens, text: string, reader: Lens = writer) =>
+  reader.redact(resolveNames(writer.tokenize(text), reader));
 
 /** A name or value as written, as lens.ts compares it. */
 const written = (t: string) => stripControl(t).normalize("NFC").toLowerCase();
@@ -429,22 +504,26 @@ const EITHER: Readonly<Record<string, string>> = {
 /**
  * Whether a hidden name or a secret value of `s` occurs in `text` under the rule the branch
  * states, written apart from lens.ts: its key, in the fold, across seams, at main's word edges, or
- * (two characters or more) next to a letter of a script that writes no spaces; not where it is
- * the bare word of bareWord, and not where it is written as a known name and as no hidden one.
+ * (two characters or more) next to a letter of a script that writes no spaces, as the recap check
+ * reads it; not where it is the bare word of bareWord, and not where it is written as a known or
+ * learned name, with the marks and invisible characters after it, and as no hidden one.
  */
 const occurs = (s: Setup, text: string) => {
   const blind = (t: string) =>
     caseless(stripControl(t).normalize("NFC")).replace(/^\p{M}+/u, "");
+  const learned = learnedOf(s).map((i) => s.hidden[i] ?? "");
+  const hidden = s.hidden.filter((h) => !learned.includes(h));
   const known = new Set(
-    s.known.flatMap((n) => [n, ...n.split(" ")].map(blind)),
+    [...s.known, ...learned].flatMap((n) => [n, ...n.split(" ")].map(blind)),
   );
-  const hiddenAs = new Set(s.hidden.map(blind));
+  const hiddenAs = new Set(hidden.map(blind));
+  const trailing = /[\p{M}\p{Default_Ignorable_Code_Point}]*/uy;
   return [text, mainReadAs(text)].some((raw) => {
     const t = raw.normalize("NFC");
     const f = foldOf(t);
     // a secret value Bardo cannot search for (`to`) is hidden by its key alone
     const searched = s.secrets.filter((v) => secretFit(v) === "searchable");
-    return [...s.hidden, ...searched].some((h) => {
+    return [...hidden, ...searched].some((h) => {
       const k = keyOf(h);
       if (k === "") return false;
       const body = Array.from(k, (ch) =>
@@ -463,11 +542,11 @@ const occurs = (s: Setup, text: string) => {
         const to = f.to === null ? end : (f.to[end - 1] ?? from);
         const word = t.slice(from, to);
         if (bareWord(s, word)) return false;
-        return (
-          s.secrets.includes(h) ||
-          !known.has(blind(word)) ||
-          hiddenAs.has(blind(word))
+        trailing.lastIndex = to;
+        const as = blind(
+          t.slice(from, to + (trailing.exec(t)?.[0].length ?? 0)),
         );
+        return s.secrets.includes(h) || !known.has(as) || hiddenAs.has(as);
       });
     });
   });
@@ -497,6 +576,33 @@ describe("never hides less than origin/main (differential properties)", () => {
               replaced(text, readBack(now, text)),
             ),
           ).toEqual([]);
+        }),
+        { numRuns: RUNS },
+      );
+    },
+    TIME,
+  );
+  it(
+    "stored sights: one either side wrote, read back by either, hides what main's read back by main did",
+    () => {
+      fc.assert(
+        fc.property(case_, ([s, text]) => {
+          const { main, now } = lenses(s);
+          const was = replaced(text, readBack(main, text));
+          for (const [writer, reader, what] of [
+            [main, now, "main's sight read now"],
+            [now, now, "a sight written now"],
+            [now, main, "a sight written now read by main"],
+          ] as const)
+            expect(
+              missing(
+                s,
+                text,
+                was,
+                replaced(text, readBack(writer, text, reader)),
+              ),
+              what,
+            ).toEqual([]);
         }),
         { numRuns: RUNS },
       );
