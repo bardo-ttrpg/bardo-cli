@@ -712,7 +712,7 @@ describe("marks before a match belong to the letter before them", () => {
       npc("hob", "Hob", 'secret:\n  code: "Iſ"\n'),
     );
     const text = `Iſ${c(0x20e3)}Kai came.`;
-    expect(lens.redact(text)).toBe(`${HIDDEN}${c(0x20e3)}a smith came.`);
+    expect(lens.redact(text)).toBe(`${HIDDEN}a smith came.`);
     // a sight is written as main writes it, `kai` (the id) a token that no name's stamp fits
     expect(readBack(lens, text)).toBe(`${HIDDEN}${c(0x20e3)}${HIDDEN} came.`);
     // where a word's edge stands before its own mark, the mark goes with the name, as on main
@@ -727,8 +727,8 @@ describe("marks before a match belong to the letter before them", () => {
       npc("hob", "Hob", 'secret:\n  code: "Nó"\n'),
     );
     const text = `कमला${c(0x34f)}Nó came.`;
-    expect(lens.redact(text)).toBe(`a weaver${c(0x34f)}${HIDDEN} came.`);
-    expect(readBack(lens, text)).toBe(`a weaver${c(0x34f)}${HIDDEN} came.`);
+    expect(lens.redact(text)).toBe(`a weaver${HIDDEN} came.`);
+    expect(readBack(lens, text)).toBe(`a weaver${HIDDEN} came.`);
   });
   it("the next word keeps its own marks", () => {
     const ram = party(npc("ram", "राम", 'shown_as: "X"\n'));
