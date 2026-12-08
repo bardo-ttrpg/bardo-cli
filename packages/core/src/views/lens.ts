@@ -288,9 +288,15 @@ export function hasWord(text: string, term: string): boolean {
  * keys it reads as, and the text it was read from, as written, with where it is in `text` (NFC):
  * from `from` to `to`, `own` where its last letter ends.
  */
-function* foldMatches(text: string, words: Words, unspaced = false) {
+function* foldMatches(
+  text: string,
+  words: Words,
+  unspaced = false,
+): Generator<FoldMatch, void, boolean | undefined> {
   const f = foldOf(text);
-  for (const m of f.text.matchAll(words.in(f.text, unspaced))) {
+  // a copy: a replacer runs again inside its own loop (resolving a shown-as)
+  const re = new RegExp(words.in(f.text, unspaced));
+  for (let m = re.exec(f.text); m !== null; m = re.exec(f.text)) {
     const end = m.index + m[0].length;
     const from = f.from === null ? m.index : (f.from[m.index] ?? 0);
     const to = f.to === null ? end : (f.to[end - 1] ?? from);
@@ -298,7 +304,7 @@ function* foldMatches(text: string, words: Words, unspaced = false) {
     // where its last letter as written ends, before the accents and invisible characters after it
     // that the fold reads through
     const at = f.from === null ? end - 1 : (f.from[end - 1] ?? from);
-    yield {
+    const left = yield {
       k: ks[0] ?? "",
       ks,
       from,
@@ -306,7 +312,20 @@ function* foldMatches(text: string, words: Words, unspaced = false) {
       own: Math.min(to, at + ((text.codePointAt(at) ?? 0) > 0xffff ? 2 : 1)),
       word: text.slice(from, to),
     };
+    // a match its reader left as written (a word of a name in lower case) hides no other one that
+    // begins inside it (`е́́​ѕ́h́ї` beside a hidden `Es` and a secret `shi`)
+    if (left === true)
+      re.lastIndex =
+        m.index + ((f.text.codePointAt(m.index) ?? 0) > 0xffff ? 2 : 1);
   }
+}
+interface FoldMatch {
+  readonly k: string;
+  readonly ks: readonly string[];
+  readonly from: number;
+  readonly to: number;
+  readonly own: number;
+  readonly word: string;
 }
 /** Whether a variant of a name, as written, begins with a capital. */
 const capital = (word: string) => /^\p{Lu}/u.test(seenForm(word));
@@ -356,6 +375,9 @@ function replacer(
   // what a key stands for: a match that reads as keys standing for different things (`Νina`
   // beside a hidden Nina and a hidden Vina) reads [hidden]
   owner: (term: string) => unknown = (t) => terms.get(t),
+  // the marks a name or value written with a key begins with, which its key leaves out: a match
+  // takes them along where they stand right before it, as main's match of the whole name did
+  leads: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ) {
   if (terms.size === 0)
     return (
@@ -385,11 +407,12 @@ function replacer(
     const text = input.normalize("NFC");
     let out = "";
     let last = 0;
-    for (const { ks: all, from, to, own, word } of foldMatches(
-      text,
-      re,
-      opts.unspaced,
-    )) {
+    const matches = foldMatches(text, re, opts.unspaced);
+    // whether the match before was left as written
+    let left = false;
+    for (let r = matches.next(); !r.done; r = matches.next(left)) {
+      const { ks: all, from, to, own, word } = r.value;
+      left = true;
       // a match inside what an earlier one replaced (a `℀` read as `a/c`) is replaced already
       if (to <= last) continue;
       const at = Math.max(from, last);
@@ -425,11 +448,20 @@ function replacer(
           : asWord
             ? undefined
             : terms.get(t);
-      // null: the term stays as it is written
-      if (got === null) continue;
+      // null: the term stays as it is written, whole (a secret a sight keeps as written)
+      if (got === null) {
+        left = false;
+        continue;
+      }
       let rep = got ?? HIDDEN;
       // with the marks around it, which would otherwise stand on what replaces it (`҉`, `⃣`)
-      const start = marksBefore(text, at, last);
+      const lead = [...(leads.get(t) ?? [])].find(
+        (m) => at - m.length >= last && text.startsWith(m, at - m.length),
+      );
+      const start = Math.min(
+        marksBefore(text, at, last),
+        at - (lead?.length ?? 0),
+      );
       const after = marksAfter(text, to);
       const end =
         opts.sight && GLUE_AFTER.test(text.slice(after, after + 2))
@@ -448,6 +480,7 @@ function replacer(
       }
       out += head + rep;
       last = end;
+      left = false;
     }
     return out + text.slice(last);
   };
@@ -855,9 +888,12 @@ export function makeLens(
   // the forms each key is written in, and blind to case as a case-blind regular expression is
   const writtenOf = new Map<string, Set<string>>();
   const caselessOf = new Map<string, Set<string>>();
+  const leads = new Map<string, Set<string>>();
   const writes = (k: string, n: string) => {
     writtenOf.set(k, (writtenOf.get(k) ?? new Set()).add(written(n.trim())));
     caselessOf.set(k, (caselessOf.get(k) ?? new Set()).add(blind(n.trim())));
+    const lead = LEADING_MARKS.exec(normalName(n.trim()))?.[0];
+    if (lead !== undefined) leads.set(k, (leads.get(k) ?? new Set()).add(lead));
   };
   // a key that is one of Bardo's words or a single letter, of a name or value that is not, is
   // hidden in the variants of that name or value, never as that word (`to` of `Tô`)
@@ -877,6 +913,8 @@ export function makeLens(
     undefined,
     undefined,
     (k, w) => bare(k, written(w)),
+    undefined,
+    leads,
   );
   const terms = new Map(secrets);
   const kinds = new Map<string, string>();
@@ -1039,6 +1077,7 @@ export function makeLens(
     (k, word, text, from, to) =>
       bare(k, written(word)) || knownOnly(k, text, from, to),
     (k) => `${terms.get(k)}${SEAM}${tokenOf.get(k)}`,
+    leads,
   );
   const termsIn = (text: string, opts: ReplaceOptions = {}) => {
     const found: string[] = [];
