@@ -1,0 +1,418 @@
+// Issue #68: reading names and secrets through their skeleton must never hide less than origin/main
+// did. Each property runs main's old matching (a frozen copy in ./main68, never changed) beside the
+// current code on the same input and asserts: every character main's view replaced is still
+// replaced, every recap main refused is still refused, every "GM only" line main recognised is
+// still recognised, and every lines-and-veils hit main gave is still given. The inputs put
+// invisible, control and compatibility characters before, after and inside names, look-alike
+// letters of other scripts with combining marks, pointed Arabic and Hebrew, and Thai with ZWSP.
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { defaultConfig } from "../src/campaign/config.ts";
+import { recapChecker } from "../src/commands/recap.ts";
+import { parseEntityFile } from "../src/entity/entityFile.ts";
+import { type Limit, lineWarnings } from "../src/safety/limits.ts";
+import { gmOnlyLines } from "../src/secrets.ts";
+import { resolveNames } from "../src/sight/sight.ts";
+import { type Lens, makeLens } from "../src/views/lens.ts";
+import type { Entity } from "../src/world.ts";
+import { makeLens as mainMakeLens } from "./main68/lens.ts";
+import { lineWarnings as mainLineWarnings } from "./main68/limits.ts";
+import { recapChecker as mainRecapChecker } from "./main68/recap.ts";
+import { gmOnlyLines as mainGmOnlyLines } from "./main68/secrets.ts";
+
+// core has no process: a longer campaign sets BARDO_DIFF_RUNS through the global the runner has
+const env = (
+  globalThis as { process?: { env: Record<string, string | undefined> } }
+).process?.env;
+const RUNS = Number(env?.BARDO_DIFF_RUNS ?? 1000);
+const c = (...codes: number[]) => String.fromCodePoint(...codes);
+const pick = (codes: readonly number[]) =>
+  fc.constantFrom(...codes).map((n) => c(n));
+
+/** Characters a reader does not see, controls among them. */
+const INVISIBLE = [
+  0x200b, 0x200c, 0x200d, 0x2060, 0xad, 0xfe0f, 0xe0041, 0x34f, 0x61c, 0x200e,
+  0x2028, 0x2029, 0x0b, 0x85, 0x0d, 0x1b, 0x3164, 0xfeff, 0x180e, 0x7f,
+];
+/** Compatibility characters: symbols that read as letters, full-width forms, spaces. */
+const COMPAT = [
+  0x2122, 0x2120, 0x2116, 0x338f, 0x2100, 0xfb01, 0xff3f, 0xff0e, 0xff0c,
+  0x2460, 0xa0, 0x2003, 0x24b6, 0x1d400, 0xbd, 0x2032, 0x3000,
+];
+const MARKS = [0x301, 0x308, 0x336, 0x323, 0x30a, 0x327, 0x302];
+const POINTS = [0x64e, 0x64f, 0x650, 0x651, 0x652, 0x5b0, 0x5b4, 0x5b8, 0x5bc];
+/** Look-alikes of a Latin letter, by the letter, from main's tables and the confusables. */
+const LOOKS: Readonly<Record<string, readonly number[]>> = {
+  a: [0x430, 0x3b1],
+  b: [0x432, 0x3b2],
+  c: [0x441],
+  d: [0x501],
+  e: [0x435, 0x3b5],
+  g: [0x261, 0x50d],
+  h: [0x43d, 0x4bb, 0x3b7],
+  i: [0x456, 0x3b9],
+  j: [0x458],
+  k: [0x43a, 0x3ba],
+  l: [0x4cf, 0x49, 0x196, 0x1c0],
+  m: [0x43c, 0x3bc],
+  n: [0x578, 0x3bd, 0x3b7, 0x274],
+  o: [0x43e, 0x3bf, 0x585, 0x2c9f, 0x1d0f],
+  p: [0x440, 0x3c1],
+  q: [0x51b],
+  s: [0x455],
+  t: [0x442, 0x3c4],
+  u: [0x3c5, 0x57d],
+  v: [0x3bd],
+  w: [0x51d],
+  x: [0x445, 0x3c7],
+  y: [0x443, 0x3b3, 0x4af, 0x3c5, 0x28f],
+  A: [0x410, 0x391],
+  B: [0x412, 0x392],
+  C: [0x421],
+  E: [0x415, 0x395],
+  H: [0x41d, 0x397],
+  I: [0x406, 0x399, 0x4c0],
+  J: [0x408],
+  K: [0x41a, 0x39a],
+  M: [0x41c, 0x39c],
+  N: [0x39d],
+  O: [0x41e, 0x39f, 0x2c9e],
+  P: [0x420, 0x3a1],
+  S: [0x405],
+  T: [0x422, 0x3a4],
+  V: [0x39d],
+  X: [0x425, 0x3a7],
+  Y: [0x3a5, 0x4ae],
+  Z: [0x396],
+};
+/** Old Cyrillic letter forms (U+1C80 to U+1C88), by the letter they are a form of. */
+const OLD_FORMS: Readonly<Record<string, number>> = {
+  в: 0x1c80,
+  д: 0x1c81,
+  о: 0x1c82,
+  с: 0x1c83,
+  т: 0x1c84,
+  ъ: 0x1c86,
+  ѣ: 0x1c87,
+};
+
+/** One code point as a reader may meet it: as written, in the other case, marked, wide or a look-alike. */
+const charVariant = (ch: string): fc.Arbitrary<string> => {
+  const ways: fc.Arbitrary<string>[] = [
+    fc.constant(ch),
+    fc.constant(ch),
+    fc.constant(ch === ch.toLowerCase() ? ch.toUpperCase() : ch.toLowerCase()),
+    pick(MARKS).map((m) => ch + m),
+    pick(POINTS).map((m) => ch + m),
+  ];
+  const code = ch.codePointAt(0) ?? 0;
+  if (code > 0x20 && code < 0x7f) ways.push(fc.constant(c(code + 0xfee0)));
+  const looks = LOOKS[ch];
+  if (looks)
+    ways.push(
+      pick(looks),
+      pick(looks).chain((l) => pick(MARKS).map((m) => l + m)),
+    );
+  const old = OLD_FORMS[ch.toLowerCase()];
+  if (old !== undefined) ways.push(fc.constant(c(old)));
+  return fc.oneof(...ways);
+};
+/** A word as a reader may meet it, with invisible characters between its letters now and then. */
+const variant = (word: string): fc.Arbitrary<string> =>
+  fc
+    .tuple(
+      ...Array.from(word, (ch) =>
+        fc.tuple(
+          charVariant(ch),
+          fc.oneof(
+            { weight: 4, arbitrary: fc.constant("") },
+            { weight: 1, arbitrary: pick(INVISIBLE) },
+          ),
+        ),
+      ),
+    )
+    .map((parts) =>
+      parts.map(([l, z], i) => (i === parts.length - 1 ? l : l + z)).join(""),
+    );
+/** What may stand right before or after a name: nothing, a space, an invisible, a compatibility or a mark. */
+const edge = fc.oneof(
+  { weight: 3, arbitrary: fc.constant(" ") },
+  { weight: 1, arbitrary: fc.constant("") },
+  { weight: 2, arbitrary: pick(INVISIBLE) },
+  { weight: 2, arbitrary: pick(COMPAT) },
+  { weight: 1, arbitrary: pick(MARKS) },
+  { weight: 1, arbitrary: fc.constantFrom("_", ".", ",", "-", "'s", "\n") },
+);
+
+const OTHER_NAMES = [
+  "Νίκος",
+  "Ελένη",
+  "Иван",
+  "Вера",
+  "Արամ",
+  "خالد",
+  "דוד",
+  "สมชาย",
+  "Trần Ân",
+  "Tô",
+  "Rose",
+  "Kai",
+  "Ide",
+  "Eve",
+  "Luke",
+  "Mara Vell",
+  "Zoë Brontë",
+  "Jose",
+  "End",
+];
+const latinName = fc
+  .tuple(
+    fc.stringMatching(/^[a-z]{2,7}$/),
+    fc.option(fc.stringMatching(/^[a-z]{2,6}$/), { nil: undefined }),
+  )
+  .map(([a, b]) =>
+    [a, b]
+      .filter((w) => w !== undefined)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" "),
+  );
+const name = fc.oneof(latinName, fc.constantFrom(...OTHER_NAMES));
+const SECRETS = [
+  "Códe",
+  "Dáta",
+  "Hídden",
+  "Nó",
+  "Tô",
+  "Ás",
+  "Ångström",
+  "Acme",
+  "black-sigil",
+  "vomit",
+];
+const secret = fc.oneof(
+  fc.stringMatching(/^[a-z]{2,8}$/),
+  fc.constantFrom(...SECRETS),
+);
+const FILLER = [
+  "the",
+  "to",
+  "an",
+  "An",
+  "code",
+  "data",
+  "rosé",
+  "και",
+  "and",
+  "went",
+  "home",
+  "To",
+  "was",
+  "here",
+  "tools",
+  "Idé",
+];
+
+interface Setup {
+  readonly hidden: readonly string[];
+  readonly secrets: readonly string[];
+  readonly known: readonly string[];
+}
+const setup: fc.Arbitrary<Setup> = fc.record({
+  hidden: fc.uniqueArray(name, { minLength: 1, maxLength: 3 }),
+  secrets: fc.uniqueArray(secret, { maxLength: 2 }),
+  known: fc.uniqueArray(fc.constantFrom("Idé", "Rosé Marin", "Véll", "Hob"), {
+    maxLength: 2,
+  }),
+});
+const yaml = (s: string) => JSON.stringify(s);
+const entities = (s: Setup): Map<string, Entity> => {
+  const texts = [
+    '---\nbardo: character\nid: oda\nname: "Oda"\nat: road\n---\n',
+    '---\nbardo: place\nid: road\nname: "Road"\n---\n',
+    ...s.hidden.map(
+      (n, i) =>
+        `---\nbardo: npc\nid: npc-${i}\nname: ${yaml(n)}\nshown_as: "⟦${i}⟧"\nat: road\n---\n`,
+    ),
+    ...s.known.map(
+      (n, i) =>
+        `---\nbardo: npc\nid: known-${i}\nname: ${yaml(n)}\nat: road\n---\n`,
+    ),
+    `---\nbardo: npc\nid: keeper\nname: "Keeper"\nat: road\nsecret:\n${s.secrets.map((v, i) => `  s${i}: ${yaml(v)}\n`).join("")}---\n`,
+  ];
+  return new Map(
+    texts.map((t) => {
+      const { header, body } = parseEntityFile(t);
+      if (!header) throw new Error(`no header: ${t}`);
+      return [
+        header.id,
+        { path: `npcs/${header.id}.md`, header, body },
+      ] as const;
+    }),
+  );
+};
+const world = (s: Setup) => ({
+  config: { ...defaultConfig("T"), party: ["oda"] },
+  entities: entities(s),
+  claims: [],
+});
+const lenses = (s: Setup) => {
+  const w = world(s);
+  return {
+    main: mainMakeLens({ kind: "party" }, w) as unknown as Lens,
+    now: makeLens({ kind: "party" }, w),
+  };
+};
+/** A text with variants of the setup's names, their words and its secrets, each with its edges. */
+const textFor = (s: Setup): fc.Arbitrary<string> => {
+  const words = [
+    ...s.hidden,
+    ...s.hidden.flatMap((n) => n.split(" ")),
+    ...s.secrets,
+    ...s.known,
+  ];
+  return fc
+    .array(
+      fc.tuple(
+        fc.constantFrom(...FILLER),
+        edge,
+        fc.constantFrom(...words).chain(variant),
+        edge,
+      ),
+      { minLength: 1, maxLength: 4 },
+    )
+    .map((pieces) =>
+      pieces.map(([f, a, v, b], i) => `zq${i} ${f}${a}${v}${b}`).join(" "),
+    );
+};
+
+const REP = /\[hidden\]|⟦\d+⟧/gu;
+/**
+ * The characters of `text` (NFC) that `out` replaced, `out` being `text` with spans replaced by
+ * `[hidden]` or a shown-as `⟦n⟧`: null when `out` is not such a rewrite of it.
+ */
+export function replaced(text: string, out: string): Set<number> | null {
+  const t = text.normalize("NFC");
+  const lits = out.split(REP);
+  const first = lits[0] ?? "";
+  if (!t.startsWith(first)) return null;
+  const go = (k: number, end: number, hidden: number[]): number[] | null => {
+    if (k === lits.length) return end === t.length ? hidden : null;
+    const lit = lits[k] ?? "";
+    const last = k === lits.length - 1;
+    for (
+      let p = last ? t.length - lit.length : t.indexOf(lit, end + 1);
+      p > end && p >= 0;
+      p = last ? -1 : t.indexOf(lit, p + 1)
+    ) {
+      if (!t.startsWith(lit, p)) continue;
+      const span = Array.from({ length: p - end }, (_, i) => end + i);
+      const r = go(k + 1, p + lit.length, [...hidden, ...span]);
+      if (r) return r;
+    }
+    return null;
+  };
+  const r =
+    lits.length === 1 ? (first === t ? [] : null) : go(1, first.length, []);
+  return r === null ? null : new Set(r);
+}
+
+const readBack = (lens: Lens, text: string) =>
+  lens.redact(resolveNames(lens.tokenize(text), lens));
+const missing = (main: Set<number> | null, now: Set<number> | null) => {
+  expect(main).not.toBeNull();
+  expect(now).not.toBeNull();
+  return [...(main ?? [])].filter((i) => !now?.has(i));
+};
+const case_ = setup.chain((s) => fc.tuple(fc.constant(s), textFor(s)));
+
+describe("never hides less than origin/main (differential properties)", () => {
+  it("player views: every character main replaced is replaced, in a reply and read back from a sight", () => {
+    fc.assert(
+      fc.property(case_, ([s, text]) => {
+        const { main, now } = lenses(s);
+        expect(
+          missing(
+            replaced(text, main.redact(text)),
+            replaced(text, now.redact(text)),
+          ),
+        ).toEqual([]);
+        expect(
+          missing(
+            replaced(text, readBack(main, text)),
+            replaced(text, readBack(now, text)),
+          ),
+        ).toEqual([]);
+      }),
+      { numRuns: RUNS },
+    );
+  });
+  it("the recap check: every recap main refused is refused", () => {
+    fc.assert(
+      fc.property(case_, ([s, text]) => {
+        const { main, now } = lenses(s);
+        const sources = { terms: s.secrets, prose: [], party: [] };
+        const recap = text.normalize("NFC");
+        if (mainRecapChecker(sources, main)(recap) !== null)
+          expect(recapChecker(sources, now)(recap)).not.toBeNull();
+      }),
+      { numRuns: RUNS },
+    );
+  });
+  it("GM only headings: every line main hid is hidden", () => {
+    const heading = fc.constantFrom(
+      "## GM only",
+      "**GM only**",
+      "### gm-only ###",
+      "GM only\n-----",
+      "# GM only notes",
+    );
+    const doc = fc
+      .tuple(heading.chain(variant), edge, edge)
+      .map(([h, a, b]) =>
+        [
+          "# Rook",
+          "Public line.",
+          `${a}${h}${b}`,
+          "",
+          "SECRET body.",
+          "## Public",
+          "Seen.",
+        ].join("\n"),
+      );
+    fc.assert(
+      fc.property(doc, (d) => {
+        const main = mainGmOnlyLines(d);
+        const now = gmOnlyLines(d);
+        expect(main.map((g, i) => g && !now[i])).not.toContain(true);
+      }),
+      { numRuns: RUNS * 4 },
+    );
+  });
+  it("lines and veils: every hit main gave is given", () => {
+    const LINES = [
+      "vomit",
+      "suicide",
+      "יין",
+      "خمر",
+      "قتل",
+      "spiders",
+      "torture",
+    ];
+    fc.assert(
+      fc.property(
+        fc
+          .constantFrom(...LINES)
+          .chain((l) => fc.tuple(fc.constant(l), variant(l), edge, edge)),
+        ([line, v, a, b]) => {
+          const limits: Limit[] = [{ id: 1, kind: "line", text: line }];
+          const texts = [
+            { what: "A record", text: `They saw ${a}${v}${b} there.` },
+          ];
+          if (mainLineWarnings(limits, texts).length > 0)
+            expect(lineWarnings(limits, texts).length).toBeGreaterThan(0);
+        },
+      ),
+      { numRuns: RUNS },
+    );
+  });
+});
