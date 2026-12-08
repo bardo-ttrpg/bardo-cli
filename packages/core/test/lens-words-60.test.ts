@@ -59,7 +59,7 @@ describe("of two hidden names where one is the start of the other", () => {
       const lens = party(...order);
       expect(lens.redact("Ída Váne came.")).toBe("⟦1⟧ came.");
     });
-  it("the word of the name that is also a name stays a name of its own", () => {
+  it("a variant of the shorter name alone is hidden too", () => {
     const lens = party(...names);
     expect(lens.redact("Ída came.")).toBe(`${HIDDEN} came.`);
   });
@@ -100,7 +100,7 @@ describe("a one-letter key and a longer key", () => {
   });
 });
 
-describe("a name in a script that writes no space (the recap check's unspaced matching)", () => {
+describe("a name in a script that writes no space: the recap check (unspaced) and player views", () => {
   // main's matching reads the names as written first, so the variant matcher is shown with
   // spellings main does not know: full-width Latin letters and half-width katakana.
   const unspaced = { unspaced: true } as const;
@@ -110,25 +110,29 @@ describe("a name in a script that writes no space (the recap check's unspaced ma
     );
   const taro = named("taro", "タロ", "⟦0⟧");
   const ta = named("ta", "タ", "⟦1⟧");
-  const ide = named("ide", "Ide", "⟦2⟧");
+  const ideWide = named("ide", "Ide", "⟦2⟧");
   it("a name of two characters next to a particle is a word", () => {
     expect(taro.redact("ﾀﾛを見た", unspaced)).toBe("⟦0⟧を見た");
     expect(taro.redact("見たﾀﾛ", unspaced)).toBe("見た⟦0⟧");
   });
-  it("player views keep word edges: the name inside a longer word is left alone", () => {
+  // an accepted leak, SECURITY.md "A name inside text of a script without spaces shows in player
+  // views": only the recap check reads past word edges there
+  it("player views keep word edges, so a name a particle follows shows (accepted)", () => {
     expect(taro.redact("ﾀﾛを見た")).toBe("ﾀﾛを見た");
   });
-  it("a name of one character needs its edges, unspaced or not", () => {
+  // the unspaced reading is for names of two characters or more (RedactOptions.unspaced): a
+  // one-character name beside a particle is not refused, by design
+  it("a one-character name keeps its word edges even in the recap check (by design)", () => {
     expect(ta.redact("ﾀを見た", unspaced)).toBe("ﾀを見た");
     expect(ta.redact("ﾀ を見た", unspaced)).toBe("⟦1⟧ を見た");
   });
   it("a Latin name's edge stays where the letter beside it is no such script's", () => {
-    expect(ide.redact("안녕 Ｉｄｅａｓ", unspaced)).toBe("안녕 Ｉｄｅａｓ");
-    expect(ide.redact("만났다 xＩｄｅ", unspaced)).toBe("만났다 xＩｄｅ");
+    expect(ideWide.redact("안녕 Ｉｄｅａｓ", unspaced)).toBe("안녕 Ｉｄｅａｓ");
+    expect(ideWide.redact("만났다 xＩｄｅ", unspaced)).toBe("만났다 xＩｄｅ");
   });
   it("a Latin name beside a Hangul particle is a word", () => {
-    expect(ide.redact("Ｉｄｅ를 만났다", unspaced)).toBe("⟦2⟧를 만났다");
-    expect(ide.redact("만났다Ｉｄｅ", unspaced)).toBe("만났다⟦2⟧");
+    expect(ideWide.redact("Ｉｄｅ를 만났다", unspaced)).toBe("⟦2⟧를 만났다");
+    expect(ideWide.redact("만났다Ｉｄｅ", unspaced)).toBe("만났다⟦2⟧");
   });
   it("a one-character and a longer name are both found in one text", () => {
     const both = party(
@@ -137,22 +141,23 @@ describe("a name in a script that writes no space (the recap check's unspaced ma
     );
     expect(both.redact("ﾀﾛを ﾀ を見た", unspaced)).toBe("⟦0⟧を ⟦1⟧ を見た");
   });
-  it("hasWord asks for whole words in Hangul too", () => {
+  // hasWord reads word edges as player views do: a secret a particle follows is no match
+  it("hasWord keeps word edges in Hangul too", () => {
     expect(hasWord("지수를 만났다", "지수")).toBe(false);
     expect(hasWord("지수 만났다", "지수")).toBe(true);
   });
 });
 
 describe("an empty key is ignored", () => {
-  // hasWord returns false when key(term) === "" (line 375): an empty key is no word.
+  // hasWord returns false when key(term) is empty: an empty key is no word
   it("hasWord('x', '') is false", () => {
     expect(hasWord("x", "")).toBe(false);
   });
 });
 
 describe("a key written with marks only", () => {
-  // LEGACY_KEY (line 231): a key of nothing but marks and invisible characters is no fold; it is
-  // searched for as written (Words.legacy, line 267-274). A party lens redacts it as written.
+  // LEGACY_KEY: a key of nothing but marks and invisible characters is no fold; it is searched
+  // for as written (Words.legacy). A party lens redacts it as written.
   it("a marks-only key is found as written", () => {
     const marks = party(
       '---\nbardo: npc\nid: m\nname: "\u0301"\nshown_as: "⟦0⟧"\n---\n',
