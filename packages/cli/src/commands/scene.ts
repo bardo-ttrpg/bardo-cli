@@ -39,6 +39,7 @@ import {
   speaksOf,
   standingAt,
   type WorldLineView,
+  withShownAs,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Command, Flag } from "effect/cli";
@@ -152,8 +153,13 @@ function sceneText(
   base: Currency,
   currencies: readonly Currency[] = [base],
 ): string {
-  const ref = (r: { id?: string; name: string; stackSize?: number }) =>
-    `${r.stackSize === undefined ? "" : `${r.stackSize} × `}${r.id && r.id !== r.name ? `${r.name} [${r.id}]` : r.name}`;
+  const ref = (r: {
+    id?: string;
+    name: string;
+    shownAs?: string;
+    stackSize?: number;
+  }) =>
+    `${r.stackSize === undefined ? "" : `${r.stackSize} × `}${withShownAs(r.id && r.id !== r.name ? `${r.name} [${r.id}]` : r.name, r.shownAs)}`;
   const thingText = (r: SceneRef) => thingLine(r, base, ref);
   const out: string[] = [];
   if (v.gamePaused) out.push(PAUSED_LINE);
@@ -165,7 +171,7 @@ function sceneText(
     out.push(`Limits (lines and veils, always): ${v.limitsText}`);
   if (v.viewer !== null && v.sheet) {
     out.push(
-      `Viewing as ${v.sheet.name} [${v.sheet.id}] (${v.view === "gm" ? "GM information: the true sheet, and what they know" : "player-safe"}).`,
+      `Viewing as ${withShownAs(`${v.sheet.name} [${v.sheet.id}]`, v.sheet.shownAs)} (${v.view === "gm" ? "GM information: the true sheet, and what they know" : "player-safe"}).`,
     );
     // a purse shows as money on its own line, never among the counters (review m13 P3-10)
     const counters = Object.fromEntries(
