@@ -6,7 +6,7 @@
  */
 
 import { canonicalExpr, parseExpr } from "../dice/expr.ts";
-import { isManagedKey, validKey } from "../entity/entityFile.ts";
+import { isHeaderField, isManagedKey, validKey } from "../entity/entityFile.ts";
 import { groupAt } from "../guards.ts";
 import { utf8Length } from "../text.ts";
 import { MAX_RULE_FILE_BYTES } from "./rule.ts";
@@ -100,7 +100,9 @@ export function ruleKindOf(text: string): string | null {
 
 const ID = /^[a-z][a-z0-9_-]{0,63}$/;
 const ABILITY_KEY = /^[a-z][a-z0-9_-]{0,39}$/;
-const usable = (k: string) => validKey(k) && !isManagedKey(k);
+/** A key a rule may write: a valid fact name Bardo does not manage, and not a field of the header (issue #68). */
+const usable = (k: string) =>
+  validKey(k) && !isManagedKey(k) && !isHeaderField(k);
 
 export interface Header {
   readonly values: ReadonlyMap<string, { value: string; line: number }>;

@@ -4,9 +4,12 @@
 // bands as data. Seeded assertions became scripted-Rng assertions: a die shows 1 + the value.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { HEADER_FIELDS } from "../src/commands/add.ts";
 import { parseExpr, rollExpr } from "../src/dice/expr.ts";
+import { isHeaderField } from "../src/entity/entityFile.ts";
 import { scriptedRng } from "../src/rng.ts";
 import { bandIndexFor, bandIssues, parseBand } from "../src/rules/bands.ts";
+import { parseAdvancement, parseCreation } from "../src/rules/growth.ts";
 import { resolveCheck, resolveOpposed } from "../src/rules/resolve.ts";
 import {
   approveRuleText,
@@ -359,5 +362,82 @@ describe("opposed checks (ported from rule-opposed-check)", () => {
       { GRIP: 0 },
     );
     expect(stale.winner).toBe("stalemate");
+  });
+});
+
+// Issue #68: the header's own fields (bardo, id, name, shown_as, at) are not facts, so a
+// creation or advancement rule may not name one as a stat or a starting fact, as bardo set,
+// bardo add and learn --believes already refuse the name.
+const CREATION = `---
+bardo: creation
+id: making
+assign: false
+stats:
+  - grit: 2d6
+  - wits: 2d6
+counters:
+  - hp: 10
+facts:
+  - role: "wanderer"
+---
+`;
+const ADVANCE = `---
+bardo: advancement
+id: growth
+experience: xp
+level: level
+levels:
+  - 2 at 10: counter hp +2; stat name +1
+---
+`;
+const issue = (r: { ok: boolean; issue?: string }) => (r.ok ? "ok" : r.issue);
+
+describe("the header's fields are not stats or start facts (issue #68)", () => {
+  it("refuses a creation stat named name, at or id with BAD_STAT", () => {
+    for (const name of ["name", "at", "id"]) {
+      const r = parseCreation(
+        CREATION.replace("  - wits: 2d6", `  - ${name}: 2d6`),
+      );
+      expect(issue(r)).toBe("BAD_STAT");
+    }
+  });
+  it("refuses a creation start fact named shown_as with BAD_START", () => {
+    const r = parseCreation(CREATION.replace("  - role", "  - shown_as"));
+    expect(issue(r)).toBe("BAD_START");
+  });
+  it("refuses an advancement stat gain on a header field like any invalid gain", () => {
+    const r = parseAdvancement(ADVANCE);
+    expect(issue(r)).toBe("BAD_GAIN");
+  });
+  it("refuses a counter, a counter gain and an experience key named after a header field", () => {
+    expect(
+      issue(parseCreation(CREATION.replace("  - hp: 10", "  - at: 10"))),
+    ).toBe("BAD_START");
+    expect(
+      issue(
+        parseAdvancement(ADVANCE.replace("; stat name +1", "; counter id +1")),
+      ),
+    ).toBe("BAD_GAIN");
+    expect(
+      issue(
+        parseAdvancement(
+          ADVANCE.replace("experience: xp", "experience: name").replace(
+            "; stat name +1",
+            "",
+          ),
+        ),
+      ),
+    ).toBe("BAD_COUNTER");
+    expect(issue(parseAdvancement(ADVANCE.replace("; stat name +1", "")))).toBe(
+      "ok",
+    );
+  });
+  it("still accepts a creation stat named kind", () => {
+    const r = parseCreation(CREATION.replace("  - wits: 2d6", "  - kind: 2d6"));
+    expect(r.ok && r.rule.stats.map((s) => s.name)).toEqual(["grit", "kind"]);
+  });
+  it("every key of the hint table is a header field, and kind is not", () => {
+    expect(Object.keys(HEADER_FIELDS).every(isHeaderField)).toBe(true);
+    expect(isHeaderField("kind")).toBe(false);
   });
 });
