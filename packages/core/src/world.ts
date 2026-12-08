@@ -28,6 +28,12 @@ export interface CommitContext {
   readonly today: string;
   readonly minute: number;
   readonly state?: EngineState;
+  /**
+   * The campaign's secret (hex), which the party never sees: what hides a hidden teller's id in
+   * the ids of the claims it told. The CLI makes it the first time something asks and keeps it
+   * in the GM-only `.bardo/state.json`; core never makes one.
+   */
+  readonly secret?: () => string;
 }
 
 export type { CampaignConfig };

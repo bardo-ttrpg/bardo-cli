@@ -79,7 +79,12 @@ import { type BardoError, bardoError } from "../errors.ts";
 import { sha256Hex } from "../hash.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
-import type { RepairedLog, Store } from "../store.ts";
+import {
+  type RepairedLog,
+  SECRET_STATE_KEY,
+  type Store,
+  secretInvalid,
+} from "../store.ts";
 import { GUIDE_PATH, guideBody, readGuideFile } from "../templates/guide.ts";
 import { limitsOfCampaign } from "./safety.ts";
 import {
@@ -200,6 +205,7 @@ const campaignReport = (store: Store, gm: boolean) =>
       logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
     const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines);
+    const secret = gm ? yield* secretIssues(store) : [];
     return {
       ...report,
       counts: gm ? report.counts : yield* partyCounts(store, report.counts),
@@ -208,6 +214,7 @@ const campaignReport = (store: Store, gm: boolean) =>
         ...report.warnings,
         ...story.warnings,
         ...state,
+        ...secret,
         ...(yield* guideIssues(store, configText)),
       ],
     };
@@ -282,6 +289,21 @@ const stateIssues = (store: Store, events: readonly EventLine[]) =>
             path: ".bardo/state.json",
           },
         ];
+  });
+
+/** SECRET_INVALID (GM view only): the campaign secret in state.json is not one, so a telling would be refused. */
+const secretIssues = (store: Store) =>
+  Effect.gen(function* () {
+    const st = yield* Effect.result(store.state);
+    return st._tag === "Success" && secretInvalid(st.success)
+      ? [
+          {
+            code: "SECRET_INVALID",
+            message: `The "${SECRET_STATE_KEY}" key of .bardo/state.json does not hold a campaign secret, so a command that needs it (tell, distrust of a teller) is refused with BAD_CAMPAIGN. Put the file back from a backup or version control, or remove the key to make a new secret: claims told under the old one will not be recognised as told by the same teller.`,
+            path: ".bardo/state.json",
+          },
+        ]
+      : [];
   });
 
 /**
