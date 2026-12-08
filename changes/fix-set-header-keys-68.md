@@ -1,3 +1,3 @@
 ### Fixed
 
-- **`bardo set` refuses the header's fields as fact names.** `bardo set hollis name=Bob` (and `shown_as`, `id`, `at`, `bardo`) added a public fact of that name beside the real one and changed nothing else; it is now refused, with what to do instead. `--unset` still removes such a fact from a campaign that has one.
+- **The header's fields are refused as fact names.** `bardo set hollis name=Bob` (and `shown_as`, `id`, `at`, `bardo`) added a fact of that name beside the real one and changed nothing else; `bardo add --fact` and `learn --believes` took them too. All three now refuse, and say what to do. `set --unset` still removes such a fact from a campaign that has one.

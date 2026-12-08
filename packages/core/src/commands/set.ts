@@ -49,9 +49,6 @@ import {
 import { puzzlesMetOf } from "./puzzleMet.ts";
 import { knowledgeWrite } from "./record.ts";
 
-/** The header's own fields: none is a fact, so set refuses each as a key. */
-const HEADER_FIELDS = new Set(["bardo", "id", "name", "shown_as", "at"]);
-
 export {
   type Believed,
   changeText,
@@ -138,18 +135,6 @@ export function decideSet(
       return refuse(
         "USAGE",
         `“${k}” is reserved for Bardo${k.startsWith("relationship.") ? ": change a bond with bardo bond" : ""}.`,
-      );
-
-  // a header field is not a fact: set would add a fact of that name beside it (issue #68);
-  // --unset and --reveal still take one, to clear a fact an older Bardo let in
-  for (const k of Object.keys(assigned))
-    if (HEADER_FIELDS.has(k))
-      return refuse(
-        "USAGE",
-        `${k} is a field of the file's header, not a fact, so bardo set does not change it.`,
-        k === "at"
-          ? "bardo move puts someone somewhere; bardo give moves a thing."
-          : "Edit that line in the entity's file by hand, then run bardo check --accept.",
       );
 
   // What a party character follows is what the party reads (who hears speech in a language

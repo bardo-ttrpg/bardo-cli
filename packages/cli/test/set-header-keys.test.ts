@@ -52,4 +52,35 @@ describe("set and the header's fields (issue #68)", () => {
     await ok(dir, "set", "hollis", "kind=innkeeper");
     expect(readFileSync(file, "utf8")).toContain("kind:");
   });
+
+  it("add and learn --believes refuse them too, whatever the case or the flag", {
+    timeout: 60_000 * SLOW,
+  }, async () => {
+    const dir = await campaign();
+    expect(await code(dir, "add", "npc", "Mara", "--fact", "name=Bob")).toBe(
+      "USAGE",
+    );
+    expect(await code(dir, "add", "npc", "Mara", "--secret", "id=x")).toBe(
+      "USAGE",
+    );
+    expect(await code(dir, "set", "hollis", "Name=Bob")).toBe("USAGE");
+    expect(await code(dir, "set", "hollis", "--secret", "shown_as=x")).toBe(
+      "USAGE",
+    );
+    expect(await code(dir, "set", "hollis", "name=x", "--gm")).toBe("USAGE");
+    expect(
+      await code(
+        dir,
+        "learn",
+        "tamsin",
+        "Hollis is really Bob",
+        "--believes",
+        "hollis:name=Bob",
+      ),
+    ).toBe("USAGE");
+    const id = await bardoIn(dir, "set", "hollis", "id=x");
+    expect(id.stdout + id.stderr).toContain("An id does not change");
+    const name = await bardoIn(dir, "set", "hollis", "name=x");
+    expect(name.stdout + name.stderr).toContain("--name");
+  });
 });
