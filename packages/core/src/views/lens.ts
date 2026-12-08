@@ -1156,6 +1156,10 @@ export function makeLens(
             : null,
         );
         writes(k, n);
+      } else if (nameKey(n) !== "") {
+        // a name that is a secret value's key reads as the secret, but it is written with its own
+        // marks too (a name `́To` beside a secret `Tô`)
+        writes(nameKey(n), n);
       }
   }
   // each word of a hidden name of more than one, where it is written as a name, reads [hidden]

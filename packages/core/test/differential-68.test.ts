@@ -566,8 +566,13 @@ const missing = (
     while (main?.has(b)) b++;
     return t.slice(a, b);
   };
+  // a space between two spans the branch replaced hides nothing: where main replaced a whole name,
+  // the branch may replace its two words (main skipped them in a text with a control character and
+  // read the name whole in a second pass; the branch reads it whole through the fold at once)
+  const between = (i: number) =>
+    /^\s$/u.test(t.charAt(i)) && now?.has(i - 1) && now?.has(i + 1);
   return [...(main ?? [])].filter(
-    (i) => !now?.has(i) && !bareWord(s, spanAt(i)),
+    (i) => !now?.has(i) && !between(i) && !bareWord(s, spanAt(i)),
   );
 };
 

@@ -47,6 +47,8 @@ const CASES: {
   text: string;
   main: string;
   now: string;
+  /** What a sight reads back as, where that is not `now`. */
+  back?: string;
 }[] = [
   {
     what: "a variation selector between a name and a secret that begins with #",
@@ -228,6 +230,16 @@ const CASES: {
     main: "x [hidden]a tinker x",
     now: "x [hidden]a tinker x",
   },
+  {
+    what: "a name that begins with a mark, whose key is also a secret value's",
+    hidden: ["\u0301To"],
+    secrets: ["Tô"],
+    shown: "⟦0⟧",
+    text: "x \u0301To x",
+    main: "x ⟦0⟧ x",
+    now: "x [hidden] x",
+    back: "x ⟦0⟧ x",
+  },
 ];
 
 describe("fourth review: a sight is written as main writes it, and read back hiding what main hid", () => {
@@ -246,7 +258,9 @@ describe("fourth review: a sight is written as main writes it, and read back hid
         expect(now.tokenize(c.text)).toBe(main.tokenize(c.text));
       });
       it("tokenize, resolveNames and redact hide what main's read back hid", () => {
-        expect(now.redact(resolveNames(now.tokenize(c.text), now))).toBe(c.now);
+        expect(now.redact(resolveNames(now.tokenize(c.text), now))).toBe(
+          c.back ?? c.now,
+        );
       });
     });
   }
