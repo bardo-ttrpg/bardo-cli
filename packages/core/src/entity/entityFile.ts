@@ -119,6 +119,10 @@ const MAX_MINUTES = 100_000;
 const reserved =
   /^(check|location|holder|owner|inventory|status|mechanics|rule|awareness|knowledge|time|communication|dialogue|relationship|investigation|progress)(\.|$)/;
 export const isManagedKey = (key: string) => reserved.test(key);
+
+/** The header's own fields: none is a fact, so nothing may make a fact of that name (issue #68). */
+const HEADER_FIELD_NAMES = new Set(["bardo", "id", "name", "shown_as", "at"]);
+export const isHeaderField = (key: string) => HEADER_FIELD_NAMES.has(key);
 /** The kinds that have a profile (profile.ts). */
 export const hasProfile = (kind: EntityKind) =>
   kind === "character" || kind === "npc" || kind === "faction";
