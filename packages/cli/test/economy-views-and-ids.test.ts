@@ -207,7 +207,8 @@ describe("P2-3: a refusal never prints what an NPC holds", () => {
       "mark",
     );
     expect(npc.stdout).not.toMatch(/987|9m 8g|short of/);
-    expect(npc.stdout).toContain("bardo purse hollis --gm");
+    // the party's reply repeats no id typed; --gm-reply does (issue #68)
+    expect(npc.stdout).toContain("bardo purse … --gm");
     const buy = await refused(
       dir,
       "NOT_ENOUGH_MONEY",

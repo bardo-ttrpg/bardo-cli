@@ -229,7 +229,8 @@ describe("add at an id a place's exit leads to (M4 fix 3)", () => {
       const r = await json(dir, "add", kind, ...rest);
       expect(r.ok, kind).toBe(false);
       expect(r.error?.code).toBe("EXIT_TARGET");
-      expect(r.error?.message).toContain("a-o");
+      // a quote sharing a word with what was typed reads “…” in the party's reply (issue #68)
+      expect(r.error?.message).toMatch(/^An exit of “…” \(.+\) leads to /);
       expect(r.error?.hint).toMatch(/--id/);
       expect(snapshot(dir, false)).toEqual(before);
     }
