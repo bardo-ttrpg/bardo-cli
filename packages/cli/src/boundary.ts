@@ -187,10 +187,14 @@ const typedFor = (quoted: string, typed: readonly Typed[]): string[] => {
   return [...new Set(labels)];
 };
 
-/** Where `word` stands in `text` as a whole word, not quoted: `--reveal debt`. */
+/**
+ * Where `word` stands bare as an argument of a command a refusal suggests (`--reveal debt`,
+ * `bardo counter wren debt =<value>`) or as a file's name (`tables/debt.md`). Elsewhere it is the
+ * refusal's own word ("a progress clock").
+ */
 const bare = (word: string) =>
   new RegExp(
-    `(?<![\\p{L}\\p{N}_“-])${word.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\p{L}\\p{N}_”-])`,
+    `(?<=(?:--[a-z][a-z-]*|\\bbardo(?: [\\w-]+)*) |\\b[a-z]+/)${word.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\p{L}\\p{N}_”-])`,
     "gu",
   );
 
@@ -198,8 +202,8 @@ const bare = (word: string) =>
  * A refusal in a party reply never quotes what was typed (issue #68): the party's lens would hide a
  * hidden name or a secret value it quoted, and so tell a guess that hit from one that missed. Each
  * value typed for an argument reads `“…”` with that argument, the same value standing bare
- * elsewhere in the refusal (a command it suggests) reads `…`, and the hint points to the GM's
- * reply where the command has one. A command typed with --gm or --gm-reply replies as on main.
+ * as an argument of a command the refusal suggests reads `…`, and the hint ends by pointing to
+ * the GM's reply where the command has one. A command typed with --gm or --gm-reply replies as on main.
  */
 export const typedRefusal = (
   e: BardoError,
@@ -222,11 +226,13 @@ export const typedRefusal = (
           ? `“…” (${typedFor(quoted, typed).join(" or ")})`
           : span,
       );
-  return bardoError(
-    e.code,
-    unquote(e.message),
-    gmReply ? GM_REPLY_WHOLE : e.hint === null ? null : unquote(e.hint),
-  );
+  const hint = [
+    e.hint === null ? "" : unquote(e.hint),
+    gmReply ? GM_REPLY_WHOLE : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return bardoError(e.code, unquote(e.message), hint === "" ? null : hint);
 };
 
 export const GM_REPLY_WHOLE = "--gm-reply gives the whole reply.";
