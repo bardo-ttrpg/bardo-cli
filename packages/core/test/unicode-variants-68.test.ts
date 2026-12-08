@@ -7,7 +7,7 @@ import { defaultConfig } from "../src/campaign/config.ts";
 import { recapChecker } from "../src/commands/recap.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { resolveNames } from "../src/sight/sight.ts";
-import { skeleton } from "../src/skeleton.ts";
+import { seenForm, skeleton, skeletonOf } from "../src/skeleton.ts";
 import {
   HIDDEN,
   hasWord,
@@ -257,6 +257,42 @@ describe("views and the recap check agree on every variant (property)", () => {
         const text = `The code was ${v}.`;
         expect(lens.redact(text)).toBe(`The code was ${HIDDEN}.`);
         expect(refused(lens, text)).toBe(true);
+      }),
+    );
+  });
+});
+
+describe("the skeleton (property)", () => {
+  const text = fc.string({ unit: "binary", maxLength: 40 });
+  it("is printable ASCII in lower case, and reads its own skeleton as itself", () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 40 }), (t) => {
+        expect(skeleton(t)).toBe(t.toLowerCase());
+      }),
+    );
+    fc.assert(
+      fc.property(text, (t) => {
+        expect(skeleton(skeleton(t))).toBe(skeleton(t));
+        expect(skeleton(seenForm(t))).toBe(skeleton(t));
+      }),
+    );
+  });
+  it("says where in the text each code unit comes from", () => {
+    fc.assert(
+      fc.property(text, (t) => {
+        const s = skeletonOf(t);
+        expect(s.text).toBe(skeleton(t));
+        if (s.from === null || s.to === null) return;
+        for (let i = 0; i < s.text.length; i++) {
+          const a = s.from[i] ?? -1;
+          const b = s.to[i] ?? -1;
+          expect(0 <= a && a < b && b <= t.length).toBe(true);
+          if (i > 0) expect(a).toBeGreaterThanOrEqual(s.from[i - 1] ?? 0);
+          // a mark kept on the letter before it reads otherwise alone
+          const u = String.fromCodePoint(s.text.codePointAt(i) ?? 0);
+          if (!/^\p{M}|^[\udc00-\udfff]/u.test(u))
+            expect(skeleton(t.slice(a, b))).toContain(u);
+        }
       }),
     );
   });

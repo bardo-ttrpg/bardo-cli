@@ -184,8 +184,8 @@ function* skeletonMatches(text: string, re: RegExp) {
   for (const m of s.text.matchAll(re)) {
     const k = m[0];
     const end = m.index + k.length;
-    const from = s.from[m.index] ?? 0;
-    const to = s.to[end - 1] ?? from;
+    const from = s.from === null ? m.index : (s.from[m.index] ?? 0);
+    const to = s.to === null ? end : (s.to[end - 1] ?? from);
     yield { k, sat: m.index, s: s.text, from, to, word: text.slice(from, to) };
   }
 }

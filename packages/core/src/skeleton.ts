@@ -68,86 +68,128 @@ const MARK = /\p{M}/u;
 const ACCENTED =
   /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/u;
 
-interface Part {
-  readonly kind: "unseen" | "mark" | "base";
+/** How one code point reads (its NFKD form): in its own letters and case, and as skeleton reads it. */
+interface Reading {
+  /** Whether it is a combining mark, which the base before it reads through or keeps. */
+  readonly mark: boolean;
   readonly seen: string;
   readonly folded: string;
+  /** Whether a mark after it is an accent to read through. */
   readonly accented: boolean;
 }
-const partOf = (ch: string): Part => {
-  if (UNSEEN.test(ch))
-    return { kind: "unseen", seen: "", folded: "", accented: false };
-  if (MARK.test(ch))
-    return { kind: "mark", seen: ch, folded: ch, accented: false };
-  const low = ch.toLowerCase();
-  return {
-    kind: "base",
-    seen: ch,
-    folded: LOOKALIKE[low] ?? low,
-    accented: ACCENTED.test(ch),
-  };
+const readingOf = (cp: string): Reading => {
+  let seen = "";
+  let folded = "";
+  let accented: boolean | null = null;
+  for (const ch of cp.normalize("NFKD")) {
+    if (UNSEEN.test(ch)) continue;
+    if (MARK.test(ch)) {
+      // a mark after a base of the same code point: as that base decides
+      if (accented !== true) {
+        seen += ch;
+        folded += ch;
+      }
+      continue;
+    }
+    if (accented === null) accented = ACCENTED.test(ch);
+    seen += ch;
+    const low = ch.toLowerCase();
+    folded += LOOKALIKE[low] ?? low;
+  }
+  return accented === null
+    ? { mark: seen !== "", seen, folded, accented: true }
+    : { mark: false, seen, folded, accented };
 };
-const PARTS_KEPT = 4096;
-const parts = new Map<string, readonly Part[]>();
-const partsOf = (cp: string): readonly Part[] => {
-  const known = parts.get(cp);
+const READINGS_KEPT = 4096;
+const readings = new Map<number, Reading>();
+const readingAt = (code: number): Reading => {
+  const known = readings.get(code);
   if (known !== undefined) return known;
-  const ps = Array.from(cp.normalize("NFKD"), partOf);
-  if (parts.size >= PARTS_KEPT) parts.clear();
-  parts.set(cp, ps);
-  return ps;
+  const r = readingOf(String.fromCodePoint(code));
+  if (readings.size >= READINGS_KEPT) readings.clear();
+  readings.set(code, r);
+  return r;
 };
 
 /** A text's skeleton, with where in the text each of its code units comes from. */
 export interface Skeleton {
   readonly text: string;
-  /** For each code unit of `text`: the start and the end, in the text, of what it was read from. */
-  readonly from: readonly number[];
-  readonly to: readonly number[];
+  /**
+   * For each code unit of `text`: the start and the end, in the text, of what it was read from.
+   * Null when each code unit comes from the one at the same place (printable ASCII).
+   */
+  readonly from: ArrayLike<number> | null;
+  readonly to: ArrayLike<number> | null;
 }
 
+/** Printable ASCII, tab and newline: each reads as itself, lower-cased. */
+const PLAIN = /^[\t\n\x20-\x7e]*$/;
+
 const walk = (text: string, cased: boolean): Skeleton => {
+  if (PLAIN.test(text))
+    return { text: cased ? text : text.toLowerCase(), from: null, to: null };
   let out = "";
-  const from: number[] = [];
-  const to: number[] = [];
+  let from = new Int32Array(text.length + 16);
+  let to = new Int32Array(from.length);
+  let n = 0;
+  const room = (k: number) => {
+    if (n + k <= from.length) return;
+    const f = new Int32Array((n + k) * 2);
+    const t = new Int32Array(f.length);
+    f.set(from);
+    t.set(to);
+    from = f;
+    to = t;
+  };
+  // the run of printable ASCII not yet written out, from `run` to `i`
+  let run = 0;
+  const flush = (i: number) => {
+    if (run < i)
+      out += cased ? text.slice(run, i) : text.slice(run, i).toLowerCase();
+  };
   // whether a combining mark here sits on a base whose accents are read through
   let accented = true;
   let i = 0;
   while (i < text.length) {
     const c = text.charCodeAt(i);
     if (c < 0x80) {
-      // ASCII: tab and newline are kept, other controls dropped, letters lower-cased
       if (c >= 0x20 ? c !== 0x7f : c === 0x09 || c === 0x0a) {
-        out += String.fromCharCode(
-          !cased && c >= 0x41 && c <= 0x5a ? c + 32 : c,
-        );
-        from.push(i);
-        to.push(i + 1);
+        accented = true;
+        room(1);
+        from[n] = i;
+        to[n] = i + 1;
+        n++;
+      } else {
+        // another ASCII control: dropped
+        flush(i);
+        run = i + 1;
       }
-      accented = true;
       i++;
       continue;
     }
-    const cp = String.fromCodePoint(text.codePointAt(i) ?? c);
-    const end = i + cp.length;
-    for (const p of partsOf(cp)) {
-      if (p.kind === "unseen") continue;
-      if (p.kind === "mark" && accented) {
-        // an accent read through belongs to its letter: a match that ends there takes it along
-        if (to.length > 0) to[to.length - 1] = end;
-        continue;
-      }
-      if (p.kind === "base") accented = p.accented;
-      const s = cased ? p.seen : p.folded;
+    flush(i);
+    const code = text.codePointAt(i) ?? c;
+    const end = i + (code > 0xffff ? 2 : 1);
+    const r = readingAt(code);
+    if (r.mark && accented) {
+      // an accent read through belongs to its letter: a match that ends there takes it along
+      if (n > 0) to[n - 1] = end;
+    } else if (r.seen !== "") {
+      if (!r.mark) accented = r.accented;
+      // every code unit of a code point's reading comes from the whole code point
+      const s = cased ? r.seen : r.folded;
       out += s;
-      for (let k = 0; k < s.length; k++) {
-        from.push(i);
-        to.push(end);
+      room(s.length);
+      for (let k = 0; k < s.length; k++, n++) {
+        from[n] = i;
+        to[n] = end;
       }
     }
     i = end;
+    run = i;
   }
-  return { text: out, from, to };
+  flush(i);
+  return { text: out, from: from.subarray(0, n), to: to.subarray(0, n) };
 };
 
 /**
