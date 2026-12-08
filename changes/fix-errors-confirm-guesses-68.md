@@ -1,0 +1,6 @@
+### Security
+
+- **A refusal in the party's reply no longer repeats a value you typed for an argument, so it cannot confirm a guess.** The party's view hid a hidden name you typed by showing its shown-as (`learn Rook x` gave `No character or NPC has the id “a tall smith”.`) and a secret value as `[hidden]` (`learn oda x --secret tall-smith:<value>` gave `has no secret “[hidden]”`), while any other word came back as typed, so the reply told a right guess from a wrong one. Now each such value reads `“…”` with the argument it was typed for (`No character or NPC has the id “…” (<who>).`), in text and `--json`, for every command, and the hint says `--gm-reply gives the whole reply.` where the command takes `--gm-reply`. A guess and a miss read the same.
+- **`--gm-reply`, and a command typed with `--gm`, reply as before**, with the value you typed.
+- **`sell`'s refusal of a good the character does not carry quotes the good** (`Wren carries no “salt” in hand.`), as every other refusal quotes what you typed, so the party's reply leaves it out too.
+- **Left as it is: `set <id> <key>=<value>` on a key that is a secret fact still refuses** (where another key would be set), so the refusal tells that the key is a secret one, though no longer which key or its value.
