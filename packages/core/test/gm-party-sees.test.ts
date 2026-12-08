@@ -69,11 +69,9 @@ describe("Lens.partySees (issue #52)", () => {
           for (const spec of PLAYER)
             expect(makeLens(spec, world).partySees("pilgrim")).toBeUndefined();
           // a GM view not given the party's knowledge annotates nothing
+          const { partyClaims: _, ...unread } = world;
           expect(
-            makeLens(
-              { kind: "gm" },
-              { ...world, partyClaims: undefined },
-            ).partySees("pilgrim"),
+            makeLens({ kind: "gm" }, unread).partySees("pilgrim"),
           ).toBeUndefined();
           // the party's own characters, and an id that is no entity
           for (const id of ["wren", "tamsin", "nobody"])

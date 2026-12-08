@@ -18,7 +18,7 @@ const text = async (dir: string, ...args: string[]) =>
   (await ok(dir, ...args)).stdout;
 // biome-ignore lint/suspicious/noExplicitAny: a test reads the JSON as it comes
 const data = async (dir: string, ...args: string[]): Promise<any> =>
-  ((await ok(dir, ...args, "--json")).json as { data: unknown }).data;
+  ((await ok(dir, ...args, "--json")).json as { data?: unknown } | null)?.data;
 
 const PILGRIM = "(the party sees: a hooded pilgrim)";
 /**
