@@ -75,5 +75,5 @@ warning HIDDEN_NAME_COMMON: A name hidden behind shown_as, or a word of it, is a
 
 $ bardo add npc Mara Vell --json
 exit 2
-{"ok":false,"error":{"code":"ID_TAKEN","message":"The id “mara-vell” is taken.","hint":"Pass --id <other-id>."}}
+{"ok":false,"error":{"code":"ID_TAKEN","message":"The id “…” (<name>) is taken.","hint":"Pass --id <other-id>."}}
 

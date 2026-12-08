@@ -122,9 +122,9 @@ exit 0
 
 $ bardo learn nobody x
 exit 2
-stderr: error UNKNOWN_ENTITY: No character or NPC has the id “nobody”.
+stderr: error UNKNOWN_ENTITY: No character or NPC has the id “…” (<who>).
 
 $ bardo learn nobody x --json
 exit 2
-{"ok":false,"error":{"code":"UNKNOWN_ENTITY","message":"No character or NPC has the id “nobody”.","hint":null}}
+{"ok":false,"error":{"code":"UNKNOWN_ENTITY","message":"No character or NPC has the id “…” (<who>).","hint":null}}
 

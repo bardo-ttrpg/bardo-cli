@@ -48,12 +48,12 @@ exit 0
 
 $ bardo rules add climb --roll 2d6
 exit 2
-stderr: error RULE_EXISTS: rules/climb.md already exists.
+stderr: error RULE_EXISTS: rules/….md already exists.
 hint: Show it with bardo rules show, or pick another id.
 
 $ bardo rules add climb --roll 2d6 --json
 exit 2
-{"ok":false,"error":{"code":"RULE_EXISTS","message":"rules/climb.md already exists.","hint":"Show it with bardo rules show, or pick another id."}}
+{"ok":false,"error":{"code":"RULE_EXISTS","message":"rules/….md already exists.","hint":"Show it with bardo rules show, or pick another id."}}
 
 $ bardo rules approve notice
 exit 0
@@ -199,12 +199,12 @@ warning REROLL: r-34 repeats r-33 with nothing happening in between. Narrate the
 
 $ bardo roll --check climb --who wren
 exit 2
-stderr: error CHECK_NOT_APPROVED: The check “climb” is a draft: the player has not approved it.
-hint: Show the player bardo rules show climb, ask "use this rule?", and run bardo rules approve climb only after a yes.
+stderr: error CHECK_NOT_APPROVED: The check “…” (--check) is a draft: the player has not approved it.
+hint: Show the player bardo rules show …, ask "use this rule?", and run bardo rules approve … only after a yes. --gm-reply gives the whole reply.
 
 $ bardo roll --check climb --who wren --json
 exit 2
-{"ok":false,"error":{"code":"CHECK_NOT_APPROVED","message":"The check “climb” is a draft: the player has not approved it.","hint":"Show the player bardo rules show climb, ask \"use this rule?\", and run bardo rules approve climb only after a yes."}}
+{"ok":false,"error":{"code":"CHECK_NOT_APPROVED","message":"The check “…” (--check) is a draft: the player has not approved it.","hint":"Show the player bardo rules show …, ask \"use this rule?\", and run bardo rules approve … only after a yes. --gm-reply gives the whole reply."}}
 
 $ bardo roll
 exit 1

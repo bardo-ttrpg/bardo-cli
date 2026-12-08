@@ -11,7 +11,8 @@
     "packages/cli/src/boundary.ts",
     "packages/cli/src/store.ts",
     "packages/cli/src/journal.ts",
-    "packages/cli/src/guideSync.ts"
+    "packages/cli/src/guideSync.ts",
+    "packages/cli/src/lock.ts"
   ],
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",
