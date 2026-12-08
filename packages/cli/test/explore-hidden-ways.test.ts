@@ -373,4 +373,73 @@ describe("hidden ways and secret places", () => {
     },
     60_000 * SLOW,
   );
+
+  it(
+    "refusals of an NPC's move or journey to a secret place the party has not found read as no such place (issue #117)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "The Sunken Vault", "--gm", "--id", "cave");
+      // already there
+      await ok(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "cave",
+        "--force",
+        "--reason",
+        "fiat",
+        "--gm-reply",
+      );
+      expect(await code(dir, "move", "hollis", "--to", "cave")).toBe(
+        "UNKNOWN_ENTITY",
+      );
+      expect(await code(dir, "travel", "hollis", "--to", "cave")).toBe(
+        "UNKNOWN_ENTITY",
+      );
+      const there = await bardoIn(dir, "move", "hollis", "--to", "cave");
+      expect(there.stdout + there.stderr).not.toContain("Sunken Vault");
+      expect(
+        await code(dir, "move", "hollis", "--to", "cave", "--gm-reply"),
+      ).toBe("ALREADY_THERE");
+      // no route
+      expect(await code(dir, "travel", "hooded-pilgrim", "--to", "cave")).toBe(
+        "UNKNOWN_ENTITY",
+      );
+      expect(
+        await code(
+          dir,
+          "travel",
+          "hooded-pilgrim",
+          "--to",
+          "cave",
+          "--gm-reply",
+        ),
+      ).toBe("NO_ROUTE");
+      // a party character stands in it: the party's scene shows the place, so its refusal may name it
+      await ok(
+        dir,
+        "move",
+        "wren",
+        "--to",
+        "cave",
+        "--force",
+        "--reason",
+        "fiat",
+      );
+      const tamsin = await bardoIn(
+        dir,
+        "move",
+        "tamsin",
+        "--to",
+        "cave",
+        "--json",
+      );
+      expect((tamsin.json?.error as { code?: string } | undefined)?.code).toBe(
+        "HIDDEN_WAY",
+      );
+      expect(tamsin.stdout).toContain("Tamsin");
+    },
+    60_000 * SLOW,
+  );
 });

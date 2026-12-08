@@ -297,6 +297,30 @@ const partyMayName = (
   );
 };
 
+/** The refusals that name the destination. */
+const NAMES_DESTINATION = new Set([
+  "ALREADY_THERE",
+  "NO_EXIT",
+  "NO_ROUTE",
+  "LEG_TIME_UNKNOWN",
+]);
+
+/**
+ * A refusal that would name a secret place the party's view does not know reads, in the party's
+ * reply, exactly as an id nothing has (issue #117).
+ */
+const veiled = <T>(
+  result: T | Refusal,
+  to: string,
+  world: Pick<MoveWorld, "entities" | "config" | "knowledge" | "gmView">,
+): T | Refusal => {
+  if (!isRefusal(result) || !NAMES_DESTINATION.has(result.code)) return result;
+  const place = world.entities.get(to);
+  return place?.header.kind === "place" && !partyMayName(place, world)
+    ? (destination(to, new Map()) as Refusal)
+    : result;
+};
+
 /**
  * A secret place a party mover has not discovered: the party reads it as no place at all, unless
  * one of its characters knows it, when the reply says who has not found it (issue #77).
@@ -319,7 +343,7 @@ function hiddenDestination(
       `${place.header.name} is a secret place a party character on the move has not discovered.`,
       hint,
     );
-  if (!seesPlace(only, place.header.id, viewKnows(world)))
+  if (!partyMayName(place, world))
     return refuse(
       "UNKNOWN_ENTITY",
       `No place has the id “${place.header.id}”.`,
@@ -502,7 +526,21 @@ const names = (movers: readonly Entity[]) =>
 const nameOf = (entities: ReadonlyMap<string, Entity>, id: string) =>
   entities.get(id)?.header.name ?? id;
 
+/** The move decided (moveDecided), veiled so a refusal naming a secret place reads as no place. */
 export function decideMove(
+  input: {
+    readonly ids: readonly string[];
+    readonly to: string;
+    readonly force: boolean;
+    readonly reason: string | null;
+  },
+  world: MoveWorld,
+  ctx: CommitContext,
+): Plan<WithSim<MoveOutput>> | Refusal {
+  return veiled(moveDecided(input, world, ctx), input.to, world);
+}
+
+function moveDecided(
   input: {
     readonly ids: readonly string[];
     readonly to: string;
@@ -715,9 +753,31 @@ interface Journey {
 /**
  * Plans a journey by the shortest route the travellers know (travel and route): each leg timed by
  * the one per-leg step (travel/leg.ts travelLeg), in the weather `weatherAt` gives for its start
- * place as it starts (`unknown`: none known to the view, fair assumed).
+ * place as it starts (`unknown`: none known to the view, fair assumed). Veiled, so a refusal
+ * naming a secret place the party does not know reads as no place (issue #117).
  */
 function planJourney(
+  input: {
+    readonly ids: readonly string[];
+    readonly to: string;
+    readonly by: string | null;
+  },
+  world: MoveWorld,
+  engine: EngineState,
+  weatherAt?: (
+    leg: number,
+    from: string,
+    minute: number,
+  ) => LegWeather | null | "unknown",
+): Journey | Refusal {
+  return veiled(
+    journeyPlanned(input, world, engine, weatherAt),
+    input.to,
+    world,
+  );
+}
+
+function journeyPlanned(
   input: {
     readonly ids: readonly string[];
     readonly to: string;
