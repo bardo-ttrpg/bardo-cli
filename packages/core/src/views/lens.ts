@@ -370,12 +370,14 @@ const wholeWords = (keys: Iterable<string>): Words => {
   };
 };
 
-/** Whether `text` holds `term` as a whole word, in any variant its fold reads through. */
-export function hasWord(text: string, term: string): boolean {
+/** Whether `text` holds `term` as a whole word, in any variant its fold reads through.
+ * `unspaced`: also a match next to a letter of a script that writes no spaces (the recap check's
+ * reading, RedactOptions.unspaced). */
+export function hasWord(text: string, term: string, unspaced = false): boolean {
   if (key(term) === "") return false;
   const f = foldOf(text.normalize("NFC")).text;
   return wholeWords([key(term)])
-    .in(f)
+    .in(f, unspaced)
     .test(f);
 }
 

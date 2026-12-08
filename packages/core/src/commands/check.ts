@@ -522,6 +522,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     let unsearchable = false;
     let nowUnhideable = false;
     let inProse = 0;
+    let shownInProse = 0;
     for (const value of Object.values(h.secret)) {
       const fit = secretFit(value);
       if (fit === "short") tooShort = true;
@@ -534,11 +535,21 @@ export function checkCampaign(input: CheckInput): CheckReport {
       if (token === null) continue;
       const n = proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token));
       if (n && (inProse === 0 || n < inProse)) inProse = n;
+      const u = n
+        ? 0
+        : proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token, true));
+      if (u && (shownInProse === 0 || u < shownInProse)) shownInProse = u;
     }
     if (inProse)
       warn(
         "SECRET_IN_PROSE",
         `A secret: value appears in player-visible prose (line ${inProse}); player views show [hidden] there.`,
+        e.path,
+      );
+    if (shownInProse)
+      warn(
+        "SECRET_SHOWN_IN_PROSE",
+        `A secret: value appears in player-visible prose (line ${shownInProse}) joined to text of a script without spaces; player views show it there. Put a space before and after it, or take it out.`,
         e.path,
       );
     if (tooShort)
