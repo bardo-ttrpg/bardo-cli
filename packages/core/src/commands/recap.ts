@@ -25,7 +25,7 @@ import { seenHistory } from "../playerView/known.ts";
 import { seenPuzzles } from "../playerView/puzzles.ts";
 import { gmOnlyProse, stripGmOnly } from "../secrets.ts";
 import { sightLogOf } from "../sight/perceive.ts";
-import { skeleton } from "../skeleton.ts";
+import { readAs } from "../skeleton.ts";
 import type { Puzzle } from "../story/puzzles.ts";
 import type { Quest } from "../story/quests.ts";
 import type { PlaySession } from "../story/sessions.ts";
@@ -62,54 +62,6 @@ export const STOP: ReadonlySet<string> = new Set(
     .split(/\s+/)
     .filter(Boolean),
 );
-
-/**
- * Latin letters' look-alikes from other scripts (Cyrillic, Greek) that the leak check reads as
- * the letter they look like, besides those skeleton folds. Only ever used to widen what counts.
- */
-const LOOKALIKE: Readonly<Record<string, string>> = {
-  а: "a",
-  в: "b",
-  е: "e",
-  ё: "e",
-  к: "k",
-  м: "m",
-  н: "h",
-  о: "o",
-  р: "p",
-  с: "c",
-  т: "t",
-  у: "y",
-  х: "x",
-  і: "i",
-  ї: "i",
-  ј: "j",
-  ѕ: "s",
-  ԁ: "d",
-  ӏ: "l",
-  ɡ: "g",
-  ο: "o",
-  α: "a",
-  ε: "e",
-  ι: "i",
-  κ: "k",
-  ν: "v",
-  ρ: "p",
-  τ: "t",
-  υ: "u",
-  χ: "x",
-};
-const foldScripts = (text: string) => {
-  let out = "";
-  for (const ch of text) {
-    const low = ch.toLowerCase();
-    const f = LOOKALIKE[low];
-    out += f === undefined ? ch : ch === low ? f : f.toUpperCase();
-  }
-  return out;
-};
-/** `text` as a reader who cannot tell look-alike letters apart reads it. */
-export const readAs = (text: string) => foldScripts(skeleton(text));
 
 /** The sentences of `text`, each as its words, read through look-alikes and lower-cased. */
 const sentences = (text: string): string[][] =>
@@ -188,11 +140,18 @@ export function recapChecker(
     const flat = ` ${said.map((s) => s.join(" ")).join(" ")} `;
     for (const t of terms) if (flat.includes(` ${t} `)) found.add(t);
     const named = unmet.filter((t) => flat.includes(` ${t} `));
-    const folded = readAs(text);
     const hidden =
       lens !== null &&
-      // the lens hides it: as [hidden], or behind a shown_as
-      [text, folded].some((t) => lens.redact(t) !== t);
+      // the lens hides it, as [hidden] or behind a shown_as, as written or read through
+      // look-alike letters, by origin/main's matching (a recap its lens only normalizes counts, a
+      // Hangul one read as its jamo) or by the variant matching (skeleton.ts), which is stricter
+      // than the views: a name next to a letter of a script that writes no spaces counts too
+      // (`김민준을`; RedactOptions.unspaced in views/lens.ts)
+      [text, readAs(text)].some(
+        (t) =>
+          lens.mainRedact(t) !== t ||
+          lens.redact(t, { unspaced: true }) !== t.normalize("NFC"),
+      );
     return found.size === 0 && named.length === 0 && !hidden
       ? null
       : { words: [...found].sort(), unmet: named.sort(), hidden };
