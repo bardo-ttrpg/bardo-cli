@@ -4,6 +4,7 @@ import {
   markData,
   redactDeep,
   redactStrings,
+  slugify,
   stripControl,
   unreadShown,
   type Warning,
@@ -14,6 +15,7 @@ import { BardoError, bardoError, errorText } from "./errors.ts";
 import { viewLens } from "./lens.ts";
 import type { Printable, Success } from "./output.ts";
 import { NAMED_FOLDER_TEXTS, type Store } from "./store.ts";
+import type { Invocation, Typed } from "./typed.ts";
 
 /** A command that committed: the event it wrote. */
 export interface Recorded {
@@ -28,6 +30,7 @@ type Lensing =
       readonly kind: "party";
       readonly store: Store;
       readonly tolerant: boolean;
+      readonly invocation: () => Invocation;
     };
 
 /** What one command left behind for the boundary to act on. */
@@ -45,11 +48,21 @@ interface Settled {
  * methods and only `protect` reads it, through `settle`.
  */
 class Emission {
+  #invocation: () => Invocation = () => ({
+    typed: [],
+    gmReply: false,
+    gm: false,
+  });
   #gm = false;
   #tolerant = false;
   #store: Store | null = null;
   #recorded: Recorded | null = null;
   readonly #notices: Warning[] = [];
+
+  /** What was typed on the command line, read only when a party reply's refusal quotes it. */
+  invoked(f: () => Invocation) {
+    this.#invocation = f;
+  }
 
   begin(opts: { gm?: boolean; tolerant?: boolean }) {
     this.#gm = opts.gm ?? false;
@@ -76,7 +89,12 @@ class Emission {
     const lensing: Lensing =
       this.#gm || this.#store === null
         ? { kind: "none" }
-        : { kind: "party", store: this.#store, tolerant: this.#tolerant };
+        : {
+            kind: "party",
+            store: this.#store,
+            tolerant: this.#tolerant,
+            invocation: this.#invocation,
+          };
     return { notices, recorded: this.#recorded, lensing, gm: this.#gm };
   }
 }
@@ -147,6 +165,57 @@ const unreadRefusal = (e: BardoError): BardoError => {
     e.hint?.toLowerCase().includes(stem.toLowerCase()) ? null : e.hint,
   );
 };
+
+/** A value a refusal quotes: “…” around what was typed, by the convention of every refusal. */
+const QUOTED = /“([^“”]*)”/g;
+const fold = (s: string) => s.normalize("NFC").trim().toLowerCase();
+
+/**
+ * The arguments a quoted value was typed for: all of one, or a part of one (`<entity>:<key>`,
+ * `key=value`, a list), as typed or as its id. A run of words quoted from a typed text (a recap's
+ * RECAP_LEAK) is no argument's value: it is the GM's, and its refusal says so.
+ */
+const typedFor = (quoted: string, typed: readonly Typed[]): string[] => {
+  const q = fold(quoted);
+  const labels = typed
+    .filter(({ value }) =>
+      [value, ...value.split(/[:=,]/)].some(
+        (part) => q !== "" && (fold(part) === q || slugify(part) === q),
+      ),
+    )
+    .map((t) => t.label);
+  return [...new Set(labels)];
+};
+
+/**
+ * A refusal in a party reply never quotes what was typed (issue #68): the party's lens would hide a
+ * hidden name or a secret value it quoted, and so tell a guess that hit from one that missed. Each
+ * value typed for an argument reads `“…”` with that argument, and the hint points to the GM's
+ * reply, where the command has one. A command typed with --gm or --gm-reply replies as on main.
+ */
+export const typedRefusal = (
+  e: BardoError,
+  invocation: Invocation,
+): BardoError => {
+  if (!e.message.includes("“") && !e.hint?.includes("“")) return e;
+  const { typed, gmReply, gm } = invocation;
+  if (gm) return e;
+  let found = false;
+  const unquote = (text: string) =>
+    text.replace(QUOTED, (span, quoted: string) => {
+      const labels = typedFor(quoted, typed);
+      if (labels.length === 0) return span;
+      found = true;
+      return `“…” (${labels.join(" or ")})`;
+    });
+  const message = unquote(e.message);
+  const hint = e.hint === null ? null : unquote(e.hint);
+  return found
+    ? bardoError(e.code, message, gmReply ? GM_REPLY_WHOLE : hint)
+    : e;
+};
+
+export const GM_REPLY_WHOLE = "--gm-reply gives the whole reply.";
 
 /** A command's result: `Success` as it comes out of the command, `Printable` once the text is final. */
 export type Outcome<S = Success> =
@@ -368,7 +437,11 @@ export const protect = (outcome: Outcome) =>
         });
       return failed(bardoError("BAD_FILE", undefined, UNVIEWABLE));
     }
-    if (!o.ok) o = { ok: false, error: unreadRefusal(o.error) };
+    if (!o.ok)
+      o = {
+        ok: false,
+        error: typedRefusal(unreadRefusal(o.error), lensing.invocation()),
+      };
     const r = rendered(
       sanitizeOutcome(o, (k) => lens.redact(k)),
       (d) => redactStrings(lens, d),

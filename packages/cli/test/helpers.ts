@@ -24,7 +24,9 @@ import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
+import { emission } from "../src/boundary.ts";
 import { command } from "../src/commands.ts";
+import { invocationOf } from "../src/typed.ts";
 
 export const BIN = fileURLToPath(
   new URL("../dist-test/bardo.mjs", import.meta.url),
@@ -123,13 +125,13 @@ export function bardoInAfter(
     process.stdout.write = capture(out);
     process.stderr.write = capture(err);
     process.exitCode = 0;
+    const argv = ["--campaign", dir, ...args];
+    emission.invoked(() => invocationOf(command, argv));
     try {
       await Effect.runPromise(
-        Command.runWith(command, { version: "0.0.0" })([
-          "--campaign",
-          dir,
-          ...args,
-        ]).pipe(Effect.provide(NodeServices.layer)),
+        Command.runWith(command, { version: "0.0.0" })(argv).pipe(
+          Effect.provide(NodeServices.layer),
+        ),
       );
     } finally {
       process.stdout.write = ow;
