@@ -54,7 +54,7 @@ import {
  */
 const svgTarget = (root: string, path: string) => {
   const no = (why: string) => ({
-    refusal: refuse("NOT_SVG", `${path} ${why}`),
+    refusal: refuse("NOT_SVG", `“${path}” ${why}`),
   });
   const realRoot = realpathSync(root);
   const full = resolve(root, path);

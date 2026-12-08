@@ -199,12 +199,15 @@ const STRAY = /\S*[“”]\S*/gu;
 
 /**
  * Where a one-word `value` stands bare as an argument of a command a refusal suggests (`--reveal
- * debt`, `bardo counter wren debt =<value>`) or as a file's name (`tables/debt.md`). Elsewhere it
- * is the refusal's own word ("a progress clock"), and so is a name of one of the CLI's commands.
+ * debt`, `bardo counter wren debt =<value>`) or as the name of a file that may be missing
+ * (`tables/debt.md`, `rules/debt.md`). A file named for an entity is no such file: a typed id that
+ * names nothing gets another refusal (unknown id), so its name hides nothing and the GM needs it
+ * to repair the file (`npcs/Hollis.md would not read back`). Elsewhere a word is the refusal's
+ * own ("a progress clock"), and so is a name of one of the CLI's commands.
  */
 const bare = (value: string) =>
   new RegExp(
-    `(?<=(?:--[a-z][a-z-]*|\\bbardo(?: [\\w…-]+)*) |\\b[a-z]+/)${escaped(value)}(?![\\p{L}\\p{N}_”-])`,
+    `(?<=(?:--[a-z][a-z-]*|\\bbardo(?: [\\w…-]+)*) |\\b(?:tables|rules)/)${escaped(value)}(?![\\p{L}\\p{N}_”-])`,
     "giu",
   );
 
@@ -214,13 +217,14 @@ const bare = (value: string) =>
  * In its message and hint:
  * 1. each value typed that is more than one word, and each such part of one, reads `…`, wherever
  *    it stands and in any case, so a quote mark inside it cannot split a quote;
- * 2. a quote that shares a word with anything typed (case aside, or as its id) reads `“…”` with
+ * 2. a quote that shares a word of two letters or digits at least with anything typed (case
+ *    aside, or as its id) reads `“…”` with
  *    the argument the word was typed for (the first, if several);
  * 3. a quote the lens would change reads `“…”`, so nothing it hides stands beside a typed word;
  *    and a run of text with a quote mark left unpaired by a value that held one reads `…` when
  *    it shares a word with anything typed;
  * 4. a one-word value, or a one-word piece of one, standing bare as an argument of a command the
- *    refusal suggests or as a file's name reads `…`, unless it is the name of one of the CLI's commands.
+ *    refusal suggests or as the name of a table or rules file reads `…`, unless it is the name of one of the CLI's commands.
  * A number typed stands (the lens never hides one). RECAP_LEAK, which quotes the GM's words that
  * counted so they can be rewritten, keeps the quotes the lens would not change. Where the
  * command's --gm-reply gives the GM's whole refusal, the hint ends by pointing to it.
@@ -234,10 +238,13 @@ export const typedRefusal = (
   const { typed: all, gmReply, commands } = invocation();
   const typed = all.filter(({ value }) => words(value).length > 0);
   if (typed.length === 0) return e;
-  // a number is never hidden (the lens never searches for one), so a number typed may stand
+  // a number is never hidden (the lens never searches for one), so a number typed may stand;
+  // nor is a word of one character, so such a word does not make a quote share it
   const labelOf = new Map<string, string>();
   for (const { label, value } of typed)
-    for (const w of words(value).filter((w) => !NUMBER.test(w)))
+    for (const w of words(value).filter(
+      (w) => !NUMBER.test(w) && [...w].length >= 2,
+    ))
       for (const k of keys(w))
         if (k !== "" && !labelOf.has(k)) labelOf.set(k, label);
   const shared = (span: string) =>
@@ -264,8 +271,11 @@ export const typedRefusal = (
   // them: it refuses for a hidden thing whatever the quotes say, so only what the lens would
   // change in them is left out
   const ended = (hint: string | null) =>
-    [hint ?? "", gmReply ? GM_REPLY_WHOLE : ""].filter(Boolean).join(" ") ||
-    null;
+    !gmReply
+      ? hint || null
+      : !hint
+        ? GM_REPLY_WHOLE
+        : `${hint}${/[.!?]$/.test(hint) ? "" : "."} ${GM_REPLY_WHOLE}`;
   const blank = (label: string | undefined) =>
     label === undefined ? "“…”" : `“…” (${label})`;
   if (e.code === "RECAP_LEAK") {
@@ -299,7 +309,9 @@ export const typedRefusal = (
         VALUE.test(run) || shared(run) !== undefined ? "…" : run,
       )
       .replace(VALUES, "…")
-      .replace(QUOTES, (_, c: string) => quotes[index(c)] ?? "");
+      .replace(QUOTES, (_, c: string) => quotes[index(c)] ?? "")
+      // a flag's own value needs no label saying which flag: `--until “…” (--until)`
+      .replace(/(--[a-z][a-z-]*) “…” \(\1\)/g, "$1 “…”");
     if (out !== text) changed = true;
     return out;
   };

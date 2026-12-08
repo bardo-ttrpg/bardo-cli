@@ -1,3 +1,4 @@
+import { PROFILE_FIELDS } from "@bardo/core";
 import { takesGmReply } from "./usage.ts";
 
 /** One value the GM typed, and the argument or flag it was typed for (`<who>`, `--secret`). */
@@ -22,18 +23,25 @@ export interface Invocation {
  * (test/errors-typed-68.test.ts checks each against what it replies): their refusal cannot point to
  * --gm-reply for the whole reply.
  */
-export const LENSED_GM_REPLY: ReadonlySet<string> = new Set([
+const LENSED_GM_REPLY: ReadonlySet<string> = new Set([
   "learn",
   "record",
   "tell",
   "distrust",
   "undo",
-  "bond",
-  "profile",
   "puzzle reveal",
   "puzzle hint add",
   "puzzle attempt",
   "puzzle solve",
+]);
+
+/**
+ * The commands whose --gm-reply is lensed in their read form only: a change replies with what was
+ * typed under --gm-reply. Each lists the arguments and flags that make a command a change.
+ */
+const LENSED_WHEN_READING: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ["bond", new Set(["<attitude>", "--note", "--clear-note"])],
+  ["profile", new Set([...PROFILE_FIELDS.map((f) => `--${f}`), "--clear"])],
 ]);
 
 interface FlagDoc {
@@ -87,6 +95,7 @@ export function invocationOf(
   const path = [node.name];
   const flags: FlagDoc[] = [...node.buildHelpDoc([]).flags];
   const typed: Typed[] = [];
+  const given = new Set<string>();
   const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] ?? "";
@@ -101,6 +110,7 @@ export function invocationOf(
         (f) => `--${f.name}` === raw || f.aliases.includes(raw),
       );
       const label = flag === undefined ? raw : `--${flag.name}`;
+      given.add(label);
       if (flag?.type === "boolean") {
         const next = argv[i + 1] ?? "";
         if (eq === -1 && BOOLEAN.has(next)) i++;
@@ -124,14 +134,15 @@ export function invocationOf(
   const args = node.buildHelpDoc(path.slice(1)).args ?? [];
   positional.forEach((value, n) => {
     const arg = args[Math.min(n, args.length - 1)];
-    typed.push({
-      label:
-        arg === undefined || (n >= args.length && !arg.variadic)
-          ? `argument ${n + 1}`
-          : `<${arg.name}>`,
-      value,
-    });
+    const label =
+      arg === undefined || (n >= args.length && !arg.variadic)
+        ? `argument ${n + 1}`
+        : `<${arg.name}>`;
+    given.add(label);
+    typed.push({ label, value });
   });
+  const command = path.slice(1).join(" ");
+  const changes = LENSED_WHEN_READING.get(command);
   // several values for one argument: the reply says which (`<ids>, 2nd`), as the GM typed them
   const count = new Map<string, number>();
   for (const t of typed) count.set(t.label, (count.get(t.label) ?? 0) + 1);
@@ -147,7 +158,9 @@ export function invocationOf(
   return {
     typed: numbered,
     gmReply:
-      takesGmReply(root, path) && !LENSED_GM_REPLY.has(path.slice(1).join(" ")),
+      takesGmReply(root, path) &&
+      !LENSED_GM_REPLY.has(command) &&
+      !(changes !== undefined && ![...changes].some((c) => given.has(c))),
     commands: new Set(names(root as Node)),
   };
 }

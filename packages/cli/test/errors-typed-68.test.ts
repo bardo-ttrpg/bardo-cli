@@ -5,13 +5,19 @@
 // a refusal quotes, a hidden name, a secret value or key, and a word of the same shape that names
 // nothing, and compares the party's whole replies (text, --json, exit code); the property does the
 // same for values built of several words and marks. The GM's unlensed replies are pinned.
-import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emission } from "../src/boundary.ts";
 import { command } from "../src/commands.ts";
-import { LENSED_GM_REPLY } from "../src/typed.ts";
+import { invocationOf } from "../src/typed.ts";
 import {
   bardoBin,
   bardoIn,
@@ -202,6 +208,7 @@ const CASES: readonly string[] = [
   "create @ | NSVn",
   "rules show @ | NSVn",
   "module on @ | NSVn",
+  "map --svg @ | NSVn",
 ];
 
 const fill = (args: string, guess: string) =>
@@ -316,7 +323,10 @@ const SWAPS: readonly (readonly [string, string])[] = [
 ];
 /** The other words a value is built of: hidden things too, and words that name nothing. */
 const WORDS = ["Rook", "Sister Ide", "debt", "the cellar key", "zib", "wren"];
-const MARKS = [..."+-*/,:=.;|()[]'\"“”", " "].map((m) => m);
+const MARKS = [
+  ..."+-*/,:=.;|()[]'\"“”_\\@#~",
+  ...[" ", "\u00a0", "\t", "\u200b", "\u0301", "\uff21"],
+];
 const FORMS = [
   (v: string) => v,
   (v: string) => `2d6+${v}`,
@@ -579,29 +589,165 @@ describe("the hint points to --gm-reply only where it gives the GM's whole refus
     dir = await campaign();
   }, 60_000 * SLOW);
   it(
-    "each command whose --gm-reply still masks a hidden name is listed, and no other",
+    "the pointer is given for exactly the invocations whose --gm-reply gives the unlensed refusal (bond and profile: a change, not a read)",
     async () => {
-      const lensed = new Set<string>();
-      const whole = new Set<string>();
-      for (const line of CASES) {
-        const args = fill(line.split(" | ")[0] ?? "", "Rook:debt").map((a) =>
+      const wrong: string[] = [];
+      let lensed = 0;
+      let whole = 0;
+      const lines = [
+        ...CASES.map((line) => line.split(" | ")[0] ?? ""),
+        // the changing forms of bond and profile
+        "bond @ wren friendly",
+        "bond wren @ friendly --note x",
+        "profile @ --goal x",
+        "profile @ --clear goal",
+        "bond @ --clear-note",
+      ];
+      for (const line of lines) {
+        const args = fill(line, "Rook:debt").map((a) =>
           a === "Rook:debt" && !line.includes("@pair") ? "Rook" : a,
         );
         const { path, gmReply } = pathOf(args);
         if (!gmReply) continue;
         const out = await unruled(dir, [...args, "--gm-reply"]);
         if (/^0\n/.test(out)) continue;
-        if (/a tall smith|\[hidden\]/.test(out)) lensed.add(path);
-        else if (out.includes("Rook")) whole.add(path);
+        const points = invocationOf(command, args).gmReply;
+        if (/a tall smith|\[hidden\]/.test(out)) {
+          lensed++;
+          if (points) wrong.push(`${path}: ${args.join(" ")} is lensed`);
+        } else if (out.includes("Rook")) {
+          whole++;
+          if (!points) wrong.push(`${path}: ${args.join(" ")} is whole`);
+        }
       }
-      for (const path of lensed) expect(LENSED_GM_REPLY, path).toContain(path);
-      for (const path of whole)
-        if (!["bond", "profile"].includes(path))
-          expect(LENSED_GM_REPLY, path).not.toContain(path);
-      expect(lensed.size + whole.size).toBeGreaterThan(30);
+      expect(wrong).toEqual([]);
+      expect(lensed + whole).toBeGreaterThan(30);
     },
     600_000 * SLOW,
   );
+});
+
+describe("what a typed value stands in, and how a refusal reads (issue #68, item 3)", () => {
+  let dir = "";
+  beforeAll(async () => {
+    dir = await campaign();
+  }, 60_000 * SLOW);
+  const error = async (...args: string[]) =>
+    (await bardoIn(dir, ...args, "--json")).json?.error as {
+      message: string;
+      hint: string | null;
+    };
+  it("map --svg quotes the path, so a hidden name, a guess and any word read alike", async () => {
+    for (const path of ["Rook", "rook", "Zorq", "brannoc-x"])
+      expect(await error("map", "--svg", path), path).toEqual({
+        code: "NOT_SVG",
+        message: "“…” (--svg) is not a .svg file inside the campaign folder.",
+        hint: null,
+      });
+  });
+  it("a file an entity's id names is shown: only a table's or a rule's, which may be missing, is not", async () => {
+    // an existing file of an entity the GM typed by its id: a miss is refused as an unknown id
+    const dir = await campaign();
+    renameSync(join(dir, "npcs/hollis.md"), join(dir, "npcs/Hollis.md"));
+    expect(
+      (await bardoIn(dir, "--json", "counter", "hollis", "hp", "-1")).json
+        ?.error,
+    ).toMatchObject({
+      message:
+        "npcs/Hollis.md would not read back: its id does not match its name.",
+    });
+    expect((await error("table", "show", "raids")).message).toBe(
+      "No table has the id “…” (<id>) (no file tables/….md).",
+    );
+  });
+  it("a word of one letter makes no quote share it: a place id is not blanked for an A", async () => {
+    // the lens never hides one letter, so it is no word a quote can share with a typed value
+    expect((await error("move", "wren", "--to", "A")).message).toBe(
+      "No place has the id “A”.",
+    );
+    expect((await error("move", "wren", "--to", "a-o x")).message).toBe(
+      "No place has the id “…” (--to).",
+    );
+  });
+  it("a hint that ends with a command takes a full stop before the pointer; a flag's own value drops its label", async () => {
+    const hint = (await error("equip", "tamsin", "brass-key")).hint;
+    expect(hint).toBe(
+      "Give it to them first: bardo give … --to …. --gm-reply gives the whole reply.",
+    );
+    expect((await error("time", "advance", "--until", "Rook")).message).toBe(
+      "--until “…” names no date or pending consequence.",
+    );
+  });
+  it("a change by bond or profile replies with what was typed under --gm-reply, a read does not", async () => {
+    expect((await error("bond", "Rook", "wren", "friendly")).hint).toBe(
+      "--gm-reply gives the whole reply.",
+    );
+    expect((await error("bond", "Rook")).hint).toBeNull();
+    expect((await error("profile", "Rook", "--goal", "x")).hint).toBe(
+      "--gm-reply gives the whole reply.",
+    );
+    expect((await error("profile", "Rook")).hint).toBeNull();
+  });
+  it("create's stat typed twice is quoted", async () => {
+    const rule = `---
+bardo: creation
+id: making
+stats:
+  - luck: 0..3
+points: 4
+costs: 0=0, 1=1, 2=2, 3=4
+---
+
+Buy luck.
+`;
+    const camp = await campaign();
+    writeFileSync(join(camp, "rules/making.md"), rule);
+    expect(
+      (await bardoIn(camp, "add", "npc", "Luck", "--shown-as", "a sly gambler"))
+        .code,
+    ).toBe(0);
+    const twice = async (stat: string) =>
+      (
+        await bardoIn(
+          camp,
+          ...["create", "x", "X", "--assign", `${stat}=1`],
+          ...["--assign", `${stat}=2`, "--json"],
+        )
+      ).json?.error;
+    expect(await twice("luck")).toEqual(await twice("quorb"));
+    expect(((await twice("luck")) as { message: string }).message).toBe(
+      "“…” (--assign, 1st) is assigned twice.",
+    );
+  });
+});
+
+describe("a good the market does not sell is quoted (issue #68, item 3)", () => {
+  it("a hidden name that is a good reads as a good that is not", async () => {
+    const dir = copyExample();
+    made.push(join(dir, ".."));
+    const file = join(dir, "bardo.json");
+    const cfg = JSON.parse(readFileSync(file, "utf8"));
+    writeFileSync(
+      file,
+      `${JSON.stringify({ ...cfg, modules: [...cfg.modules, "economy"], world: { seed: "abcdef12" } }, null, 2)}\n`,
+    );
+    const steps = [
+      ...["world", "seed", "--regions", "1", "--join", "square"],
+      ...["--seed", "abcdef12"],
+    ];
+    for (const args of [
+      steps,
+      ["counter", "wren", "purse.mark", "=500"],
+      ["travel", "wren", "--to", "drudraernlaest-db987b"],
+      ["add", "npc", "Cloth", "--shown-as", "a bolt seller"],
+    ])
+      expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
+    const buy = async (good: string) =>
+      reply(dir, ["buy", "wren", good, "--json"]);
+    const hit = await buy("cloth");
+    expect(hit).toContain("has no “…” (<good>)");
+    expect(await buy("tools")).toBe(hit);
+  });
 });
 
 describe("the GM's replies are as before (issue #68, item 3)", () => {

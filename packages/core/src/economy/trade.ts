@@ -599,7 +599,7 @@ export function decideTrade(
     if (input.op === "buy" && !sellsGood(market, good))
       return refuse(
         "NOT_SOLD_HERE",
-        `The market ${tradedAt} has no ${good}: it sells only what it produces (${market.produces.join(", ")}).`,
+        `The market ${tradedAt} has no “${good}”: it sells only what it produces (${market.produces.join(", ")}).`,
       );
     const lot = marketLot(
       world,

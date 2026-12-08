@@ -162,8 +162,7 @@ describe("a campaign that already holds files named claude, agents or gemini", (
     expect(r.code).toBe(2);
     const said = JSON.stringify(r.json);
     expect(said).toContain("AGENT_FILE_NAME");
-    // the party's reply repeats no id typed, also in a file's name (issue #68)
-    expect(said).toContain("npcs/….md");
+    expect(said).toContain("npcs/gemini.md");
     expect(said).toMatch(/[Rr]ename/);
     expect(said).not.toMatch(/BAD_FILE|NOTHING_TO_UNDO|INTERNAL/);
     expect(snapshot(dir)).toEqual(before);
