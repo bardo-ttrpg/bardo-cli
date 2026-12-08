@@ -88,12 +88,12 @@ exit 0
 
 $ bardo counter wren nosuch -1
 exit 2
-stderr: error UNKNOWN_COUNTER: wren has no counter “nosuch”.
-hint: Set it first: bardo counter wren nosuch =<value>.
+stderr: error UNKNOWN_COUNTER: wren has no counter “…” (<name>).
+hint: Set it first: bardo counter … … =<value>. --gm-reply gives the whole reply.
 
 $ bardo counter wren nosuch -1 --json
 exit 2
-{"ok":false,"error":{"code":"UNKNOWN_COUNTER","message":"wren has no counter “nosuch”.","hint":"Set it first: bardo counter wren nosuch =<value>."}}
+{"ok":false,"error":{"code":"UNKNOWN_COUNTER","message":"wren has no counter “…” (<name>).","hint":"Set it first: bardo counter … … =<value>. --gm-reply gives the whole reply."}}
 
 $ bardo condition wren add prone
 exit 0
@@ -153,9 +153,10 @@ exit 0
 
 $ bardo condition nobody-here add prone
 exit 2
-stderr: error UNKNOWN_ENTITY: Nothing has the id “nobody-here”.
+stderr: error UNKNOWN_ENTITY: Nothing has the id “…” (<id>).
+hint: --gm-reply gives the whole reply.
 
 $ bardo condition nobody-here add prone --json
 exit 2
-{"ok":false,"error":{"code":"UNKNOWN_ENTITY","message":"Nothing has the id “nobody-here”.","hint":null}}
+{"ok":false,"error":{"code":"UNKNOWN_ENTITY","message":"Nothing has the id “…” (<id>).","hint":"--gm-reply gives the whole reply."}}
 
