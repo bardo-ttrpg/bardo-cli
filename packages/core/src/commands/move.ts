@@ -321,6 +321,22 @@ const veiled = <T>(
     : result;
 };
 
+/** `show` for a reply: a secret place the party's view does not know is named as no more than that, with no id. */
+const showFor = (
+  world: Pick<
+    MoveWorld,
+    "entities" | "config" | "knowledge" | "gmView" | "display"
+  >,
+) => {
+  const show = world.display ?? gmDisplay(world.entities);
+  return (id: string): Shown => {
+    const e = world.entities.get(id);
+    return e?.header.kind === "place" && !partyMayName(e, world)
+      ? { name: "a place the party has not found" }
+      : show(id);
+  };
+};
+
 /**
  * A secret place a party mover has not discovered: the party reads it as no place at all, unless
  * one of its characters knows it, when the reply says who has not found it (issue #77).
@@ -563,7 +579,7 @@ function moveDecided(
   const place = destinationFor(input.to, movers, know, world, input.force);
   if (isRefusal(place)) return place;
   const listing = viewKnows(world);
-  const show = world.display ?? gmDisplay(world.entities);
+  const show = showFor(world);
   const warnings: Warning[] = [];
   let minutes = 0;
   const from: Record<string, string | null> = {};
@@ -616,9 +632,11 @@ function moveDecided(
       return refuse(
         "NO_EXIT",
         `${show(m.header.id).name} cannot go straight to ${show(input.to).name} from ${here ? show(here.header.id).name : "nowhere"}.`,
-        here
-          ? `Exits: ${listed || "none"}. Use bardo travel for a longer route, or move --force --reason for story fiat.`
-          : "They are not at a place: move --force --reason puts them somewhere.",
+        here && !partyMayName(here, world)
+          ? "They are somewhere the party has not found: add --gm-reply for the whole reply."
+          : here
+            ? `Exits: ${listed || "none"}. Use bardo travel for a longer route, or move --force --reason for story fiat.`
+            : "They are not at a place: move --force --reason puts them somewhere.",
       );
     }
     const leg = Math.round(
@@ -626,7 +644,11 @@ function moveDecided(
     );
     legOf[m.header.id] = leg;
     if (exit.minutes !== null) minutes = Math.max(minutes, leg);
-    else if (!warnings.some((w) => w.path === here.path))
+    else if (
+      !warnings.some((w) => w.path === here.path) &&
+      partyMayName(here, world) &&
+      partyMayName(place, world)
+    )
       warnings.push({
         path: here.path,
         code: "LEG_TIME_UNKNOWN",
@@ -796,7 +818,7 @@ function journeyPlanned(
   const know = moversKnow(movers, world);
   const place = destinationFor(input.to, movers, know, world);
   if (isRefusal(place)) return place;
-  const show = world.display ?? gmDisplay(world.entities);
+  const show = showFor(world);
   const starts = new Set(movers.map((m) => startOf(m, world, engine.clock)));
   if (starts.size !== 1)
     return refuse(

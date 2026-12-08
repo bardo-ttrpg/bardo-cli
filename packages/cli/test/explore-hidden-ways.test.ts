@@ -442,4 +442,102 @@ describe("hidden ways and secret places", () => {
     },
     60_000 * SLOW,
   );
+
+  it(
+    "an NPC that starts in or passes through a secret place the party has not found: no reply names the place (issue #117)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "The Sunken Vault", "--gm", "--id", "cave");
+      await ok(dir, "add", "place", "Far Cove", "--id", "cove");
+      await ok(dir, "exit", "cave", "cove", "--gm");
+      await ok(dir, "exit", "lantern-inn", "cave", "--minutes", "2", "--gm");
+      const secret = (r: { stdout: string; stderr: string }) =>
+        r.stdout + r.stderr;
+      // it starts in the secret place
+      await ok(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "cave",
+        "--force",
+        "--reason",
+        "fiat",
+        "--gm-reply",
+      );
+      const stuck = await bardoIn(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "square",
+        "--json",
+      );
+      expect((stuck.json?.error as { code?: string } | undefined)?.code).toBe(
+        "NO_EXIT",
+      );
+      expect(secret(stuck)).not.toContain("Sunken Vault");
+      expect(secret(stuck)).not.toContain("cave");
+      const stuckGm = await bardoIn(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "square",
+        "--gm-reply",
+      );
+      expect(secret(stuckGm)).toContain("The Sunken Vault");
+      // it passes through the secret place
+      await ok(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "lantern-inn",
+        "--force",
+        "--reason",
+        "fiat",
+        "--gm-reply",
+      );
+      const leg = await bardoIn(
+        dir,
+        "travel",
+        "hollis",
+        "--to",
+        "cove",
+        "--json",
+      );
+      expect((leg.json?.error as { code?: string } | undefined)?.code).toBe(
+        "LEG_TIME_UNKNOWN",
+      );
+      expect(secret(leg)).not.toContain("Sunken Vault");
+      expect(secret(leg)).not.toContain("cave");
+      const legGm = await bardoIn(
+        dir,
+        "travel",
+        "hollis",
+        "--to",
+        "cove",
+        "--gm-reply",
+      );
+      expect(secret(legGm)).toContain("The Sunken Vault");
+      // an untimed exit out of the secret place: the move goes, with no warning that names it
+      await ok(
+        dir,
+        "move",
+        "hollis",
+        "--to",
+        "cave",
+        "--force",
+        "--reason",
+        "fiat",
+        "--gm-reply",
+      );
+      const went = await ok(dir, "move", "hollis", "--to", "cove", "--json");
+      expect(secret(went)).not.toContain("Sunken Vault");
+      expect(secret(went)).not.toContain("cave");
+      expect(secret(went)).not.toContain("LEG_TIME_UNKNOWN");
+    },
+    60_000 * SLOW,
+  );
 });
