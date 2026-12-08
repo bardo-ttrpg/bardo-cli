@@ -33,6 +33,7 @@ import {
   secretToken,
 } from "../views/lens.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import { headerFieldRefusal } from "./add.ts";
 import { PARTY_WORD } from "./bond.ts";
 import {
   badLine,
@@ -278,6 +279,15 @@ export function decideLearn(
       return refuse(
         "USAGE",
         `“${key}” is not a valid fact name: a fact name starts with a letter and holds lowercase letters, digits, _, . or -.`,
+      );
+    // a header field is not a fact, so no one can believe one: the name has --name (issue #68)
+    if (headerFieldRefusal(key))
+      return refuse(
+        "USAGE",
+        `${key} is a field of the file's header, not a fact, so no one can believe it.`,
+        key === "name"
+          ? `Teach a name with bardo learn <who> "..." --name ${owner}.`
+          : "Use a fact of your own, or a plain bardo learn.",
       );
     if (!world.entities.has(owner))
       return refuse("UNKNOWN_ENTITY", `Nothing has the id “${owner}”.`);

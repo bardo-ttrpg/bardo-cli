@@ -79,12 +79,34 @@ export interface AddWorld {
 
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
+/** The header's own fields: none is a fact (issue #68). */
+const HEADER_FIELDS: Readonly<Record<string, string>> = {
+  name: "Edit the name: line in the entity's file by hand, then run bardo check --accept; whoever knew the old name learns the new one with bardo learn <character> --name <id>.",
+  shown_as:
+    "Edit the shown_as: line in the entity's file by hand, then run bardo check --accept.",
+  id: "An id does not change: add a new entity.",
+  bardo: "An entity's kind does not change: add a new entity.",
+  at: "bardo move puts a character or NPC somewhere; bardo give moves a thing.",
+};
+
+/** The refusal of a header field named as a fact, or null for any other key. */
+export const headerFieldRefusal = (key: string): Refusal | null =>
+  Object.hasOwn(HEADER_FIELDS, key)
+    ? refuse(
+        "USAGE",
+        `${key} is a field of the file's header, not a fact.`,
+        HEADER_FIELDS[key],
+      )
+    : null;
+
 /** "str=2" -> ["str", 2]; numbers, true and false are typed, anything else is text. */
 export function parseAssignments(
   items: readonly string[],
   what: string,
 ): Record<string, Scalar> | Refusal {
   return parseKeyed(items, what, (key, raw) => {
+    const header = headerFieldRefusal(key);
+    if (header) return header;
     let value: Scalar;
     const n = Number(raw);
     if (
