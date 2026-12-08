@@ -12,6 +12,7 @@ import {
   readdirSync,
   readFileSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -218,6 +219,78 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
       // the revision the log holds, not 0 (PR #107 review)
       expect(json.revision).toBe(1);
     }
+  });
+  it("check --gm reports a linked entity file once: no UNKNOWN_HOLDER or deleted HAND_EDIT beside its BAD_FILE (#113)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    // an NPC Bardo wrote (add) and what it knows (learn): a tracked NPC file and a knowledge
+    // file for it, so check has both to report on
+    await bardoIn(dir, "add", "npc", "Wraith", "--id", "wraith");
+    await bardoIn(dir, "learn", "wraith", "The wraith knows the ford.");
+    // the NPC file's content copied outside, the file deleted and linked back to the copy
+    writeFileSync(
+      join(out, "wraith.md"),
+      readFileSync(join(dir, "npcs/wraith.md"), "utf8"),
+    );
+    unlinkSync(join(dir, "npcs/wraith.md"));
+    symlinkSync(join(out, "wraith.md"), join(dir, "npcs/wraith.md"));
+    const r = await bardoIn(dir, "check", "--gm", "--json");
+    const json = sound(r);
+    expect(r.code, r.stdout).toBe(2);
+    expect(json.error?.code).toBe("CHECK_FAILED");
+    const data = json.data as unknown as {
+      errors: { code: string; message: string }[];
+      warnings: { code: string; message: string }[];
+    };
+    const bad = data.errors.filter((e) => e.message.includes("npcs/wraith.md"));
+    expect(bad.length).toBe(1);
+    expect(bad[0]?.code).toBe("BAD_FILE");
+    expect(data.errors.some((e) => e.code === "UNKNOWN_HOLDER")).toBe(false);
+    expect(data.warnings.some((e) => e.code === "UNKNOWN_HOLDER")).toBe(false);
+    expect(
+      data.warnings.some((e) => e.message.includes("deleted outside Bardo")),
+    ).toBe(false);
+  });
+  it("a linked file with a hidden name in its path gets PATHS_HIDDEN in the party's check, not in the GM's (#113)", async () => {
+    const out = tempDir("bardo-outside-");
+    made.push(join(out, "x"));
+    const dir = campaign();
+    const text =
+      '---\nbardo: npc\nid: quillon\nname: "Quillon"\nshown_as: "a veiled nun"\nat: lantern-inn\n---\n';
+    writeFileSync(join(dir, "npcs/quillon.md"), text);
+    expect((await bardoIn(dir, "check", "--accept")).code).toBe(0);
+    writeFileSync(join(out, "quillon.md"), text);
+    unlinkSync(join(dir, "npcs/quillon.md"));
+    symlinkSync(join(out, "quillon.md"), join(dir, "npcs/quillon.md"));
+    const party = await bardoIn(dir, "check", "--json");
+    expect(party.code, party.stdout).toBe(2);
+    expect(party.stdout + party.stderr).not.toMatch(/quillon/i);
+    const partyJson = party.json as unknown as {
+      warnings: { code: string }[];
+    };
+    expect(partyJson.warnings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "PATHS_HIDDEN" }),
+      ]),
+    );
+    const text2 = await bardoIn(dir, "check");
+    expect(text2.stdout + text2.stderr).not.toMatch(/quillon/i);
+    expect(text2.stdout + text2.stderr).toContain("PATHS_HIDDEN");
+    const gm = await bardoIn(dir, "check", "--gm", "--json");
+    expect(gm.code, gm.stdout).toBe(2);
+    const gmJson = gm.json as unknown as {
+      warnings: { code: string }[];
+      data: { errors: { code: string; path?: string }[] };
+    };
+    expect(gmJson.warnings.map((w) => w.code)).not.toContain("PATHS_HIDDEN");
+    const bad = gmJson.data.errors.filter(
+      (e) => e.code === "BAD_FILE" && e.path === "npcs/quillon.md",
+    );
+    expect(bad.length).toBe(1);
+    const gmText = await bardoIn(dir, "check", "--gm");
+    expect(gmText.stdout).toContain("npcs/quillon.md leads outside");
+    expect(gmText.stdout).not.toContain("(npcs/quillon.md)");
   });
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "a stopped command keeps its report when the state cannot be read for another reason",
