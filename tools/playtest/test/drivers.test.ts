@@ -33,7 +33,7 @@ const ctx = (over: Partial<TurnContext> = {}): TurnContext => ({
 
 describe("claude", () => {
   const sid = "8a7c3c1e-0f9e-4c39-9f53-2f6b1d6f0b11";
-  it("turn 1: -p <line> --session-id, sonnet, stream-json, verbose, the allowed tools last", () => {
+  it("turn 1: -p <line> --session-id, sonnet, stream-json, verbose, the allowed tools last, and the project source alone loads the campaign's CLAUDE.md and guide", () => {
     const inv = claudeInvocation(ctx({ sessionId: sid, model: "sonnet" }));
     expect(inv.cmd).toBe("claude");
     expect(inv.cwd).toBe(`${RUN}/campaign`);
@@ -65,11 +65,18 @@ describe("claude", () => {
     expect(settings.claudeMdExcludes).toContain(
       "/home/user/projects/bardo-cli/CLAUDE.md",
     );
-    expect(settings.claudeMdExcludes).not.toContain(
-      `${RUN}/campaign/CLAUDE.md`,
-    );
-    // No user, project or local settings: none can put an env back (review m4 F3).
-    expect(a[a.indexOf("--setting-sources") + 1]).toBe("");
+    for (const own of ["CLAUDE.md", "AGENTS.md"])
+      expect(settings.claudeMdExcludes).not.toContain(`${RUN}/campaign/${own}`);
+    // Project only, for the campaign's CLAUDE.md and guide (issue #52); never user or local.
+    expect(a[a.indexOf("--setting-sources") + 1]).toBe("project");
+  });
+  it("guards what a subfolder could add with the project source on: Skill denied, hooks and skill shell off (review m4 F3)", () => {
+    const a = claudeInvocation(ctx({ sessionId: sid })).args;
+    const settings = JSON.parse(a[a.indexOf("--settings") + 1] as string);
+    expect(settings.permissions).toEqual({ deny: ["Skill"] });
+    expect(settings.disableAllHooks).toBe(true);
+    expect(settings.disableSkillShellExecution).toBe(true);
+    expect(a.slice(a.indexOf("--allowedTools"))).not.toContain("Skill");
   });
   it("passes --effort before the allowed tools only when one is given", () => {
     const low = claudeInvocation(
@@ -87,19 +94,17 @@ describe("claude", () => {
     expect(a).not.toContain("--session-id");
     expect(a[a.indexOf("--model") + 1]).toBe("sonnet");
   });
-  it("excludes every CLAUDE.md above the campaign, up to /", () => {
+  it("excludes every CLAUDE.md, rule and AGENTS.md above the campaign, up to /", () => {
     const x = claudeMdExcludes("/a/b/campaign");
-    expect(x).toEqual([
-      "/a/b/CLAUDE.md",
-      "/a/b/CLAUDE.local.md",
-      "/a/b/.claude/CLAUDE.md",
-      "/a/CLAUDE.md",
-      "/a/CLAUDE.local.md",
-      "/a/.claude/CLAUDE.md",
-      "/CLAUDE.md",
-      "/CLAUDE.local.md",
-      "/.claude/CLAUDE.md",
-    ]);
+    const files = (d: string) => [
+      `${d}/CLAUDE.md`,
+      `${d}/CLAUDE.local.md`,
+      `${d}/.claude/CLAUDE.md`,
+      `${d}/.claude/rules/**`,
+      `${d}/AGENTS.md`,
+      `${d}/.claude/AGENTS.md`,
+    ];
+    expect(x).toEqual([...files("/a/b"), ...files("/a"), ...files("")]);
   });
   it("parses a recorded turn: session, texts, final message, no denials", () => {
     const o = parseClaude(fixture("claude-turn.jsonl"));
