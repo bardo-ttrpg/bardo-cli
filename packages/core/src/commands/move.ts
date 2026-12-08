@@ -297,6 +297,88 @@ const partyMayName = (
   );
 };
 
+/** What a refusal about the way says to the party of NPCs alone, by its code (issue #117). */
+const WAY_REFUSALS: Partial<Record<Refusal["code"], string>> = {
+  ALREADY_THERE: "already there",
+  NO_EXIT: "no exit leads straight there",
+  NO_ROUTE: "no route of exits leads there",
+  LEG_TIME_UNKNOWN: "a leg of the way there has no time",
+  NOT_TOGETHER: "they start at different places",
+};
+
+/**
+ * A refusal about the way, as the party's reply gives it where it would tell where an NPC is: its
+ * code, the movers it is about and the place the GM typed, and the reason in a word; nothing of
+ * where else they are, their exits, legs or files.
+ */
+const typedOnly = (
+  r: Refusal,
+  movers: readonly Entity[],
+  to: string,
+  world: Pick<MoveWorld, "entities" | "display">,
+): Refusal => {
+  const why = WAY_REFUSALS[r.code];
+  if (why === undefined) return r;
+  const show = world.display ?? gmDisplay(world.entities);
+  return refuse(
+    r.code,
+    `${movers.map((m) => show(m.header.id).name).join(" and ")} cannot go to ${show(to).name}: ${why}.`,
+    "--gm-reply gives the whole reply.",
+  );
+};
+
+/** Who moves and where to, resolved for the view (destinationFor). */
+interface Target {
+  readonly movers: readonly Entity[];
+  readonly know: WayKnowledge;
+  readonly place: Entity;
+}
+
+function targetOf(
+  input: { readonly ids: readonly string[]; readonly to: string },
+  world: MoveWorld,
+  force = false,
+): Target | Refusal {
+  const movers = moversOf(input.ids, world.entities);
+  if (isRefusal(movers)) return movers;
+  const know = moversKnow(movers, world);
+  const place = destinationFor(input.to, movers, know, world, force);
+  return isRefusal(place) ? place : { movers, know, place };
+}
+
+/** The party's view, of a move or journey no party character goes on. */
+const npcsAlone = (movers: readonly Entity[], world: MoveWorld) =>
+  !world.gmView &&
+  !movers.some((m) => world.config.party.includes(m.header.id));
+
+/**
+ * A refusal of move, travel or route decided after the destination, in the party's reply (issue
+ * #117): to a secret place its view may not name, exactly as an id nothing has, whatever else is
+ * wrong.
+ */
+const forParty = <T>(
+  result: T | Refusal,
+  t: Target,
+  world: MoveWorld,
+): T | Refusal =>
+  isRefusal(result) && !world.gmView && !partyMayName(t.place, world)
+    ? (destination(t.place.header.id, new Map()) as Refusal)
+    : result;
+
+/** A journey's refusal in the party's reply (forParty); of NPCs alone, one about the way names them all (typedOnly). */
+const forJourney = <T>(
+  result: T | Refusal,
+  t: Target,
+  world: MoveWorld,
+): T | Refusal =>
+  forParty(
+    isRefusal(result) && npcsAlone(t.movers, world)
+      ? typedOnly(result, t.movers, t.place.header.id, world)
+      : result,
+    t,
+    world,
+  );
+
 /**
  * A secret place a party mover has not discovered: the party reads it as no place at all, unless
  * one of its characters knows it, when the reply says who has not found it (issue #77).
@@ -319,7 +401,7 @@ function hiddenDestination(
       `${place.header.name} is a secret place a party character on the move has not discovered.`,
       hint,
     );
-  if (!seesPlace(only, place.header.id, viewKnows(world)))
+  if (!partyMayName(place, world))
     return refuse(
       "UNKNOWN_ENTITY",
       `No place has the id “${place.header.id}”.`,
@@ -380,7 +462,13 @@ function destinationFor(
   force = false,
 ): Entity | Refusal {
   const place = destination(to, world.entities);
-  if (isRefusal(place) || force) return place;
+  // the party's reply refuses movers already there as already there, not for a way they need not take
+  if (
+    isRefusal(place) ||
+    force ||
+    (!world.gmView && movers.every((m) => m.header.at === to))
+  )
+    return place;
   return hiddenDestination(place, movers, know, world) ?? place;
 }
 
@@ -519,12 +607,23 @@ export function decideMove(
     );
   if (input.reason !== null && !validLine(input.reason, 200))
     return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
-  const movers = moversOf(input.ids, world.entities);
-  if (isRefusal(movers)) return movers;
-  const know = moversKnow(movers, world);
-  const place = destinationFor(input.to, movers, know, world, input.force);
-  if (isRefusal(place)) return place;
+  const t = targetOf(input, world, input.force);
+  if (isRefusal(t)) return t;
+  return forParty(moveTo(input, t, world, ctx), t, world);
+}
+
+function moveTo(
+  input: {
+    readonly to: string;
+    readonly force: boolean;
+    readonly reason: string | null;
+  },
+  { movers, know }: Target,
+  world: MoveWorld,
+  ctx: CommitContext,
+): Plan<WithSim<MoveOutput>> | Refusal {
   const listing = viewKnows(world);
+  const alone = npcsAlone(movers, world);
   const show = world.display ?? gmDisplay(world.entities);
   const warnings: Warning[] = [];
   let minutes = 0;
@@ -534,11 +633,13 @@ export function decideMove(
   for (const m of movers) {
     const at = startOf(m, world, engine0.clock);
     from[m.header.id] = at;
-    if (at === input.to)
-      return refuse(
+    if (at === input.to) {
+      const r = refuse(
         "ALREADY_THERE",
         `${show(m.header.id).name} is already at ${show(input.to).name}.`,
       );
+      return alone ? typedOnly(r, [m], input.to, world) : r;
+    }
     if (input.force) continue;
     const here = at === null ? undefined : world.entities.get(at);
     const found = here?.header.exits.find((x) => x.to === input.to);
@@ -566,29 +667,34 @@ export function decideMove(
         );
     }
     if (here?.header.kind !== "place" || !exit) {
-      // the party's reply never names a secret place it has not found, whoever moves (issue #112)
-      if (!partyMayName(place, world))
-        return refuse("UNKNOWN_ENTITY", `No place has the id “${input.to}”.`);
       const listed = exitsSeen(world.entities, here, listing)
         .map((x) => {
           const s = show(x.to);
           return `${s.name}${s.id ? ` [${s.id}]` : ""}${x.minutes === null ? "" : ` (${x.minutes} min)`}`;
         })
         .join(", ");
-      return refuse(
+      const r = refuse(
         "NO_EXIT",
         `${show(m.header.id).name} cannot go straight to ${show(input.to).name} from ${here ? show(here.header.id).name : "nowhere"}.`,
         here
           ? `Exits: ${listed || "none"}. Use bardo travel for a longer route, or move --force --reason for story fiat.`
           : "They are not at a place: move --force --reason puts them somewhere.",
       );
+      // of NPCs alone, or an NPC moving with the party from a secret place it has not found (#117)
+      return alone || (here && !partyMayName(here, world))
+        ? typedOnly(r, [m], input.to, world)
+        : r;
     }
     const leg = Math.round(
       legTime(world, engine0, here.header.id, exit, engine0.clock).minutes,
     );
     legOf[m.header.id] = leg;
     if (exit.minutes !== null) minutes = Math.max(minutes, leg);
-    else if (!warnings.some((w) => w.path === here.path))
+    // the party's reply tells of an exit only on a move it goes on, from a place it may name (#117)
+    else if (
+      !warnings.some((w) => w.path === here.path) &&
+      (world.gmView || (!alone && partyMayName(here, world)))
+    )
       warnings.push({
         path: here.path,
         code: "LEG_TIME_UNKNOWN",
@@ -719,10 +825,10 @@ interface Journey {
  */
 function planJourney(
   input: {
-    readonly ids: readonly string[];
     readonly to: string;
     readonly by: string | null;
   },
+  { movers, know }: Target,
   world: MoveWorld,
   engine: EngineState,
   weatherAt?: (
@@ -731,11 +837,6 @@ function planJourney(
     minute: number,
   ) => LegWeather | null | "unknown",
 ): Journey | Refusal {
-  const movers = moversOf(input.ids, world.entities);
-  if (isRefusal(movers)) return movers;
-  const know = moversKnow(movers, world);
-  const place = destinationFor(input.to, movers, know, world);
-  if (isRefusal(place)) return place;
   const show = world.display ?? gmDisplay(world.entities);
   const starts = new Set(movers.map((m) => startOf(m, world, engine.clock)));
   if (starts.size !== 1)
@@ -901,8 +1002,11 @@ export function decideRoute(
   engine: EngineState,
   here?: LegWeather | null,
 ): RouteOutput | Refusal {
+  const t = targetOf(input, world);
+  if (isRefusal(t)) return t;
   const j = planJourney(
     input,
+    t,
     world,
     engine,
     here === undefined
@@ -911,18 +1015,20 @@ export function decideRoute(
   );
   // a player view plans over the party's map (mapWays): no route there is no route the party
   // knows, while travel, over the world, may still find one (#77)
-  if (
-    isRefusal(j) &&
-    j.code === "NO_ROUTE" &&
-    j.message.startsWith("No route of exits") &&
-    world.mapWays !== undefined
-  )
-    return refuse(
-      "NO_ROUTE",
-      `${j.message.replace(/\.$/, "")}, on the party's map.`,
-      "The party may not know the way: bardo travel finds one over the world, if there is one.",
+  if (isRefusal(j))
+    return forJourney(
+      j.code === "NO_ROUTE" &&
+        j.message.startsWith("No route of exits") &&
+        world.mapWays !== undefined
+        ? refuse(
+            "NO_ROUTE",
+            `${j.message.replace(/\.$/, "")}, on the party's map.`,
+            "The party may not know the way: bardo travel finds one over the world, if there is one.",
+          )
+        : j,
+      t,
+      world,
     );
-  if (isRefusal(j)) return j;
   return {
     movers: j.movers.map((m) => m.header.id),
     from: j.startPlace.header.id,
@@ -962,8 +1068,19 @@ export function decideTravel(
   world: MoveWorld,
   ctx: CommitContext,
 ): Plan<WithSim<TravelOutput>> | Refusal {
+  const t = targetOf(input, world);
+  if (isRefusal(t)) return t;
+  return forJourney(travelTo(input, t, world, ctx), t, world);
+}
+
+function travelTo(
+  input: { readonly to: string; readonly by: string | null },
+  t: Target,
+  world: MoveWorld,
+  ctx: CommitContext,
+): Plan<WithSim<TravelOutput>> | Refusal {
   const engine = engineOf(ctx);
-  const j = planJourney(input, world, engine);
+  const j = planJourney(input, t, world, engine);
   if (isRefusal(j)) return j;
   const { movers, startPlace, factor, legs } = j;
   const leave = j.leave;
