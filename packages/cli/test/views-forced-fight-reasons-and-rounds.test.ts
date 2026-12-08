@@ -455,7 +455,7 @@ describe("P2-3: a duration in rounds needs a fight its holder takes part in", ()
     );
     expect(place.error.code).toBe("NOT_IN_FIGHT");
     expect(place.error.message).toMatch(
-      /“old-mill” takes no part in the running fight/,
+      /“…” \(<id>\) takes no part in the running fight/,
     );
     expect(place.error.hint).toMatch(/clock duration/);
     // a thing lying far off, carried by no one in it
@@ -493,7 +493,13 @@ describe("P2-3: a duration in rounds needs a fight its holder takes part in", ()
       "2r",
     );
     expect(person.error.code).toBe("NOT_IN_FIGHT");
-    expect(person.error.hint).toMatch(/bardo fight join hollis/);
+    // the party's reply repeats no id typed (issue #68); the GM's names it
+    expect(person.error.hint).toMatch(/bardo fight join …, where/);
+    const gm = await refused(
+      dir,
+      ...["condition", "hollis", "add", "dazed", "--for", "2r", "--gm-reply"],
+    );
+    expect(gm.error.hint).toMatch(/bardo fight join hollis/);
     await ok(dir, "fight", "join", "hollis");
     await ok(dir, "condition", "hollis", "add", "dazed", "--for", "2r");
   });

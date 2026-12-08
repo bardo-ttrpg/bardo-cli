@@ -54,7 +54,8 @@ describe("review m11-fixes-1", () => {
       expect(r.json?.ok, r.stdout).toBe(false);
       expect(r.stdout).toContain("USAGE");
       expect(r.stdout).not.toContain("BELIEF_TIP");
-      expect(r.stdout).toContain(`“${key}” is reserved for Bardo`);
+      // the party's reply quotes no value typed (issue #68)
+      expect(r.stdout).toContain("“…” (--believes) is reserved for Bardo");
     }
     // the tip's own command is accepted
     const tip = await bardoIn(

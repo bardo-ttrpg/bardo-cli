@@ -112,7 +112,7 @@ export function activityOf(
   if (!f)
     return refuse(
       "UNKNOWN_ACTIVITY",
-      `No activity file rules/${id}.md.`,
+      `No activity has the id “${id}” (no file rules/${id}.md).`,
       "Write one (bardo: activity, with its check, every, cost and results), then run bardo check --accept.",
     );
   const p = parseActivity(f.text);
