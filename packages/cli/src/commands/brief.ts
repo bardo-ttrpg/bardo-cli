@@ -63,6 +63,7 @@ import {
   threadList,
   towardParty,
   undoneSeqs,
+  withShownAs,
 } from "@bardo/core";
 import { Effect, type Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -204,7 +205,9 @@ export const brief = Command.make(
             }),
           ),
         ];
-        const name = (id: string) => lens.display(id).name;
+        // on every line that names them: the cap may leave any one of them out
+        const name = (id: string) =>
+          withShownAs(lens.display(id).name, lens.partyName(id));
         const present = [...standing.values()]
           .filter(
             (e) =>

@@ -37,6 +37,7 @@ import {
   redactKeys,
   redactStrings,
   secretFit,
+  shownAsOf,
   type ViewSpec,
 } from "../views/lens.ts";
 import { perceivedBy } from "../world/perception.ts";
@@ -228,6 +229,8 @@ export interface SceneBond {
 export interface SceneRef {
   readonly id?: string;
   readonly name: string;
+  /** A --gm view's: what the party calls them, until it learns the name (Lens.partyName). */
+  readonly shownAs?: string;
   readonly kind: string;
   /** A stack of things: how many (absent for one). */
   readonly stackSize?: number;
@@ -282,6 +285,7 @@ export interface SceneView {
   readonly sheet?: Held & {
     readonly id: string;
     readonly name: string;
+    readonly shownAs?: string;
     readonly facts: Record<string, Scalar>;
     readonly counters: Record<string, Scalar>;
     readonly carrying: readonly SceneRef[];
@@ -363,7 +367,12 @@ const refOf =
   (lens: Lens) =>
   (e: Entity): SceneRef => ({
     ...(lens.knows(e.header.id)
-      ? { id: e.header.id, name: e.header.name, kind: e.header.kind }
+      ? {
+          id: e.header.id,
+          name: e.header.name,
+          ...shownAsOf(lens, e.header.id),
+          kind: e.header.kind,
+        }
       : {
           name: e.header.shownAs ?? e.header.name,
           kind: e.header.kind,
@@ -657,6 +666,7 @@ export function sceneView(
     sheet: {
       id,
       name: me.header.name,
+      ...shownAsOf(lens, id),
       facts: withoutBonds(
         sheetValues(lens.view === "gm" ? me.header.facts : believed),
       ),
