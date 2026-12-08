@@ -1,4 +1,8 @@
-import { mayBeUnread, type Unread } from "../entity/entityFile.ts";
+import {
+  type EntityKind,
+  mayBeUnread,
+  type Unread,
+} from "../entity/entityFile.ts";
 import { isRefusal, madeIdTaken, type Refusal, refuse } from "../errors.ts";
 import { type Claim, claimId, eventId } from "../knowledge/knowledge.ts";
 import type { EngineState } from "../state.ts";
@@ -627,8 +631,9 @@ export function storyIssues(world: {
 }): StoryIssue[] {
   const out: StoryIssue[] = [];
   const day = minutesPerDay(world.calendar);
-  const has = (id: string) =>
-    world.entities.has(id) || mayBeUnread(world.unread, id);
+  /** Whether an entity is there, or may be one of `kinds` check could not read. */
+  const has = (id: string, kinds?: readonly EntityKind[]) =>
+    world.entities.has(id) || mayBeUnread(world.unread, id, kinds);
   for (const t of world.threads) {
     const issue = (code: string, message: string) =>
       out.push({ code, message, path: threadPath(t.id), secret: t.gm });
@@ -672,10 +677,11 @@ export function storyIssues(world: {
       if (missing)
         issue(`Clue ${c.id} points to ${targetText(p)}, which does not exist.`);
     }
-    if (c.at !== null && !has(c.at))
+    // a clue lies at a place, on a thing or with an NPC; a character or an NPC finds it
+    if (c.at !== null && !has(c.at, ["place", "thing", "npc"]))
       issue(`Clue ${c.id} lies at ${c.at}, which does not exist.`);
     for (const f of c.found)
-      if (!has(f.who))
+      if (!has(f.who, ["character", "npc"]))
         issue(`Clue ${c.id} was found by ${f.who}, who does not exist.`);
   }
   return out;

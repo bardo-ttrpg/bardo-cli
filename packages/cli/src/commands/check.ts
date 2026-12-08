@@ -53,6 +53,7 @@ import {
   questIssues,
   refusedShown,
   SESSION_ZERO_PATH,
+  SHARED_FOLDER,
   type StoryParse,
   seenSince,
   seenStalls,
@@ -146,9 +147,23 @@ const campaignReport = (store: Store, gm: boolean) =>
       if (logs.failure.code !== "BAD_FILE") return yield* logs.failure;
       note(logs.failure);
     }
+    // a folder Bardo may not write into: every command that writes there fails. It names only
+    // the folder, and leaves everything readable, so the report goes on.
+    const unwritable: typeof refused = (yield* store.unwritableFolders).map(
+      issueOf,
+    );
     if (refused.length && !gm)
       return {
-        errors: refused.map(refusedShown),
+        // the same refusal shown alike once: how many files of a kind fail is no count for the party
+        errors: [...refused.map(refusedShown), ...unwritable].filter(
+          (e, i, all) =>
+            all.findIndex(
+              (o) =>
+                o.code === e.code &&
+                o.message === e.message &&
+                o.path === e.path,
+            ) === i,
+        ),
         warnings: [],
         counts: {},
         handEdits: [],
@@ -163,7 +178,7 @@ const campaignReport = (store: Store, gm: boolean) =>
             dice: parseLog("", parseDiceLine),
           };
     const packText = yield* store.read(PACK_PATH);
-    const report = checkCampaign({
+    const checked = checkCampaign({
       configText,
       files,
       events,
@@ -173,12 +188,22 @@ const campaignReport = (store: Store, gm: boolean) =>
       refused: refusedPaths,
       ...(gm ? {} : { seen: yield* partySeen(store) }),
     } satisfies CheckInput);
+    // a log that cannot be read is reported, never counted as empty (#125)
+    const {
+      events: _events,
+      rolls: _rolls,
+      voided: _voided,
+      rerolls: _rerolls,
+      ...unlogged
+    } = checked.counts;
+    const report =
+      logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
     const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines);
     return {
       ...report,
       counts: gm ? report.counts : yield* partyCounts(store, report.counts),
-      errors: [...refused, ...report.errors, ...story.errors],
+      errors: [...refused, ...unwritable, ...report.errors, ...story.errors],
       warnings: [
         ...report.warnings,
         ...story.warnings,
@@ -393,9 +418,22 @@ const storyIssues = (
     );
     if (loaded._tag === "Failure") return none;
     const { config, st, calendar, events } = loaded.success;
-    const { entities: map, unparsed } = tolerantEntities(
-      files.filter((f) => kindForFolder(f.path.split("/")[0] ?? "")),
-    );
+    // as the store reads them: factions/ last, and only a faction there (SHARED_FOLDER); a file
+    // there that does not read as one is skipped, no unread entity
+    const entitiesIn = (inShared: boolean) =>
+      tolerantEntities(
+        files.filter(
+          (f) =>
+            kindForFolder(f.path.split("/")[0] ?? "") &&
+            f.path.startsWith(`${SHARED_FOLDER}/`) === inShared,
+        ),
+      );
+    const own = entitiesIn(false);
+    const shared = entitiesIn(true);
+    const map = new Map(own.entities);
+    for (const [id, e] of shared.entities)
+      if (e.header.kind === "faction" && !map.has(id)) map.set(id, e);
+    const { unparsed } = own;
     const unreadEntities = unreadOf([...refused, ...unparsed], events.lines);
     const engine = parseEngine(st) ?? defaultEngine;
     // a player view counts only the events it sees, from the latest of them that touched the
