@@ -90,12 +90,22 @@ export function agentEnv(
   return out;
 }
 
-/** Every CLAUDE.md above the campaign, which Claude Code would otherwise load as well. */
+/**
+ * Every instruction file above the campaign (CLAUDE.md, rules, AGENTS.md), which Claude Code
+ * would otherwise load as well. The campaign's own stay loaded.
+ */
 export function claudeMdExcludes(campaign: string): string[] {
   const out: string[] = [];
   let d = dirname(campaign);
   for (;;) {
-    for (const f of ["CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md"])
+    for (const f of [
+      "CLAUDE.md",
+      "CLAUDE.local.md",
+      ".claude/CLAUDE.md",
+      ".claude/rules/**",
+      "AGENTS.md",
+      ".claude/AGENTS.md",
+    ])
       out.push(join(d, f));
     const up = dirname(d);
     if (up === d) break;
@@ -118,15 +128,24 @@ export function claudeInvocation(c: TurnContext): Invocation {
       "--output-format",
       "stream-json",
       "--verbose",
-      // Project only, never user or local settings: the campaign's CLAUDE.md, which imports the
-      // guide (AGENTS.md), loads only with the project source (issue #52: with none, the agent
-      // played without the guide). The sandbox seals the campaign's .claude/ and .mcp.json, so
-      // the project source can put no env, hook or permission back (review m4 F3). The
-      // subscription login is read from ~/.claude regardless.
+      // The project source is on so the campaign's CLAUDE.md, which imports the guide
+      // (AGENTS.md), loads (issue #52: with none, the agent played without the guide); user and
+      // local stay off. What the project source could load besides (review m4 F3): the sandbox
+      // seals the campaign's own .claude/ and .mcp.json (sealedPaths), and the --settings
+      // guards below cover what a subfolder could add, a skill in <folder>/.claude/skills that
+      // grants itself tools or runs hooks or shell. The subscription login is read from
+      // ~/.claude regardless.
       "--setting-sources",
       "project",
+      // The command line outranks project settings. Skill denied is a second layer:
+      // --allowedTools never allows it either.
       "--settings",
-      JSON.stringify({ claudeMdExcludes: claudeMdExcludes(c.campaign) }),
+      JSON.stringify({
+        claudeMdExcludes: claudeMdExcludes(c.campaign),
+        permissions: { deny: ["Skill"] },
+        disableAllHooks: true,
+        disableSkillShellExecution: true,
+      }),
       ...(c.effort === null ? [] : ["--effort", c.effort]),
       // Variadic: it must come last.
       "--allowedTools",

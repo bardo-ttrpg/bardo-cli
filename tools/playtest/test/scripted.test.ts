@@ -3,7 +3,9 @@
 // here (BARDO_PLAYTEST_RUNS_DIR); real runs go to private/runs/.
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -867,3 +869,57 @@ describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
     expect(markedProcesses(runDir)).toEqual([]);
   }, 120_000);
 });
+
+// A real-agent run with a fake bwrap that runs nothing: the command line it got shows the
+// campaign's config paths sealed after the run folder is bound (review m4 F3: with the project
+// source on, Claude Code would load a campaign .claude/ or .mcp.json the seals did not hide).
+describe.skipIf(!existsSync(DIST) || process.platform !== "linux")(
+  "a claude run (fake bwrap, no agent)",
+  () => {
+    it("passes the campaign's seals to the sandbox", async () => {
+      const fake = join(root, "fake-bwrap");
+      mkdirSync(fake);
+      writeFileSync(join(fake, "bwrap"), "#!/bin/sh\nexit 0\n");
+      chmodSync(join(fake, "bwrap"), 0o755);
+      const script = loadScript("core-10");
+      const r = await playRun(
+        { ...options("core-10"), agent: "claude" },
+        { ...script, turns: script.turns.slice(0, 1) },
+        { ...env, PATH: `${fake}:${env.PATH ?? "/usr/bin:/bin"}` },
+      );
+      const campaign = join(r.runDir, "campaign");
+      const { cmd, args } = JSON.parse(
+        readFileSync(join(r.runDir, "out/turn-01.cmd.json"), "utf8"),
+      ) as { cmd: string; args: string[] };
+      expect(cmd).toBe(join(fake, "bwrap"));
+      const at = (seq: readonly string[]) =>
+        args.findIndex((_, i) => seq.every((x, j) => args[i + j] === x));
+      const runBind = at(["--bind", r.runDir, r.runDir]);
+      expect(runBind).toBeGreaterThan(-1);
+      for (const seq of [
+        ["--bind", campaign, campaign],
+        [
+          "--tmpfs",
+          `${campaign}/.claude`,
+          "--remount-ro",
+          `${campaign}/.claude`,
+        ],
+        [
+          "--tmpfs",
+          `${campaign}/.agents`,
+          "--remount-ro",
+          `${campaign}/.agents`,
+        ],
+        ["--ro-bind-try", `${campaign}/.git`, `${campaign}/.git`],
+      ])
+        expect(at(seq), seq.join(" ")).toBeGreaterThan(runBind);
+      const mcp = args.indexOf(`${campaign}/.mcp.json`);
+      expect(args[mcp - 2]).toBe("--ro-bind");
+      expect(mcp).toBeGreaterThan(runBind);
+      expect(
+        args.slice(args.indexOf("--") + 1, args.indexOf("--") + 2),
+      ).toEqual(["claude"]);
+      expect(markedProcesses(r.runDir)).toEqual([]);
+    }, 60_000);
+  },
+);
