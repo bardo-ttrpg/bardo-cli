@@ -25,7 +25,6 @@ const party = (...texts: string[]) =>
     { config, entities: world(...texts), claims: [] },
   );
 
-const PILGRIM = "a hooded pilgrim";
 const ide = party(
   '---\nbardo: npc\nid: pilgrim\nname: "Ide"\nshown_as: "a hooded pilgrim"\n---\n',
 );
@@ -45,36 +44,102 @@ describe("a hidden name found as a whole word, not inside a longer word", () => 
 });
 
 describe("of two hidden names where one is the start of the other", () => {
-  // wholeWords sorts keys longest first (line 265): the longer key wins a match that one is the
-  // start of, so a name written as the longer one is hidden as that one, not as the shorter.
-  it("Ida Vane wins over Ida", () => {
-    const ida = party(
-      '---\nbardo: npc\nid: ida\nname: "Ida"\nshown_as: "⟦0⟧"\n---\n',
-      '---\nbardo: npc\nid: ida-vane\nname: "Ida Vane"\nshown_as: "⟦1⟧"\n---\n',
-    );
-    // the longer name is a whole word at the start of the shorter's text
-    expect(hasWord("Ida Vane", "Ida")).toBe(true);
-    // the longer name wins: redact hides "Ida Vane" as its shown-as, not "Ida" as ⟦0⟧
-    expect(ida.redact("Ida Vane came.")).toBe("⟦1⟧ came.");
+  // wholeWords sorts keys longest first: the longer key wins a match that the shorter is the start
+  // of. Written as the names are, main's matching hides them first, so the variant matcher is
+  // shown with accented spellings (issue #68).
+  const names = [
+    '---\nbardo: npc\nid: ida\nname: "Ida"\nshown_as: "⟦0⟧"\n---\n',
+    '---\nbardo: npc\nid: ida-vane\nname: "Ida Vane"\nshown_as: "⟦1⟧"\n---\n',
+  ];
+  for (const [what, order] of [
+    ["the short name first", names],
+    ["the long name first", [...names].reverse()],
+  ] as const)
+    it(`Ída Váne reads as Ida Vane, ${what}`, () => {
+      const lens = party(...order);
+      expect(lens.redact("Ída Váne came.")).toBe("⟦1⟧ came.");
+    });
+  it("the word of the name that is also a name stays a name of its own", () => {
+    const lens = party(...names);
+    expect(lens.redact("Ída came.")).toBe(`${HIDDEN} came.`);
   });
 });
 
-describe("a one-letter key and a two-letter key", () => {
-  // the code treats keys of one letter apart (the "short" list, line 296): a one-letter key is
-  // matched with its own edge, a two-letter key with the long list (line 295).
-  it("a one-letter key is found", () => {
-    const one = party(
-      '---\nbardo: npc\nid: x\nname: "X"\nshown_as: "⟦0⟧"\n---\n',
-    );
-    expect(hasWord("X", "X")).toBe(true);
-    expect(one.redact("X came.")).toBe("⟦0⟧ came.");
+describe("a name next to a name that differs by a look-alike letter", () => {
+  // a Greek nu may be an n or a v (TWO_WAY): a text word that reads as two hidden names of
+  // different entities is [hidden], not either one's shown-as; one that reads as only one of them
+  // is that one, even where a third, longer name begins with the letters of the other.
+  const nina =
+    '---\nbardo: npc\nid: nina\nname: "Nina"\nshown_as: "⟦0⟧"\n---\n';
+  const vina =
+    '---\nbardo: npc\nid: vina\nname: "Vina"\nshown_as: "⟦1⟧"\n---\n';
+  const vinas =
+    '---\nbardo: npc\nid: vinas\nname: "Vinas"\nshown_as: "⟦2⟧"\n---\n';
+  it("reads as both Nina and Vina: hidden", () => {
+    expect(party(nina, vina).redact("\u039dina came.")).toBe(`${HIDDEN} came.`);
   });
-  it("a two-letter key is found", () => {
-    const two = party(
-      '---\nbardo: npc\nid: ab\nname: "AB"\nshown_as: "⟦0⟧"\n---\n',
+  it("reads as Nina, and Vinas is another word: Nina's shown-as", () => {
+    expect(party(nina, vinas).redact("\u039dina came.")).toBe("⟦0⟧ came.");
+  });
+});
+
+describe("a one-letter key and a longer key", () => {
+  const x = '---\nbardo: npc\nid: x\nname: "X"\nshown_as: "⟦0⟧"\n---\n';
+  const ab = '---\nbardo: npc\nid: ab\nname: "AB"\nshown_as: "⟦1⟧"\n---\n';
+  it("a full-width one-letter name is found, beside a longer one", () => {
+    const lens = party(x, ab);
+    expect(lens.redact("\uff38 and \uff21\uff22 came.")).toBe(
+      "⟦0⟧ and ⟦1⟧ came.",
     );
-    expect(hasWord("AB", "AB")).toBe(true);
-    expect(two.redact("AB came.")).toBe("⟦0⟧ came.");
+  });
+  it("a full-width one-letter name alone", () => {
+    expect(party(x).redact("\uff38 came.")).toBe("⟦0⟧ came.");
+  });
+  it("a full-width two-letter name alone", () => {
+    expect(party(ab).redact("\uff21\uff22 came.")).toBe("⟦1⟧ came.");
+  });
+});
+
+describe("a name in a script that writes no space (the recap check's unspaced matching)", () => {
+  // main's matching reads the names as written first, so the variant matcher is shown with
+  // spellings main does not know: full-width Latin letters and half-width katakana.
+  const unspaced = { unspaced: true } as const;
+  const named = (id: string, name: string, shown: string) =>
+    party(
+      `---\nbardo: npc\nid: ${id}\nname: "${name}"\nshown_as: "${shown}"\n---\n`,
+    );
+  const taro = named("taro", "タロ", "⟦0⟧");
+  const ta = named("ta", "タ", "⟦1⟧");
+  const ide = named("ide", "Ide", "⟦2⟧");
+  it("a name of two characters next to a particle is a word", () => {
+    expect(taro.redact("ﾀﾛを見た", unspaced)).toBe("⟦0⟧を見た");
+    expect(taro.redact("見たﾀﾛ", unspaced)).toBe("見た⟦0⟧");
+  });
+  it("player views keep word edges: the name inside a longer word is left alone", () => {
+    expect(taro.redact("ﾀﾛを見た")).toBe("ﾀﾛを見た");
+  });
+  it("a name of one character needs its edges, unspaced or not", () => {
+    expect(ta.redact("ﾀを見た", unspaced)).toBe("ﾀを見た");
+    expect(ta.redact("ﾀ を見た", unspaced)).toBe("⟦1⟧ を見た");
+  });
+  it("a Latin name's edge stays where the letter beside it is no such script's", () => {
+    expect(ide.redact("안녕 Ｉｄｅａｓ", unspaced)).toBe("안녕 Ｉｄｅａｓ");
+    expect(ide.redact("만났다 xＩｄｅ", unspaced)).toBe("만났다 xＩｄｅ");
+  });
+  it("a Latin name beside a Hangul particle is a word", () => {
+    expect(ide.redact("Ｉｄｅ를 만났다", unspaced)).toBe("⟦2⟧를 만났다");
+    expect(ide.redact("만났다Ｉｄｅ", unspaced)).toBe("만났다⟦2⟧");
+  });
+  it("a one-character and a longer name are both found in one text", () => {
+    const both = party(
+      '---\nbardo: npc\nid: taro\nname: "タロ"\nshown_as: "⟦0⟧"\n---\n',
+      '---\nbardo: npc\nid: ta\nname: "タ"\nshown_as: "⟦1⟧"\n---\n',
+    );
+    expect(both.redact("ﾀﾛを ﾀ を見た", unspaced)).toBe("⟦0⟧を ⟦1⟧ を見た");
+  });
+  it("hasWord asks for whole words in Hangul too", () => {
+    expect(hasWord("지수를 만났다", "지수")).toBe(false);
+    expect(hasWord("지수 만났다", "지수")).toBe(true);
   });
 });
 
