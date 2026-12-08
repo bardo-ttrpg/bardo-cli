@@ -5,12 +5,11 @@ import { nameToken, outsideTokens } from "../sight/sight.ts";
 import { escapeRe, stripControl } from "../text.ts";
 import type { Entity } from "../world.ts";
 
-// What a sight is written with (Lens.tokenize): origin/main's matching, kept verbatim as of the
-// change for issue #68, and used for nothing else. A stored sight is the same bytes whichever
-// version wrote it, so a version that reads it back (Lens.redact, which reads names and secret
-// values through their fold) can only hide as much of it, or more, and a downgrade reads what an
-// upgrade wrote. Do not make this read a variant of a name as the name: a variant is hidden when
-// the sight is read.
+// origin/main's matching of hidden names and secret values, kept verbatim as of the change for
+// issue #68. A player view runs it first (Lens.redact), then the variant matching of lens.ts on
+// what it left, so a view never shows what main's hid; and a sight is written with it alone
+// (Lens.tokenize), so a stored sight is the same bytes whichever version wrote it. Do not make
+// this read a variant of a name as the name: variants are the second matching's.
 
 const HIDDEN = "[hidden]";
 const key = (s: string) => stripControl(s).normalize("NFC").toLowerCase();
@@ -22,6 +21,13 @@ interface Keep {
   readonly at: number;
 }
 const WORDISH = /[\p{L}\p{N}_]/u;
+const NUMERIC = /^[+-]?\p{N}+(?:[.,]\p{N}+)?$/u;
+const PART_BEFORE = /(?:[\p{L}\p{N}_]-|\p{N}:)$/u;
+const PART_AFTER = /^(?:-[\p{L}\p{N}]|:\p{N})/u;
+const inBookkeeping = (text: string, at: number, word: string) =>
+  NUMERIC.test(word) &&
+  (PART_BEFORE.test(text.slice(Math.max(0, at - 2), at)) ||
+    PART_AFTER.test(text.slice(at + word.length, at + word.length + 2)));
 const ARTICLE_BEFORE = /(^|[^\p{L}\p{N}_])(a|an|the)(\s+)$/iu;
 const STARTS_WITH_ARTICLE = /^(a|an|the)\s/i;
 const normalName = (s: string) => stripControl(s).normalize("NFC");
@@ -39,6 +45,11 @@ const nameKeysOf = (h: EntityHeader) =>
     ...runsOf(n).map(key),
   ]);
 
+interface ReplaceOptions {
+  readonly bookkeeping?: boolean;
+  readonly skip?: (term: string) => boolean;
+}
+
 function replacer(
   terms: ReadonlyMap<string, string>,
   keeps: ReadonlyMap<string, readonly Keep[]> = new Map(),
@@ -49,6 +60,7 @@ function replacer(
     return (
       text: string,
       _get?: (term: string, asWord: boolean) => string | null,
+      _opts?: ReplaceOptions,
     ) => text.normalize("NFC");
   const sorted = [...terms.keys()].sort((a, b) => b.length - a.length);
   const re = new RegExp(
@@ -72,6 +84,7 @@ function replacer(
   return (
     input: string,
     get?: (term: string, asWord: boolean) => string | null,
+    opts: ReplaceOptions = {},
   ) => {
     const text = input.normalize("NFC");
     const split = nameOnly.size > 0 && stripControl(text) !== text;
@@ -86,12 +99,14 @@ function replacer(
         (keeps.get(t) ?? []).some((k) => fits(text, at, k))
       )
         continue;
+      if (t !== undefined && opts.skip?.(t)) continue;
       if (
         t !== undefined &&
         nameOnly.has(t) &&
         (split || !/^\p{Lu}/u.test(word))
       )
         continue;
+      if (opts.bookkeeping && inBookkeeping(text, at, word)) continue;
       if (at > 0 && key(text.slice(at - 1, at + word.length + 1)) === HIDDEN)
         continue;
       const caps = t === undefined ? undefined : cased.get(t);
@@ -135,7 +150,7 @@ interface Hiding {
 }
 
 /** What the lens worked out that origin/main's matching reads the same way. */
-export interface SightWriterWorld {
+export interface MainMatchingWorld {
   readonly entities: ReadonlyMap<string, Entity>;
   /** The protections, normalized (normalProtected). */
   readonly all: readonly Hiding[];
@@ -149,13 +164,24 @@ export interface SightWriterWorld {
     shownAs: string;
   }) => boolean;
   readonly nameWords: (name: string) => string[];
+  /** Bardo's own words (PROTOCOL_WORDS). */
+  readonly protocolWords: ReadonlySet<string>;
+}
+
+/** What origin/main's lens does with a text. */
+export interface MainMatching {
+  readonly tokenize: (text: string) => string;
+  readonly redact: (
+    text: string,
+    how?: { readonly bookkeeping?: boolean; readonly fixedWords?: boolean },
+  ) => string;
 }
 
 /**
  * Lens.tokenize as origin/main wrote it: each hidden name as its entity's name token, every
  * other name and secret value as it is written, a name two entities hide behind as it reads.
  */
-export function sightWriter(world: SightWriterWorld): (text: string) => string {
+export function mainMatching(world: MainMatchingWorld): MainMatching {
   const { all, lifted, knows, learnedOf } = world;
   const nameKey = (n: string) => key(n.trim());
   const secrets = new Map<string, string>();
@@ -272,12 +298,16 @@ export function sightWriter(world: SightWriterWorld): (text: string) => string {
         if (!secrets.has(k) && m[0].length < n.length) keep(k, n, m.index);
       }
   const base = replacer(terms, keeps, cased, nameOnly);
-  const termsIn = (text: string) => {
+  const termsIn = (text: string, opts: ReplaceOptions = {}) => {
     const found: string[] = [];
-    base(text, (t) => {
-      found.push(t);
-      return "";
-    });
+    base(
+      text,
+      (t) => {
+        found.push(t);
+        return "";
+      },
+      opts,
+    );
     return found;
   };
   const deps = new Map([...terms].map(([k, v]) => [k, termsIn(v)]));
@@ -312,7 +342,22 @@ export function sightWriter(world: SightWriterWorld): (text: string) => string {
     resolved.set(k, r);
     return r;
   };
-  return (text) =>
+  const fixedNames = new Set(
+    [...terms.keys()].filter(
+      (k) => !secrets.has(k) && world.protocolWords.has(k),
+    ),
+  );
+  const redact: MainMatching["redact"] = (text, how = {}) => {
+    const opts: ReplaceOptions = {
+      bookkeeping: how.bookkeeping === true,
+      ...(how.fixedWords ? { skip: (t: string) => fixedNames.has(t) } : {}),
+    };
+    let out = base(text, shownOrHidden, opts);
+    for (let i = 0; i < 3 && termsIn(out, opts).length; i++)
+      out = base(out, shownOrHidden, opts);
+    return termsIn(out, opts).length ? base(out, () => HIDDEN, opts) : out;
+  };
+  const tokenize = (text: string) =>
     outsideTokens(text, (part) =>
       base(part, (t, asWord) => {
         const id = tokenOf.get(t);
@@ -322,4 +367,5 @@ export function sightWriter(world: SightWriterWorld): (text: string) => string {
           : nameToken(id, nameStamp(t), asWord);
       }),
     );
+  return { tokenize, redact };
 }

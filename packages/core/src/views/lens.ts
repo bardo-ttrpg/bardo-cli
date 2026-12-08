@@ -22,7 +22,7 @@ import {
 } from "../skeleton.ts";
 import { escapeRe, stripControl } from "../text.ts";
 import type { Entity } from "../world.ts";
-import { sightWriter } from "./sightWriter.ts";
+import { type MainMatching, mainMatching } from "./mainMatching.ts";
 
 export type ViewSpec =
   | { readonly kind: "gm" }
@@ -60,6 +60,11 @@ export interface Lens {
    */
   readonly redact: (text: string, opts?: RedactOptions) => string;
   /**
+   * `redact` by origin/main's matching alone (a name or a secret value as written, in any case):
+   * what `redact` runs first, and what the recap check also refuses a recap for.
+   */
+  readonly mainRedact: (text: string, opts?: RedactOptions) => string;
+  /**
    * One fact value: text redacted. A number or a boolean is never hidden by its value (issue #67,
    * review m2 r2 R7): a secret one is hidden by its key (`hides`).
    */
@@ -80,7 +85,7 @@ export interface Lens {
   /**
    * Text with every name the view has not learned written as its entity's name token
    * (sight/sight.ts nameToken), and nothing else changed: what a sight holds, so a name learned
-   * later renames it when it is read. Written as origin/main wrote it (sightWriter.ts): a variant
+   * later renames it when it is read. Written as origin/main wrote it (mainMatching.ts): a variant
    * spelling of a hidden name stays as written, like a secret value, and `redact` hides it when the
    * sight is read back. A name two hidden entities share reads as `redact` reads it. The identity
    * for the GM.
@@ -1017,6 +1022,7 @@ export function makeLens(
         name: world.entities.get(id)?.header.name ?? header?.name ?? id,
       }),
       redact: (t) => t,
+      mainRedact: (t) => t,
       redactValue: (v) => v,
       hides: () => false,
       fixedWordHits: () => [],
@@ -1341,7 +1347,7 @@ export function makeLens(
             .join("|")})${AFTER}`,
           "giu",
         );
-  const redact = (text: string, how: RedactOptions = {}) => {
+  const redactVariants = (text: string, how: RedactOptions = {}) => {
     const opts: ReplaceOptions = {
       bookkeeping: how.bookkeeping === true,
       unspaced: how.unspaced === true,
@@ -1352,10 +1358,12 @@ export function makeLens(
       out = base(out, shownOrHidden, opts);
     return termsIn(out, opts).length ? base(out, () => HIDDEN, opts) : out;
   };
-  // a sight is written as origin/main wrote it (sightWriter.ts), built when the first one is
-  let writeSight: ((text: string) => string) | undefined;
-  const tokenize = (text: string) => {
-    writeSight ??= sightWriter({
+  // origin/main's matching (mainMatching.ts), built when a text first needs it: a view runs it
+  // first and the variant matching on what it left, so it never shows what main's hid; a sight is
+  // written with it alone
+  let main: MainMatching | undefined;
+  const asMain = () =>
+    (main ??= mainMatching({
       entities: world.entities,
       all,
       lifted,
@@ -1363,9 +1371,13 @@ export function makeLens(
       learnedOf,
       idRevealsName,
       nameWords,
-    });
-    return writeSight(text);
-  };
+      protocolWords: PROTOCOL_WORDS,
+    }));
+  const mainRedact = (text: string, how: RedactOptions = {}) =>
+    asMain().redact(text, how);
+  const redact = (text: string, how: RedactOptions = {}) =>
+    redactVariants(mainRedact(text, how), how);
+  const tokenize = (text: string) => asMain().tokenize(text);
   const textName = (id: string, stamp: string, asWord = false) => {
     const p = all.findLast(
       (q) => q.id === id && q.names.some((n) => nameStamp(n) === stamp),
@@ -1410,6 +1422,7 @@ export function makeLens(
     knows,
     display,
     redact,
+    mainRedact,
     redactValue: (v) => (typeof v === "string" ? redact(v) : v),
     hides: (id, k) => {
       const secret = world.entities.get(id)?.header.secret;

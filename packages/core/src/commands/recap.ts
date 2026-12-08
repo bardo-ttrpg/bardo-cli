@@ -142,13 +142,15 @@ export function recapChecker(
     const named = unmet.filter((t) => flat.includes(` ${t} `));
     const hidden =
       lens !== null &&
-      // the lens hides it, as [hidden] or behind a shown_as: as written (the lens reads names and
-      // secret values through their fold, skeleton.ts), or read through look-alike letters. A
-      // text the lens only normalizes hides nothing (a Hangul recap read as its jamo). Stricter
+      // the lens hides it, as [hidden] or behind a shown_as, as written or read through
+      // look-alike letters, by origin/main's matching (a recap its lens only normalizes counts, a
+      // Hangul one read as its jamo) or by the variant matching (skeleton.ts), which is stricter
       // than the views: a name next to a letter of a script that writes no spaces counts too
       // (`김민준을`; RedactOptions.unspaced in views/lens.ts)
       [text, readAs(text)].some(
-        (t) => lens.redact(t, { unspaced: true }) !== t.normalize("NFC"),
+        (t) =>
+          lens.mainRedact(t) !== t ||
+          lens.redact(t, { unspaced: true }) !== t.normalize("NFC"),
       );
     return found.size === 0 && named.length === 0 && !hidden
       ? null
