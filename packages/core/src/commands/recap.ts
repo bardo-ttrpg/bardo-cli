@@ -144,9 +144,12 @@ export function recapChecker(
       lens !== null &&
       // the lens hides it, as [hidden] or behind a shown_as: as written (the lens reads names and
       // secret values through their fold, skeleton.ts), or read through look-alike letters. A
-      // text the lens only normalizes hides nothing (a Hangul recap read as its jamo); a name a
-      // Korean particle follows is still found (UNSPACED_CLASS in views/lens.ts).
-      [text, readAs(text)].some((t) => lens.redact(t) !== t.normalize("NFC"));
+      // text the lens only normalizes hides nothing (a Hangul recap read as its jamo). Stricter
+      // than the views: a name next to a letter of a script that writes no spaces counts too
+      // (`김민준을`; RedactOptions.unspaced in views/lens.ts)
+      [text, readAs(text)].some(
+        (t) => lens.redact(t, { unspaced: true }) !== t.normalize("NFC"),
+      );
     return found.size === 0 && named.length === 0 && !hidden
       ? null
       : { words: [...found].sort(), unmet: named.sort(), hidden };

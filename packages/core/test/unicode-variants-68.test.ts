@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { recapChecker } from "../src/commands/recap.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
+import { type Claim, nameStamp } from "../src/knowledge/knowledge.ts";
 import { resolveNames } from "../src/sight/sight.ts";
 import { fold, foldOf, SEAM, seenForm } from "../src/skeleton.ts";
 import {
@@ -31,7 +32,7 @@ const npc = (id: string, name: string, more = "") =>
   `---\nbardo: npc\nid: ${id}\nname: "${name}"\n${more}at: road\n---\n`;
 const ODA = '---\nbardo: character\nid: oda\nname: "Oda"\nat: road\n---\n';
 const ROAD = '---\nbardo: place\nid: road\nname: "Road"\n---\n';
-const party = (...texts: string[]) =>
+const knowing = (claims: readonly Claim[], ...texts: string[]) =>
   makeLens(
     { kind: "party" },
     {
@@ -42,9 +43,24 @@ const party = (...texts: string[]) =>
           return [e.header.id, e] as const;
         }),
       ),
-      claims: [],
+      claims,
     },
   );
+const party = (...texts: string[]) => knowing([], ...texts);
+/** Oda has learned the name `name` of `id`. */
+const told = (id: string, name: string): Claim => ({
+  id: `k_${id}`,
+  holder: "oda",
+  about: { kind: "name", id },
+  mode: "told",
+  aware: true,
+  state: "active",
+  source: { kind: "event", ref: "ev-1" },
+  sourceRevision: 1,
+  at: 1,
+  secret: false,
+  named: nameStamp(name),
+});
 type Lens = ReturnType<typeof party>;
 /** Whether the recap check refuses `text` for what the lens hides. */
 const refused = (lens: Lens, text: string) =>
@@ -464,30 +480,58 @@ describe("over-masking, as the written rule has it", () => {
   });
 });
 
-// The second review of the fix (issue #68).
+// The second review of the fix (issue #68), as the third narrowed it: player views and sights
+// need a word's edges in a script that writes no spaces, as on main; the recap check alone also
+// counts a name next to a letter of such a script.
 describe("a name next to the letters of a script that writes no spaces", () => {
-  const cases: [string, string, string][] = [
-    ["김민준", "오늘 김민준을 만났다.", `오늘 ${PILGRIM}을 만났다.`],
-    ["지수", "지수가 웃었다.", `${PILGRIM}가 웃었다.`],
-    ["Ide", "Ide를 만났다", `${PILGRIM}를 만났다`],
-    ["สมชาย", "เราเจอสมชายวันนี้", `เราเจอ${PILGRIM}วันนี้`],
-    ["王明", "我们见到王明了。", `我们见到${PILGRIM}了。`],
+  const cases: [string, string][] = [
+    ["김민준", "오늘 김민준을 만났다."],
+    ["지수", "지수가 웃었다."],
+    ["Ide", "Ide를 만났다"],
+    ["สมชาย", "เราเจอสมชายวันนี้"],
+    ["王明", "我们见到王明了。"],
   ];
-  for (const [name, text, shown] of cases)
-    it(`${text} for ${name}`, () => {
+  for (const [name, text] of cases)
+    it(`${text} for ${name}: the recap check refuses it, the views show it as main did`, () => {
       const lens = party(npc("x", name, `shown_as: "${PILGRIM}"\n`));
-      expect(lens.redact(text)).toBe(shown);
-      expect(readBack(lens, text)).toBe(shown);
       expect(refused(lens, text)).toBe(true);
+      expect(lens.redact(text)).toBe(text);
+      expect(readBack(lens, text)).toBe(text);
     });
-  it("a name of one character still needs a word's edges", () => {
+  it("a longer word that holds the name is not masked in a view", () => {
+    for (const [name, text] of [
+      ["지수", "지수함수"],
+      ["さくら", "さくらんぼ"],
+      ["王明", "王明天"],
+      ["สม", "ผมชอบส้มสมใจ ผสม สมชาย"],
+      ["สม", "ไปที่สมไป"],
+    ] as const) {
+      const lens = party(npc("x", name, `shown_as: "${PILGRIM}"\n`));
+      expect(lens.redact(text), text).toBe(text);
+      expect(readBack(lens, text), text).toBe(text);
+    }
+    const som = party(npc("x", "สม", `shown_as: "${PILGRIM}"\n`));
+    expect(som.redact("สมชาย สม")).toBe(`สมชาย ${PILGRIM}`);
+  });
+  it("a name of one character needs a word's edges, in the recap check too", () => {
     const wang = party(npc("w", "王", `shown_as: "${PILGRIM}"\n`));
     expect(wang.redact("王明来了。")).toBe("王明来了。");
+    expect(refused(wang, "王明来了。")).toBe(false);
     expect(wang.redact("We met 王.")).toBe(`We met ${PILGRIM}.`);
   });
-  it("a longer word that holds the name is masked: the cost, as documented", () => {
-    const jisu = party(npc("j", "지수", `shown_as: "${PILGRIM}"\n`));
-    expect(jisu.redact("지수함수")).toBe(`${PILGRIM}함수`);
+  it("a sight keeps a secret glued to a hidden name apart from the shown-as (stored sights)", () => {
+    const lens = party(
+      npc("x", "สมศรี", 'shown_as: "X"\n'),
+      npc("hob", "Hob", 'secret:\n  code: "ทองคำ"\n'),
+    );
+    for (const [text, shown] of [
+      ["สมศรีทองคำ", `X${HIDDEN}`],
+      ["สมศรีทองคำ.", `X${HIDDEN}.`],
+      [`สมศรี${ZWSP}ทองคำ`, `X${ZWSP}${HIDDEN}`],
+    ] as const) {
+      expect(lens.redact(text), text).toBe(shown);
+      expect(readBack(lens, text), text).toBe(shown);
+    }
   });
 });
 
@@ -566,4 +610,173 @@ describe("check warns where a hidden name folds onto a word of another script or
       const h = entity(npc("x", name, `shown_as: "${PILGRIM}"\n`)).header;
       expect(nameClashes([h], [text])(h)).toBe("HIDDEN_NAME_COMMON");
     });
+});
+
+// The third review of the fix (issue #68): each case main hid or refused and the second fix let
+// through, with what origin/main gave.
+describe("marks before a match belong to the letter before them", () => {
+  const VS16 = c(0xfe0f);
+  it("a vowel sign of a name before a secret stays with the name", () => {
+    const lens = party(
+      npc("kamala", "कमला", 'shown_as: "a weaver"\n'),
+      npc("hob", "Hob", 'secret:\n  code: "Zoë"\n'),
+    );
+    // main: `a weaver[hidden]`
+    expect(lens.redact("कमलाZoë")).toBe(`a weaver${HIDDEN}`);
+    expect(readBack(lens, "कमलाZoë")).toBe(`a weaver${HIDDEN}`);
+  });
+  it("the tone mark of a hidden Thai name before another hidden name", () => {
+    const lens = party(
+      npc("thi", "ที่", 'shown_as: "⟦0⟧"\n'),
+      npc("rose", "Rose", 'shown_as: "⟦1⟧"\n'),
+    );
+    expect(lens.redact("ที่Rose")).toBe("⟦0⟧⟦1⟧");
+    expect(readBack(lens, "ที่Rose")).toBe("⟦0⟧⟦1⟧");
+  });
+  it("a variation selector or a mark between a secret and a name keeps the secret's edge in a sight", () => {
+    const CGJ = c(0x34f);
+    // name, shown-as, secret, text, as a reply shows it, as a sight reads it back
+    const cases: [string, string, string, string, string, string][] = [
+      [
+        "3PO",
+        "the droid",
+        "Zoë",
+        `Zoë${VS16}3P${c(0x39f)}`,
+        `${HIDDEN}the droid`,
+        `${HIDDEN}the droid`,
+      ],
+      [
+        "Tovy",
+        "a tinker",
+        "word",
+        `pass: word${VS16}Tovy`,
+        `pass: ${HIDDEN}a tinker`,
+        `pass: ${HIDDEN}a tinker`,
+      ],
+      [
+        "Tovy",
+        "a tinker",
+        "word",
+        `Tovy${VS16}word`,
+        `a tinker${HIDDEN}`,
+        `a tinker${VS16}${HIDDEN}`,
+      ],
+      [
+        "Tovy",
+        "a tinker",
+        "word",
+        `Tovy${CGJ}word`,
+        `a tinker${HIDDEN}`,
+        `a tinker${CGJ}${HIDDEN}`,
+      ],
+      [
+        "Øyvind",
+        "a sailor",
+        "암호",
+        `암호${VS16}Øyvind`,
+        `${HIDDEN}a sailor`,
+        `${HIDDEN}a sailor`,
+      ],
+      [
+        "さくら",
+        "a dancer",
+        "ｱﾝﾀｹｯﾝ",
+        `ｱﾝﾀｹｯﾝ${c(0x331)}さくら`,
+        `${HIDDEN}a dancer`,
+        `${HIDDEN}a dancer`,
+      ],
+      [
+        "ｱﾝﾀｹｯﾝ",
+        "⟦0⟧",
+        "さくら",
+        `ｱﾝﾀｹｯﾝ${c(0x331)}さくら`,
+        `⟦0⟧${HIDDEN}`,
+        `⟦0⟧${HIDDEN}`,
+      ],
+    ];
+    for (const [name, shown, value, text, out, back] of cases) {
+      const lens = party(
+        npc("x", name, `shown_as: "${shown}"\n`),
+        npc("hob", "Hob", `secret:\n  code: "${value}"\n`),
+      );
+      expect(lens.redact(text), text).toBe(out);
+      expect(readBack(lens, text), text).toBe(back);
+    }
+  });
+  it("the next word keeps its own marks", () => {
+    const ram = party(npc("ram", "राम", 'shown_as: "X"\n'));
+    // main: `क्X`
+    expect(ram.redact("क्राम")).toBe("क्X");
+  });
+  it("marks with nothing before them still go with the name", () => {
+    expect(ide.redact(`${c(0x20e3)}Ide came.`)).toBe(`${PILGRIM} came.`);
+    expect(ide.redact(`We met ${c(0x301)}Ide.`)).toBe(`We met ${PILGRIM}.`);
+  });
+  it("a hidden name that differs from a learned one by a trailing joiner is hidden", () => {
+    const CGJ = c(0x34f);
+    const lens = knowing(
+      [told("kamala", "कमला")],
+      npc("kamala", "कमला", 'shown_as: "⟦0⟧"\n'),
+      npc("other", `कमला${CGJ}`, 'shown_as: "⟦1⟧"\n'),
+    );
+    // main: `⟦1⟧'s`; the known name, as written, still shows
+    expect(lens.redact(`कमला${CGJ}'s`)).toBe(`${HIDDEN}'s`);
+    expect(refused(lens, `कमला${CGJ}'s`)).toBe(true);
+    expect(lens.redact("कमला's")).toBe("कमला's");
+  });
+});
+
+describe("a known name the same as a hidden one but for its leading mark", () => {
+  const KEYCAP = c(0x20e3);
+  it("a known ⃣Kai beside a hidden ⃣Kai: hidden, as on main", () => {
+    const lens = party(
+      npc("x", `${KEYCAP}Kai`, 'shown_as: "⟦0⟧"\n'),
+      npc("k", `${KEYCAP}Kai`),
+    );
+    expect(lens.redact(`x ${KEYCAP}Kai y`)).toBe(`x ${HIDDEN} y`);
+    expect(readBack(lens, `x ${KEYCAP}Kai y`)).toBe(`x ${HIDDEN} y`);
+    expect(refused(lens, `x ${KEYCAP}Kai y`)).toBe(true);
+  });
+  it("two entities named ́Ide, one learned through a claim: hidden, as on main", () => {
+    const name = `${c(0x301)}Ide`;
+    const lens = knowing(
+      [told("y", name)],
+      npc("x", name, 'shown_as: "⟦0⟧"\n'),
+      npc("y", name, 'shown_as: "⟦1⟧"\n'),
+    );
+    expect(lens.redact(`x ${name} y`)).toBe(`x ${HIDDEN} y`);
+    expect(readBack(lens, `x ${name} y`)).toBe(`x ${HIDDEN} y`);
+    expect(refused(lens, `x ${name} y`)).toBe(true);
+  });
+});
+
+describe("two-way letters", () => {
+  it("check warns of a hidden name that a word of the campaign reads as through one", () => {
+    for (const [name, word] of [
+      ["Eva", "ένα"],
+      ["Nai", "ναι"],
+      ["Nun", "νυν"],
+      ["Hun", "ηυν"],
+    ] as const) {
+      const h = entity(npc("x", name, `shown_as: "${PILGRIM}"\n`)).header;
+      expect(nameClashes([h], [`ο ${word} λόγος`])(h), name).toBe(
+        "HIDDEN_NAME_COMMON",
+      );
+      expect(
+        party(npc("x", name, `shown_as: "${PILGRIM}"\n`)).redact(word),
+      ).toBe(HIDDEN);
+      const other = entity(npc("y", word, "")).header;
+      expect(nameClashes([h, other], [])(h), name).toBe("HIDDEN_NAME_COMMON");
+    }
+  });
+  it("a word that reads as two hidden names of different entities reads [hidden], whichever comes first", () => {
+    const nina = npc("nina", "Nina", 'shown_as: "⟦0⟧"\n');
+    const vina = npc("vina", "Vina", 'shown_as: "⟦1⟧"\n');
+    for (const lens of [party(nina, vina), party(vina, nina)]) {
+      const text = `We met ${c(0x39d)}ina.`;
+      expect(lens.redact(text)).toBe(`We met ${HIDDEN}.`);
+      expect(readBack(lens, text)).toBe(`We met ${HIDDEN}.`);
+      expect(lens.redact("Nina met Vina.")).toBe("⟦0⟧ met ⟦1⟧.");
+    }
+  });
 });

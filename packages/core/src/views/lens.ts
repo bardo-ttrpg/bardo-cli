@@ -106,6 +106,12 @@ export interface RedactOptions {
    * since what is left of it is Bardo's fixed text (review m2 r3 F4).
    */
   readonly fixedWords?: boolean;
+  /**
+   * The text is a recap the recap check reads: a hidden name or a secret value of two characters
+   * or more counts next to a letter of a script that writes no spaces as well (UNSPACED_CLASS), so
+   * a name a Korean particle follows (`김민준을`) is refused. Player views keep word edges there.
+   */
+  readonly unspaced?: boolean;
 }
 
 /** An entity as a view names it: the id only when the name is known (review r3 F5). */
@@ -194,26 +200,39 @@ const AFTER = "(?![\\p{L}\\p{N}])(?!_+[\\p{L}\\p{N}])(?![.,]\\p{N})";
 
 /**
  * Letters of the scripts that write no space between words, or put a particle right after a name
- * (`김민준을`, `Ide를`): a name of two characters or more that stands next to one is a word there.
+ * (`김민준을`, `Ide를`): for the recap check alone (RedactOptions.unspaced), a name of two
+ * characters or more that stands next to one is a word there. Player views and sights keep word
+ * edges there: a sight cannot keep such a match apart from the word after it once its name token
+ * reads as a shown-as, and it would mask ordinary words (`지수함수` beside a hidden `지수`).
  */
 const UNSPACED_CLASS =
   "[\\p{Script=Hangul}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}]";
 const UNSPACED_IN = new RegExp(UNSPACED_CLASS, "u");
 
 /**
- * A whole-word match of any of `keys` in a foldOf text, across seams. A key of two characters or
- * more needs no word edge on a side where a letter of an UNSPACED_CLASS script stands. `keyOf`:
- * the key a match reads as.
+ * A whole-word match of any of `keys` in a foldOf text, across seams; with `unspaced`, a key of
+ * two characters or more needs no word edge on a side where a letter of an UNSPACED_CLASS script
+ * stands. `keysOf`: the keys a match reads as, the one it is written as first.
  */
 interface Words {
   /** The expression to search a fold with: the plainest one its characters allow. */
-  readonly in: (folded: string) => RegExp;
-  readonly keyOf: (match: string) => string;
+  readonly in: (folded: string, unspaced?: boolean) => RegExp;
+  readonly keysOf: (match: string) => readonly string[];
 }
 const wholeWords = (keys: Iterable<string>): Words => {
   const sorted = [...new Set(keys)]
     .filter((k) => k !== "")
     .sort((a, b) => b.length - a.length);
+  // the keys a match may read as besides itself: those of its length with a two-way letter, and
+  // all of its length for a match that holds one
+  const byLength = new Map<number, string[]>();
+  const twoWayByLength = new Map<number, string[]>();
+  for (const k of sorted) {
+    const n = [...k].length;
+    byLength.set(n, [...(byLength.get(n) ?? []), k]);
+    if (TWO_WAY_IN.test(k))
+      twoWayByLength.set(n, [...(twoWayByLength.get(n) ?? []), k]);
+  }
   const long = sorted.filter((k) => [...k].length >= 2);
   const short = sorted.filter((k) => [...k].length < 2);
   const re = (seams: boolean, twoWay: boolean, unspaced: boolean) => {
@@ -236,16 +255,22 @@ const wholeWords = (keys: Iterable<string>): Words => {
   const made = new Map<number, RegExp>();
   const known = new Set(sorted);
   return {
-    in: (f) => {
+    in: (f, near = false) => {
       const seams = f.includes(SEAM);
       const twoWay = TWO_WAY_IN.test(f);
-      const unspaced = UNSPACED_IN.test(f);
+      const unspaced = near && UNSPACED_IN.test(f);
       const at = (seams ? 1 : 0) + (twoWay ? 2 : 0) + (unspaced ? 4 : 0);
       const r = made.get(at) ?? re(seams, twoWay, unspaced);
       made.set(at, r);
       return r;
     },
-    keyOf: (m) => (known.has(m) ? m : (sorted.find((k) => readsAs(m, k)) ?? m)),
+    keysOf: (m) => {
+      const n = [...m].length;
+      const more = (
+        (TWO_WAY_IN.test(m) ? byLength : twoWayByLength).get(n) ?? []
+      ).filter((k) => k !== m && readsAs(m, k));
+      return known.has(m) ? [m, ...more] : more.length > 0 ? more : [m];
+    },
   };
 };
 
@@ -259,19 +284,26 @@ export function hasWord(text: string, term: string): boolean {
 }
 
 /**
- * The whole-word matches of `words` in `text`: each match's key, and the text it was
- * read from, as written, with where it is in `text` (NFC).
+ * The whole-word matches of `words` in `text` (`unspaced`: as Words.in): each match's key, the
+ * keys it reads as, and the text it was read from, as written, with where it is in `text` (NFC):
+ * from `from` to `to`, `own` where its last letter ends.
  */
-function* foldMatches(text: string, words: Words) {
+function* foldMatches(text: string, words: Words, unspaced = false) {
   const f = foldOf(text);
-  for (const m of f.text.matchAll(words.in(f.text))) {
+  for (const m of f.text.matchAll(words.in(f.text, unspaced))) {
     const end = m.index + m[0].length;
     const from = f.from === null ? m.index : (f.from[m.index] ?? 0);
     const to = f.to === null ? end : (f.to[end - 1] ?? from);
+    const ks = words.keysOf(m[0].split(SEAM).join(""));
+    // where its last letter as written ends, before the accents and invisible characters after it
+    // that the fold reads through
+    const at = f.from === null ? end - 1 : (f.from[end - 1] ?? from);
     yield {
-      k: words.keyOf(m[0].split(SEAM).join("")),
+      k: ks[0] ?? "",
+      ks,
       from,
       to,
+      own: Math.min(to, at + ((text.codePointAt(at) ?? 0) > 0xffff ? 2 : 1)),
       word: text.slice(from, to),
     };
   }
@@ -298,6 +330,13 @@ interface ReplaceOptions {
   readonly bookkeeping?: boolean;
   /** Leaves alone a match written so (`written`). */
   readonly skip?: (written: string) => boolean;
+  readonly unspaced?: boolean;
+  /**
+   * The text is a sight's, read again once its name tokens read as a shown-as: marks after a
+   * match that a letter or digit follows stay where they are, as the edge of the word after it
+   * (`Tovy️word` keeps a secret `word` apart from Tovy's shown-as).
+   */
+  readonly sight?: boolean;
 }
 
 function replacer(
@@ -314,6 +353,9 @@ function replacer(
     from: number,
     to: number,
   ) => boolean = () => false,
+  // what a key stands for: a match that reads as keys standing for different things (`Νina`
+  // beside a hidden Nina and a hidden Vina) reads [hidden]
+  owner: (term: string) => unknown = (t) => terms.get(t),
 ) {
   if (terms.size === 0)
     return (
@@ -343,16 +385,27 @@ function replacer(
     const text = input.normalize("NFC");
     let out = "";
     let last = 0;
-    for (const { k: t, from, to, word } of foldMatches(text, re)) {
+    for (const { ks: all, from, to, own, word } of foldMatches(
+      text,
+      re,
+      opts.unspaced,
+    )) {
       // a match inside what an earlier one replaced (a `℀` read as `a/c`) is replaced already
       if (to <= last) continue;
       const at = Math.max(from, last);
-      if ((keeps.get(t) ?? []).some((k) => fits(text, at, k))) continue;
       if (opts.skip?.(written(word))) continue;
-      if (leave(t, word, text, from, to)) continue;
-      // a word of a hidden name counts only where it is written as a name ("Vell" of "Mara
-      // Vell"): in lower case it is an ordinary word (issue #66)
-      if (nameOnly.has(t) && !capital(word)) continue;
+      // the keys it may be: a match that reads as more than one key is left only where each would
+      // leave it
+      const ks = all.filter(
+        (t) =>
+          !(keeps.get(t) ?? []).some((k) => fits(text, at, k)) &&
+          !leave(t, word, text, from, to) &&
+          // a word of a hidden name counts only where it is written as a name ("Vell" of "Mara
+          // Vell"): in lower case it is an ordinary word (issue #66)
+          !(nameOnly.has(t) && !capital(word)),
+      );
+      const t = ks[0];
+      if (t === undefined) continue;
       if (opts.bookkeeping && inBookkeeping(text, at, word)) continue;
       if (at > 0 && written(text.slice(at - 1, to + 1)) === HIDDEN) continue;
       // a name written with a capital, met with a word of it in lower case, may be ordinary words
@@ -365,13 +418,23 @@ function replacer(
         runsOf(seenForm(word)).some(
           (r, i) => caps[i] === true && !/^\p{Lu}/u.test(r),
         );
-      const got = get ? get(t, asWord) : asWord ? undefined : terms.get(t);
+      const got = ks.some((o) => owner(o) !== owner(t))
+        ? HIDDEN
+        : get
+          ? get(t, asWord)
+          : asWord
+            ? undefined
+            : terms.get(t);
       // null: the term stays as it is written
       if (got === null) continue;
       let rep = got ?? HIDDEN;
       // with the marks around it, which would otherwise stand on what replaces it (`҉`, `⃣`)
       const start = marksBefore(text, at, last);
-      const end = marksAfter(text, to);
+      const after = marksAfter(text, to);
+      const end =
+        opts.sight && GLUE_AFTER.test(text.slice(after, after + 2))
+          ? Math.max(own, at)
+          : after;
       let head = text.slice(last, start);
       const art = ARTICLE_BEFORE.exec(head);
       if (art && STARTS_WITH_ARTICLE.test(rep)) {
@@ -392,14 +455,27 @@ function replacer(
 
 const MARK_BEFORE = /\p{M}$/u;
 const MARK_AFTER = /^\p{M}/u;
-/** Where the run of combining marks right before `at` in `text` starts, not before `floor`. */
+// what joins the words on either side into one, or ends a number: `_`, and `.` or `,`
+const GLUE_BEFORE = /[\p{L}\p{N}_.,]$/u;
+const GLUE_AFTER = /^[\p{L}\p{N}_.,]/u;
+/** The marks and invisible characters right after a match. */
+const TRAILING = /[\p{M}\p{Default_Ignorable_Code_Point}]+/uy;
+/**
+ * Where the run of combining marks right before `at` in `text` starts, not before `floor`: only
+ * where no letter or digit (nor `_`, `.` or `,`) stands before the run: marks at the text's
+ * start, or after a space or punctuation. After a letter they are that letter's (`कमला`'s vowel
+ * sign, a variation selector after a secret), and stay with it.
+ */
 const marksBefore = (text: string, at: number, floor: number) => {
   let i = at;
   for (;;) {
     const m = MARK_BEFORE.exec(text.slice(Math.max(floor, i - 2), i));
-    if (m === null) return i;
+    if (m === null) break;
     i -= m[0].length;
   }
+  return i === at || GLUE_BEFORE.test(text.slice(Math.max(0, i - 2), i))
+    ? at
+    : i;
 };
 /** Where the run of combining marks at `at` in `text` ends. */
 const marksAfter = (text: string, at: number) => {
@@ -648,6 +724,9 @@ export function nameClashes(
   }
   const other = (m: Map<string, Set<string>>, k: string, id: string) =>
     [...(m.get(k) ?? [])].some((o) => o !== id);
+  // a word the views would read as the key, through a two-way letter too (`ένα` for `Eva`)
+  const ordinaryWords = wholeWords(ordinary);
+  const namedWords = wholeWords(named.keys());
   return (h) => {
     if (h.shownAs === undefined) return null;
     const names = [h.name, ...(h.aliases ?? [])];
@@ -655,7 +734,11 @@ export function nameClashes(
       return "HIDDEN_NAME_SHARED";
     return names
       .flatMap((n) => [key(n.trim()), ...nameWords(n).map(key)])
-      .some((k) => ordinary.has(k) || other(named, k, h.id))
+      .some(
+        (k) =>
+          ordinaryWords.keysOf(k).some((w) => ordinary.has(w)) ||
+          namedWords.keysOf(k).some((w) => other(named, w, h.id)),
+      )
       ? "HIDDEN_NAME_COMMON"
       : null;
   };
@@ -921,33 +1004,41 @@ export function makeLens(
         }
       }
     }
-  // a known name that holds a hidden one is that entity's name, and reads as it is
+  // a known name that holds a hidden one is that entity's name, and reads as it is; one that is the
+  // hidden name but for the marks around it (a known `⃣Kai` beside a hidden `⃣Kai`) holds none
   if (nameRe !== null)
     for (const n of knownNames)
       for (const { k, from, to } of foldMatches(n, nameRe))
-        if (!secrets.has(k) && to - from < n.length) keep(k, n, from);
+        if (
+          !secrets.has(k) &&
+          marksAfter(n, to) - marksBefore(n, from, 0) < n.length
+        )
+          keep(k, n, from);
   // ...as does a known name, or a word of one, a hidden name only folds onto (`Idé`, or the
   // `Rosé` of `Rosé Marin`, beside a hidden `Ide` or `Rose`): written as it and as no hidden name
-  // is, blind to case as a case-blind regular expression is, and a whole word
-  const knownOnly = (
-    k: string,
-    word: string,
-    text: string,
-    from: number,
-    to: number,
-  ) =>
-    !secrets.has(k) &&
-    knownBlind.has(blind(word)) &&
-    !caselessOf.get(k)?.has(blind(word)) &&
-    !WORDISH.test(text.slice(from - 1, from) || " ") &&
-    !WORDISH.test(text.slice(to, to + 1) || " ");
+  // is, blind to case as a case-blind regular expression is, and a whole word. Written as it
+  // means with the marks and invisible characters after it (a hidden `कमला͏` is not a known
+  // `कमला`)
+  const knownOnly = (k: string, text: string, from: number, to: number) => {
+    TRAILING.lastIndex = to;
+    const end = to + (TRAILING.exec(text)?.[0].length ?? 0);
+    const word = blind(text.slice(from, end));
+    return (
+      !secrets.has(k) &&
+      knownBlind.has(word) &&
+      !caselessOf.get(k)?.has(word) &&
+      !WORDISH.test(text.slice(from - 1, from) || " ") &&
+      !WORDISH.test(text.slice(end, end + 1) || " ")
+    );
+  };
   const base = replacer(
     terms,
     keeps,
     cased,
     nameOnly,
     (k, word, text, from, to) =>
-      bare(k, written(word)) || knownOnly(k, word, text, from, to),
+      bare(k, written(word)) || knownOnly(k, text, from, to),
+    (k) => `${terms.get(k)}${SEAM}${tokenOf.get(k)}`,
   );
   const termsIn = (text: string, opts: ReplaceOptions = {}) => {
     const found: string[] = [];
@@ -1013,6 +1104,7 @@ export function makeLens(
   const redact = (text: string, how: RedactOptions = {}) => {
     const opts: ReplaceOptions = {
       bookkeeping: how.bookkeeping === true,
+      unspaced: how.unspaced === true,
       ...(how.fixedWords ? { skip: (t: string) => fixedNames.has(t) } : {}),
     };
     let out = base(text, shownOrHidden, opts);
@@ -1022,15 +1114,19 @@ export function makeLens(
   };
   const tokenize = (text: string) =>
     outsideTokens(text, (part) =>
-      base(part, (t, asWord) => {
-        const id = tokenOf.get(t);
-        if (id === undefined) return null;
-        // the token keeps that it was written as a word: it reads [hidden] until the name is
-        // learned, and the name after (textName), whatever its case
-        return id === null
-          ? shownOrHidden(t, asWord)
-          : nameToken(id, stampOf.get(t) ?? nameStamp(t), asWord);
-      }),
+      base(
+        part,
+        (t, asWord) => {
+          const id = tokenOf.get(t);
+          if (id === undefined) return null;
+          // the token keeps that it was written as a word: it reads [hidden] until the name is
+          // learned, and the name after (textName), whatever its case
+          return id === null
+            ? shownOrHidden(t, asWord)
+            : nameToken(id, stampOf.get(t) ?? nameStamp(t), asWord);
+        },
+        { sight: true },
+      ),
     );
   const textName = (id: string, stamp: string, asWord = false) => {
     const p = all.findLast(
