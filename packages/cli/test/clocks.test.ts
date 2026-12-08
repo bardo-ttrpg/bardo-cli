@@ -340,7 +340,8 @@ describe("progress clocks", () => {
           );
           expect(r.json?.error, `${kind} ${id}`).toEqual({
             ...(taken.json?.error as object),
-            message: `The id “${id}” is taken.`,
+            // the party's reply quotes no id typed (issue #68)
+            message: "The id “…” (--id) is taken.",
           });
         }
       // the id a name makes is refused too
