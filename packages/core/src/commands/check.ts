@@ -10,6 +10,7 @@ import {
   isValidId,
 } from "../campaign/path.ts";
 import {
+  ENTITY_FOLDERS,
   EntityFileError,
   type EntityKind,
   folderFor,
@@ -213,29 +214,43 @@ function proseLine(
 export const isRefusedPath = (refused: readonly string[], path: string) =>
   refused.some((r) => r === path || (r.endsWith("/") && path.startsWith(r)));
 
-const gmStoryIssue = (i: Issue): Issue => ({
-  ...i,
-  message: "A GM-only story file has an issue: bardo check --gm names it.",
-  path: GM_STORY,
-});
+/** How the party's report names a file it could not read whose name it may not give: by kind. */
+const UNREAD_KINDS: readonly (readonly [RegExp, string, string])[] = [
+  [/^tables\//, "a table", "A table's file"],
+  [/^story\/(?:threads|clues)\//, "a story file", "A story file"],
+  [
+    new RegExp(`^(?:${ENTITY_FOLDERS.join("|")})/`),
+    "an entity file",
+    "An entity file",
+  ],
+  [/^knowledge\//, "a knowledge file", "A knowledge file"],
+];
 
 /**
  * One of the party's errors for a tracked file check could not read (a link out, a pipe), whose
- * message names its path. Whether a table, thread or clue is GM-only may be in that file alone
- * (gm: true by hand), so the party's report names a table only as GM_TABLE and a thread or clue
- * only as GM_STORY, as checkCampaign's shown names a GM-only one, or one that does not read.
+ * message names its path. Whether a table, thread or clue is GM-only, and the name an entity
+ * hides (shown_as, a GM-only faction), may be in that file alone, and the lens cannot hide what
+ * it cannot read: the party's report names no such file, nor a knowledge file (its name is its
+ * holder's id), only its kind. check --gm names it.
  */
-export const refusedShown = (i: Issue): Issue =>
-  i.path?.startsWith("tables/")
-    ? {
-        ...i,
-        message:
-          "A table's file cannot be read: bardo check --gm names it and says why.",
-        path: GM_TABLE,
-      }
-    : i.path !== undefined && /^story\/(threads|clues)\//.test(i.path)
-      ? gmStoryIssue(i)
-      : i;
+export function refusedShown(i: Issue): Issue {
+  const kind = UNREAD_KINDS.find(([re]) => re.test(i.path ?? ""));
+  if (kind === undefined || i.path === undefined) return i;
+  // the reason and the hint after the path, as the GM's report gives them, when they do not
+  // name the file (its id) either
+  const rest = i.message.startsWith(`${i.path} `)
+    ? i.message.slice(i.path.length)
+    : null;
+  const id = i.path.slice(i.path.lastIndexOf("/") + 1, -".md".length);
+  return {
+    ...i,
+    message:
+      rest !== null && !rest.toLowerCase().includes(id.toLowerCase())
+        ? `${kind[2]}${rest} bardo check --gm names it.`
+        : `${kind[2]} cannot be read: bardo check --gm names it and says why.`,
+    path: kind[1],
+  };
+}
 
 export function checkCampaign(input: CheckInput): CheckReport {
   const errors: Issue[] = [];
@@ -727,17 +742,21 @@ export function checkCampaign(input: CheckInput): CheckReport {
           tablePath(id),
         );
   const tableIssues = crossTableIssues(tables);
+  // a table check could not read is reported once, as its BAD_FILE; what one that names it
+  // can make is not known, so it is still skipped below
   for (const [id, issue, detail] of tableIssues)
-    err(
-      "BAD_TABLE",
-      crossIssueText(
-        issue,
-        detail,
-        input.gm === true,
-        gmTablePaths.has(tablePath(id)) || gmTablePaths.has(tablePath(detail)),
-      ),
-      tablePath(id),
-    );
+    if (!(issue === "UNKNOWN_TABLE" && isRefused(tablePath(detail))))
+      err(
+        "BAD_TABLE",
+        crossIssueText(
+          issue,
+          detail,
+          input.gm === true,
+          gmTablePaths.has(tablePath(id)) ||
+            gmTablePaths.has(tablePath(detail)),
+        ),
+        tablePath(id),
+      );
   if (
     config &&
     isModuleOn(config, "oracle") &&
@@ -1155,7 +1174,12 @@ export function checkCampaign(input: CheckInput): CheckReport {
           path: GM_TABLE,
         }
       : input.gm !== true && i.path !== undefined && gmStoryPaths.has(i.path)
-        ? gmStoryIssue(i)
+        ? {
+            ...i,
+            message:
+              "A GM-only story file has an issue: bardo check --gm names it.",
+            path: GM_STORY,
+          }
         : i;
   return {
     errors: errors.map(shown),

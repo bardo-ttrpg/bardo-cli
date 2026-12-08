@@ -62,6 +62,7 @@ import {
   THREADS_DIR,
   TRACKED_FOLDERS,
   storyIssues as threadIssues,
+  threadPath,
   UNDO_KEEP,
   type UndoBlob,
   undoBlobPath,
@@ -92,8 +93,9 @@ import {
  * changing command refuse: Bardo's own .bardo files (a link, a hard-linked log), a log over its
  * ceiling, a folder linked out of the campaign. Their messages name only Bardo's own folders
  * and files, never what lies outside. When a folder or a log could not be read, the party view
- * also lacks the protections they carry, so the party report holds those errors alone, a table's,
- * thread's or clue's named only as checkCampaign names a GM-only one (refusedShown).
+ * also lacks the protections they carry, so the party report holds those errors alone, a file
+ * whose name only it could hide (a table, a thread or clue, an entity's or its knowledge) named by
+ * its kind alone (refusedShown).
  */
 const campaignReport = (store: Store, gm: boolean) =>
   Effect.gen(function* (): Effect.fn.Return<CheckReport, BardoError> {
@@ -107,6 +109,8 @@ const campaignReport = (store: Store, gm: boolean) =>
     const configText = yield* store.read("bardo.json");
     const files: CheckInput["files"][number][] = [];
     for (const folder of TRACKED_FOLDERS) {
+      // a folder inside a refused one is refused with it: its BAD_FILE says it all
+      if (isRefusedPath(refusedPaths, `${folder}/`)) continue;
       const listed = yield* Effect.result(store.listMarkdown(folder));
       if (listed._tag === "Failure") {
         if (listed.failure.code !== "BAD_FILE") return yield* listed.failure;
@@ -372,7 +376,7 @@ const storyIssues = (
       errors: [...records, ...zero.errors],
       warnings: zero.warnings,
     };
-    if ((parsed !== null && !parsed.ok) || unread(QUESTS_PATH)) return none;
+    if (parsed !== null && !parsed.ok) return none;
     const loaded = yield* Effect.result(
       Effect.gen(function* () {
         const config = yield* store.config;
@@ -392,16 +396,22 @@ const storyIssues = (
     const eventsSince =
       stalls?.eventsSince ?? seenSince(events.lines, () => true);
     const touched = stalls ?? lastTouches(events.lines, () => true);
-    const issues = questIssues(quests, {
-      // whether session zero is done is in its file too (the gate fails without it)
-      setUp: phase !== "setup" && !unread(SESSION_ZERO_PATH),
-      eventsSince,
-      touched: touched.quest,
-      engine: parseEngine(st) ?? defaultEngine,
-      calendar,
-      config,
-      entities: map,
-    })
+    // the quests check could not read: their BAD_FILE is the one report of them
+    const questsUnread = unread(QUESTS_PATH);
+    const issues = (
+      questsUnread
+        ? []
+        : questIssues(quests, {
+            // whether session zero is done is in its file too (the gate fails without it)
+            setUp: phase !== "setup" && !unread(SESSION_ZERO_PATH),
+            eventsSince,
+            touched: touched.quest,
+            engine: parseEngine(st) ?? defaultEngine,
+            calendar,
+            config,
+            entities: map,
+          })
+    )
       .filter((i) => gm || !i.secret)
       .map(({ code, message, path }) => ({ code, message, path }));
     const parsedFiles = <T>(
@@ -413,14 +423,15 @@ const storyIssues = (
         const p = parse(f.text);
         return p.ok ? [p.value] : [];
       });
-    // a thread check could not read may be the one a clue points to
-    const threadsUnread =
-      unread(`${THREADS_DIR}/`) ||
-      refused.some((r) => r.startsWith(`${THREADS_DIR}/`));
+    // nothing is said of a reference to a quest or thread check could not read (a refused
+    // file's id is its file name)
     const story = threadIssues({
-      threads: parsedFiles(THREADS_DIR, parseThread),
+      threads: parsedFiles(THREADS_DIR, parseThread).map((t) =>
+        questsUnread ? { ...t, quest: null } : t,
+      ),
       clues: parsedFiles(CLUES_DIR, parseClue).map((c) =>
-        threadsUnread && c.points?.kind === "thread"
+        (c.points?.kind === "thread" && unread(threadPath(c.points.id))) ||
+        (c.points?.kind === "quest" && questsUnread)
           ? { ...c, points: null }
           : c,
       ),

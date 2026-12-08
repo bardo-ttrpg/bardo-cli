@@ -267,25 +267,43 @@ describe("check", () => {
     expect(r.warnings).toEqual([]);
     expect(r.handEdits).toEqual([]);
   });
-  it("names a refused table, thread or clue to the party only as GM-only, whatever it holds (#119)", () => {
+  it("names a refused table, story file, entity or knowledge file to the party by its kind alone (#119)", () => {
     const issue = (path: string) => ({
       code: "BAD_FILE",
       message: `${path} leads outside the campaign through a symbolic link.`,
       path,
     });
-    for (const path of ["tables/omens.md", "tables/abbess-plot.md"]) {
+    for (const [path, kind] of [
+      ["tables/abbess-plot.md", "a table"],
+      ["story/threads/th1.md", "a story file"],
+      ["story/clues/cl2.md", "a story file"],
+      ["npcs/sister-ide.md", "an entity file"],
+      ["factions/black-hand.md", "an entity file"],
+      ["knowledge/sister-ide.md", "a knowledge file"],
+    ] as const) {
       const shown = refusedShown(issue(path));
-      expect(shown.path).toBe("a GM-only table");
-      expect(JSON.stringify(shown)).not.toMatch(/omens|abbess|tables\//);
+      expect(shown.path).toBe(kind);
+      // nothing of the file, nor whether it is GM-only, which only the file says
+      expect(JSON.stringify(shown)).not.toMatch(
+        /abbess|th1|cl2|sister|black|GM-only|\//,
+      );
     }
-    for (const path of ["story/threads/th1.md", "story/clues/cl2.md"]) {
-      const shown = refusedShown(issue(path));
-      expect(shown.path).toBe("a GM-only story file");
-      expect(JSON.stringify(shown)).not.toMatch(/th1|cl2|story\//);
-    }
-    // any other file is named as it is, the lens redacting a hidden name in it
+    // the reason and hint come along, unless they too name the file
+    expect(refusedShown(issue("tables/omens.md")).message).toBe(
+      "A table's file leads outside the campaign through a symbolic link. bardo check --gm names it.",
+    );
+    expect(
+      refusedShown({
+        code: "BAD_FILE",
+        message: "tables/omens.md is odd: Omens must go.",
+        path: "tables/omens.md",
+      }).message,
+    ).toBe(
+      "A table's file cannot be read: bardo check --gm names it and says why.",
+    );
+    // a folder's refusal names only Bardo's own folder; a file of no such kind is named
     for (const i of [
-      issue("npcs/wren.md"),
+      issue("story/sessions/1.md"),
       { code: "BAD_FILE", message: "tables/ leads outside the campaign." },
     ])
       expect(refusedShown(i)).toEqual(i);
