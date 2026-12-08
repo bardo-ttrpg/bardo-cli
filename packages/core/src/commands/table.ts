@@ -93,7 +93,7 @@ export function tableOf(
   if (!f)
     return refuse(
       "UNKNOWN_TABLE",
-      `No table file tables/${id}.md.`,
+      `No table has the id “${id}” (no file tables/${id}.md).`,
       "List the tables with bardo table, write one with bardo table add, or copy a starter table (bardo table add <id> --from starter:<name>).",
     );
   const named = !gm && isGmTableFile(f) ? GM_TABLE : `tables/${id}.md`;
