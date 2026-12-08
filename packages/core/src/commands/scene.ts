@@ -229,7 +229,7 @@ export interface SceneBond {
 export interface SceneRef {
   readonly id?: string;
   readonly name: string;
-  /** A --gm view's: what the party sees in place of the name, until it learns it (Lens.partySees). */
+  /** A --gm view's: what the party calls them, until it learns the name (Lens.partyName). */
   readonly shownAs?: string;
   readonly kind: string;
   /** A stack of things: how many (absent for one). */

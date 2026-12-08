@@ -82,19 +82,21 @@ export interface Lens {
   readonly textName: (id: string, stamp: string, asWord?: boolean) => string;
   /**
    * A --gm view's: what the party's own lens names an entity by while no party character has
-   * learned its name (its shown-as), for the GM to narrate by (issue #52); undefined once the party
-   * knows the name, for an entity with no shown-as, and in every player view. withShownAs writes it.
+   * learned its name (its shown-as), what the GM calls it when the party meets it (issue #52);
+   * undefined once the party knows the name, for an entity with no shown-as, where this view
+   * names it so already (a --gm --as view that does not know the name), and in every player view.
+   * withShownAs writes it.
    */
-  readonly partySees: (entityId: string) => string | undefined;
+  readonly partyName: (entityId: string) => string | undefined;
 }
 
-/** A name in a --gm view, with what the party sees in its place beside it (Lens.partySees). */
+/** A name in a --gm view, with what the party calls it beside it (Lens.partyName). */
 export const withShownAs = (name: string, shownAs: string | undefined) =>
-  shownAs === undefined ? name : `${name} (the party sees: ${shownAs})`;
+  shownAs === undefined ? name : `${name} (to the party: ${shownAs})`;
 
-/** Lens.partySees as a --gm view's data field beside the name: `{ shownAs }`, or {} for none. */
+/** Lens.partyName as a --gm view's data field beside the name: `{ shownAs }`, or {} for none. */
 export const shownAsOf = (lens: Lens, id: string) => {
-  const shownAs = lens.partySees(id);
+  const shownAs = lens.partyName(id);
   return shownAs === undefined ? {} : { shownAs };
 };
 
@@ -593,13 +595,12 @@ export function makeLens(
     readonly entities: ReadonlyMap<string, Entity>;
     readonly claims: readonly Claim[];
     readonly retired?: readonly Protected[];
-    /** The party's knowledge (viewClaims of the party), for a --gm view's partySees. */
+    /** The party's knowledge (viewClaims of the party), for a --gm view's partyName. */
     readonly partyClaims?: readonly Claim[];
   },
 ): Lens {
-  const partySees = partySeesOf(spec, world);
-  if (spec.kind === "gm")
-    return {
+  if (spec.kind === "gm") {
+    const gm = {
       kind: "gm",
       view: "gm",
       viewers: [],
@@ -619,8 +620,9 @@ export function makeLens(
           world.entities.get(id)?.header.name ?? "",
           ...(world.retired ?? []).flatMap((p) => (p.id === id ? p.names : [])),
         ].find((n) => nameStamp(n) === stamp) ?? id,
-      partySees,
-    };
+    } satisfies Omit<Lens, "partyName">;
+    return { ...gm, partyName: partyNameOf(spec, world, gm) };
+  }
   const viewers = spec.kind === "party" ? world.config.party : [spec.id];
   const nameKey = (n: string) => key(n.trim());
   const learned = (id: string, name: string) => {
@@ -898,7 +900,7 @@ export function makeLens(
     const name = e?.name ?? header?.name ?? gone?.names[0] ?? plain ?? id;
     return { id, name: redact(name) };
   };
-  return {
+  const lens: Omit<Lens, "partyName"> = {
     kind: spec.kind,
     view: viewLabel(spec),
     viewers,
@@ -919,23 +921,30 @@ export function makeLens(
           ),
     tokenize,
     textName,
-    partySees,
   };
+  return { ...lens, partyName: partyNameOf(spec, world, lens) };
 }
 
-/** Lens.partySees: the party's own lens, made the first time a --gm view asks. */
-function partySeesOf(
+/**
+ * Lens.partyName: the party's own lens, made the first time a --gm view asks. Nothing where `view`
+ * does not know the name, or names the entity as the party does: it already reads the shown-as.
+ */
+function partyNameOf(
   spec: ViewSpec,
   world: Parameters<typeof makeLens>[1],
-): Lens["partySees"] {
+  view: Pick<Lens, "knows" | "display">,
+): Lens["partyName"] {
   const { partyClaims } = world;
   if (viewLabel(spec) !== "gm" || partyClaims === undefined)
     return () => undefined;
   let party: Lens | undefined;
   return (id) => {
-    if (world.entities.get(id)?.header.shownAs === undefined) return undefined;
+    if (world.entities.get(id)?.header.shownAs === undefined || !view.knows(id))
+      return undefined;
     party ??= makeLens({ kind: "party" }, { ...world, claims: partyClaims });
-    return party.knows(id) ? undefined : party.display(id).name;
+    if (party.knows(id)) return undefined;
+    const name = party.display(id).name;
+    return name === view.display(id).name ? undefined : name;
   };
 }
 

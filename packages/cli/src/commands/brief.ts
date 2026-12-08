@@ -205,8 +205,14 @@ export const brief = Command.make(
             }),
           ),
         ];
-        const name = (id: string) =>
-          withShownAs(lens.display(id).name, lens.partySees(id));
+        // what the party calls someone, once per brief: at the first line that names them, which
+        // the brief keeps before the later ones (the cap counts its words)
+        const named = new Set<string>();
+        const name = (id: string) => {
+          const shownAs = named.has(id) ? undefined : lens.partyName(id);
+          if (shownAs !== undefined) named.add(id);
+          return withShownAs(lens.display(id).name, shownAs);
+        };
         const present = [...standing.values()]
           .filter(
             (e) =>

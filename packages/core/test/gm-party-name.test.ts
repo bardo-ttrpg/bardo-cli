@@ -1,4 +1,4 @@
-// Issue #52: Lens.partySees, what a --gm view writes beside a name: the shown-as the party's own
+// Issue #52: Lens.partyName, what a --gm view writes beside a name: the shown-as the party's own
 // lens names an entity by, while no party character has learned the name; never in a player view.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -49,7 +49,7 @@ const GM: readonly ViewSpec[] = [
   { kind: "character", id: "pilgrim", gm: true },
 ];
 
-describe("Lens.partySees (issue #52)", () => {
+describe("Lens.partyName (issue #52)", () => {
   it("is the party's shown-as exactly while no party character learned the name, in a --gm view alone (property)", () => {
     fc.assert(
       fc.property(
@@ -65,18 +65,26 @@ describe("Lens.partySees (issue #52)", () => {
           const expected =
             shownAs && knowers.length === 0 ? "a hooded pilgrim" : undefined;
           for (const spec of GM)
-            expect(makeLens(spec, world).partySees("pilgrim")).toBe(expected);
+            expect(makeLens(spec, world).partyName("pilgrim")).toBe(expected);
           for (const spec of PLAYER)
-            expect(makeLens(spec, world).partySees("pilgrim")).toBeUndefined();
+            expect(makeLens(spec, world).partyName("pilgrim")).toBeUndefined();
+          // a --gm --as view of a party character names the pilgrim as the party does: by her
+          // shown-as until one of them learns her name, which the party then knows
+          expect(
+            makeLens(
+              { kind: "character", id: "wren", gm: true },
+              world,
+            ).partyName("pilgrim"),
+          ).toBeUndefined();
           // a GM view not given the party's knowledge annotates nothing
           const { partyClaims: _, ...unread } = world;
           expect(
-            makeLens({ kind: "gm" }, unread).partySees("pilgrim"),
+            makeLens({ kind: "gm" }, unread).partyName("pilgrim"),
           ).toBeUndefined();
           // the party's own characters, and an id that is no entity
           for (const id of ["wren", "tamsin", "nobody"])
             expect(
-              makeLens({ kind: "gm" }, world).partySees(id),
+              makeLens({ kind: "gm" }, world).partyName(id),
             ).toBeUndefined();
         },
       ),
@@ -84,7 +92,7 @@ describe("Lens.partySees (issue #52)", () => {
   });
   it("writes it in one form beside the name", () => {
     expect(withShownAs("Sister Ide", "a hooded pilgrim")).toBe(
-      "Sister Ide (the party sees: a hooded pilgrim)",
+      "Sister Ide (to the party: a hooded pilgrim)",
     );
     expect(withShownAs("Hollis", undefined)).toBe("Hollis");
   });

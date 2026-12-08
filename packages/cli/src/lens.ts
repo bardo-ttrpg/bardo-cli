@@ -58,7 +58,7 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
     const claims = viewClaims(spec, config, map, (id) => known.get(id) ?? []);
     if (viewLabel(spec) !== "gm")
       return { config, entities: map, claims, retired } satisfies LensSource;
-    // what the party calls each entity (Lens.partySees): knowledge it cannot read counts as
+    // what the party calls each entity (Lens.partyName): knowledge it cannot read counts as
     // none, so the GM's view names more by their shown-as, never fewer
     for (const id of lensViewers(PARTY, config, map))
       if (!known.has(id)) {
