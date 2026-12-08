@@ -94,11 +94,12 @@ import {
  */
 const campaignReport = (store: Store, gm: boolean) =>
   Effect.gen(function* (): Effect.fn.Return<CheckReport, BardoError> {
-    const refused: { code: string; message: string }[] = [];
-    const note = (e: BardoError) => {
+    const refused: { code: string; message: string; path?: string }[] = [];
+    const refusedPaths: string[] = [];
+    const note = (e: BardoError, path?: string) => {
       const issue = issueOf(e);
       if (!refused.some((r) => r.message === issue.message))
-        refused.push(issue);
+        refused.push(path === undefined ? issue : { ...issue, path });
     };
     const configText = yield* store.read("bardo.json");
     const files: CheckInput["files"][number][] = [];
@@ -114,7 +115,8 @@ const campaignReport = (store: Store, gm: boolean) =>
         const read = yield* Effect.result(store.read(rel));
         if (read._tag === "Failure") {
           if (read.failure.code !== "BAD_FILE") return yield* read.failure;
-          note(read.failure);
+          note(read.failure, rel);
+          refusedPaths.push(rel);
           continue;
         }
         const text = read.success;
@@ -157,6 +159,7 @@ const campaignReport = (store: Store, gm: boolean) =>
       dice,
       packText,
       gm,
+      refused: refusedPaths,
       ...(gm ? {} : { seen: yield* partySeen(store) }),
     } satisfies CheckInput);
     const story = yield* storyIssues(store, files, gm);
