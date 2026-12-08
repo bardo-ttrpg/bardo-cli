@@ -156,13 +156,26 @@ describe("check", () => {
         npc("k", '  word: "지수"', "그는 지수를 안다."),
         npc("s", '  word: "지수"', "그는 지수 를 안다."),
         npc("n", '  word: "지수"', "Nothing here."),
+        npc("j", '  word: "Ide"', "Fine.\n日本語Ideです。"),
+        // whole on one line, joined on another: both warnings, each with its own line
+        npc("b", '  word: "지수"', "그는 지수 를 안다.\n지수를 보았다."),
       ],
       ...noLogs,
     });
     const at = (code: string) =>
       r.warnings.filter((w) => w.code === code).map((w) => w.path);
-    expect(at("SECRET_SHOWN_IN_PROSE")).toEqual(["npcs/k.md"]);
-    expect(at("SECRET_IN_PROSE")).toEqual(["npcs/s.md"]);
+    expect(at("SECRET_SHOWN_IN_PROSE")).toEqual([
+      "npcs/k.md",
+      "npcs/j.md",
+      "npcs/b.md",
+    ]);
+    expect(at("SECRET_IN_PROSE")).toEqual(["npcs/s.md", "npcs/b.md"]);
+    const shown = r.warnings.find(
+      (w) => w.code === "SECRET_SHOWN_IN_PROSE" && w.path === "npcs/b.md",
+    );
+    // the line in the file (7 header lines, then the prose), never the value
+    expect(shown?.message).toContain("(line 9)");
+    expect(shown?.message).not.toContain("지수");
   });
   // Owner decision 2026-11-18: the player may read check's output, so its messages quote no
   // secret value, GM-only text, id or unlearned name; only codes, paths and line numbers.

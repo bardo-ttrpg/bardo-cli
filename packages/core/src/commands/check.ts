@@ -535,9 +535,11 @@ export function checkCampaign(input: CheckInput): CheckReport {
       if (token === null) continue;
       const n = proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token));
       if (n && (inProse === 0 || n < inProse)) inProse = n;
-      const u = n
-        ? 0
-        : proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token, true));
+      // a line where only the unspaced reading finds it: views show it there
+      const u = proseLine(
+        { ...e, text: text(e) },
+        (l) => hasWord(l, token, true) && !hasWord(l, token),
+      );
       if (u && (shownInProse === 0 || u < shownInProse)) shownInProse = u;
     }
     if (inProse)
