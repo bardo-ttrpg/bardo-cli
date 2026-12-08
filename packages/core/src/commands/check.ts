@@ -16,8 +16,10 @@ import {
   folderFor,
   kindForFolder,
   MAX_ENTITIES,
+  mayBeUnread,
   parseEntityFile,
   SHARED_FOLDER,
+  type Unread,
 } from "../entity/entityFile.ts";
 import { MAX_NESTING, usedOf } from "../entity/inventory.ts";
 import { type Refusal, refuse } from "../errors.ts";
@@ -227,29 +229,63 @@ const UNREAD_KINDS: readonly (readonly [RegExp, string, string])[] = [
 ];
 
 /**
- * One of the party's errors for a tracked file check could not read (a link out, a pipe), whose
- * message names its path. Whether a table, thread or clue is GM-only, and the name an entity
- * hides (shown_as, a GM-only faction), may be in that file alone, and the lens cannot hide what
- * it cannot read: the party's report names no such file, nor a knowledge file (its name is its
- * holder's id), only its kind. check --gm names it.
+ * How a party view names a tracked file that could not be read (a link out, a pipe, a file it
+ * may not open), from the store's refusal `message` about it: null when its path may be shown.
+ * Whether a table, thread or clue is GM-only, and the name an entity hides (shown_as, a GM-only
+ * faction), may be in that file alone, and the lens cannot hide what it cannot read: a party
+ * view names no such file, nor a knowledge file (its name is its holder's id), only its kind
+ * (`kind`, "a table"), with the reason when it does not name the file (its id) either. The GM's
+ * view names it.
  */
-export function refusedShown(i: Issue): Issue {
-  const kind = UNREAD_KINDS.find(([re]) => re.test(i.path ?? ""));
-  if (kind === undefined || i.path === undefined) return i;
-  // the reason and the hint after the path, as the GM's report gives them, when they do not
-  // name the file (its id) either
-  const rest = i.message.startsWith(`${i.path} `)
-    ? i.message.slice(i.path.length)
+export function unreadShown(
+  path: string,
+  message: string,
+): { readonly kind: string; readonly message: string } | null {
+  const kind = UNREAD_KINDS.find(([re]) => re.test(path));
+  if (kind === undefined) return null;
+  const rest = message.startsWith(`${path} `)
+    ? message.slice(path.length)
     : null;
-  const id = i.path.slice(i.path.lastIndexOf("/") + 1, -".md".length);
+  const id = path.slice(path.lastIndexOf("/") + 1, -".md".length);
   return {
-    ...i,
+    kind: kind[1],
     message:
       rest !== null && !rest.toLowerCase().includes(id.toLowerCase())
         ? `${kind[2]}${rest} bardo check --gm names it.`
         : `${kind[2]} cannot be read: bardo check --gm names it and says why.`,
-    path: kind[1],
   };
+}
+
+/** One of the party's errors for a tracked file check could not read, as unreadShown names it. */
+export function refusedShown(i: Issue): Issue {
+  const shown = i.path === undefined ? null : unreadShown(i.path, i.message);
+  return shown === null
+    ? i
+    : { ...i, message: shown.message, path: shown.kind };
+}
+
+/**
+ * The entities check could not read, from its refused paths (CheckInput.refused): a refused
+ * file's id and kind, and of a refused folder its kind and the files the log says it holds.
+ */
+export function unreadOf(
+  refused: readonly string[],
+  events: readonly EventLine[],
+): { ids: Map<string, EntityKind>; folders: Set<EntityKind> } {
+  const ids = new Map<string, EntityKind>();
+  const folders = new Set<EntityKind>();
+  const logged = [...expectedHashes(events)].flatMap(([p, want]) =>
+    want !== null && isRefusedPath(refused, p) ? [p] : [],
+  );
+  for (const path of [...refused, ...logged]) {
+    const [folder = ""] = path.split("/");
+    const kind = kindForFolder(folder);
+    if (kind === undefined) continue;
+    if (path === `${folder}/`) folders.add(kind);
+    else if (path.endsWith(".md"))
+      ids.set(path.slice(folder.length + 1, -".md".length), kind);
+  }
+  return { ids, folders };
 }
 
 export function checkCampaign(input: CheckInput): CheckReport {
@@ -380,17 +416,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
   const isRefused = (path: string) => isRefusedPath(refused, path);
   const expected = expectedHashes(input.events.lines);
   // a file the log says a refused folder holds is as there as a refused file
-  for (const path of [
-    ...refused,
-    ...[...expected].flatMap(([p, want]) =>
-      want !== null && isRefused(p) ? [p] : [],
-    ),
-  ]) {
-    const [folder = ""] = path.split("/");
-    const kind = kindForFolder(folder);
-    if (kind && path.endsWith(".md"))
-      unread.set(path.slice(folder.length + 1, -".md".length), kind);
-  }
+  const refusedEntities = unreadOf(refused, input.events.lines);
+  for (const [id, kind] of refusedEntities.ids) unread.set(id, kind);
+  const unreadAll: Unread = { ids: unread, folders: refusedEntities.folders };
+  /** Whether an id no file names may be an entity of one of `kinds` check could not read. */
+  const mayBe = (id: string, ...kinds: EntityKind[]) =>
+    kindOf(id) === undefined &&
+    mayBeUnread(unreadAll, id, kinds.length ? kinds : undefined);
   if (entities.size > MAX_ENTITIES)
     err(
       "TOO_MANY_ENTITIES",
@@ -419,9 +451,15 @@ export function checkCampaign(input: CheckInput): CheckReport {
     if (h.at !== null) {
       const k = kindOf(h.at);
       const line = at(text(e), /^at:/);
-      if (!k)
-        err("UNKNOWN_REFERENCE", `Its at: names no entity${line}.`, e.path);
-      else if (
+      if (!k) {
+        // a thing may lie in a container or be carried; anything else stands at a place
+        const kinds: EntityKind[] =
+          h.kind === "thing"
+            ? ["place", "character", "npc", "thing"]
+            : ["place"];
+        if (!mayBe(h.at, ...kinds))
+          err("UNKNOWN_REFERENCE", `Its at: names no entity${line}.`, e.path);
+      } else if (
         !(
           k === "place" ||
           (h.kind === "thing" &&
@@ -473,8 +511,10 @@ export function checkCampaign(input: CheckInput): CheckReport {
     for (const x of h.exits) {
       const k = kindOf(x.to);
       const line = at(text(e), exitLine(x.to));
-      if (!k) warn("DANGLING_EXIT", `An exit leads nowhere${line}.`, e.path);
-      else if (k !== "place")
+      if (!k) {
+        if (!mayBe(x.to, "place"))
+          warn("DANGLING_EXIT", `An exit leads nowhere${line}.`, e.path);
+      } else if (k !== "place")
         err("BAD_EXIT", `An exit leads to a ${k}, not a place${line}.`, e.path);
     }
     let tooShort = false;
@@ -572,7 +612,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
   if (config)
     for (const id of config.party) {
       const k = kindOf(id);
-      if (k !== "character")
+      if (k !== "character" && !mayBe(id, "character"))
         err(
           "BAD_PARTY",
           `Party member ${config.party.indexOf(id) + 1} is not a character.`,
@@ -601,13 +641,21 @@ export function checkCampaign(input: CheckInput): CheckReport {
         f.path,
       );
     const hk = kindOf(holder);
-    if (hk !== "character" && hk !== "npc")
+    if (
+      hk !== "character" &&
+      hk !== "npc" &&
+      !mayBe(holder, "character", "npc")
+    )
       warn("UNKNOWN_HOLDER", "Its holder is not a character or NPC.", f.path);
     claims += k.claims.length;
     allClaims.push(...k.claims);
   }
   for (const c of allClaims)
-    if (c.about.kind === "name" && kindOf(c.about.id) === undefined)
+    if (
+      c.about.kind === "name" &&
+      kindOf(c.about.id) === undefined &&
+      !mayBe(c.about.id)
+    )
       warn(
         "UNKNOWN_REFERENCE",
         `A name claim (${c.id}) points at an entity that does not exist.`,
@@ -653,7 +701,8 @@ export function checkCampaign(input: CheckInput): CheckReport {
         "stock" in g.rule &&
         kindOf(g.rule.stock) !== "thing" &&
         kindOf(g.rule.stock) !== "character" &&
-        kindOf(g.rule.stock) !== "npc"
+        kindOf(g.rule.stock) !== "npc" &&
+        !mayBe(g.rule.stock, "thing", "character", "npc")
       )
         warn(
           "UNKNOWN_REFERENCE",
@@ -903,7 +952,8 @@ export function checkCampaign(input: CheckInput): CheckReport {
           );
         if (
           (p.kind === "settlement" || p.kind === "landmark") &&
-          kindOf(p.id) !== "place"
+          kindOf(p.id) !== "place" &&
+          !mayBe(p.id, "place")
         )
           warn(
             "WORLD_PLACE_MISSING",
@@ -982,7 +1032,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     const r = e.header.routine;
     if (!r) continue;
     for (const id of [r.home, ...r.slots.map((s) => s.place)])
-      if (kindOf(id) !== "place")
+      if (kindOf(id) !== "place" && !mayBe(id, "place"))
         err(
           "UNKNOWN_REFERENCE",
           `Its routine names ${kindOf(id) ? `a ${kindOf(id)}` : "no entity"} where a place belongs${at(text(e), /^routine:/)}.`,

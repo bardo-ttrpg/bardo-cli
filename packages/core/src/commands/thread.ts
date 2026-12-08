@@ -1,3 +1,4 @@
+import { mayBeUnread, type Unread } from "../entity/entityFile.ts";
 import { isRefusal, madeIdTaken, type Refusal, refuse } from "../errors.ts";
 import { type Claim, claimId, eventId } from "../knowledge/knowledge.ts";
 import type { EngineState } from "../state.ts";
@@ -616,6 +617,8 @@ export function storyIssues(world: {
   readonly clues: readonly StoryClue[];
   readonly quests: readonly Quest[];
   readonly entities: ReadonlyMap<string, Entity>;
+  /** The entities check could not read: what may name one of them is no issue. */
+  readonly unread?: Unread;
   readonly eventsSince: (seq: number) => number;
   /** The latest event the view shows that touched a thread (lastTouches); the file's start when absent or null. */
   readonly touched?: (id: string) => Touch | null;
@@ -624,7 +627,8 @@ export function storyIssues(world: {
 }): StoryIssue[] {
   const out: StoryIssue[] = [];
   const day = minutesPerDay(world.calendar);
-  const has = (id: string) => world.entities.has(id);
+  const has = (id: string) =>
+    world.entities.has(id) || mayBeUnread(world.unread, id);
   for (const t of world.threads) {
     const issue = (code: string, message: string) =>
       out.push({ code, message, path: threadPath(t.id), secret: t.gm });

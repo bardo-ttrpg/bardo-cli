@@ -731,3 +731,29 @@ export const SHARED_FOLDER = "factions";
 export const ENTITY_FOLDERS = Object.values(folders);
 export const kindForFolder = (folder: string): EntityKind | undefined =>
   ENTITY_KINDS.find((k) => folders[k] === folder);
+
+/**
+ * The entities check could not read (a link out, a file it may not open, one that does not
+ * parse): each one's kind by its id, from its folder; and the kinds whose whole folder it could
+ * not list, whose files it knows only from the log, so any id no file names may be one of them.
+ */
+export interface Unread {
+  readonly ids: ReadonlyMap<string, EntityKind>;
+  readonly folders: ReadonlySet<EntityKind>;
+}
+
+/**
+ * Whether `id`, which no file check read names, may be an entity of one of `kinds` (any kind
+ * when none is given) that check could not read: then what names it is no error of its own.
+ */
+export function mayBeUnread(
+  unread: Unread | undefined,
+  id: string,
+  kinds: readonly EntityKind[] = ENTITY_KINDS,
+): boolean {
+  if (unread === undefined) return false;
+  const k = unread.ids.get(id);
+  return k !== undefined
+    ? kinds.includes(k)
+    : kinds.some((x) => unread.folders.has(x));
+}
