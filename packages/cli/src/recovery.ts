@@ -1,4 +1,5 @@
-// The journal RECOVERY closures moved from store.ts for issue #59, byte for byte.
+// Finishing a command a crash stopped part-way: the store's pending journal is checked against
+// the files, then rolled forward.
 
 import {
   type EngineState,
