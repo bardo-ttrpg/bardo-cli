@@ -118,10 +118,13 @@ export function claudeInvocation(c: TurnContext): Invocation {
       "--output-format",
       "stream-json",
       "--verbose",
-      // No user, project or local settings: none can put an env, a hook or a permission
-      // back (review m4 F3). The subscription login is read from ~/.claude regardless.
+      // Project only, never user or local settings: the campaign's CLAUDE.md, which imports the
+      // guide (AGENTS.md), loads only with the project source (issue #52: with none, the agent
+      // played without the guide). The sandbox seals the campaign's .claude/ and .mcp.json, so
+      // the project source can put no env, hook or permission back (review m4 F3). The
+      // subscription login is read from ~/.claude regardless.
       "--setting-sources",
-      "",
+      "project",
       "--settings",
       JSON.stringify({ claudeMdExcludes: claudeMdExcludes(c.campaign) }),
       ...(c.effort === null ? [] : ["--effort", c.effort]),
