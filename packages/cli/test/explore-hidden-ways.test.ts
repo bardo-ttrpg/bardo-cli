@@ -545,6 +545,29 @@ describe("hidden ways and secret places", () => {
         },
         "The travellers start at different places.",
       );
+      // a refusal about one of several NPCs names that one alone
+      for (const [ids, error] of [
+        [
+          ["hollis", "hooded-pilgrim"],
+          {
+            code: "ALREADY_THERE",
+            message: "Hollis cannot go to Far Cove: already there.",
+          },
+        ],
+        [
+          ["hooded-pilgrim", "hollis"],
+          {
+            code: "NO_EXIT",
+            message:
+              "a hooded pilgrim cannot go to Far Cove: no exit leads straight there.",
+          },
+        ],
+      ] as const)
+        expect(
+          (await bardoIn(dir, "move", ...ids, "--to", "cove", "--json")).json
+            ?.error,
+          ids.join(" "),
+        ).toEqual({ ...error, hint });
       // an untimed exit: the move goes, and only the GM's reply warns of it
       const went = await ok(dir, "move", "hollis", "--to", "ford", "--json");
       expect(went.json?.data).toMatchObject({ seen: false });
@@ -678,6 +701,16 @@ describe("hidden ways and secret places", () => {
         expect(said(stuck)).toContain("NO_EXIT");
         expect(said(stuck)).not.toMatch(den);
       }
+      // the refusal is about Hollis alone: Wren has an exit
+      expect(
+        (await bardoIn(dir, "move", "wren", "hollis", "--to", "ford", "--json"))
+          .json?.error,
+      ).toEqual({
+        code: "NO_EXIT",
+        message:
+          "Hollis cannot go to Millbrook Ford: no exit leads straight there.",
+        hint: "--gm-reply gives the whole reply.",
+      });
       expect(
         said(
           await bardoIn(
@@ -717,6 +750,31 @@ describe("hidden ways and secret places", () => {
         expect(await code(dir, c, "wren", "--to", "den"), c).toBe(
           "ALREADY_THERE",
         );
+      // the GM's reply is as before: the party character has not discovered it
+      for (const c of [
+        ["move", "--gm-reply"],
+        ["travel", "--gm-reply"],
+        ["route", "--gm"],
+      ])
+        expect(
+          (
+            await bardoIn(
+              dir,
+              c[0] ?? "",
+              "wren",
+              "--to",
+              "den",
+              c[1] ?? "",
+              "--json",
+            )
+          ).json?.error,
+          c.join(" "),
+        ).toEqual({
+          code: "HIDDEN_WAY",
+          message:
+            "The Den is a secret place a party character on the move has not discovered.",
+          hint: "bardo discover den --by <character> after a check, bardo tell, or move --force --reason for story fiat.",
+        });
       // and it counts as the party knowing the place: another is told who has not found it
       const tamsin = await bardoIn(
         dir,
