@@ -22,6 +22,7 @@ import {
   isRecord,
   isRefusedPath,
   itemWarnings,
+  kindForFolder,
   knowledgePath,
   knownEntities,
   lastSeq,
@@ -52,6 +53,7 @@ import {
   questIssues,
   refusedShown,
   SESSION_ZERO_PATH,
+  SHARED_FOLDER,
   type StoryParse,
   seenSince,
   seenStalls,
@@ -63,10 +65,12 @@ import {
   TRACKED_FOLDERS,
   storyIssues as threadIssues,
   threadPath,
+  tolerantEntities,
   UNDO_KEEP,
   type UndoBlob,
   undoBlobPath,
   undoneSeqs,
+  unreadOf,
   type Warning,
 } from "@bardo/core";
 import { Effect } from "effect";
@@ -143,9 +147,23 @@ const campaignReport = (store: Store, gm: boolean) =>
       if (logs.failure.code !== "BAD_FILE") return yield* logs.failure;
       note(logs.failure);
     }
+    // a folder Bardo may not write into: every command that writes there fails. It names only
+    // the folder, and leaves everything readable, so the report goes on.
+    const unwritable: typeof refused = (yield* store.unwritableFolders).map(
+      issueOf,
+    );
     if (refused.length && !gm)
       return {
-        errors: refused.map(refusedShown),
+        // the same refusal shown alike once: how many files of a kind fail is no count for the party
+        errors: [...refused.map(refusedShown), ...unwritable].filter(
+          (e, i, all) =>
+            all.findIndex(
+              (o) =>
+                o.code === e.code &&
+                o.message === e.message &&
+                o.path === e.path,
+            ) === i,
+        ),
         warnings: [],
         counts: {},
         handEdits: [],
@@ -160,7 +178,7 @@ const campaignReport = (store: Store, gm: boolean) =>
             dice: parseLog("", parseDiceLine),
           };
     const packText = yield* store.read(PACK_PATH);
-    const report = checkCampaign({
+    const checked = checkCampaign({
       configText,
       files,
       events,
@@ -170,12 +188,22 @@ const campaignReport = (store: Store, gm: boolean) =>
       refused: refusedPaths,
       ...(gm ? {} : { seen: yield* partySeen(store) }),
     } satisfies CheckInput);
+    // a log that cannot be read is reported, never counted as empty (#125)
+    const {
+      events: _events,
+      rolls: _rolls,
+      voided: _voided,
+      rerolls: _rerolls,
+      ...unlogged
+    } = checked.counts;
+    const report =
+      logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
     const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines);
     return {
       ...report,
       counts: gm ? report.counts : yield* partyCounts(store, report.counts),
-      errors: [...refused, ...report.errors, ...story.errors],
+      errors: [...refused, ...unwritable, ...report.errors, ...story.errors],
       warnings: [
         ...report.warnings,
         ...story.warnings,
@@ -338,10 +366,12 @@ const guideIssues = (store: Store, configText: string | null) =>
 
 /**
  * check's story issues, from what can be read: session zero (sessionZeroIssues: its phase comes
- * from the log) and the quests (questIssues; none when the quests, the config or the entities
- * cannot be read, which checkCampaign reports). The party view leaves out every issue about a
- * secret quest, so its count gives none away. A story file check could not read (`refused`) is
- * reported once, as its BAD_FILE: nothing is said of what it may hold.
+ * from the log) and the quests (questIssues; none when the quests or the config cannot be read,
+ * which checkCampaign reports). The party view leaves out every issue about a secret quest, so
+ * its count gives none away. A story file check could not read (`refused`) is reported once, as
+ * its BAD_FILE: nothing is said of what it may hold. The entities are those of the files that
+ * read (`files`), an entity file that does not (refused, or one that does not parse) being there
+ * unread, as checkCampaign has it: nothing is said of what names it, and the rest is checked.
  */
 const storyIssues = (
   store: Store,
@@ -380,15 +410,32 @@ const storyIssues = (
     const loaded = yield* Effect.result(
       Effect.gen(function* () {
         const config = yield* store.config;
-        const { map } = yield* store.entities;
         const st = yield* store.state;
         const { calendar } = yield* calendarOf(store);
         const { events } = yield* store.logs;
-        return { config, map, st, calendar, events };
+        return { config, st, calendar, events };
       }),
     );
     if (loaded._tag === "Failure") return none;
-    const { config, map, st, calendar, events } = loaded.success;
+    const { config, st, calendar, events } = loaded.success;
+    // as the store reads them: factions/ last, and only a faction there (SHARED_FOLDER); a file
+    // there that does not read as one is skipped, no unread entity
+    const entitiesIn = (inShared: boolean) =>
+      tolerantEntities(
+        files.filter(
+          (f) =>
+            kindForFolder(f.path.split("/")[0] ?? "") &&
+            f.path.startsWith(`${SHARED_FOLDER}/`) === inShared,
+        ),
+      );
+    const own = entitiesIn(false);
+    const shared = entitiesIn(true);
+    const map = new Map(own.entities);
+    for (const [id, e] of shared.entities)
+      if (e.header.kind === "faction" && !map.has(id)) map.set(id, e);
+    const { unparsed } = own;
+    const unreadEntities = unreadOf([...refused, ...unparsed], events.lines);
+    const engine = parseEngine(st) ?? defaultEngine;
     // a player view counts only the events it sees, from the latest of them that touched the
     // quest or thread: a hidden one neither moves a stall count nor starts one
     // the party's from its sight log alone (playerView/stall.ts)
@@ -406,10 +453,11 @@ const storyIssues = (
             setUp: phase !== "setup" && !unread(SESSION_ZERO_PATH),
             eventsSince,
             touched: touched.quest,
-            engine: parseEngine(st) ?? defaultEngine,
+            engine,
             calendar,
             config,
             entities: map,
+            unread: unreadEntities,
           })
     )
       .filter((i) => gm || !i.secret)
@@ -437,9 +485,10 @@ const storyIssues = (
       ),
       quests,
       entities: map,
+      unread: unreadEntities,
       eventsSince,
       touched: touched.thread,
-      engine: parseEngine(st) ?? defaultEngine,
+      engine,
       calendar,
     })
       .filter((i) => gm || !i.secret)
@@ -486,11 +535,24 @@ const storyIssues = (
         ? atlas.doc.polities.map((p) => p.id)
         : [];
       beliefs.push(
-        ...clockWarnings(parseEngine(st) ?? defaultEngine, {
+        ...clockWarnings(engine, {
           events: events.lines,
-          quests,
-          threads: parsedFiles(THREADS_DIR, parseThread),
+          // a quest or thread check could not read is as there as one it read
+          quests: questsUnread
+            ? (engine.clocks ?? []).flatMap((c) =>
+                c.quest === undefined ? [] : [{ id: c.quest }],
+              )
+            : quests,
+          threads: [
+            ...parsedFiles(THREADS_DIR, parseThread),
+            ...(engine.clocks ?? []).flatMap((c) =>
+              c.thread !== undefined && unread(threadPath(c.thread))
+                ? [{ id: c.thread }]
+                : [],
+            ),
+          ],
           entities: map,
+          unread: unreadEntities,
           minutesPerDay: minutesPerDay(calendar),
           polities: atlasPolities,
         }),

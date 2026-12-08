@@ -1,4 +1,5 @@
 import type { CampaignConfig } from "../campaign/config.ts";
+import { mayBeUnread, type Unread } from "../entity/entityFile.ts";
 import { isRefusal, madeIdTaken, type Refusal, refuse } from "../errors.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import { undoneSeqs } from "../log/events.ts";
@@ -715,6 +716,8 @@ export function questIssues(
     readonly calendar: CalendarDef | null;
     readonly config: CampaignConfig;
     readonly entities: ReadonlyMap<string, Entity>;
+    /** The entities check could not read: what may name one of them is no issue. */
+    readonly unread?: Unread;
   },
 ): QuestIssue[] {
   const out: QuestIssue[] = [];
@@ -740,7 +743,11 @@ export function questIssues(
       `${mains.length} main quests are open; keep one.`,
     );
   for (const q of quests) {
-    if (q.giver !== null && !world.entities.has(q.giver))
+    if (
+      q.giver !== null &&
+      !world.entities.has(q.giver) &&
+      !mayBeUnread(world.unread, q.giver)
+    )
       issue(
         q,
         "UNKNOWN_REFERENCE",
@@ -748,7 +755,11 @@ export function questIssues(
       );
     if (
       q.owner !== null &&
-      world.entities.get(q.owner)?.header.kind !== "character"
+      world.entities.get(q.owner)?.header.kind !== "character" &&
+      !(
+        !world.entities.has(q.owner) &&
+        mayBeUnread(world.unread, q.owner, ["character"])
+      )
     )
       issue(
         q,

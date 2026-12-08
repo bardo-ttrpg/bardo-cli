@@ -123,7 +123,8 @@ export function lensFor(spec: ViewSpec, source: LensSource): Lens | Refusal {
  * `duplicates`, to be hidden like retired protections. A file that does not parse is left out
  * too, but what it still says to hide comes back in `recovered` (review m5-format #3): its path
  * may hold the name it hides. So does what a file says that Bardo takes for no entity at all (a
- * blank line before its header, an indented one): check names its path in a warning.
+ * blank line before its header, an indented one): check names its path in a warning. The paths
+ * of the files that do not parse come back as `unparsed`.
  */
 export function tolerantEntities(
   files: readonly { readonly path: string; readonly text: string }[],
@@ -131,10 +132,12 @@ export function tolerantEntities(
   entities: Map<string, Entity>;
   duplicates: Protected[];
   recovered: Protected[];
+  unparsed: string[];
 } {
   const entities = new Map<string, Entity>();
   const duplicates: Protected[] = [];
   const recovered: Protected[] = [];
+  const unparsed: string[] = [];
   for (const { path, text } of files)
     try {
       const { header, body } = parseEntityFile(text);
@@ -150,8 +153,9 @@ export function tolerantEntities(
         if (p) duplicates.push(p);
       }
     } catch {
+      unparsed.push(path);
       const p = recoverProtected(text);
       if (p) recovered.push(p);
     }
-  return { entities, duplicates, recovered };
+  return { entities, duplicates, recovered, unparsed };
 }
