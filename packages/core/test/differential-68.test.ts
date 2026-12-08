@@ -39,11 +39,16 @@ import {
 } from "./main68/recap.ts";
 import { gmOnlyLines as mainGmOnlyLines } from "./main68/secrets.ts";
 
-// core has no process: a longer campaign sets BARDO_DIFF_RUNS through the global the runner has
+// core has no process: a longer campaign sets BARDO_DIFF_RUNS, and a replay BARDO_DIFF_SEED, through
+// the global the runner has
 const env = (
   globalThis as { process?: { env: Record<string, string | undefined> } }
 ).process?.env;
 const RUNS = Number(env?.BARDO_DIFF_RUNS ?? 500);
+const SEED =
+  env?.BARDO_DIFF_SEED === undefined
+    ? {}
+    : { seed: Number(env.BARDO_DIFF_SEED) };
 const TIME = 15_000 + RUNS * 30;
 const c = (...codes: number[]) => String.fromCodePoint(...codes);
 const pick = (codes: readonly number[]) =>
@@ -577,7 +582,7 @@ describe("never hides less than origin/main (differential properties)", () => {
             ),
           ).toEqual([]);
         }),
-        { numRuns: RUNS },
+        { numRuns: RUNS, ...SEED },
       );
     },
     TIME,
@@ -604,7 +609,7 @@ describe("never hides less than origin/main (differential properties)", () => {
               what,
             ).toEqual([]);
         }),
-        { numRuns: RUNS },
+        { numRuns: RUNS, ...SEED },
       );
     },
     TIME,
@@ -628,7 +633,7 @@ describe("never hides less than origin/main (differential properties)", () => {
           if (was !== null && !exempt)
             expect(recapChecker(sources, now)(text)).not.toBeNull();
         }),
-        { numRuns: RUNS },
+        { numRuns: RUNS, ...SEED },
       );
     },
     TIME,
@@ -664,7 +669,7 @@ describe("never hides less than origin/main (differential properties)", () => {
           const now = gmOnlyLines(d);
           expect(main.map((g, i) => g && !now[i])).not.toContain(true);
         }),
-        { numRuns: RUNS * 4 },
+        { numRuns: RUNS * 4, ...SEED },
       );
     },
     TIME,
@@ -695,7 +700,7 @@ describe("never hides less than origin/main (differential properties)", () => {
               expect(lineWarnings(limits, texts).length).toBeGreaterThan(0);
           },
         ),
-        { numRuns: RUNS },
+        { numRuns: RUNS, ...SEED },
       );
     },
     TIME,
