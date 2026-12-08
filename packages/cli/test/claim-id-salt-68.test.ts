@@ -8,7 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
@@ -153,7 +153,7 @@ describe("a hidden teller's tag in claim ids (issue #68)", () => {
           return statSync(f).isDirectory() ? walk(f) : [f];
         });
       for (const f of walk(join(dir, ".bardo")))
-        if (!f.endsWith("/state.json") && !f.endsWith("/pending.json"))
+        if (basename(f) !== "state.json" && basename(f) !== "pending.json")
           expect(readFileSync(f, "utf8"), f).not.toContain(secret);
       // undoing the telling keeps the secret, so a later tag stays the same
       await ok(dir, "undo");
