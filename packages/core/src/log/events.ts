@@ -34,6 +34,8 @@ export interface EventLine {
   readonly protect?: readonly Protected[];
   /** What each viewer perceived of it (sight/perceive.ts); absent on an event written before Bardo stored sights. */
   readonly sights?: StoredSights;
+  /** The hash (engineHash) of the game state the event started from and left, which undo checks its image against; absent on an event written before Bardo logged it (#73). */
+  readonly state?: { readonly before: Sha256; readonly after: Sha256 };
 }
 
 export interface RollLine {
@@ -120,6 +122,11 @@ export function parseEventLine(text: string): EventLine | null {
   if (o.protect !== undefined && !isArrayOf(o.protect, isProtected))
     return null;
   if (o.sights !== undefined && !isStoredSights(o.sights)) return null;
+  if (
+    o.state !== undefined &&
+    !(isObj(o.state) && isSha256(o.state.before) && isSha256(o.state.after))
+  )
+    return null;
   return {
     ...o,
     v: LOG_VERSION,

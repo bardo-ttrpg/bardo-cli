@@ -217,3 +217,28 @@ describe("hasLine", () => {
     );
   });
 });
+
+// Issue #73: an event logs the hash of the game state it started from and left, which undo
+// checks its image against; a line whose state is not two hashes does not parse.
+describe("an event line's state", () => {
+  const withState = (state: unknown) =>
+    JSON.stringify({ ...JSON.parse(ev(1)), state });
+  const h = "b".repeat(64);
+  it("reads two hashes, and a line without it", () => {
+    expect(parseEventLine(withState({ before: h, after: h }))?.state).toEqual({
+      before: h,
+      after: h,
+    });
+    expect(parseEventLine(ev(1))?.state).toBeUndefined();
+  });
+  it("refuses one that is not two hashes", () => {
+    for (const bad of [
+      null,
+      "x",
+      { before: h },
+      { before: h, after: "B".repeat(64) },
+      { before: 1, after: h },
+    ])
+      expect(parseEventLine(withState(bad)), JSON.stringify(bad)).toBeNull();
+  });
+});

@@ -342,7 +342,7 @@ A campaign is a folder of Markdown files you can open and read:
 - `story/`: the session zero answers (`session-zero.md`), the limits (`limits.md`), the players at the table (`players.md`), the quests (`quests.md`), and one file for each thread (`threads/`), clue (`clues/`) and play session with its recap (`sessions/`).
 - `.bardo/`: Bardo's own history, dice log and undo images. Do not edit it.
 
-Put the folder in git or a backup tool and it is your save game. After you edit a file by hand, run `bardo check`. It lists problems, and `bardo check --accept` adopts your edit.
+Put the folder in git or a backup tool and it is your save game. After you edit a file by hand, run `bardo check`. It lists problems, and `bardo check --accept` adopts your edit. Keep `.bardo/state.json` in it too: Bardo cannot rebuild a lost one, because its undo images keep only a hash of the game state each event left, so a campaign whose `state.json` is gone refuses every command until you put the file back.
 
 ## Undo
 
