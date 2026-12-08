@@ -12,7 +12,8 @@
     "packages/cli/src/store.ts",
     "packages/cli/src/journal.ts",
     "packages/cli/src/guideSync.ts",
-    "packages/cli/src/lock.ts"
+    "packages/cli/src/lock.ts",
+    "packages/cli/src/recovery.ts"
   ],
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",
