@@ -1154,10 +1154,8 @@ describe("files Bardo cannot read or write, GM side (issue #125 review)", () => 
             },
           ]);
           // no count of events it could not read
-          expect(Object.keys(r.json?.data as object)).toContain("counts");
-          expect(
-            (r.json?.data as { counts: Record<string, number> }).counts,
-          ).not.toHaveProperty("events");
+          expect(dataOf(r)).toHaveProperty("counts");
+          expect(dataOf(r)).not.toHaveProperty("counts.events");
         }
         for (const args of [
           ["record", "x"],
