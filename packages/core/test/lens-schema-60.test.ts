@@ -82,9 +82,9 @@ describe("redactDeep walks a value by the output schema", () => {
   const lens = party(world(WREN, IDE));
   const SAID = "We met Sister Ide.";
   const SHOWN = "We met a hooded pilgrim.";
-  expect(lens.redact(SAID)).toBe(SHOWN);
 
   it("redacts campaign strings at any depth, in arrays, and leaves fixed fields", () => {
+    expect(lens.redact(SAID)).toBe(SHOWN);
     expect(redactDeep(lens, SAID)).toBe(SHOWN);
     expect(redactDeep(lens, { name: SAID })).toEqual({ name: SHOWN });
     expect(redactDeep(lens, { kind: SAID })).toEqual({ kind: SAID });
@@ -109,6 +109,7 @@ describe("redactDeep walks a value by the output schema", () => {
     });
   });
 
+  // 4242 is Sister Ide's secret code: a number is never hidden by its value (#67)
   it("keeps numbers, booleans and null as they are", () => {
     expect(
       redactDeep(lens, { n: 4242, b: true, z: null, counts: { seq: 3 } }),
@@ -126,6 +127,31 @@ describe("redactDeep walks a value by the output schema", () => {
       { config, entities: world(WREN, IDE), claims: [] },
     );
     expect(redactDeep(gm, { name: SAID })).toEqual({ name: SAID });
+  });
+
+  it("a hidden name written in digits stays in Bardo's own ids and a clock's text", () => {
+    const n1984 = party(
+      world(
+        WREN,
+        '---\nbardo: npc\nid: tower\nname: "1984"\nshown_as: "a stranger"\n---\n',
+      ),
+    );
+    // r-1984 is roll 1984, not the name: redacting it would only break the id
+    expect(
+      redactDeep(n1984, {
+        id: "r-1984",
+        event: "ev-1984",
+        note: "r-1984",
+        clock: { minute: 480, text: "day 1984-1" },
+        notClock: { minute: "480", text: "day 1984-1" },
+      }),
+    ).toEqual({
+      id: "r-1984",
+      event: "ev-1984",
+      note: "r-a stranger",
+      clock: { minute: 480, text: "day 1984-1" },
+      notClock: { minute: "480", text: "day a stranger-1" },
+    });
   });
 });
 
