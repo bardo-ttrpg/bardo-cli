@@ -60,7 +60,7 @@ function assignments(list: readonly string[]): Map<string, number> | Refusal {
         `--assign takes stat=value, such as grit=2 (got “${raw.trim()}”).`,
       );
     const k = m[1] ?? "";
-    if (out.has(k)) return refuse("USAGE", `${k} is assigned twice.`);
+    if (out.has(k)) return refuse("USAGE", `“${k}” is assigned twice.`);
     out.set(k, Number(m[2]));
   }
   return out;
@@ -280,7 +280,7 @@ export function decidePlace(
     if (!now.has(k))
       return refuse(
         "USAGE",
-        `${k} is not a rolled stat: the rolled ones are ${rolled.map((s) => s.name).join(", ")}.`,
+        `“${k}” is not a rolled stat: the rolled ones are ${rolled.map((s) => s.name).join(", ")}.`,
       );
     now.set(k, v);
   }

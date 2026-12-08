@@ -53,7 +53,8 @@ describe("wording (issue #77)", () => {
     for (const id of ["nosuch", "vessa"]) {
       const r = await bardoIn(dir, "thing", id, "--json");
       expect(r.json, id).toMatchObject({
-        error: { message: `Nothing has the id “${id}”.` },
+        // the party's reply quotes no id typed (issue #68)
+        error: { message: "Nothing has the id “…” (<id>)." },
       });
     }
   });

@@ -164,7 +164,8 @@ describe("bardo bond", () => {
       expect(r.json?.error).toMatchObject({ code: "BAD_ATTITUDE" });
       expect(
         String((r.json?.error as { hint?: unknown } | undefined)?.hint),
-      ).toContain("bardo bond hollis wren friendly");
+        // the party's reply repeats no id typed (issue #68)
+      ).toContain("bardo bond … … friendly");
     },
     90_000 * SLOW,
   );

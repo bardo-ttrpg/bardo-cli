@@ -4,6 +4,7 @@ import {
   markData,
   redactDeep,
   redactStrings,
+  slugify,
   stripControl,
   unreadShown,
   type Warning,
@@ -14,6 +15,7 @@ import { BardoError, bardoError, errorText } from "./errors.ts";
 import { viewLens } from "./lens.ts";
 import type { Printable, Success } from "./output.ts";
 import { NAMED_FOLDER_TEXTS, type Store } from "./store.ts";
+import type { Invocation } from "./typed.ts";
 
 /** A command that committed: the event it wrote. */
 export interface Recorded {
@@ -28,6 +30,7 @@ type Lensing =
       readonly kind: "party";
       readonly store: Store;
       readonly tolerant: boolean;
+      readonly invocation: () => Invocation;
     };
 
 /** What one command left behind for the boundary to act on. */
@@ -45,11 +48,21 @@ interface Settled {
  * methods and only `protect` reads it, through `settle`.
  */
 class Emission {
+  #invocation: () => Invocation = () => ({
+    typed: [],
+    gmReply: false,
+    commands: new Set(),
+  });
   #gm = false;
   #tolerant = false;
   #store: Store | null = null;
   #recorded: Recorded | null = null;
   readonly #notices: Warning[] = [];
+
+  /** What was typed on the command line, read only when a party reply's refusal quotes it. */
+  invoked(f: () => Invocation) {
+    this.#invocation = f;
+  }
 
   begin(opts: { gm?: boolean; tolerant?: boolean }) {
     this.#gm = opts.gm ?? false;
@@ -76,7 +89,12 @@ class Emission {
     const lensing: Lensing =
       this.#gm || this.#store === null
         ? { kind: "none" }
-        : { kind: "party", store: this.#store, tolerant: this.#tolerant };
+        : {
+            kind: "party",
+            store: this.#store,
+            tolerant: this.#tolerant,
+            invocation: this.#invocation,
+          };
     return { notices, recorded: this.#recorded, lensing, gm: this.#gm };
   }
 }
@@ -147,6 +165,162 @@ const unreadRefusal = (e: BardoError): BardoError => {
     e.hint?.toLowerCase().includes(stem.toLowerCase()) ? null : e.hint,
   );
 };
+
+/**
+ * A span a refusal quotes: “…” around what was typed, by the convention of every refusal. It runs
+ * to the first closing mark, so an opening mark a value held stays inside the span.
+ */
+const QUOTED = /“([^”]*)”/g;
+/** A word, as a refusal and the lens see one: a run of letters and digits. */
+const WORD = /[\p{L}\p{M}\p{N}]+/gu;
+const words = (s: string) => s.normalize("NFC").match(WORD) ?? [];
+/** A word as it compares: case aside, and as an id would write it. */
+const keys = (w: string) => [w.toLowerCase(), slugify(w) ?? ""];
+const escaped = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+/** Text standing apart from the words around it (a value is never a piece of a longer word). */
+const apart = (s: string) =>
+  `${/^[\p{L}\p{M}\p{N}]/u.test(s) ? "(?<![\\p{L}\\p{M}\\p{N}])" : ""}${escaped(s)}${/[\p{L}\p{M}\p{N}]$/u.test(s) ? "(?![\\p{L}\\p{M}\\p{N}])" : ""}`;
+const NUMBER = /^\p{N}+$/u;
+/** A value that is one word, such as an id: it may stand bare in a suggested command. */
+const ONE_WORD = /^[\p{L}\p{M}\p{N}_-]+$/u;
+/**
+ * Marks where a whole typed value stood, until the quotes around it are read, and where a quote
+ * was replaced, until the marks left outside quotes are: each holds its index as one character of
+ * the private use area, which is no letter, digit or quote mark.
+ */
+const mark = (kind: "value" | "quote", i: number) =>
+  `${kind === "value" ? "\uE000" : "\uE002"}${String.fromCharCode(0xe100 + i)}`;
+const VALUE = /\uE000([\uE100-\uF8FF])/;
+const VALUES = /\uE000([\uE100-\uF8FF])/g;
+const QUOTES = /\uE002([\uE100-\uF8FF])/g;
+const index = (c: string) => c.charCodeAt(0) - 0xe100;
+/** A run of text with a quote mark no quote closed or opened (a value that held one). */
+const STRAY = /\S*[“”]\S*/gu;
+
+/**
+ * Where a one-word `value` stands bare as an argument of a command a refusal suggests (`--reveal
+ * debt`, `bardo counter wren debt =<value>`) or as the name of a file that may be missing
+ * (`tables/debt.md`, `rules/debt.md`). A file named for an entity is no such file: a typed id that
+ * names nothing gets another refusal (unknown id), so its name hides nothing and the GM needs it
+ * to repair the file (`npcs/Hollis.md would not read back`). Elsewhere a word is the refusal's
+ * own ("a progress clock"), and so is a name of one of the CLI's commands.
+ */
+const bare = (value: string) =>
+  new RegExp(
+    `(?<=(?:--[a-z][a-z-]*|\\bbardo(?: [\\w…-]+)*) |\\b(?:tables|rules)/)${escaped(value)}(?![\\p{L}\\p{N}_”-])`,
+    "giu",
+  );
+
+/**
+ * A refusal in a party reply never repeats what was typed (issue #68): the party's lens would hide
+ * a hidden name or a secret value it repeated, and so tell a guess that hit from one that missed.
+ * In its message and hint:
+ * 1. each value typed that is more than one word, and each such part of one, reads `…`, wherever
+ *    it stands and in any case, so a quote mark inside it cannot split a quote;
+ * 2. a quote that shares a word of two letters or digits at least with anything typed (case
+ *    aside, or as its id) reads `“…”` with
+ *    the argument the word was typed for (the first, if several);
+ * 3. a quote the lens would change reads `“…”`, so nothing it hides stands beside a typed word;
+ *    and a run of text with a quote mark left unpaired by a value that held one reads `…` when
+ *    it shares a word with anything typed;
+ * 4. a one-word value, or a one-word piece of one, standing bare as an argument of a command the
+ *    refusal suggests or as the name of a table or rules file reads `…`, unless it is the name of one of the CLI's commands.
+ * A number typed stands (the lens never hides one). RECAP_LEAK, which quotes the GM's words that
+ * counted so they can be rewritten, keeps the quotes the lens would not change. Where the
+ * command's --gm-reply gives the GM's whole refusal, the hint ends by pointing to it.
+ * The rule holds wherever the reply is the party's, whatever flags were typed.
+ */
+export const typedRefusal = (
+  e: BardoError,
+  invocation: () => Invocation,
+  masks: (text: string) => boolean,
+): BardoError => {
+  const { typed: all, gmReply, commands } = invocation();
+  const typed = all.filter(({ value }) => words(value).length > 0);
+  if (typed.length === 0) return e;
+  // a number is never hidden (the lens never searches for one), so a number typed may stand;
+  // nor is a word of one character, so such a word does not make a quote share it
+  const labelOf = new Map<string, string>();
+  for (const { label, value } of typed)
+    for (const w of words(value).filter(
+      (w) => !NUMBER.test(w) && [...w].length >= 2,
+    ))
+      for (const k of keys(w))
+        if (k !== "" && !labelOf.has(k)) labelOf.set(k, label);
+  const shared = (span: string) =>
+    words(span)
+      .flatMap(keys)
+      .map((k) => labelOf.get(k))
+      .find((l) => l !== undefined);
+  // a value, and each part a command splits it into (`<entity>:<key>`, `key=value`, a list)
+  const whole = typed
+    .flatMap(({ value }, i) =>
+      [value, ...value.split(/[:=,]/)].map((v) => ({ value: v.trim(), i })),
+    )
+    .filter(({ value }) => words(value).length > 0 && !ONE_WORD.test(value))
+    .sort((x, y) => y.value.length - x.value.length);
+  // the pieces of every value (`carries` of `carries=1`) that a suggested command may repeat
+  const single = typed
+    .flatMap((t) => t.value.normalize("NFC").split(/[^\p{L}\p{M}\p{N}_-]+/u))
+    .filter(
+      (v) =>
+        ONE_WORD.test(v) && !NUMBER.test(v) && !commands.has(v.toLowerCase()),
+    );
+  let changed = false;
+  // RECAP_LEAK's quotes are the words of the GM's text that counted, quoted so the GM can rewrite
+  // them: it refuses for a hidden thing whatever the quotes say, so only what the lens would
+  // change in them is left out
+  const ended = (hint: string | null) =>
+    !gmReply
+      ? hint || null
+      : !hint
+        ? GM_REPLY_WHOLE
+        : `${hint}${/[.!?]$/.test(hint) ? "" : "."} ${GM_REPLY_WHOLE}`;
+  const blank = (label: string | undefined) =>
+    label === undefined ? "“…”" : `“…” (${label})`;
+  if (e.code === "RECAP_LEAK") {
+    const message = e.message.replace(QUOTED, (span, quoted: string) =>
+      masks(quoted) ? blank(shared(quoted)) : span,
+    );
+    return message === e.message
+      ? e
+      : bardoError(e.code, message, ended(e.hint));
+  }
+  const unquote = (text: string) => {
+    const marked = whole.reduce(
+      (t, { value, i }) =>
+        t.replace(
+          new RegExp(apart(value.normalize("NFC")), "giu"),
+          mark("value", i),
+        ),
+      text.normalize("NFC"),
+    );
+    const quotes: string[] = [];
+    const out = single
+      .reduce((t, v) => t.replace(bare(v), "…"), marked)
+      .replace(QUOTED, (span, quoted: string) => {
+        const m = VALUE.exec(quoted);
+        const label =
+          m === null ? shared(quoted) : typed[index(m[1] ?? "")]?.label;
+        quotes.push(label !== undefined || masks(quoted) ? blank(label) : span);
+        return mark("quote", quotes.length - 1);
+      })
+      .replace(STRAY, (run) =>
+        VALUE.test(run) || shared(run) !== undefined ? "…" : run,
+      )
+      .replace(VALUES, "…")
+      .replace(QUOTES, (_, c: string) => quotes[index(c)] ?? "")
+      // a flag's own value needs no label saying which flag: `--until “…” (--until)`
+      .replace(/(--[a-z][a-z-]*) “…” \(\1\)/g, "$1 “…”");
+    if (out !== text) changed = true;
+    return out;
+  };
+  const message = unquote(e.message);
+  const hint = e.hint === null ? null : unquote(e.hint);
+  return changed ? bardoError(e.code, message, ended(hint)) : e;
+};
+
+export const GM_REPLY_WHOLE = "--gm-reply gives the whole reply.";
 
 /** A command's result: `Success` as it comes out of the command, `Printable` once the text is final. */
 export type Outcome<S = Success> =
@@ -368,7 +542,15 @@ export const protect = (outcome: Outcome) =>
         });
       return failed(bardoError("BAD_FILE", undefined, UNVIEWABLE));
     }
-    if (!o.ok) o = { ok: false, error: unreadRefusal(o.error) };
+    if (!o.ok)
+      o = {
+        ok: false,
+        error: typedRefusal(
+          unreadRefusal(o.error),
+          lensing.invocation,
+          (t) => lens.redact(t) !== t,
+        ),
+      };
     const r = rendered(
       sanitizeOutcome(o, (k) => lens.redact(k)),
       (d) => redactStrings(lens, d),

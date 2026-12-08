@@ -10,7 +10,9 @@ import {
 } from "effect/cli";
 import pkg from "../package.json" with { type: "json" };
 import { jsonMode } from "./argv.ts";
+import { emission } from "./boundary.ts";
 import { command } from "./commands.ts";
+import { invocationOf } from "./typed.ts";
 import { takesGmReply, usageMessage } from "./usage.ts";
 
 const argv = process.argv.slice(2);
@@ -48,6 +50,8 @@ const presenter = CliOutput.layerPresenter({
 const builtIns = CliConfig.layer({
   builtIns: [GlobalFlag.Help, GlobalFlag.Version, GlobalFlag.Completions],
 });
+
+emission.invoked(() => invocationOf(command, argv));
 
 const program = Command.runWith(command, { version: pkg.version })(argv).pipe(
   Effect.provide(presenter),

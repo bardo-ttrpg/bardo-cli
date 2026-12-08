@@ -24,7 +24,9 @@ import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
+import { emission } from "../src/boundary.ts";
 import { command } from "../src/commands.ts";
+import { invocationOf } from "../src/typed.ts";
 
 export const BIN = fileURLToPath(
   new URL("../dist-test/bardo.mjs", import.meta.url),
@@ -102,7 +104,8 @@ export function bardoIn(dir: string, ...args: string[]): Promise<Ran> {
 
 /**
  * bardoIn, with `before` run in the same turn of the queue, just before the command: what it sets
- * (a test's dice seed) no other queued call can change in between.
+ * (a test's dice seed, what the boundary is told was typed) no other queued call can change in
+ * between.
  */
 export function bardoInAfter(
   before: () => void,
@@ -110,6 +113,8 @@ export function bardoInAfter(
   ...args: string[]
 ): Promise<Ran> {
   const next = queue.then(async () => {
+    const argv = ["--campaign", dir, ...args];
+    emission.invoked(() => invocationOf(command, argv));
     before();
     const out: string[] = [];
     const err: string[] = [];
@@ -125,11 +130,9 @@ export function bardoInAfter(
     process.exitCode = 0;
     try {
       await Effect.runPromise(
-        Command.runWith(command, { version: "0.0.0" })([
-          "--campaign",
-          dir,
-          ...args,
-        ]).pipe(Effect.provide(NodeServices.layer)),
+        Command.runWith(command, { version: "0.0.0" })(argv).pipe(
+          Effect.provide(NodeServices.layer),
+        ),
       );
     } finally {
       process.stdout.write = ow;
