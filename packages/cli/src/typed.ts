@@ -22,7 +22,10 @@ interface Node {
   readonly name: string;
   buildHelpDoc(path: string[]): {
     readonly flags: readonly FlagDoc[];
-    readonly args?: readonly { readonly name: string; readonly variadic: boolean }[];
+    readonly args?: readonly {
+      readonly name: string;
+      readonly variadic: boolean;
+    }[];
   };
   readonly subcommands: readonly { readonly commands: readonly Node[] }[];
 }
@@ -37,7 +40,10 @@ const FALSE = new Set(["false", "no", "off", "0", "n"]);
  * `--flag=value`, a boolean flag that takes a value only when it is a boolean word, `--` ending the
  * flags). It names arguments only, for a refusal's wording: the parser has already accepted argv.
  */
-export function invocationOf(root: unknown, argv: readonly string[]): Invocation {
+export function invocationOf(
+  root: unknown,
+  argv: readonly string[],
+): Invocation {
   let node = root as Node;
   const path = [node.name];
   const flags: FlagDoc[] = [...node.buildHelpDoc([]).flags];
@@ -59,10 +65,17 @@ export function invocationOf(root: unknown, argv: readonly string[]): Invocation
       const label = flag === undefined ? raw : `--${flag.name}`;
       if (flag?.type === "boolean") {
         const next = argv[i + 1] ?? "";
-        const word = eq === -1 ? (TRUE.has(next) || FALSE.has(next) ? argv[++i] : "") : a.slice(eq + 1);
-        if (label === "--gm" || label === "--gm-reply") gm = !FALSE.has(word ?? "");
+        const word =
+          eq === -1
+            ? TRUE.has(next) || FALSE.has(next)
+              ? argv[++i]
+              : ""
+            : a.slice(eq + 1);
+        if (label === "--gm" || label === "--gm-reply")
+          gm = !FALSE.has(word ?? "");
       } else if (eq !== -1) typed.push({ label, value: a.slice(eq + 1) });
-      else if (i + 1 < argv.length) typed.push({ label, value: argv[++i] ?? "" });
+      else if (i + 1 < argv.length)
+        typed.push({ label, value: argv[++i] ?? "" });
       continue;
     }
     const sub =
@@ -81,7 +94,10 @@ export function invocationOf(root: unknown, argv: readonly string[]): Invocation
   positional.forEach((value, n) => {
     const arg = args[Math.min(n, args.length - 1)];
     typed.push({
-      label: arg === undefined || (n >= args.length && !arg.variadic) ? `argument ${n + 1}` : `<${arg.name}>`,
+      label:
+        arg === undefined || (n >= args.length && !arg.variadic)
+          ? `argument ${n + 1}`
+          : `<${arg.name}>`,
       value,
     });
   });

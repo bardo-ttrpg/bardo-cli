@@ -187,11 +187,19 @@ const typedFor = (quoted: string, typed: readonly Typed[]): string[] => {
   return [...new Set(labels)];
 };
 
+/** Where `word` stands in `text` as a whole word, not quoted: `--reveal debt`. */
+const bare = (word: string) =>
+  new RegExp(
+    `(?<![\\p{L}\\p{N}_“-])${word.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\p{L}\\p{N}_”-])`,
+    "gu",
+  );
+
 /**
  * A refusal in a party reply never quotes what was typed (issue #68): the party's lens would hide a
  * hidden name or a secret value it quoted, and so tell a guess that hit from one that missed. Each
- * value typed for an argument reads `“…”` with that argument, and the hint points to the GM's
- * reply, where the command has one. A command typed with --gm or --gm-reply replies as on main.
+ * value typed for an argument reads `“…”` with that argument, the same value standing bare
+ * elsewhere in the refusal (a command it suggests) reads `…`, and the hint points to the GM's
+ * reply where the command has one. A command typed with --gm or --gm-reply replies as on main.
  */
 export const typedRefusal = (
   e: BardoError,
@@ -200,19 +208,25 @@ export const typedRefusal = (
   if (!e.message.includes("“") && !e.hint?.includes("“")) return e;
   const { typed, gmReply, gm } = invocation;
   if (gm) return e;
-  let found = false;
+  const said = new Set<string>();
+  for (const text of [e.message, e.hint ?? ""])
+    for (const [, quoted = ""] of text.matchAll(QUOTED))
+      if (quoted.trim() !== "" && typedFor(quoted, typed).length > 0)
+        said.add(quoted);
+  if (said.size === 0) return e;
   const unquote = (text: string) =>
-    text.replace(QUOTED, (span, quoted: string) => {
-      const labels = typedFor(quoted, typed);
-      if (labels.length === 0) return span;
-      found = true;
-      return `“…” (${labels.join(" or ")})`;
-    });
-  const message = unquote(e.message);
-  const hint = e.hint === null ? null : unquote(e.hint);
-  return found
-    ? bardoError(e.code, message, gmReply ? GM_REPLY_WHOLE : hint)
-    : e;
+    [...said]
+      .reduce((t, word) => t.replace(bare(word), "…"), text)
+      .replace(QUOTED, (span, quoted: string) =>
+        said.has(quoted)
+          ? `“…” (${typedFor(quoted, typed).join(" or ")})`
+          : span,
+      );
+  return bardoError(
+    e.code,
+    unquote(e.message),
+    gmReply ? GM_REPLY_WHOLE : e.hint === null ? null : unquote(e.hint),
+  );
 };
 
 export const GM_REPLY_WHOLE = "--gm-reply gives the whole reply.";
