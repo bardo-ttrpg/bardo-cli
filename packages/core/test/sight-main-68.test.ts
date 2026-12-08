@@ -210,6 +210,24 @@ const CASES: {
     main: "zq0 a tinker\ufe0f\ufe0fa tinker,\u20e3\u200b\u0397",
     now: "zq0 a tinker\ufe0f\ufe0fa tinker,\u20e3\u200b\u0397",
   },
+  {
+    what: "a name that ends with a joiner, twice in a row",
+    hidden: ["Ide\u034f"],
+    secrets: [],
+    shown: "⟦0⟧",
+    text: "Ide\u034fIde\u034f x",
+    main: "⟦0⟧⟦0⟧ x",
+    now: "⟦0⟧⟦0⟧ x",
+  },
+  {
+    what: "a name that begins with an acute accent, right after a secret",
+    hidden: ["\u0301Ide"],
+    secrets: ["cssvpj"],
+    shown: "a tinker",
+    text: "x cssvpj\u0301Ide x",
+    main: "x [hidden]a tinker x",
+    now: "x [hidden]a tinker x",
+  },
 ];
 
 describe("fourth review: a sight is written as main writes it, and read back hiding what main hid", () => {
@@ -251,9 +269,9 @@ describe("fourth review: names with two-way letters stay fast", () => {
       );
     const lens = makeLens({ kind: "party" }, world([...names], [], "a tinker"));
     const text = "ΝΥΗα ".repeat(40_000);
-    const started = performance.now();
+    const started = Date.now();
     lens.redact(text);
     // measured at about 0.1 s; the limit leaves room for a slow runner
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });

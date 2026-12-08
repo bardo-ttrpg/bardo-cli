@@ -532,6 +532,7 @@ function replacer(
     const text = input.normalize("NFC");
     let out = "";
     let last = 0;
+    let pending: { readonly at: number; readonly marks: string } | undefined;
     const matches = foldMatches(text, re, opts.unspaced);
     // whether the match before was left as written
     let left = false;
@@ -587,7 +588,14 @@ function replacer(
       const leads = [...(marks.leads.get(t) ?? NONE)].filter(
         (m) => at - m.length >= last && text.startsWith(m, at - m.length),
       );
-      const lead = leads.find((m) => edgeAt(EDGE_BEFORE, text, at - m.length));
+      // ...or where one stands once the matches before are replaced (origin/main read the name in
+      // its second pass)
+      const lead =
+        leads.find((m) => edgeAt(EDGE_BEFORE, text, at - m.length)) ??
+        leads.find((m) => {
+          const before = out + text.slice(last, at - m.length);
+          return edgeAt(EDGE_BEFORE, before, before.length);
+        });
       const tails = [...(marks.tails.get(t) ?? NONE)].filter((m) =>
         text.startsWith(m, own),
       );
@@ -606,6 +614,20 @@ function replacer(
           ? after
           : Math.max(own + (tail?.length ?? 0), at);
       let head = text.slice(last, start);
+      // the marks a name ends with, left because a letter followed them, go with it when what
+      // follows them is replaced by this match, and ends at an edge: origin/main's second pass
+      // reads the name there
+      if (
+        pending !== undefined &&
+        last === pending.at &&
+        head.startsWith(pending.marks) &&
+        edgeAt(EDGE_AFTER, head.slice(pending.marks.length) + rep, 0)
+      )
+        head = head.slice(pending.marks.length);
+      pending =
+        tail === undefined && end === own && tails[0] !== undefined
+          ? { at: end, marks: tails[0] }
+          : undefined;
       const art = ARTICLE_BEFORE.exec(head);
       if (art && STARTS_WITH_ARTICLE.test(rep)) {
         const article = groupAt(art, 2);
