@@ -528,7 +528,7 @@ export function decideTrade(
   if (input.op === "sell" && !sold)
     return refuse(
       "NOT_CARRIED",
-      `${name(who.header.id)} carries no ${input.good} in hand.`,
+      `${name(who.header.id)} carries no “${input.good}” in hand.`,
     );
   const good =
     input.op === "buy"
