@@ -117,6 +117,52 @@ describe("bardo lang", () => {
     const r = await bardoIn(dir, "lang", "common", "hello", "--gm", "--json");
     expect(r.json).toMatchObject({ data: { languageName: "Common" } });
   });
+
+  it("warns when the phrase holds a name the party has not learned", async () => {
+    const dir = await speaking();
+    const hidden = await bardoIn(
+      dir,
+      "lang",
+      "hill",
+      "Sister Ide is here",
+      "--gm",
+      "--json",
+    );
+    expect(hidden.code).toBe(0);
+    expect(
+      (hidden.json as unknown as { warnings: { code: string }[] }).warnings.map(
+        (w) => w.code,
+      ),
+    ).toContain("PHRASE_REVEALS");
+    const plain = await bardoIn(
+      dir,
+      "lang",
+      "hill",
+      "the road is long",
+      "--gm",
+      "--json",
+    );
+    expect(plain.code).toBe(0);
+    expect(
+      (plain.json as unknown as { warnings: { code: string }[] }).warnings.map(
+        (w) => w.code,
+      ),
+    ).not.toContain("PHRASE_REVEALS");
+    const secret = await bardoIn(
+      dir,
+      "lang",
+      "hill",
+      "find the cellar key",
+      "--gm",
+      "--json",
+    );
+    expect(secret.code).toBe(0);
+    expect(
+      (secret.json as unknown as { warnings: { code: string }[] }).warnings.map(
+        (w) => w.code,
+      ),
+    ).toContain("PHRASE_REVEALS");
+  });
 });
 
 const SECRET = "The vault opens at moonrise";
