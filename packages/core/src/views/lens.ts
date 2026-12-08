@@ -12,6 +12,7 @@ import { CORE, MODULES } from "../modules/modules.ts";
 import { nameToken, outsideTokens } from "../sight/sight.ts";
 import {
   caseless,
+  type Folded,
   fold,
   foldOf,
   foldSource,
@@ -266,10 +267,11 @@ const wholeWords = (keys: Iterable<string>): Words => {
       return r;
     },
     keysOf: (m) => {
-      const n = [...m].length;
-      const more = (
-        (TWO_WAY_IN.test(m) ? byLength : twoWayByLength).get(n) ?? []
-      ).filter((k) => k !== m && readsAs(m, k));
+      const by = TWO_WAY_IN.test(m) ? byLength : twoWayByLength;
+      if (by.size === 0) return [m];
+      const more = (by.get([...m].length) ?? NONE).filter(
+        (k) => k !== m && readsAs(m, k),
+      );
       return known.has(m) ? [m, ...more] : more.length > 0 ? more : [m];
     },
   };
@@ -295,8 +297,26 @@ function* foldMatches(
   unspaced = false,
 ): Generator<FoldMatch, void, boolean | undefined> {
   const f = foldOf(text);
-  // a copy: a replacer runs again inside its own loop (resolving a shown-as)
-  const re = new RegExp(words.in(f.text, unspaced));
+  // a copy where the expression is in use: a replacer runs again inside its own loop (resolving a
+  // shown-as)
+  const made = words.in(f.text, unspaced);
+  const re = BUSY.has(made) ? new RegExp(made) : made;
+  BUSY.add(re);
+  re.lastIndex = 0;
+  try {
+    yield* matchesIn(text, f, words, re);
+  } finally {
+    BUSY.delete(re);
+  }
+}
+const BUSY = new WeakSet<RegExp>();
+const NONE: readonly string[] = [];
+function* matchesIn(
+  text: string,
+  f: Folded,
+  words: Words,
+  re: RegExp,
+): Generator<FoldMatch, void, boolean | undefined> {
   for (let m = re.exec(f.text); m !== null; m = re.exec(f.text)) {
     const end = m.index + m[0].length;
     const from = f.from === null ? m.index : (f.from[m.index] ?? 0);
@@ -328,6 +348,7 @@ interface FoldMatch {
   readonly own: number;
   readonly word: string;
 }
+
 /** Whether a variant of a name, as written, begins with a capital. */
 const capital = (word: string) => /^\p{Lu}/u.test(seenForm(word));
 
@@ -449,13 +470,14 @@ function replacer(
         runsOf(seenForm(word)).some(
           (r, i) => caps[i] === true && !/^\p{Lu}/u.test(r),
         );
-      const got = ks.some((o) => owner(o) !== owner(t))
-        ? HIDDEN
-        : get
-          ? get(t, asWord)
-          : asWord
-            ? undefined
-            : terms.get(t);
+      const got =
+        ks.length > 1 && ks.some((o) => owner(o) !== owner(t))
+          ? HIDDEN
+          : get
+            ? get(t, asWord)
+            : asWord
+              ? undefined
+              : terms.get(t);
       // null: the term stays as it is written, whole (a secret a sight keeps as written)
       if (got === null) {
         left = false;
@@ -463,17 +485,20 @@ function replacer(
       }
       let rep = got ?? HIDDEN;
       // with the marks around it, which would otherwise stand on what replaces it (`҉`, `⃣`)
-      const leads = [...(marks.leads.get(t) ?? [])].filter(
+      const leads = [...(marks.leads.get(t) ?? NONE)].filter(
         (m) => at - m.length >= last && text.startsWith(m, at - m.length),
       );
       const lead = leads.find((m) => edgeAt(EDGE_BEFORE, text, at - m.length));
       const after = marksAfter(text, to);
       // ...but in a sight, only up to a word's edge, which the word after keeps
-      const tails = [...(marks.tails.get(t) ?? [])].filter((m) =>
+      const tails = [...(marks.tails.get(t) ?? NONE)].filter((m) =>
         text.startsWith(m, own),
       );
       const tail = tails.find((m) => edgeAt(EDGE_AFTER, text, own + m.length));
-      const cut = opts.sight === true && !edgeAt(EDGE_AFTER, text, after);
+      const cut =
+        opts.sight === true &&
+        after < text.length &&
+        !edgeAt(EDGE_AFTER, text, after);
       // a sight keeps as written a name whose own marks a letter stands beside (`Iſ⃣Kai`,
       // `कमला͏Nó` for a hidden `कमला͏`): taken along, the word beside would lose its edge; left,
       // they would stand on the shown-as. Read back, the view finds it there as in any text
@@ -926,9 +951,11 @@ export function makeLens(
     };
     add(marks.leads, LEADING_MARKS.exec(name)?.[0]);
     // ...and after the last letter the key reads (`कमला͏`'s joiner, not its vowel sign)
-    const own = foldMatches(name, wholeWords([k])).next().value?.own;
-    if (own !== undefined)
-      add(marks.tails, ONLY_MARKS.exec(name.slice(own))?.[0]);
+    if (MARK_BEFORE.test(name)) {
+      const own = foldMatches(name, wholeWords([k])).next().value?.own;
+      if (own !== undefined)
+        add(marks.tails, ONLY_MARKS.exec(name.slice(own))?.[0]);
+    }
   };
   // a key that is one of Bardo's words or a single letter, of a name or value that is not, is
   // hidden in the variants of that name or value, never as that word (`to` of `Tô`)
