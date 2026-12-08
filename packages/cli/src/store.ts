@@ -106,7 +106,13 @@ import {
 } from "@bardo/core";
 import { Effect, FileSystem, Path } from "effect";
 import pkg from "../package.json" with { type: "json" };
-import { BardoError, bardoError, fromRefusal, messageOf } from "./errors.ts";
+import {
+  BardoError,
+  bardoError,
+  errnoOf,
+  errorText,
+  fromRefusal,
+} from "./errors.ts";
 import {
   type AppendRefusal,
   appendTo,
@@ -257,7 +263,50 @@ const isTag = (e: unknown, ...tags: string[]) => {
 const internal = (e: unknown) =>
   e instanceof BardoError
     ? e
-    : bardoError("INTERNAL", `File system error: ${String(messageOf(e))}`);
+    : bardoError("INTERNAL", `File system error: ${errorText(e)}`);
+
+const PERMISSION_HINT =
+  "Give it back read and write permission for the user who runs Bardo, then run bardo check.";
+/**
+ * Why a file or folder cannot be opened, by the errno its read failed with: the file's own
+ * problem, for the GM to fix. Any other failure (too many open files, no memory) is the system's
+ * (INTERNAL).
+ */
+const UNOPENABLE: Readonly<Record<string, readonly [string, string]>> = {
+  EACCES: ["Bardo may not read it (permission denied)", PERMISSION_HINT],
+  EPERM: ["Bardo may not read it (operation not permitted)", PERMISSION_HINT],
+  ELOOP: [
+    "it is a symbolic link that leads back to itself",
+    "Replace the link with a real file or folder.",
+  ],
+  ENAMETOOLONG: [
+    "the path a link leads to is too long",
+    "Replace the link with a real file or folder.",
+  ],
+  EISDIR: ["it is a folder", "Replace it with a real file, or remove it."],
+  ENXIO: [
+    "it is a device or a socket",
+    "Replace it with a real file, or remove it.",
+  ],
+  ENODEV: [
+    "it is a device or a socket",
+    "Replace it with a real file, or remove it.",
+  ],
+  EIO: [
+    "the disk gave an input/output error",
+    "Copy it back from a backup or version control, then run bardo check.",
+  ],
+};
+/**
+ * A campaign file or folder (`rel`, a folder ending in /) that cannot be opened, as BAD_FILE with
+ * its campaign path, never the absolute one the system error holds; null for another failure.
+ */
+const unopenable = (rel: string, e: unknown): BardoError | null => {
+  const why = UNOPENABLE[errnoOf(e) ?? ""];
+  return why === undefined
+    ? null
+    : bardoError("BAD_FILE", `${rel} cannot be read: ${why[0]}.`, why[1], rel);
+};
 
 const errnoCode = (e: unknown): unknown => (isRecord(e) ? e.code : undefined);
 
@@ -483,6 +532,13 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       return rootResolved;
     };
     const readCapped = (rel: string, decode: (b: Buffer) => string) => {
+      try {
+        return readCappedNow(rel, decode);
+      } catch (e) {
+        throw unopenable(rel, e) ?? e;
+      }
+    };
+    const readCappedNow = (rel: string, decode: (b: Buffer) => string) => {
       const real = resolved(abs(rel));
       if (real === null) return null;
       if (!isUnder(campaignRoot(), real))
@@ -490,6 +546,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           "BAD_FILE",
           `${rel} leads outside the campaign through a symbolic link.`,
           "Replace the link with a real file or folder.",
+          rel,
         );
       const cap = capOf(rel);
       const r = readBounded(real, cap.bytes, cap.parsed);
@@ -499,12 +556,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           "BAD_FILE",
           `${rel} is not a regular file.`,
           nonFileHint(rel),
+          rel,
         );
       if (r.over && !cap.parsed)
         throw bardoError(
           "BAD_FILE",
           `${rel} is larger than ${Math.floor(cap.bytes / (1024 * 1024))} MB.`,
           "Fix the file by hand, then run bardo check.",
+          rel,
         );
       // the same bytes read again (a commit reads the log once per phase) give the same string, which
       // readLog takes as its own without comparing or parsing it again
@@ -589,7 +648,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       Effect.gen(function* () {
         const real = yield* Effect.try({
           try: () => resolved(abs(folder)),
-          catch: internal,
+          catch: (e) => unopenable(`${folder}/`, e) ?? internal(e),
         });
         if (real !== null && !isUnder(campaignRoot(), real))
           return yield* bardoError(
@@ -605,7 +664,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             (e) => isTag(e, "NotFound"),
             (): Effect.Effect<string[]> => Effect.succeed([]),
           ),
-          Effect.mapError(internal),
+          Effect.mapError((e) => unopenable(`${folder}/`, e) ?? internal(e)),
         );
       });
 
@@ -698,6 +757,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${rel}: ${e.message}${e.line ? ` (line ${e.line})` : ""}`,
             "Fix the file by hand, then run bardo check.",
+            rel,
           );
         throw e;
       }
@@ -827,6 +887,8 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             throw bardoError(
               "BAD_FILE",
               `${rel} and ${dup.path} both use the id ${entity.header.id}.`,
+              undefined,
+              rel,
             );
           }
           map.set(entity.header.id, entity);
@@ -983,6 +1045,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${rel} does not parse (${k.issues.join(", ")}).`,
             "Run bardo check.",
+            rel,
           );
         return {
           path: rel,
@@ -1107,12 +1170,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${c.at} is a file, not a folder, so ${rel} cannot be written.`,
             "Move the file away, then run bardo check.",
+            rel,
           );
         if (c.kind === "outside")
           return yield* bardoError(
             "BAD_FILE",
             `${rel} leads outside the campaign through a symbolic link.`,
             "Replace the link with a real file or folder.",
+            rel,
           );
       });
 
@@ -1126,6 +1191,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${rel} is not a regular file.`,
             nonFileHint(rel),
+            rel,
           );
       });
 
@@ -1209,6 +1275,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             "BAD_FILE",
             `${rel} leads outside the campaign through a symbolic link.`,
             "Replace the link with a real file or folder.",
+            rel,
           );
         let renamed = false;
         yield* retryBusy(fs.rename(staged.tmp, staged.target)).pipe(

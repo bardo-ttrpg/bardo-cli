@@ -22,6 +22,7 @@ import {
   isRecord,
   isRefusedPath,
   itemWarnings,
+  kindForFolder,
   knowledgePath,
   knownEntities,
   lastSeq,
@@ -63,10 +64,12 @@ import {
   TRACKED_FOLDERS,
   storyIssues as threadIssues,
   threadPath,
+  tolerantEntities,
   UNDO_KEEP,
   type UndoBlob,
   undoBlobPath,
   undoneSeqs,
+  unreadOf,
   type Warning,
 } from "@bardo/core";
 import { Effect } from "effect";
@@ -338,10 +341,12 @@ const guideIssues = (store: Store, configText: string | null) =>
 
 /**
  * check's story issues, from what can be read: session zero (sessionZeroIssues: its phase comes
- * from the log) and the quests (questIssues; none when the quests, the config or the entities
- * cannot be read, which checkCampaign reports). The party view leaves out every issue about a
- * secret quest, so its count gives none away. A story file check could not read (`refused`) is
- * reported once, as its BAD_FILE: nothing is said of what it may hold.
+ * from the log) and the quests (questIssues; none when the quests or the config cannot be read,
+ * which checkCampaign reports). The party view leaves out every issue about a secret quest, so
+ * its count gives none away. A story file check could not read (`refused`) is reported once, as
+ * its BAD_FILE: nothing is said of what it may hold. The entities are those of the files that
+ * read (`files`), an entity file that does not (refused, or one that does not parse) being there
+ * unread, as checkCampaign has it: nothing is said of what names it, and the rest is checked.
  */
 const storyIssues = (
   store: Store,
@@ -380,15 +385,19 @@ const storyIssues = (
     const loaded = yield* Effect.result(
       Effect.gen(function* () {
         const config = yield* store.config;
-        const { map } = yield* store.entities;
         const st = yield* store.state;
         const { calendar } = yield* calendarOf(store);
         const { events } = yield* store.logs;
-        return { config, map, st, calendar, events };
+        return { config, st, calendar, events };
       }),
     );
     if (loaded._tag === "Failure") return none;
-    const { config, map, st, calendar, events } = loaded.success;
+    const { config, st, calendar, events } = loaded.success;
+    const { entities: map, unparsed } = tolerantEntities(
+      files.filter((f) => kindForFolder(f.path.split("/")[0] ?? "")),
+    );
+    const unreadEntities = unreadOf([...refused, ...unparsed], events.lines);
+    const engine = parseEngine(st) ?? defaultEngine;
     // a player view counts only the events it sees, from the latest of them that touched the
     // quest or thread: a hidden one neither moves a stall count nor starts one
     // the party's from its sight log alone (playerView/stall.ts)
@@ -406,10 +415,11 @@ const storyIssues = (
             setUp: phase !== "setup" && !unread(SESSION_ZERO_PATH),
             eventsSince,
             touched: touched.quest,
-            engine: parseEngine(st) ?? defaultEngine,
+            engine,
             calendar,
             config,
             entities: map,
+            unread: unreadEntities,
           })
     )
       .filter((i) => gm || !i.secret)
@@ -437,9 +447,10 @@ const storyIssues = (
       ),
       quests,
       entities: map,
+      unread: unreadEntities,
       eventsSince,
       touched: touched.thread,
-      engine: parseEngine(st) ?? defaultEngine,
+      engine,
       calendar,
     })
       .filter((i) => gm || !i.secret)
@@ -486,11 +497,24 @@ const storyIssues = (
         ? atlas.doc.polities.map((p) => p.id)
         : [];
       beliefs.push(
-        ...clockWarnings(parseEngine(st) ?? defaultEngine, {
+        ...clockWarnings(engine, {
           events: events.lines,
-          quests,
-          threads: parsedFiles(THREADS_DIR, parseThread),
+          // a quest or thread check could not read is as there as one it read
+          quests: questsUnread
+            ? (engine.clocks ?? []).flatMap((c) =>
+                c.quest === undefined ? [] : [{ id: c.quest }],
+              )
+            : quests,
+          threads: [
+            ...parsedFiles(THREADS_DIR, parseThread),
+            ...(engine.clocks ?? []).flatMap((c) =>
+              c.thread !== undefined && unread(threadPath(c.thread))
+                ? [{ id: c.thread }]
+                : [],
+            ),
+          ],
           entities: map,
+          unread: unreadEntities,
           minutesPerDay: minutesPerDay(calendar),
           polities: atlasPolities,
         }),
