@@ -429,15 +429,15 @@ export const foldSource = (
 /** Whether a fold holds a two-way letter. */
 export const TWO_WAY_IN = new RegExp(`[${Object.keys(TWO_WAY).join("")}]`);
 
-/** Whether `text` (a fold) is what foldSource(key) matches, without seams. */
-export const readsAs = (text: string, key: string): boolean => {
-  const t = Array.from(text);
-  const k = Array.from(key);
-  return (
-    t.length === k.length &&
-    k.every((ch, i) => (MATCHES.get(ch) ?? ch).includes(t[i] ?? ""))
-  );
-};
+/** The letters of a key that a letter of a fold may be read as (foldSource): itself, and each key letter that matches it. */
+export const readBy = (ch: string): readonly string[] =>
+  READ_BY.get(ch) ?? [ch];
+const READ_BY: ReadonlyMap<string, readonly string[]> = (() => {
+  const out = new Map<string, string[]>();
+  for (const [key, reads] of MATCHES)
+    for (const r of reads) out.set(r, [...(out.get(r) ?? [r]), key]);
+  return new Map([...out].map(([r, ks]) => [r, [...new Set(ks)]]));
+})();
 
 /**
  * `text` read as fold reads it, but in its own letters and case: compatibility forms read as their
