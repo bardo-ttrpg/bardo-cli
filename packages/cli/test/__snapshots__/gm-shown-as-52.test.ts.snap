@@ -1,0 +1,388 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the GM's views name by the party's shown-as beside a hidden name (issue #52) > no player view changes: the party's brief and scene are those of before (snapshot) 1`] = `
+"$ bardo brief
+## Now
+- Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.
+- Wren at The Lantern Inn: hp 8, stress 0
+- Tamsin at The Lantern Inn: hp 10, stress 0
+- Here: Hollis
+- Here: a hooded pilgrim
+- Here: Brother Cole
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-5 learn: Wren learned something.
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --json
+{"ok":true,"command":"brief","revision":5,"data":{"view":"party","wordCap":400,"briefWords":80,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-5 learn: Wren learned something.","ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo brief --long
+## Now
+- Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.
+- Wren at The Lantern Inn: hp 8, stress 0
+- Tamsin at The Lantern Inn: hp 10, stress 0
+- Here: Hollis
+- Here: a hooded pilgrim
+- Here: Brother Cole
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-5 learn: Wren learned something.
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --long --json
+{"ok":true,"command":"brief","revision":5,"data":{"view":"party","wordCap":1500,"briefWords":80,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-5 learn: Wren learned something.","ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo brief --for tamsin
+## Now
+- Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.
+- Tamsin at The Lantern Inn: hp 10, stress 0
+- Here: Hollis
+- Here: a hooded pilgrim
+- Here: a scarred monk
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --for tamsin --json
+{"ok":true,"command":"brief","revision":5,"data":{"view":"character","wordCap":400,"briefWords":67,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: a scarred monk"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo scene
+Party view (player-safe). Party: Wren [wren] at lantern-inn, Tamsin [tamsin] at lantern-inn
+
+== The Lantern Inn [lantern-inn] ==
+A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door.
+Exits: Millbrook Square [square] (4 min), a mossy hollow (10 min)
+Here: Hollis [hollis] (npc) — The innkeeper: round, red-faced, forever polishing the same cup.
+Here: a hooded pilgrim (npc) — A pilgrim in a grey hood sits alone by the fire, a staff across her knees.
+Here: Brother Cole [scarred-monk] (npc)
+Here: Tamsin [tamsin] (character) — A broad-shouldered smith who hums while she works.
+Here: Wren [wren] (character) — A wiry scout with a borrowed cloak and quick eyes.
+Things: a sacking bundle
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+$ bardo scene --json
+{"ok":true,"command":"scene","revision":5,"data":{"view":"party","viewer":null,"party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"name":"a mossy hollow","kind":"place","minutes":10}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"scarred-monk","name":"Brother Cole","kind":"npc","text":""},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."},{"id":"wren","name":"Wren","kind":"character","text":"A wiry scout with a borrowed cloak and quick eyes."}],"things":[{"name":"a sacking bundle","kind":"thing"}]}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+
+$ bardo scene --as wren
+Viewing as Wren [wren] (player-safe).
+Sheet: grit=0, role="scout", wits=2, hp=8, stress=0
+
+== The Lantern Inn [lantern-inn] ==
+A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door.
+Exits: Millbrook Square [square] (4 min), a mossy hollow (10 min)
+Here: Hollis [hollis] (npc) — The innkeeper: round, red-faced, forever polishing the same cup.
+Here: a hooded pilgrim (npc) — A pilgrim in a grey hood sits alone by the fire, a staff across her knees.
+Here: Brother Cole [scarred-monk] (npc)
+Here: Tamsin [tamsin] (character) — A broad-shouldered smith who hums while she works.
+Things: a sacking bundle
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+Knows:
+- He gives his name [k_d4862c24a8d6c8f4940938b4]
+
+$ bardo scene --as wren --json
+{"ok":true,"command":"scene","revision":5,"data":{"view":"character","viewer":"wren","party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"name":"a mossy hollow","kind":"place","minutes":10}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"scarred-monk","name":"Brother Cole","kind":"npc","text":""},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."}],"things":[{"name":"a sacking bundle","kind":"thing"}]}],"sheet":{"id":"wren","name":"Wren","facts":{"grit":0,"role":"scout","wits":2},"counters":{"hp":8,"stress":0},"carrying":[]},"knowledge":[{"id":"k_d4862c24a8d6c8f4940938b4","text":"He gives his name","mode":"observed","distrusted":false}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+
+$ bardo scene --as tamsin
+Viewing as Tamsin [tamsin] (player-safe).
+Sheet: grit=2, role="smith", wits=0, hp=10, stress=0
+
+== The Lantern Inn [lantern-inn] ==
+A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door.
+Exits: Millbrook Square [square] (4 min), a mossy hollow (10 min)
+Here: Hollis [hollis] (npc) — The innkeeper: round, red-faced, forever polishing the same cup.
+Here: a hooded pilgrim (npc) — A pilgrim in a grey hood sits alone by the fire, a staff across her knees.
+Here: a scarred monk (npc)
+Here: Wren [wren] (character) — A wiry scout with a borrowed cloak and quick eyes.
+Things: a sacking bundle
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+Knows nothing yet.
+
+$ bardo scene --as tamsin --json
+{"ok":true,"command":"scene","revision":5,"data":{"view":"character","viewer":"tamsin","party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"name":"a mossy hollow","kind":"place","minutes":10}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"name":"a scarred monk","kind":"npc","text":""},{"id":"wren","name":"Wren","kind":"character","text":"A wiry scout with a borrowed cloak and quick eyes."}],"things":[{"name":"a sacking bundle","kind":"thing"}]}],"sheet":{"id":"tamsin","name":"Tamsin","facts":{"grit":2,"role":"smith","wits":0},"counters":{"hp":10,"stress":0},"carrying":[]},"knowledge":[],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+"
+`;
+
+exports[`the GM's views name by the party's shown-as beside a hidden name (issue #52) > no player view changes: the party's brief and scene are those of before (snapshot) 2`] = `
+"$ bardo brief
+## Now
+- Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.
+- Wren at The Lantern Inn: hp 8, stress 0
+- Tamsin at The Lantern Inn: hp 10, stress 0
+- Here: Hollis
+- Here: a hooded pilgrim
+- Here: Brother Cole
+
+## The fight
+- Round 1: a hooded pilgrim's turn.
+- Order: a hooded pilgrim, Wren
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn
+- ev-5 learn: Wren learned something.
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --json
+{"ok":true,"command":"brief","revision":6,"data":{"view":"party","wordCap":400,"briefWords":105,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-5 learn: Wren learned something.","ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo brief --long
+## Now
+- Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.
+- Wren at The Lantern Inn: hp 8, stress 0
+- Tamsin at The Lantern Inn: hp 10, stress 0
+- Here: Hollis
+- Here: a hooded pilgrim
+- Here: Brother Cole
+
+## The fight
+- Round 1: a hooded pilgrim's turn.
+- Order: a hooded pilgrim, Wren
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn
+- ev-5 learn: Wren learned something.
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --long --json
+{"ok":true,"command":"brief","revision":6,"data":{"view":"party","wordCap":1500,"briefWords":105,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-5 learn: Wren learned something.","ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo brief --for tamsin
+## Now
+- Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.
+- Tamsin at The Lantern Inn: hp 10, stress 0
+- Here: Hollis
+- Here: a hooded pilgrim
+- Here: a scarred monk
+
+## The fight
+- Round 1: a hooded pilgrim's turn.
+- Order: a hooded pilgrim, Wren
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --for tamsin --json
+{"ok":true,"command":"brief","revision":6,"data":{"view":"character","wordCap":400,"briefWords":92,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: a scarred monk"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo scene
+Party view (player-safe). Party: Wren [wren] at lantern-inn, Tamsin [tamsin] at lantern-inn
+
+== The Lantern Inn [lantern-inn] ==
+A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door.
+Exits: Millbrook Square [square] (4 min), a mossy hollow (10 min)
+Here: Hollis [hollis] (npc) — The innkeeper: round, red-faced, forever polishing the same cup.
+Here: a hooded pilgrim (npc) — A pilgrim in a grey hood sits alone by the fire, a staff across her knees.
+Here: Brother Cole [scarred-monk] (npc)
+Here: Tamsin [tamsin] (character) — A broad-shouldered smith who hums while she works.
+Here: Wren [wren] (character) — A wiry scout with a borrowed cloak and quick eyes.
+Things: a sacking bundle
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+$ bardo scene --json
+{"ok":true,"command":"scene","revision":6,"data":{"view":"party","viewer":null,"party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"name":"a mossy hollow","kind":"place","minutes":10}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"scarred-monk","name":"Brother Cole","kind":"npc","text":""},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."},{"id":"wren","name":"Wren","kind":"character","text":"A wiry scout with a borrowed cloak and quick eyes."}],"things":[{"name":"a sacking bundle","kind":"thing"}]}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+
+$ bardo scene --as wren
+Viewing as Wren [wren] (player-safe).
+Sheet: grit=0, role="scout", wits=2, hp=8, stress=0
+
+== The Lantern Inn [lantern-inn] ==
+A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door.
+Exits: Millbrook Square [square] (4 min), a mossy hollow (10 min)
+Here: Hollis [hollis] (npc) — The innkeeper: round, red-faced, forever polishing the same cup.
+Here: a hooded pilgrim (npc) — A pilgrim in a grey hood sits alone by the fire, a staff across her knees.
+Here: Brother Cole [scarred-monk] (npc)
+Here: Tamsin [tamsin] (character) — A broad-shouldered smith who hums while she works.
+Things: a sacking bundle
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+Knows:
+- He gives his name [k_d4862c24a8d6c8f4940938b4]
+
+$ bardo scene --as wren --json
+{"ok":true,"command":"scene","revision":6,"data":{"view":"character","viewer":"wren","party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"name":"a mossy hollow","kind":"place","minutes":10}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"scarred-monk","name":"Brother Cole","kind":"npc","text":""},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."}],"things":[{"name":"a sacking bundle","kind":"thing"}]}],"sheet":{"id":"wren","name":"Wren","facts":{"grit":0,"role":"scout","wits":2},"counters":{"hp":8,"stress":0},"carrying":[]},"knowledge":[{"id":"k_d4862c24a8d6c8f4940938b4","text":"He gives his name","mode":"observed","distrusted":false}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+
+$ bardo scene --as tamsin
+Viewing as Tamsin [tamsin] (player-safe).
+Sheet: grit=2, role="smith", wits=0, hp=10, stress=0
+
+== The Lantern Inn [lantern-inn] ==
+A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door.
+Exits: Millbrook Square [square] (4 min), a mossy hollow (10 min)
+Here: Hollis [hollis] (npc) — The innkeeper: round, red-faced, forever polishing the same cup.
+Here: a hooded pilgrim (npc) — A pilgrim in a grey hood sits alone by the fire, a staff across her knees.
+Here: a scarred monk (npc)
+Here: Wren [wren] (character) — A wiry scout with a borrowed cloak and quick eyes.
+Things: a sacking bundle
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+Knows nothing yet.
+
+$ bardo scene --as tamsin --json
+{"ok":true,"command":"scene","revision":6,"data":{"view":"character","viewer":"tamsin","party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"name":"a mossy hollow","kind":"place","minutes":10}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"name":"a scarred monk","kind":"npc","text":""},{"id":"wren","name":"Wren","kind":"character","text":"A wiry scout with a borrowed cloak and quick eyes."}],"things":[{"name":"a sacking bundle","kind":"thing"}]}],"sheet":{"id":"tamsin","name":"Tamsin","facts":{"grit":2,"role":"smith","wits":0},"counters":{"hp":10,"stress":0},"carrying":[]},"knowledge":[],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+"
+`;
+
+exports[`the GM's views name by the party's shown-as beside a hidden name (issue #52) > no player view changes: the party's brief and scene are those of before (snapshot) 3`] = `
+"$ bardo brief
+## Now
+- Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.
+- Wren (nowhere): hp 8, stress 0
+- Tamsin (nowhere): hp 10, stress 0
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-8 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)
+- ev-7 fight: Fight ended after 1 round(s), 0 turn(s); no checks
+- ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn
+- ev-5 learn: Wren learned something.
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --json
+{"ok":true,"command":"brief","revision":8,"data":{"view":"party","wordCap":400,"briefWords":104,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Wren (nowhere): hp 8, stress 0","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-8 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-7 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-5 learn: Wren learned something.","ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo brief --long
+## Now
+- Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.
+- Wren (nowhere): hp 8, stress 0
+- Tamsin (nowhere): hp 10, stress 0
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-8 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)
+- ev-7 fight: Fight ended after 1 round(s), 0 turn(s); no checks
+- ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn
+- ev-5 learn: Wren learned something.
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --long --json
+{"ok":true,"command":"brief","revision":8,"data":{"view":"party","wordCap":1500,"briefWords":104,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Wren (nowhere): hp 8, stress 0","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-8 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-7 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-5 learn: Wren learned something.","ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo brief --for tamsin
+## Now
+- Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.
+- Tamsin (nowhere): hp 10, stress 0
+
+## Open quests
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+## Since the campaign began
+- ev-8 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)
+- ev-7 fight: Fight ended after 1 round(s), 0 turn(s); no checks
+- ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn
+- ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
+
+## Modules
+- On: world, calendar, combat
+
+$ bardo brief --for tamsin --json
+{"ok":true,"command":"brief","revision":8,"data":{"view":"character","wordCap":400,"briefWords":93,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-8 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-7 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-6 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-3 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+
+$ bardo scene
+Party view (player-safe). Party: Wren [wren] (nowhere), Tamsin [tamsin] (nowhere)
+
+== a mossy hollow ==
+Exits: The Lantern Inn [lantern-inn] (10 min)
+Here: Tamsin [tamsin] (character) — A broad-shouldered smith who hums while she works.
+Here: Wren [wren] (character) — A wiry scout with a borrowed cloak and quick eyes.
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+$ bardo scene --json
+{"ok":true,"command":"scene","revision":8,"data":{"view":"party","viewer":null,"party":[{"id":"wren","name":"Wren","at":null},{"id":"tamsin","name":"Tamsin","at":null}],"scenes":[{"place":{"name":"a mossy hollow","kind":"place","text":""},"exits":[{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","minutes":10}],"present":[{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."},{"id":"wren","name":"Wren","kind":"character","text":"A wiry scout with a borrowed cloak and quick eyes."}],"things":[]}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+
+$ bardo scene --as wren
+Viewing as Wren [wren] (player-safe).
+Sheet: grit=0, role="scout", wits=2, hp=8, stress=0
+
+== a mossy hollow ==
+Exits: The Lantern Inn [lantern-inn] (10 min)
+Here: Tamsin [tamsin] (character) — A broad-shouldered smith who hums while she works.
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+Knows:
+- He gives his name [k_d4862c24a8d6c8f4940938b4]
+
+$ bardo scene --as wren --json
+{"ok":true,"command":"scene","revision":8,"data":{"view":"character","viewer":"wren","party":[{"id":"wren","name":"Wren","at":null},{"id":"tamsin","name":"Tamsin","at":null}],"scenes":[{"place":{"name":"a mossy hollow","kind":"place","text":""},"exits":[{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","minutes":10}],"present":[{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."}],"things":[]}],"sheet":{"id":"wren","name":"Wren","facts":{"grit":0,"role":"scout","wits":2},"counters":{"hp":8,"stress":0},"carrying":[]},"knowledge":[{"id":"k_d4862c24a8d6c8f4940938b4","text":"He gives his name","mode":"observed","distrusted":false}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+
+$ bardo scene --as tamsin
+Viewing as Tamsin [tamsin] (player-safe).
+Sheet: grit=2, role="smith", wits=0, hp=10, stress=0
+
+== a mossy hollow ==
+Exits: The Lantern Inn [lantern-inn] (10 min)
+Here: Wren [wren] (character) — A wiry scout with a borrowed cloak and quick eyes.
+
+Quests:
+- Main quest q0: The silent bell (next: Learn what happened to the bell)
+
+Knows nothing yet.
+
+$ bardo scene --as tamsin --json
+{"ok":true,"command":"scene","revision":8,"data":{"view":"character","viewer":"tamsin","party":[{"id":"wren","name":"Wren","at":null},{"id":"tamsin","name":"Tamsin","at":null}],"scenes":[{"place":{"name":"a mossy hollow","kind":"place","text":""},"exits":[{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","minutes":10}],"present":[{"id":"wren","name":"Wren","kind":"character","text":"A wiry scout with a borrowed cloak and quick eyes."}],"things":[]}],"sheet":{"id":"tamsin","name":"Tamsin","facts":{"grit":2,"role":"smith","wits":0},"counters":{"hp":10,"stress":0},"carrying":[]},"knowledge":[],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+"
+`;

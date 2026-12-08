@@ -1,0 +1,3 @@
+### Changed
+
+- **The GM's views say what the party calls someone whose name it has not learned.** `bardo brief --gm`, `bardo scene --gm` (with `--as`, its sheet too) and a fight's order (`bardo fight --gm`, a fight's `--gm-reply`, the brief's fight) write the shown-as beside such a name: `Here: Sister Ide (the party sees: a hooded pilgrim)`. Narrate by that. A person, place or thing the party has learned the name of, or that has no shown-as, reads as before, and so does every player view. With `--json`, the scene's places, exits, people and things, its sheet, and the fight's order and current turn carry it as `shownAs` beside `name`.
