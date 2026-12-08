@@ -1153,9 +1153,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           if (realRoot === null) {
             const r = realPathOf(root);
             if (r === "missing" || r === "unresolved")
-              throw new Error(
-                `The campaign folder ${root} cannot be resolved.`,
-              );
+              throw new Error("The campaign folder cannot be resolved.");
             realRoot = r;
           }
           return containmentOf(root, realRoot, rel);

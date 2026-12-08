@@ -242,7 +242,8 @@ export function unreadShown(
   message: string,
 ): { readonly kind: string; readonly message: string } | null {
   const kind = UNREAD_KINDS.find(([re]) => re.test(path));
-  if (kind === undefined) return null;
+  // a folder's name (tables/) is no secret
+  if (kind === undefined || !path.endsWith(".md")) return null;
   const rest = message.startsWith(`${path} `)
     ? message.slice(path.length)
     : null;
