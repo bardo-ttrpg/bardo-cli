@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   accessSync,
   constants as fsConstants,
@@ -376,7 +377,34 @@ const onFile = <A>(rel: string, access: "read" | "write", op: () => A): A => {
 };
 
 /** A commit context that carries the engine state it was made from. */
-type EngineContext = CommitContext & { readonly state: EngineState };
+type EngineContext = CommitContext & {
+  readonly state: EngineState;
+  /** The campaign secret made for this command, when its state had none (writePlan keeps it). */
+  readonly minted: () => string | null;
+  /** Whether the state holds a secret that is not one, and a command asked for it. */
+  readonly secretInvalid: () => boolean;
+};
+
+/**
+ * The key of `.bardo/state.json` that holds the campaign's secret (hex), made once, the first time
+ * a command asks for it, and kept by every later commit and undo like any key Bardo does not own
+ * (state.ts). An older Bardo ignores it and keeps it.
+ */
+export const SECRET_STATE_KEY = "secret";
+const SECRET = /^[0-9a-f]{32,128}$/;
+/** The state's secret key holds something that is not a secret (a hand edit): never replaced silently. */
+export const secretInvalid = (st: State) =>
+  st[SECRET_STATE_KEY] !== undefined &&
+  !(
+    typeof st[SECRET_STATE_KEY] === "string" &&
+    SECRET.test(st[SECRET_STATE_KEY])
+  );
+
+const badSecret = bardoError(
+  "BAD_CAMPAIGN",
+  `The "${SECRET_STATE_KEY}" key of .bardo/state.json does not hold a campaign secret (16 to 64 bytes as hex).`,
+  `Put .bardo/state.json back from a backup or version control (git), or remove the "${SECRET_STATE_KEY}" key to make a new secret: claims told under the old one will not be recognised as told by the same teller.`,
+);
 
 /** What a file's header protects, or null when the text is no entity file. */
 const protectionOf = (text: string): Protected | null => {
@@ -1732,10 +1760,19 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         );
         // A campaign made before session zero keeps no mirror: it has no gate to guard.
         const { [SETUP_STATE_KEY]: _old, ...rest } = st;
+        const secret = ctx.minted();
+        const kept: State =
+          secret === null ? st : { ...st, [SECRET_STATE_KEY]: secret };
         const mirrored: State =
           mirror === "legacy"
-            ? { ...rest, bardo: 1, revision: st.revision, clock: st.clock }
-            : { ...st, [SETUP_STATE_KEY]: mirror };
+            ? {
+                ...rest,
+                ...(secret === null ? {} : { [SECRET_STATE_KEY]: secret }),
+                bardo: 1,
+                revision: st.revision,
+                clock: st.clock,
+              }
+            : { ...kept, [SETUP_STATE_KEY]: mirror };
         for (const c of plan.changes) {
           // First, so a hand-named entity file (npcs/Hollis.md) is the BAD_INPUT `check`
           // warns about (ID_MISMATCH), not the gate's INTERNAL.
@@ -2058,6 +2095,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const decided = Effect.isEffect(d) ? yield* d : d;
             // what the commit decides from now on (the gates, the sights, the writes) reads anew
             forgetAll();
+            if (ctx.secretInvalid()) return yield* badSecret;
             if (isRefusal(decided)) return yield* fromRefusal(decided);
             if ("noop" in decided)
               return {
@@ -2083,6 +2121,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const d2 = decide(ctx2);
             const again = Effect.isEffect(d2) ? yield* d2 : d2;
             forgetAll();
+            if (ctx2.secretInvalid()) return yield* badSecret;
             if (isRefusal(again)) return yield* fromRefusal(again);
             if ("noop" in again)
               return {
@@ -2102,12 +2141,27 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
 
     const contextAt = (st: State, seq: number): EngineContext => {
       const date = now();
+      const stored = st[SECRET_STATE_KEY];
+      const invalid = secretInvalid(st);
+      let asked = false;
+      let minted: string | null = null;
       return {
         seq,
         ts: date.toISOString(),
         today: dayOf(date),
         minute: st.clock,
         state: engineOf(st),
+        secret: () => {
+          if (invalid) {
+            asked = true;
+            return "";
+          }
+          if (typeof stored === "string") return stored;
+          minted ??= randomBytes(16).toString("hex");
+          return minted;
+        },
+        minted: () => minted,
+        secretInvalid: () => asked,
       };
     };
 
