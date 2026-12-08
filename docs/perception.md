@@ -222,6 +222,7 @@ Example: Wren's backpack is closed, with a letter inside. Tamsin, beside her, pe
   - a `--gm` event (a GM-only roll, thread or clue) replies as the GM's view.
   - `test/gm-flags.test.ts` lists each command's flags.
 - A refusal names only what the GM typed (an id), never where a far person is or what they hold.
+- A file Bardo cannot read (a link out of the campaign, a link to itself, a file it may not open, a pipe) refuses every command that reads it, in every view: no view is built from part of a folder, and the GM must repair the file anyway. A party view's refusal, and the party's `check`, name such a file only by its kind ("a table", "a story file", "an entity file", "a knowledge file") when it is a table, a thread or clue, an entity's or a knowledge file: whether it is GM-only, and the name it hides, may be written in that file alone, which the lens cannot read. The same refusal comes whether the file is GM-only or not. `--gm` views name it; files of other kinds (rules, sessions, `bardo.json`, `.bardo/`) are named in every view. No reply holds a path of the machine, only campaign paths.
 
 ## Story records
 
