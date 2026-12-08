@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   accessSync,
   constants as fsConstants,
@@ -377,7 +378,19 @@ const onFile = <A>(rel: string, access: "read" | "write", op: () => A): A => {
 };
 
 /** A commit context that carries the engine state it was made from. */
-type EngineContext = CommitContext & { readonly state: EngineState };
+type EngineContext = CommitContext & {
+  readonly state: EngineState;
+  /** The campaign secret made for this command, when its state had none (writePlan keeps it). */
+  readonly minted: () => string | null;
+};
+
+/**
+ * The key of `.bardo/state.json` that holds the campaign's secret (hex), made once, the first time
+ * a command asks for it, and kept by every later commit and undo like any key Bardo does not own
+ * (state.ts). An older Bardo ignores it and keeps it.
+ */
+export const SECRET_STATE_KEY = "secret";
+const SECRET = /^[0-9a-f]{32,128}$/;
 
 /** What a file's header protects, or null when the text is no entity file. */
 const protectionOf = (text: string): Protected | null => {
@@ -1898,10 +1911,19 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         );
         // A campaign made before session zero keeps no mirror: it has no gate to guard.
         const { [SETUP_STATE_KEY]: _old, ...rest } = st;
+        const secret = ctx.minted();
+        const kept: State =
+          secret === null ? st : { ...st, [SECRET_STATE_KEY]: secret };
         const mirrored: State =
           mirror === "legacy"
-            ? { ...rest, bardo: 1, revision: st.revision, clock: st.clock }
-            : { ...st, [SETUP_STATE_KEY]: mirror };
+            ? {
+                ...rest,
+                ...(secret === null ? {} : { [SECRET_STATE_KEY]: secret }),
+                bardo: 1,
+                revision: st.revision,
+                clock: st.clock,
+              }
+            : { ...kept, [SETUP_STATE_KEY]: mirror };
         for (const c of plan.changes) {
           // First, so a hand-named entity file (npcs/Hollis.md) is the BAD_INPUT `check`
           // warns about (ID_MISMATCH), not the gate's INTERNAL.
@@ -2237,12 +2259,20 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
 
     const contextAt = (st: State, seq: number): EngineContext => {
       const date = now();
+      const stored = st[SECRET_STATE_KEY];
+      let minted: string | null = null;
       return {
         seq,
         ts: date.toISOString(),
         today: dayOf(date),
         minute: st.clock,
         state: engineOf(st),
+        secret: () => {
+          if (typeof stored === "string" && SECRET.test(stored)) return stored;
+          minted ??= randomBytes(16).toString("hex");
+          return minted;
+        },
+        minted: () => minted,
       };
     };
 

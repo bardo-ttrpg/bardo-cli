@@ -1,3 +1,4 @@
+import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
@@ -14,3 +15,7 @@ export const sha256Hex = (text: string | Uint8Array): Sha256 =>
   bytesToHex(
     sha256(typeof text === "string" ? utf8ToBytes(text) : text),
   ) as Sha256;
+
+/** Lowercase hex HMAC-SHA-256 of `text` under `key` (both UTF-8). */
+export const hmacSha256Hex = (key: string, text: string): string =>
+  bytesToHex(hmac(sha256, utf8ToBytes(key), utf8ToBytes(text)));

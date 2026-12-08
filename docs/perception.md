@@ -242,6 +242,7 @@ Example: Wren's backpack is closed, with a letter inside. Tamsin, beside her, pe
 - A thread without `--gm` shows to every party view; a `--gm` thread, its close and reopen, to none.
 - A clue shows only once a party character finds it, and what it points to only if the party knows that target.
 - A telling shows to the teller, the listener and everyone where the teller stands, with what was told; the GM's reason only when it is about a party character.
+  - The ids of the claims it leaves name the teller by its id, or, for a teller the party knows only by a shown-as, by a tag `x` plus 12 hex digits of an HMAC-SHA-256 of its id under the campaign's secret. The secret is made once, by the CLI, the first time a hidden teller tells (or a distrust looks for one), and lives only in `.bardo/state.json` (key `secret`): in no view, export, handout, recap, `--json` reply or log line. Nobody can hash a guessed id to confirm who told them something, or link two tellings to one hidden person by anything but the claims' words. Claims made before the secret carry the bare SHA-256 tag (`x` plus the first 12 hex digits); they are never rewritten, and distrust, a second telling and the held-claim checks match both forms.
 - `learn` shows in full to the learner's own view; the party's view reads only that they learned or forgot something.
 - A recap is player-facing and refused when it holds GM-only words.
 
