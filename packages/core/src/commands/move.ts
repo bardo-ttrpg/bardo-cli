@@ -279,6 +279,25 @@ const lacking = (
 };
 
 /**
+ * Whether the party may name this place in its reply: the GM names every place, the party only a
+ * place it has seen, or one a party character is at, so a secret place it has not found reads as
+ * no place at all (issue #112).
+ */
+const partyMayName = (
+  place: Entity,
+  world: Pick<MoveWorld, "entities" | "config" | "knowledge" | "gmView">,
+): boolean => {
+  const only = new Map([[place.header.id, place]]);
+  return (
+    Boolean(world.gmView) ||
+    seesPlace(only, place.header.id, viewKnows(world)) ||
+    world.config.party.some(
+      (id) => world.entities.get(id)?.header.at === place.header.id,
+    )
+  );
+};
+
+/**
  * A secret place a party mover has not discovered: the party reads it as no place at all, unless
  * one of its characters knows it, when the reply says who has not found it (issue #77).
  */
@@ -292,18 +311,6 @@ function hiddenDestination(
   >,
 ): Refusal | null {
   const only = new Map([[place.header.id, place]]);
-  // the party's reply never names a secret place it has not found, whoever moves (issue #112)
-  if (
-    !world.gmView &&
-    !seesPlace(only, place.header.id, viewKnows(world)) &&
-    !world.config.party.some(
-      (id) => world.entities.get(id)?.header.at === place.header.id,
-    )
-  )
-    return refuse(
-      "UNKNOWN_ENTITY",
-      `No place has the id “${place.header.id}”.`,
-    );
   if (seesPlace(only, place.header.id, know)) return null;
   const hint = `bardo discover ${place.header.id} --by <character> after a check, bardo tell, or move --force --reason for story fiat.`;
   if (world.gmView)
@@ -559,6 +566,9 @@ export function decideMove(
         );
     }
     if (here?.header.kind !== "place" || !exit) {
+      // the party's reply never names a secret place it has not found, whoever moves (issue #112)
+      if (!partyMayName(place, world))
+        return refuse("UNKNOWN_ENTITY", `No place has the id “${input.to}”.`);
       const listed = exitsSeen(world.entities, here, listing)
         .map((x) => {
           const s = show(x.to);

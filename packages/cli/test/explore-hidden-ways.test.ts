@@ -291,7 +291,7 @@ describe("hidden ways and secret places", () => {
   );
 
   it(
-    "moving an NPC to a secret place the party has not found never names it in the party's reply (issue #112)",
+    "an NPC's move to a secret place the party has not found never names it in the party's reply, and still goes by a real exit (issue #112)",
     async () => {
       const dir = await campaign();
       await ok(dir, "add", "place", "The Sunken Vault", "--gm", "--id", "cave");
@@ -306,6 +306,9 @@ describe("hidden ways and secret places", () => {
       expect((json.json?.error as { code?: string } | undefined)?.code).toBe(
         "UNKNOWN_ENTITY",
       );
+      expect(
+        (json.json?.error as { message?: string } | undefined)?.message,
+      ).toBe("No place has the id “cave”.");
       expect(json.stdout + json.stderr).not.toContain("Sunken Vault");
       const text = await bardoIn(dir, "move", "hollis", "--to", "cave");
       expect(text.stdout + text.stderr).not.toContain("Sunken Vault");
@@ -318,6 +321,19 @@ describe("hidden ways and secret places", () => {
         "--gm-reply",
       );
       expect(gm.stdout + gm.stderr).toContain("The Sunken Vault");
+      await ok(
+        dir,
+        "exit",
+        "lantern-inn",
+        "cave",
+        "--minutes",
+        "2",
+        "--both",
+        "--gm",
+      );
+      const taken = await ok(dir, "move", "hollis", "--to", "cave");
+      expect(taken.stdout).toContain("Hollis leaves.");
+      expect(taken.stdout + taken.stderr).not.toContain("Sunken Vault");
     },
     60_000 * SLOW,
   );
