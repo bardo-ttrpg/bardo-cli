@@ -528,11 +528,13 @@ describe("hidden ways and secret places", () => {
         },
         "places/cove.md",
       );
+      // no exit leads from a place to itself: "already there" would tell where Hollis is (#122)
       await refused(
         ["move", "hollis", "--to", "cove"],
         {
-          code: "ALREADY_THERE",
-          message: "Hollis cannot go to Far Cove: already there.",
+          code: "NO_EXIT",
+          message:
+            "Hollis cannot go to Far Cove: no exit leads straight there.",
         },
         "Hollis is already at Far Cove.",
       );
@@ -550,8 +552,9 @@ describe("hidden ways and secret places", () => {
         [
           ["hollis", "hooded-pilgrim"],
           {
-            code: "ALREADY_THERE",
-            message: "Hollis cannot go to Far Cove: already there.",
+            code: "NO_EXIT",
+            message:
+              "Hollis cannot go to Far Cove: no exit leads straight there.",
           },
         ],
         [
@@ -559,7 +562,7 @@ describe("hidden ways and secret places", () => {
           {
             code: "NO_EXIT",
             message:
-              "a hooded pilgrim cannot go to Far Cove: no exit leads straight there.",
+              "A hooded pilgrim cannot go to Far Cove: no exit leads straight there.",
           },
         ],
       ] as const)
@@ -811,5 +814,432 @@ describe("hidden ways and secret places", () => {
       ]);
     },
     60_000 * SLOW,
+  );
+
+  it(
+    "a move with a party character tells nothing of where an NPC the party does not see is; one standing with the party keeps the whole refusal (issue #122)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "Far Cove", "--id", "cove");
+      const gm = ["--force", "--reason", "fiat", "--gm-reply"];
+      const hint = "--gm-reply gives the whole reply.";
+      const said = (r: { stdout: string; stderr: string }) =>
+        r.stdout + r.stderr;
+      /** The party's reply, text and --json; the GM's, whole, exactly as before. */
+      const replies = async (
+        args: string[],
+        party: { code: string; message: string; hint: string | null },
+        gmText: string,
+        gmError: { code: string; message: string; hint: string | null },
+      ) => {
+        const r = await bardoIn(dir, ...args, "--json");
+        expect(r.json?.error, args.join(" ")).toEqual(party);
+        expect(said(await bardoIn(dir, ...args)), args.join(" ")).toBe(
+          `error ${party.code}: ${party.message}\nhint: ${party.hint}\n`,
+        );
+        expect(said(await bardoIn(dir, ...args, "--gm-reply"))).toBe(gmText);
+        expect(
+          (await bardoIn(dir, ...args, "--gm-reply", "--json")).json?.error,
+        ).toEqual(gmError);
+      };
+      // 1. Hollis at the ford, which has no exit to the square
+      await ok(dir, "move", "hollis", "--to", "ford", ...gm);
+      const ford = {
+        code: "NO_EXIT",
+        message:
+          "Hollis cannot go straight to Millbrook Square from Millbrook Ford.",
+        hint: "Exits: The Old Mill [old-mill] (20 min). Use bardo travel for a longer route, or move --force --reason for story fiat.",
+      };
+      await replies(
+        ["move", "wren", "hollis", "--to", "square"],
+        {
+          code: "NO_EXIT",
+          message:
+            "Hollis cannot go to Millbrook Square: no exit leads straight there.",
+          hint,
+        },
+        `error NO_EXIT: ${ford.message}\nhint: ${ford.hint}\n`,
+        ford,
+      );
+      // a hidden way from where Hollis stands, which the party knows and Wren has not found
+      await ok(dir, "exit", "ford", "square", "--minutes", "9", "--gm");
+      await ok(dir, "move", "tamsin", "--to", "ford", ...gm);
+      await ok(dir, "discover", "ford:square", "--by", "tamsin");
+      await ok(dir, "move", "tamsin", "--to", "lantern-inn", ...gm);
+      const hidden = {
+        code: "HIDDEN_WAY",
+        message:
+          "The way from Millbrook Ford to Millbrook Square is hidden, and a party character on the move has not discovered it.",
+        hint: "bardo discover square --by <character> after a check, bardo tell, or move --force --reason for story fiat.",
+      };
+      await replies(
+        ["move", "wren", "hollis", "--to", "square"],
+        {
+          code: "NO_EXIT",
+          message:
+            "Hollis cannot go to Millbrook Square: no exit leads straight there.",
+          hint,
+        },
+        `error HIDDEN_WAY: ${hidden.message}\nhint: ${hidden.hint}\n`,
+        hidden,
+      );
+      await ok(dir, "exit", "ford", "square", "--remove", "--gm");
+      // 2. Hollis already at the cove reads as Hollis anywhere else with no exit to it
+      await ok(dir, "move", "hollis", "--to", "cove", ...gm);
+      const there = {
+        code: "ALREADY_THERE",
+        message: "Hollis is already at Far Cove.",
+        hint: null,
+      };
+      const noExit = {
+        code: "NO_EXIT",
+        message: "Hollis cannot go to Far Cove: no exit leads straight there.",
+        hint,
+      };
+      await replies(
+        ["move", "hollis", "wren", "--to", "cove"],
+        noExit,
+        `error ALREADY_THERE: ${there.message}\n`,
+        there,
+      );
+      const atCove = [];
+      for (const json of [[], ["--json"]])
+        atCove.push(
+          said(
+            await bardoIn(
+              dir,
+              "move",
+              "hollis",
+              "wren",
+              "--to",
+              "cove",
+              ...json,
+            ),
+          ),
+        );
+      await ok(dir, "move", "hollis", "--to", "ford", ...gm);
+      const atFord = [];
+      for (const json of [[], ["--json"]])
+        atFord.push(
+          said(
+            await bardoIn(
+              dir,
+              "move",
+              "hollis",
+              "wren",
+              "--to",
+              "cove",
+              ...json,
+            ),
+          ),
+        );
+      expect(atCove).toEqual(atFord);
+      // forced, nothing else refuses it: the refusal names only what was typed
+      await ok(dir, "move", "hollis", "--to", "cove", ...gm);
+      expect(
+        (
+          await bardoIn(
+            dir,
+            ...["move", "hollis", "wren", "--to", "cove"],
+            ...["--force", "--reason", "fiat", "--json"],
+          )
+        ).json?.error,
+      ).toEqual({
+        code: "ALREADY_THERE",
+        message: "Hollis cannot go to Far Cove: already there.",
+        hint,
+      });
+      // 3. an untimed exit from where Hollis stands: no warning in the party's reply
+      await ok(dir, "exit", "lantern-inn", "ford", "--minutes", "2");
+      await ok(dir, "exit", "cove", "ford");
+      const went = await ok(
+        dir,
+        ...["move", "wren", "hollis", "--to", "ford", "--json"],
+      );
+      expect(went.json?.warnings).toEqual([]);
+      expect(said(went)).not.toMatch(/Cove|cove/);
+      await ok(dir, "undo");
+      const warning = {
+        path: "places/cove.md",
+        code: "LEG_TIME_UNKNOWN",
+        message:
+          "The exit from Far Cove to Millbrook Ford has no time, so the clock did not move for it. Set its minutes (place-id: minutes) in places/cove.md.",
+      };
+      const gmWent = await ok(
+        dir,
+        ...["move", "wren", "hollis", "--to", "ford", "--gm-reply", "--json"],
+      );
+      expect(gmWent.json?.warnings).toEqual([warning]);
+      await ok(dir, "undo");
+      // a party character standing with Hollis: the party sees him, and its reply is whole
+      await ok(dir, "move", "tamsin", "--to", "cove", ...gm);
+      const seen = await ok(
+        dir,
+        ...["move", "wren", "hollis", "--to", "ford", "--json"],
+      );
+      expect(seen.json?.warnings).toEqual([warning]);
+      await ok(dir, "undo");
+      expect(
+        (await bardoIn(dir, "move", "hollis", "wren", "--to", "cove", "--json"))
+          .json?.error,
+      ).toEqual(there);
+      await ok(dir, "move", "hollis", "--to", "ford", ...gm);
+      await ok(dir, "move", "tamsin", "--to", "ford", ...gm);
+      expect(
+        (
+          await bardoIn(
+            dir,
+            "move",
+            "wren",
+            "hollis",
+            "--to",
+            "square",
+            "--json",
+          )
+        ).json?.error,
+      ).toEqual(ford);
+    },
+    120_000 * SLOW,
+  );
+
+  it(
+    "an NPC the party does not see, already at the place typed, reads as one with no exit or route there; a refusal starts with a capital (issue #122)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "Lonely Isle", "--id", "isle");
+      const gm = ["--force", "--reason", "fiat", "--gm-reply"];
+      const hint = "--gm-reply gives the whole reply.";
+      const said = (r: { stdout: string; stderr: string }) =>
+        r.stdout + r.stderr;
+      const both = async (...args: string[]) => [
+        said(await bardoIn(dir, ...args)),
+        said(await bardoIn(dir, ...args, "--json")),
+      ];
+      await ok(dir, "move", "hollis", "--to", "ford", ...gm);
+      const there: Record<string, string[]> = {};
+      for (const c of ["move", "travel", "route"])
+        there[c] = await both(c, "hollis", "--to", "ford");
+      expect(JSON.parse(there.move?.[1] ?? "").error).toEqual({
+        code: "NO_EXIT",
+        message:
+          "Hollis cannot go to Millbrook Ford: no exit leads straight there.",
+        hint,
+      });
+      expect(JSON.parse(there.travel?.[1] ?? "").error).toEqual({
+        code: "NO_ROUTE",
+        message:
+          "Hollis cannot go to Millbrook Ford: no route of exits leads there.",
+        hint,
+      });
+      // the GM's reply is as before
+      for (const c of ["move", "travel"])
+        expect(
+          said(await bardoIn(dir, c, "hollis", "--to", "ford", "--gm-reply")),
+          c,
+        ).toBe(
+          c === "move"
+            ? "error ALREADY_THERE: Hollis is already at Millbrook Ford.\n"
+            : "error ALREADY_THERE: They are already at Millbrook Ford.\n",
+        );
+      // the same reply as from a place with no exit there (move), or no route (travel, route)
+      await ok(dir, "move", "hollis", "--to", "square", ...gm);
+      expect(await both("move", "hollis", "--to", "ford")).toEqual(there.move);
+      await ok(dir, "move", "hollis", "--to", "isle", ...gm);
+      for (const c of ["travel", "route"])
+        expect(await both(c, "hollis", "--to", "ford"), c).toEqual(there[c]);
+      // an NPC standing with the party is seen there: already there, with a capital
+      expect(
+        (
+          await bardoIn(
+            dir,
+            ...["move", "hooded-pilgrim", "--to", "lantern-inn", "--json"],
+          )
+        ).json?.error,
+      ).toEqual({
+        code: "ALREADY_THERE",
+        message:
+          "A hooded pilgrim cannot go to The Lantern Inn: already there.",
+        hint,
+      });
+      expect(
+        (
+          await bardoIn(
+            dir,
+            ...["travel", "hooded-pilgrim", "hollis", "--to", "old-mill"],
+            "--json",
+          )
+        ).json?.error,
+      ).toEqual({
+        code: "NOT_TOGETHER",
+        message:
+          "A hooded pilgrim and Hollis cannot go to The Old Mill: they start at different places.",
+        hint,
+      });
+      // with a party character, the whole refusal, a shown-as name first with a capital too
+      expect(
+        (
+          await bardoIn(
+            dir,
+            ...["move", "hooded-pilgrim", "wren", "--to", "old-mill", "--json"],
+          )
+        ).json?.error,
+      ).toEqual({
+        code: "NO_EXIT",
+        message:
+          "A hooded pilgrim cannot go straight to The Old Mill from The Lantern Inn.",
+        hint: "Exits: Millbrook Square [square] (4 min). Use bardo travel for a longer route, or move --force --reason for story fiat.",
+      });
+      expect(
+        said(
+          await bardoIn(
+            dir,
+            ...["move", "hooded-pilgrim", "wren", "--to", "old-mill"],
+            "--gm-reply",
+          ),
+        ),
+      ).toBe(
+        "error NO_EXIT: Sister Ide cannot go straight to The Old Mill from The Lantern Inn.\nhint: Exits: Millbrook Square [square] (4 min). Use bardo travel for a longer route, or move --force --reason for story fiat.\n",
+      );
+    },
+    60_000 * SLOW,
+  );
+
+  it(
+    "the party's line of a move with an NPC names only where its own characters set out from; the GM's names every start (issue #121)",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "place", "The Den", "--gm", "--id", "den");
+      await ok(dir, "add", "place", "Far Cove", "--id", "cove");
+      await ok(dir, "add", "place", "Far Shore", "--id", "shore");
+      await ok(dir, "exit", "den", "shore", "--minutes", "4");
+      await ok(dir, "exit", "ford", "shore", "--minutes", "4");
+      await ok(dir, "exit", "cove", "shore", "--minutes", "4");
+      const gm = ["--force", "--reason", "fiat", "--gm-reply"];
+      await ok(dir, "move", "wren", "--to", "cove", "--force", "--reason", "x");
+      await ok(dir, "move", "hollis", "--to", "den", ...gm);
+      const went = await ok(dir, "move", "wren", "hollis", "--to", "shore");
+      expect(went.stdout).not.toMatch(/Den|\bden\b/);
+      const party =
+        "Wren, Hollis moved from Far Cove and elsewhere to Far Shore (4m)";
+      const gmLine =
+        "Wren, Hollis moved from Far Cove and The Den to Far Shore (4m)";
+      for (const v of [
+        ["history"],
+        ["history", "--json"],
+        ["history", "--as", "wren"],
+        ["brief", "--long"],
+        ["search", "shore"],
+        ["session", "draft"],
+      ]) {
+        const out = (await ok(dir, ...v)).stdout;
+        expect(out, v.join(" ")).toContain(party);
+        expect(out, v.join(" ")).not.toMatch(/Den\b|"den"/);
+      }
+      expect((await ok(dir, "search", "den")).stdout).not.toContain("Wren");
+      for (const v of [
+        ["history", "--gm"],
+        ["session", "draft", "--gm"],
+      ])
+        expect((await ok(dir, ...v)).stdout, v.join(" ")).toContain(gmLine);
+      // the sight log stores the party's line, and the GM's summary is whole
+      const last = JSON.parse(
+        readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")
+          .trim()
+          .split("\n")
+          .at(-1) ?? "",
+      );
+      expect(last.summary).toBe(gmLine);
+      expect(JSON.stringify(last.sights)).not.toMatch(/Den\b|"den"/);
+      expect(last.sights.by[":party"].line).toBe(party);
+      // undo's reply reads the line as the party read it
+      const undone = await ok(dir, "undo");
+      expect(undone.stdout).toContain(`move: ${party}`);
+      expect(undone.stdout).not.toMatch(/Den\b/);
+      expect((await ok(dir, "history", "--gm")).stdout).toContain(
+        `Undid event ${last.seq}: ${gmLine}`,
+      );
+      // an NPC far off at an ordinary place: the party saw it arrive, not set out
+      await ok(dir, "move", "hollis", "--to", "ford", ...gm);
+      await ok(dir, "move", "wren", "hollis", "--to", "shore");
+      const far = (await ok(dir, "history", "-n", "1")).stdout;
+      expect(far).toContain(party);
+      expect((await ok(dir, "history", "-n", "1", "--gm")).stdout).toContain(
+        "Wren, Hollis moved from Far Cove and Millbrook Ford to Far Shore (4m)",
+      );
+      // an NPC that sets out with a party character: the party's line is the whole one
+      await ok(
+        dir,
+        "move",
+        "wren",
+        "hollis",
+        "--to",
+        "cove",
+        "--force",
+        "--reason",
+        "x",
+      );
+      await ok(dir, "move", "hollis", "wren", "--to", "shore");
+      expect((await ok(dir, "history", "-n", "1")).stdout).toContain(
+        "Hollis, Wren moved from Far Cove to Far Shore (4m)",
+      );
+    },
+    60_000 * SLOW,
+  );
+
+  it(
+    "twins that differ only in the secret place an NPC sets out from with a party character read alike in every party view (issue #121)",
+    async () => {
+      const twin = async (start: string) => {
+        const dir = await campaign();
+        await ok(dir, "add", "place", "Far Shore", "--id", "shore");
+        for (const [name, id] of [
+          ["The Den", "den"],
+          ["The Sunken Vault", "vault"],
+        ] as const) {
+          await ok(dir, "add", "place", name, "--gm", "--id", id);
+          await ok(dir, "exit", id, "shore", "--minutes", "4");
+        }
+        await ok(dir, "add", "place", "Far Cove", "--id", "cove");
+        await ok(dir, "exit", "cove", "shore", "--minutes", "4");
+        await ok(
+          dir,
+          "move",
+          "wren",
+          "--to",
+          "cove",
+          "--force",
+          "--reason",
+          "x",
+        );
+        await ok(
+          dir,
+          "move",
+          "hollis",
+          "--to",
+          start,
+          "--force",
+          "--reason",
+          "x",
+          "--gm-reply",
+        );
+        await ok(dir, "condition", "wren", "add", "winded", "--for", "2m");
+        await ok(dir, "move", "wren", "hollis", "--to", "shore");
+        return dir;
+      };
+      const [a, b] = [await twin("den"), await twin("vault")];
+      expect((await ok(a, "history", "-n", "1")).stdout).toContain(
+        "Wren, Hollis moved from Far Cove and elsewhere to Far Shore (4m); Wren is no longer winded",
+      );
+      expect(await views(b)).toEqual(await views(a));
+      const undo = async (dir: string) =>
+        (await ok(dir, "undo")).stdout.replace(/event \d+/, "event N");
+      expect(await undo(b)).toEqual(await undo(a));
+      // the GM's views tell them apart
+      expect((await ok(a, "history", "--gm")).stdout).toContain("The Den");
+      expect((await ok(b, "history", "--gm")).stdout).toContain(
+        "The Sunken Vault",
+      );
+    },
+    240_000 * SLOW,
   );
 });
