@@ -8,7 +8,7 @@ Undid event 1 (record: The bell rings.). Restored: knowledge of Hollis, knowledg
 
 $ bardo record The bell rings. --json
 exit 0
-{"ok":true,"command":"record","revision":4,"data":{"event":"ev-4","text":"The bell rings.","gm":false,"place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"},{"id":"tamsin","name":"Tamsin"},{"id":"wren","name":"Wren"}],"session":"sessions/<date>.md"},"warnings":[]}
+{"ok":true,"command":"record","revision":3,"data":{"event":"ev-4","text":"The bell rings.","gm":false,"place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"},{"id":"tamsin","name":"Tamsin"},{"id":"wren","name":"Wren"}],"session":"sessions/<date>.md"},"warnings":[]}
 
 $ bardo record The thief hides. --gm
 exit 0
@@ -20,7 +20,7 @@ Undid the latest event.
 
 $ bardo record The thief hides. --gm --json
 exit 0
-{"ok":true,"command":"record","revision":7,"data":{"event":"ev-7","gm":true,"place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[],"session":"sessions/<date>.md"},"warnings":[]}
+{"ok":true,"command":"record","revision":3,"data":{"event":"ev-7","gm":true,"place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[],"session":"sessions/<date>.md"},"warnings":[]}
 
 $ bardo record A whisper. --who hooded-pilgrim,wren
 exit 0
@@ -32,7 +32,7 @@ Undid event 4 (record: A whisper.). Restored: knowledge of a hooded pilgrim, kno
 
 $ bardo record A whisper. --who hooded-pilgrim,wren --json
 exit 0
-{"ok":true,"command":"record","revision":10,"data":{"event":"ev-10","text":"A whisper.","gm":false,"place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[{"name":"a hooded pilgrim"},{"id":"wren","name":"Wren"}],"session":"sessions/<date>.md"},"warnings":[]}
+{"ok":true,"command":"record","revision":6,"data":{"event":"ev-10","text":"A whisper.","gm":false,"place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[{"name":"a hooded pilgrim"},{"id":"wren","name":"Wren"}],"session":"sessions/<date>.md"},"warnings":[]}
 
 $ bardo record Water rises. --at silverbriar
 exit 0
@@ -44,7 +44,7 @@ Undid the latest event.
 
 $ bardo record Water rises. --at silverbriar --json
 exit 0
-{"ok":true,"command":"record","revision":13,"data":{"seen":false,"line":null,"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1}},"warnings":[]}
+{"ok":true,"command":"record","revision":6,"data":{"seen":false,"line":null,"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1}},"warnings":[]}
 
 $ bardo record A cart passes. --at square
 exit 0
@@ -56,7 +56,7 @@ Undid the latest event.
 
 $ bardo record A cart passes. --at square --json
 exit 0
-{"ok":true,"command":"record","revision":16,"data":{"seen":false,"line":null,"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1}},"warnings":[]}
+{"ok":true,"command":"record","revision":6,"data":{"seen":false,"line":null,"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1}},"warnings":[]}
 
 $ bardo learn wren The bell is cracked.
 exit 0
@@ -68,7 +68,7 @@ Undid event 7 (learn: Wren learned something.). Restored: knowledge of Wren.
 
 $ bardo learn wren The bell is cracked. --json
 exit 0
-{"ok":true,"command":"learn","revision":19,"data":{"event":"ev-19","who":"wren","claim":"k_f74df10c5b350d81e325d5e8","mode":"observed","text":"The bell is cracked.","from":null,"name":null,"secret":null},"warnings":[]}
+{"ok":true,"command":"learn","revision":9,"data":{"event":"ev-19","who":"wren","claim":"k_f74df10c5b350d81e325d5e8","mode":"observed","text":"The bell is cracked.","from":null,"name":null,"secret":null},"warnings":[]}
 
 $ bardo learn tamsin Hollis owes money. --from hooded-pilgrim
 exit 0
@@ -80,7 +80,7 @@ Undid event 10 (learn: Tamsin learned something.). Restored: knowledge of Tamsin
 
 $ bardo learn tamsin Hollis owes money. --from hooded-pilgrim --json
 exit 0
-{"ok":true,"command":"learn","revision":22,"data":{"event":"ev-22","who":"tamsin","claim":"k_650cb9090753c5622433381e","mode":"told","text":"Hollis owes money.","from":"hooded-pilgrim","name":null,"secret":null},"warnings":[]}
+{"ok":true,"command":"learn","revision":12,"data":{"event":"ev-22","who":"tamsin","claim":"k_650cb9090753c5622433381e","mode":"told","text":"Hollis owes money.","from":"hooded-pilgrim","name":null,"secret":null},"warnings":[]}
 
 $ bardo learn wren She is Sister Ide. --name hooded-pilgrim
 exit 0
@@ -92,7 +92,7 @@ Undid event 13 (learn: Wren learned something.). Restored: knowledge of Wren.
 
 $ bardo learn wren She is Sister Ide. --name hooded-pilgrim --json
 exit 0
-{"ok":true,"command":"learn","revision":25,"data":{"event":"ev-25","who":"wren","claim":"k_8a678e8bcc80ee0bb1be46a0","mode":"observed","text":"She is Sister Ide.","from":null,"name":"hooded-pilgrim","secret":null},"warnings":[]}
+{"ok":true,"command":"learn","revision":15,"data":{"event":"ev-25","who":"wren","claim":"k_8a678e8bcc80ee0bb1be46a0","mode":"observed","text":"She is Sister Ide.","from":null,"name":"hooded-pilgrim","secret":null},"warnings":[]}
 
 $ bardo learn wren The bell is cracked.
 exit 0
@@ -106,7 +106,7 @@ warning ALREADY_KNOWN: wren already holds this (k_f74df10c5b350d81e325d5e8).
 
 $ bardo learn wren The bell is cracked. --json
 exit 0
-{"ok":true,"command":"learn","revision":25,"data":{"event":null,"who":"wren","claim":"k_f74df10c5b350d81e325d5e8","text":"The bell is cracked."},"warnings":[{"code":"ALREADY_KNOWN","message":"wren already holds this (k_f74df10c5b350d81e325d5e8)."}]}
+{"ok":true,"command":"learn","revision":15,"data":{"event":null,"who":"wren","claim":"k_f74df10c5b350d81e325d5e8","text":"The bell is cracked."},"warnings":[{"code":"ALREADY_KNOWN","message":"wren already holds this (k_f74df10c5b350d81e325d5e8)."}]}
 
 $ bardo learn wren --forget k_f74df10c5b350d81e325d5e8
 exit 0
@@ -118,7 +118,7 @@ Undid event 16 (learn: Wren forgot something.). Restored: knowledge of Wren.
 
 $ bardo learn wren --forget k_f74df10c5b350d81e325d5e8 --json
 exit 0
-{"ok":true,"command":"learn","revision":28,"data":{"event":"ev-28","who":"wren","forgot":"k_f74df10c5b350d81e325d5e8"},"warnings":[]}
+{"ok":true,"command":"learn","revision":18,"data":{"event":"ev-28","who":"wren","forgot":"k_f74df10c5b350d81e325d5e8"},"warnings":[]}
 
 $ bardo learn nobody x
 exit 2

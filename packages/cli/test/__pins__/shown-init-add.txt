@@ -18,7 +18,7 @@ Undid the latest event.
 
 $ bardo add place The Yard --exit gate:3 --json
 exit 0
-{"ok":true,"command":"add","revision":4,"data":{"kind":"place","id":"the-yard","name":"The Yard","path":"places/the-yard.md","at":null,"party":[],"secrets":0,"gmText":false,"seq":4},"warnings":[{"code":"DANGLING_EXIT","message":"The exit to “gate” leads nowhere yet. Add that place too."}]}
+{"ok":true,"command":"add","revision":1,"data":{"kind":"place","id":"the-yard","name":"The Yard","path":"places/the-yard.md","at":null,"party":[],"secrets":0,"gmText":false,"seq":4},"warnings":[{"code":"DANGLING_EXIT","message":"The exit to “gate” leads nowhere yet. Add that place too."}]}
 
 $ bardo add place The Gate --id gate
 exit 0
@@ -30,7 +30,7 @@ Undid the latest event.
 
 $ bardo add place The Gate --id gate --json
 exit 0
-{"ok":true,"command":"add","revision":7,"data":{"kind":"place","id":"gate","name":"The Gate","path":"places/gate.md","at":null,"party":[],"secrets":0,"gmText":false,"seq":7},"warnings":[]}
+{"ok":true,"command":"add","revision":1,"data":{"kind":"place","id":"gate","name":"The Gate","path":"places/gate.md","at":null,"party":[],"secrets":0,"gmText":false,"seq":7},"warnings":[]}
 
 $ bardo add character Ash --at the-yard --fact wits=2 --counter hp=5
 exit 0
@@ -42,7 +42,7 @@ Undid the latest event.
 
 $ bardo add character Ash --at the-yard --fact wits=2 --counter hp=5 --json
 exit 0
-{"ok":true,"command":"add","revision":10,"data":{"kind":"character","id":"ash","name":"Ash","path":"characters/ash.md","at":"the-yard","party":["ash"],"secrets":0,"gmText":false,"seq":10},"warnings":[]}
+{"ok":true,"command":"add","revision":1,"data":{"kind":"character","id":"ash","name":"Ash","path":"characters/ash.md","at":"the-yard","party":["ash"],"secrets":0,"gmText":false,"seq":10},"warnings":[]}
 
 $ bardo add npc Mara Vell --at the-yard --shown-as a masked guard --secret oath=crown --gm-text She is the heir. --text A guard in a mask.
 exit 0
@@ -54,7 +54,7 @@ Undid the latest event.
 
 $ bardo add npc Mara Vell --at the-yard --shown-as a masked guard --secret oath=crown --gm-text She is the heir. --text A guard in a mask. --json
 exit 0
-{"ok":true,"command":"add","revision":13,"data":{"kind":"npc","id":"masked-guard","shownAs":"a masked guard","path":"npcs/masked-guard.md","at":"the-yard","party":["ash"],"secrets":1,"gmText":true,"seq":13},"warnings":[]}
+{"ok":true,"command":"add","revision":1,"data":{"kind":"npc","id":"masked-guard","shownAs":"a masked guard","path":"npcs/masked-guard.md","at":"the-yard","party":["ash"],"secrets":1,"gmText":true,"seq":13},"warnings":[]}
 
 $ bardo add thing Rope --at ash
 exit 0
@@ -66,7 +66,7 @@ Undid the latest event.
 
 $ bardo add thing Rope --at ash --json
 exit 0
-{"ok":true,"command":"add","revision":16,"data":{"kind":"thing","id":"rope","name":"Rope","path":"things/rope.md","at":"ash","party":["ash"],"secrets":0,"gmText":false,"seq":16},"warnings":[]}
+{"ok":true,"command":"add","revision":1,"data":{"kind":"thing","id":"rope","name":"Rope","path":"things/rope.md","at":"ash","party":["ash"],"secrets":0,"gmText":false,"seq":16},"warnings":[]}
 
 $ bardo add npc Mara Vell
 exit 0

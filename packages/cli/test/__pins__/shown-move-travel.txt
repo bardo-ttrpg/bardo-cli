@@ -18,7 +18,7 @@ Undid event 2 (move: Wren, Tamsin moved from The Lantern Inn to Millbrook Square
 
 $ bardo move wren tamsin --to square --json
 exit 0
-{"ok":true,"command":"move","revision":6,"data":{"movers":[{"id":"wren","name":"Wren"},{"id":"tamsin","name":"Tamsin"}],"to":{"id":"square","name":"Millbrook Square"},"clock":{"minute":4,"text":"Restday 14 Sowing, year 412, 00:04 (Spring)","day":1},"fired":[{"id":"c1","text":"The bell rings.","place":null,"witnesses":[{"id":"tamsin","name":"Tamsin"},{"id":"wren","name":"Wren"}]}],"minutes":4,"forced":false,"reason":null},"warnings":[]}
+{"ok":true,"command":"move","revision":4,"data":{"movers":[{"id":"wren","name":"Wren"},{"id":"tamsin","name":"Tamsin"}],"to":{"id":"square","name":"Millbrook Square"},"clock":{"minute":4,"text":"Restday 14 Sowing, year 412, 00:04 (Spring)","day":1},"fired":[{"id":"c1","text":"The bell rings.","place":null,"witnesses":[{"id":"tamsin","name":"Tamsin"},{"id":"wren","name":"Wren"}]}],"minutes":4,"forced":false,"reason":null},"warnings":[]}
 
 $ bardo move hooded-pilgrim --to square
 exit 0
@@ -30,7 +30,7 @@ Undid event 5 (move: a hooded pilgrim arrives. Time passed: 4m, to Restday 14 So
 
 $ bardo move hooded-pilgrim --to square --json
 exit 0
-{"ok":true,"command":"move","revision":9,"data":{"seen":false,"line":"a hooded pilgrim arrives. Time passed: 4m, to Restday 14 Sowing, year 412, 00:08 (Spring)","clock":{"minute":8,"text":"Restday 14 Sowing, year 412, 00:08 (Spring)","day":1}},"warnings":[]}
+{"ok":true,"command":"move","revision":7,"data":{"seen":false,"line":"a hooded pilgrim arrives. Time passed: 4m, to Restday 14 Sowing, year 412, 00:08 (Spring)","clock":{"minute":8,"text":"Restday 14 Sowing, year 412, 00:08 (Spring)","day":1}},"warnings":[]}
 
 $ bardo move wren --to silverbriar
 exit 2
@@ -55,7 +55,7 @@ Undid the latest event.
 
 $ bardo move hollis --to ford --force --reason A dream --json
 exit 0
-{"ok":true,"command":"move","revision":13,"data":{"seen":false,"line":null,"clock":{"minute":4,"text":"Restday 14 Sowing, year 412, 00:04 (Spring)","day":1}},"warnings":[]}
+{"ok":true,"command":"move","revision":8,"data":{"seen":false,"line":null,"clock":{"minute":4,"text":"Restday 14 Sowing, year 412, 00:04 (Spring)","day":1}},"warnings":[]}
 
 $ bardo travel wren tamsin --to ford
 exit 0
@@ -69,7 +69,7 @@ Undid event 9 (travel: Wren, Tamsin travelled from Millbrook Square to Millbrook
 
 $ bardo travel wren tamsin --to ford --json
 exit 0
-{"ok":true,"command":"travel","revision":16,"data":{"movers":[{"id":"wren","name":"Wren"},{"id":"tamsin","name":"Tamsin"}],"to":{"id":"ford","name":"Millbrook Ford"},"clock":{"minute":40,"text":"Restday 14 Sowing, year 412, 00:40 (Spring)","day":1},"legs":[{"from":{"id":"square","name":"Millbrook Square"},"to":{"id":"old-mill","name":"The Old Mill"},"minutes":16,"arrive":{"minute":20,"text":"Restday 14 Sowing, year 412, 00:20 (Spring)","day":1}},{"from":{"id":"old-mill","name":"The Old Mill"},"to":{"id":"ford","name":"Millbrook Ford"},"minutes":20,"arrive":{"minute":40,"text":"Restday 14 Sowing, year 412, 00:40 (Spring)","day":1}}],"fired":[],"minutes":36,"by":null,"factor":1},"warnings":[]}
+{"ok":true,"command":"travel","revision":11,"data":{"movers":[{"id":"wren","name":"Wren"},{"id":"tamsin","name":"Tamsin"}],"to":{"id":"ford","name":"Millbrook Ford"},"clock":{"minute":40,"text":"Restday 14 Sowing, year 412, 00:40 (Spring)","day":1},"legs":[{"from":{"id":"square","name":"Millbrook Square"},"to":{"id":"old-mill","name":"The Old Mill"},"minutes":16,"arrive":{"minute":20,"text":"Restday 14 Sowing, year 412, 00:20 (Spring)","day":1}},{"from":{"id":"old-mill","name":"The Old Mill"},"to":{"id":"ford","name":"Millbrook Ford"},"minutes":20,"arrive":{"minute":40,"text":"Restday 14 Sowing, year 412, 00:40 (Spring)","day":1}}],"fired":[],"minutes":36,"by":null,"factor":1},"warnings":[]}
 
 $ bardo travel wren --to old-mill --by horse
 exit 0
@@ -82,7 +82,7 @@ Undid event 12 (travel: Wren travelled from Millbrook Ford to The Old Mill by ho
 
 $ bardo travel wren --to old-mill --by horse --json
 exit 0
-{"ok":true,"command":"travel","revision":19,"data":{"movers":[{"id":"wren","name":"Wren"}],"to":{"id":"old-mill","name":"The Old Mill"},"clock":{"minute":50,"text":"Restday 14 Sowing, year 412, 00:50 (Spring)","day":1},"legs":[{"from":{"id":"ford","name":"Millbrook Ford"},"to":{"id":"old-mill","name":"The Old Mill"},"minutes":10,"arrive":{"minute":50,"text":"Restday 14 Sowing, year 412, 00:50 (Spring)","day":1}}],"fired":[],"minutes":10,"by":"horse","factor":0.5},"warnings":[]}
+{"ok":true,"command":"travel","revision":14,"data":{"movers":[{"id":"wren","name":"Wren"}],"to":{"id":"old-mill","name":"The Old Mill"},"clock":{"minute":50,"text":"Restday 14 Sowing, year 412, 00:50 (Spring)","day":1},"legs":[{"from":{"id":"ford","name":"Millbrook Ford"},"to":{"id":"old-mill","name":"The Old Mill"},"minutes":10,"arrive":{"minute":50,"text":"Restday 14 Sowing, year 412, 00:50 (Spring)","day":1}}],"fired":[],"minutes":10,"by":"horse","factor":0.5},"warnings":[]}
 
 $ bardo travel hooded-pilgrim --to old-mill
 exit 0
@@ -94,7 +94,7 @@ Undid event 15 (move: a hooded pilgrim arrives. Time passed: 20m, to Restday 14 
 
 $ bardo travel hooded-pilgrim --to old-mill --json
 exit 0
-{"ok":true,"command":"travel","revision":22,"data":{"seen":false,"line":"a hooded pilgrim arrives. Time passed: 20m, to Restday 14 Sowing, year 412, 01:10 (Spring)","clock":{"minute":70,"text":"Restday 14 Sowing, year 412, 01:10 (Spring)","day":1}},"warnings":[]}
+{"ok":true,"command":"travel","revision":17,"data":{"seen":false,"line":"a hooded pilgrim arrives. Time passed: 20m, to Restday 14 Sowing, year 412, 01:10 (Spring)","clock":{"minute":70,"text":"Restday 14 Sowing, year 412, 01:10 (Spring)","day":1}},"warnings":[]}
 
 $ bardo move wren --to ford
 exit 0

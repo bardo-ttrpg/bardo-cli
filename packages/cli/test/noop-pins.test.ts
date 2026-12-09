@@ -157,7 +157,8 @@ describe("rules approve: already approved", () => {
     expect(j.code).toBe(0);
     expect(j.json.ok).toBe(true);
     expect(j.json.command).toBe("rules");
-    expect(j.json.revision).toBe(n);
+    // the party's count: of the two events, it saw a line of one
+    expect(j.json.revision).toBe(1);
     expect(j.json.data).toMatchObject({ roll: "2d6" });
     expect(snapshot(dir, false)).toEqual(before);
     expect(events(dir)).toHaveLength(n);
@@ -200,7 +201,8 @@ describe("world seed: the world already holds everything", () => {
     expect(j.code).toBe(0);
     expect(j.json.ok).toBe(true);
     expect(j.json.command).toBe("world");
-    expect(j.json.revision).toBe(n);
+    // the party saw no line of the seed's event
+    expect(j.json.revision).toBe(0);
     expect(j.json.data).toMatchObject({ files: 0 });
     expect(snapshot(dir, false)).toEqual(before);
     expect(events(dir)).toHaveLength(n);

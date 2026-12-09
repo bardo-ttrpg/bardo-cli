@@ -78,7 +78,8 @@ describe("a campaign made before modules", () => {
     const dir = shipped();
     const old = config(dir);
     const r = await bardoIn(dir, "add", "character", "Ash", "--json");
-    expect(r.json).toMatchObject({ ok: true, command: "add", revision: 2 });
+    // the party saw neither the upgrade nor the new character's file: its own count stays 0
+    expect(r.json).toMatchObject({ ok: true, command: "add", revision: 0 });
     expect(commands(dir)).toEqual(["upgrade", "add"]);
     const now = config(dir);
     expect(now).toEqual({
@@ -145,7 +146,7 @@ describe("a campaign made before modules", () => {
     const r = await bardoIn(dir, "check", "--fix", "--json");
     expect(r.json).toMatchObject({
       ok: true,
-      revision: 1,
+      revision: 0,
       data: { upgraded: true },
     });
     expect(commands(dir)).toEqual(["upgrade"]);
