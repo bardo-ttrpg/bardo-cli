@@ -13,6 +13,8 @@ export function viewNumbers(log: readonly SeenEvent[]): {
   const byPlace = new Map<number, number>();
   let place = 0;
   for (const event of log) {
+    // a sight log holds each event once; should one repeat, its first place stands
+    if (bySeq.has(event.seq)) continue;
     place += 1;
     bySeq.set(event.seq, place);
     byPlace.set(place, event.seq);

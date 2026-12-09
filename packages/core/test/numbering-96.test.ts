@@ -39,6 +39,13 @@ describe("player view numbers its own events (issue #96)", () => {
     expect(b.toView(2)).toBe(null);
     expect(b.toView(4)).toBe(null);
   });
+  it("an event that repeats keeps its first place, so the numbers still map both ways", () => {
+    const nums = viewNumbers([seen(3), seen(3), seen(5)]);
+    expect(nums.toView(3)).toBe(1);
+    expect(nums.toSeq(1)).toBe(3);
+    expect(nums.toView(5)).toBe(2);
+    expect(nums.toSeq(2)).toBe(5);
+  });
   it("an empty log numbers nothing", () => {
     const nums = viewNumbers([]);
     expect(nums.toView(1)).toBe(null);

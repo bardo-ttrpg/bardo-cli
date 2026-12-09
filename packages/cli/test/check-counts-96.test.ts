@@ -50,4 +50,36 @@ describe("check counts only what the party perceives (issue #96)", () => {
     },
     30_000 * SLOW,
   );
+  it(
+    "a roll the party does not see (an NPC's far away), and its undo, move none of its counts",
+    async () => {
+      const a = await played("Oda checks the mule.");
+      const b = await played("Oda checks the mule.");
+      const ok = async (...args: string[]) =>
+        expect((await bardoIn(b, ...args)).code).toBe(0);
+      await ok(
+        "add",
+        "npc",
+        "Ghost",
+        "--id",
+        "g1",
+        "--at",
+        "ford",
+        "--shown-as",
+        "a pale shape",
+      );
+      await ok("roll", "1d20", "--who", "g1", "--reason", "far");
+      const ca = countsOf((await bardoIn(a, "check", "--json")).json);
+      const cb = countsOf((await bardoIn(b, "check", "--json")).json);
+      expect(ca).not.toBeNull();
+      expect(cb).toEqual(ca);
+      // undone, the roll is voided: the party does not see that either
+      await ok("undo");
+      const undone = await bardoIn(b, "check", "--json");
+      expect(countsOf(undone.json)).toEqual(ca);
+      // nor does check name a roll it never saw
+      expect(JSON.stringify(undone.json)).not.toMatch(/Roll r-/);
+    },
+    30_000 * SLOW,
+  );
 });

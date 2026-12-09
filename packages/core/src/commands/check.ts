@@ -1152,11 +1152,18 @@ export function checkCampaign(input: CheckInput): CheckReport {
       ? labelledRepeatsOf(input.dice.lines, input.events.lines)
       : new Map<string, Reroll>();
   // The party's counts, like its warnings, leave GM-only rolls out: they never learn one happened.
+  // With its sight log, also every roll it did not see (an NPC's far away): only those its sight
+  // log shows count or warn (#96).
+  const seenRolls =
+    input.gm === true || input.seen === undefined
+      ? null
+      : new Set(input.seen.log.flatMap((e) => e.sight.rolls));
   let rolls = 0;
   let voidedSeen = 0;
   for (const d of input.dice.lines) {
     if (d.type !== "roll") continue;
     if (d.gm === true && input.gm !== true) continue;
+    if (seenRolls !== null && !seenRolls.has(d.id)) continue;
     rolls++;
     if (voided.has(d.id)) voidedSeen++;
     if (d.reason === null && d.check === null && !voided.has(d.id))
