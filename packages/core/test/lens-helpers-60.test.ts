@@ -290,9 +290,9 @@ describe("a protection normalized the way output is sanitized (normalProtected, 
     expect(
       normalProtected({
         id: "pilgrim",
-        names: ["Sis​ter Ide", "I­de"],
-        shownAs: "a hooded‮ pilgrim",
-        secrets: ["black​-sigil"],
+        names: ["Sis\u200bter Ide", "I\u00adde"],
+        shownAs: "a hooded\u202e pilgrim",
+        secrets: ["black\u200b-sigil"],
       }),
     ).toStrictEqual({
       id: "pilgrim",
@@ -303,7 +303,7 @@ describe("a protection normalized the way output is sanitized (normalProtected, 
   });
   it("drops a name that is empty once normalized", () => {
     expect(
-      normalProtected({ ...p, names: ["Sister Ide", " ", "​"] })?.names,
+      normalProtected({ ...p, names: ["Sister Ide", " ", "\u200b"] })?.names,
     ).toEqual(["Sister Ide"]);
   });
   it("returns null when nothing is left to hide", () => {
@@ -312,8 +312,8 @@ describe("a protection normalized the way output is sanitized (normalProtected, 
       normalProtected({ id: "wren", names: ["Wren"], secrets: ["4242"] }),
     ).toBeNull();
   });
-  it("hides nothing behind a shown_as that is blank once normalized", () => {
-    for (const shownAs of ["   ", "​­"]) {
+  it("reads a shown_as blank once normalized as none, so it hides no name (entityFile.ts refuses a blank shown_as)", () => {
+    for (const shownAs of ["   ", "\u200b\u00ad"]) {
       expect(
         normalProtected({ id: "a", names: ["Ide"], shownAs, secrets: [] }),
       ).toBeNull();
@@ -466,7 +466,7 @@ describe("a secret a viewer has learned (secretTokensOf, learnedSecrets)", () =>
     const lens = lensOf(world(IDE), [told("pilgrim", "word", "red-sigil")]);
     expect(lens.redact("the black-sigil")).toBe(`the ${HIDDEN}`);
   });
-  it("does not hide a secret that is not searchable (a number)", () => {
+  it("leaves a number in prose shown (SECURITY.md: a number is never searched for)", () => {
     expect(lensOf(world(IDE)).redact("the code is 4242")).toBe(
       "the code is 4242",
     );
@@ -506,7 +506,7 @@ describe("a secret a viewer has learned (secretTokensOf, learnedSecrets)", () =>
       ]).redact("the black-sigil"),
     ).toBe("the black-sigil");
   });
-  it("shows a secret the viewer learned even where the entity holds the value as an open fact the viewer has not learned", () => {
+  it("shows a secret the viewer has learned, though the entity also lists the value as an open fact", () => {
     const both =
       '---\nbardo: npc\nid: scholar\nname: "Scholar"\nsecret:\n  word: "black-sigil"\nfacts:\n  note: "black-sigil"\n---\n';
     expect(
@@ -546,7 +546,7 @@ describe("a secret a viewer has learned (secretTokensOf, learnedSecrets)", () =>
         ).redact("the black-sigil"),
       ).toBe(`the ${HIDDEN}`);
     });
-    it("hides nothing for a value that is not searchable, even when a viewer learned it", () => {
+    it("leaves a revealed number shown once a viewer learned it (SECURITY.md: a number is never searched for)", () => {
       const open =
         '---\nbardo: npc\nid: scholar\nname: "Scholar"\nfacts:\n  code: 4242\n---\n';
       expect(
@@ -555,7 +555,7 @@ describe("a secret a viewer has learned (secretTokensOf, learnedSecrets)", () =>
         ),
       ).toBe("code 4242");
     });
-    it("is not a secret at all when its value is not searchable", () => {
+    it("leaves an open fact's number in prose shown (SECURITY.md: a number is never searched for)", () => {
       const open =
         '---\nbardo: npc\nid: scholar\nname: "Scholar"\nfacts:\n  code: 4242\n---\n';
       expect(lensOf(world(open)).redact("code 4242")).toBe("code 4242");
@@ -636,7 +636,7 @@ describe("the marks beside a hidden name in a text (marksBefore, marksAfter, len
     );
     expect(l.redact("We rest at the Inn")).toBe(`We rest at the ${HIDDEN}`);
   });
-  it("reads a known name that is the hidden name but for the marks around it as the hidden name", () => {
+  it("hides a known entity's name that is also a hidden name", () => {
     const l = lensOf(
       world(
         '---\nbardo: place\nid: kai\nname: "Kai"\n---\n',
