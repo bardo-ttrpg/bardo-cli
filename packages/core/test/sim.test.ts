@@ -2,6 +2,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
+import { isValidId } from "../src/campaign/path.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
 import type { EventLine } from "../src/log/events.ts";
@@ -742,7 +743,7 @@ describe("an NPC's goals (#76)", () => {
   it("every goal of an NPC fills in time, oldest first, and it ends at the last one's place (property)", () => {
     fc.assert(
       fc.property(
-        fc.uniqueArray(fc.stringMatching(/^[a-z]{1,6}$/), {
+        fc.uniqueArray(fc.stringMatching(/^[a-z]{1,6}$/).filter(isValidId), {
           minLength: 2,
           maxLength: 3,
         }),

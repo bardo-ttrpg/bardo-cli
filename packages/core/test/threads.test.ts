@@ -3,6 +3,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
+import { isValidId } from "../src/campaign/path.ts";
 import {
   clueView,
   decideClueFound,
@@ -21,7 +22,7 @@ import {
 import { makeLens } from "../src/views/lens.ts";
 
 const word = fc.stringMatching(/^[A-Za-z][A-Za-z ,.'!?-]{0,40}[A-Za-z.!?]$/);
-const ident = fc.stringMatching(/^[a-z][a-z0-9-]{0,10}$/);
+const ident = fc.stringMatching(/^[a-z][a-z0-9-]{0,10}$/).filter(isValidId);
 const nat = fc.nat({ max: 1_000_000 });
 
 const thread = fc.record({
