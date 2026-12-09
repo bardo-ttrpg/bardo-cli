@@ -366,7 +366,7 @@ describe("P3-2: the session commands' replies print only reserved words", () => 
       "Session 1 start: Xqz. End it with session draft and session end.\n",
     );
     expect(draft.split("\n")[0]).toBe(
-      "Session 1 draft (party view): events after event 4.",
+      "Session 1 draft (party view): events after event 1.",
     );
     expect(before.split("\n")[0]).toMatch(
       /^No session is running\. Draft \(party view\): events after event 0\.$/,

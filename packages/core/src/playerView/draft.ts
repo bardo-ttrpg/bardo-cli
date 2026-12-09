@@ -1,5 +1,6 @@
 import { resolveNames, type SeenEvent } from "../sight/sight.ts";
 import type { Namer } from "./history.ts";
+import { printedNumber } from "./numbering.ts";
 import { undoneIn } from "./rerolls.ts";
 
 /**
@@ -18,6 +19,10 @@ export function playerDraft(
   },
 ) {
   const undone = undoneIn(log);
+  const num = printedNumber(log, input.view);
+  const lastSeen = log.findLast(
+    (s) => s.seq <= input.since && s.sight.line !== null,
+  );
   const inRange = log.filter(
     (s) =>
       s.seq > input.since && s.sight.undoes === undefined && !undone.has(s.seq),
@@ -48,9 +53,9 @@ export function playerDraft(
   return {
     view: input.view,
     sessionNo: input.sessionNo,
-    sinceEvent: input.since,
+    sinceEvent: lastSeen === undefined ? 0 : num(lastSeen.seq),
     draftEvents: seen.map(({ s, summary }) => ({
-      seq: s.seq,
+      seq: num(s.seq),
       command: s.sight.command,
       summary,
     })),
