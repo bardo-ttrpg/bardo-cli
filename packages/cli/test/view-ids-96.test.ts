@@ -157,4 +157,76 @@ describe("a player's reply names events and rolls by the view's numbers (issue #
     },
     120_000 * SLOW,
   );
+  // real rolls r-1, r-2 and r-3 exist in the campaign, so each look-alike below collides with one
+  const lookalike = async () => {
+    const dir = copyExample();
+    made.push(dir);
+    await ok(dir, "roll", "1d20", "--gm", "--reason", "ambush");
+    await ok(dir, "roll", "1d20", "--who", "tamsin", "--reason", "a");
+    await ok(dir, "roll", "1d20", "--who", "tamsin", "--reason", "b");
+    return dir;
+  };
+  const both = async (dir: string, ...args: string[]) =>
+    [
+      await bardoIn(dir, ...args),
+      await bardoIn(dir, ...args, "--json"),
+    ] as const;
+  const typed = "the gate marked r-2 opens ev-3 and r-1-2";
+  it(
+    "an entity id that looks like a roll id is left as typed, in text and --json",
+    async () => {
+      const dir = await lookalike();
+      const text = await bardoIn(dir, "add", "thing", "Crate", "--id", "r-2");
+      expect(text.stdout).toContain("Added thing r-2 (things/r-2.md)");
+      const json = await bardoIn(
+        dir,
+        "add",
+        "thing",
+        "Sack",
+        "--id",
+        "r-3",
+        "--json",
+      );
+      expect((json.json as unknown as { data: { id: string } }).data.id).toBe(
+        "r-3",
+      );
+      // a later command that names it, and one that refuses its id
+      for (const args of [
+        ["thing", "r-2"],
+        ["add", "thing", "Crate", "--id", "r-2"],
+      ])
+        for (const r of await both(dir, ...args)) {
+          expect(r.stdout + r.stderr, args.join(" ")).toContain("r-2");
+          expect(r.stdout + r.stderr, args.join(" ")).not.toMatch(/\br-0\b/);
+        }
+    },
+    120_000 * SLOW,
+  );
+  it(
+    "a record's text with r-2 and ev-3 is left as typed, in text and --json",
+    async () => {
+      const dir = await lookalike();
+      const [, json] = await both(dir, "record", typed);
+      expect(
+        (json.json as unknown as { data: { text: string } }).data.text,
+      ).toBe(typed);
+      for (const r of await both(dir, "history")) {
+        expect(r.stdout).toContain(typed);
+        expect(r.stdout).not.toMatch(/\b(r|ev)-0\b/);
+      }
+    },
+    120_000 * SLOW,
+  );
+  it(
+    "a fact value r-1 is left as typed, in text and --json",
+    async () => {
+      const dir = await lookalike();
+      const [text, json] = await both(dir, "set", "wren", "mark=r-1");
+      expect(text.stdout).toContain('mark set to "r-1"');
+      expect(json.stdout).not.toMatch(/\br-0\b/);
+      const shown = await bardoIn(dir, "scene", "--json");
+      expect(shown.stdout).not.toMatch(/\br-0\b/);
+    },
+    120_000 * SLOW,
+  );
 });

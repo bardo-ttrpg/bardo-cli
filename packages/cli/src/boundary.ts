@@ -492,20 +492,40 @@ const rendered = (
 
 /**
  * What a player's reply counts by its view (#96): its `revision` (how many events the party view
- * saw a line of, up to the latest one, as its own history numbers them, or 0), and `ids`, which
- * prints the ids it names by the view's numbers: `ev-N` and `r-N` carry the campaign's own
- * counter, so a hidden event or roll would move them.
+ * saw a line of, up to the latest one, as its own history numbers them, or 0), and the ids it
+ * names. `ev-N` and `r-N` carry the campaign's own counter, so a hidden event or roll would move
+ * them: `ids` prints them by the view's numbers, and only where Bardo put one, never in a string
+ * the player or the GM typed (an entity id `r-7`, a record's text).
  */
 interface ViewCount {
   readonly revision: number;
+  /** Rewrites the id fields of a reply's data or warnings; remembers each id it rewrote. */
   readonly ids: (value: unknown) => unknown;
-  /** A text a command wrote itself, which names the events its own data does (`Recorded ev-9`). */
-  readonly textIds: (text: string, data: unknown) => string;
+  /** A text or message of the same reply: only the ids `ids` rewrote, exactly. */
+  readonly textIds: (text: string) => string;
 }
 const noIds: ViewCount = { revision: 0, ids: (v) => v, textIds: (t) => t };
 
-const ROLL_ID = /\br-\d+(?:-\d+|-w\d+)?\b/g;
-const EVENT_ID = /^ev-(\d+)$/;
+const ROLL_EXACT = /^r-\d+(?:-\d+|-w\d+)?$/;
+const EVENT_EXACT = /^ev-\d+$/;
+const ID_TOKENS = /\b(?:r-\d+(?:-\d+|-w\d+)?|ev-\d+)\b/g;
+// the fields of a reply's data that hold a roll id (the id of a roll object is `id` beside its
+// `expr` or `total`), and the ones that hold an event id
+const ROLL_FIELDS = new Set([
+  "rerollOf",
+  "pickRoll",
+  "oracleRoll",
+  "roll",
+  "rolls",
+  "voided",
+]);
+const EVENT_FIELDS = new Set(["event", "eventId"]);
+// warnings whose message names rolls by id, which Bardo wrote
+const ROLL_WARNINGS = new Set([
+  "REROLL",
+  "LABELLED_REPEAT",
+  "ROLL_WITHOUT_REASON",
+]);
 
 const viewCount = (
   store: Store,
@@ -530,41 +550,43 @@ const viewCount = (
     const num = printedNumber(log, view);
     const roll = printedRoll(log, view);
     const seen = log.filter((s) => s.sight.line !== null).at(-1);
-    // a roll id is read anywhere in a string, an event id only in a field that holds nothing
-    // else: history, brief and search print the view's number in theirs already
-    const event = (id: string) => `ev-${num(Number(id.slice(3)))}`;
-    const eventsOf = (value: unknown): string[] =>
-      Array.isArray(value)
-        ? value.flatMap(eventsOf)
-        : typeof value === "object" && value !== null
-          ? Object.entries(value).flatMap(([k, v]) =>
-              (k === "event" || k === "eventId") &&
-              typeof v === "string" &&
-              EVENT_ID.test(v)
-                ? [v]
-                : eventsOf(v),
-            )
-          : [];
-    const ids = (value: unknown): unknown => {
-      if (typeof value === "string") return value.replace(ROLL_ID, roll);
-      if (Array.isArray(value)) return value.map(ids);
+    const real = new Set(
+      logs.success.dice.lines.flatMap((d) => (d.type === "roll" ? [d.id] : [])),
+    );
+    const printed = new Map<string, string>();
+    const put = (raw: string, shown: string) => {
+      printed.set(raw, shown);
+      return shown;
+    };
+    // History, brief and search print the view's number in their `ev-N` already: they hold it
+    // under `id`, which is no event field here.
+    const field = (key: string | null, v: string): string => {
+      if (key !== null && ROLL_FIELDS.has(key) && ROLL_EXACT.test(v))
+        return put(v, roll(v));
+      if (key !== null && EVENT_FIELDS.has(key) && EVENT_EXACT.test(v))
+        return put(v, `ev-${num(Number(v.slice(3)))}`);
+      return v;
+    };
+    const ids = (value: unknown, key: string | null = null): unknown => {
+      if (typeof value === "string") return field(key, value);
+      if (Array.isArray(value)) return value.map((x) => ids(x, key));
       if (typeof value !== "object" || value === null) return value;
+      const o = value as Record<string, unknown>;
+      const rollObject = "expr" in o || "total" in o;
+      const named = typeof o.code === "string" && ROLL_WARNINGS.has(o.code);
       return Object.fromEntries(
-        Object.entries(value).map(([k, v]) => {
-          const own =
-            (k === "event" || k === "eventId") &&
-            typeof v === "string" &&
-            EVENT_ID.test(v);
-          return [k, own ? event(v as string) : ids(v)];
-        }),
+        Object.entries(o).map(([k, v]) => [
+          k,
+          typeof v === "string" && k === "id" && rollObject
+            ? field("roll", v)
+            : typeof v === "string" && k === "message" && named
+              ? v.replace(ID_TOKENS, (m) => (real.has(m) ? put(m, roll(m)) : m))
+              : ids(v, k),
+        ]),
       );
     };
-    const textIds = (text: string, data: unknown) => {
-      const own = new Set(eventsOf(data));
-      return (ids(text) as string).replace(/\bev-\d+\b/g, (m) =>
-        own.has(m) ? event(m) : m,
-      );
-    };
+    const textIds = (text: string) =>
+      text.replace(ID_TOKENS, (m) => printed.get(m) ?? m);
     return { revision: seen === undefined ? 0 : num(seen.seq), ids, textIds };
   });
 
@@ -651,12 +673,11 @@ export const protect = (outcome: Outcome) =>
       (o.ok && o.success.command === "brief"
         ? typed.find((t) => t.label === "--for")?.value
         : undefined);
-    const counted = yield* viewCount(lensing.store, viewing, as);
-    // the guide's examples hold ids of their own (`r-5`): they name no roll of the campaign
-    const { revision, ids, textIds } =
-      o.ok && o.success.command === "guide"
-        ? { ...noIds, revision: counted.revision }
-        : counted;
+    const { revision, ids, textIds } = yield* viewCount(
+      lensing.store,
+      viewing,
+      as,
+    );
     const r = rendered(
       sanitizeOutcome(o, (k) => lens.redact(k)),
       (d) => ids(redactStrings(lens, d)),
@@ -667,27 +688,25 @@ export const protect = (outcome: Outcome) =>
     const p = r.outcome;
     if (!p.ok)
       return failed(
-        new BardoError(
-          errorShown(p.error, (t) => ids(lens.redact(t)) as string),
-        ),
+        new BardoError(errorShown(p.error, (t) => textIds(lens.redact(t)))),
       );
     const s = p.success;
     const pathsHidden = hidesPath(lens, s.data) || hidesPath(lens, s.warnings);
+    // data and warnings first: the texts and errors name only the ids they rewrote
+    const data = ids(redactDeep(lens, s.data));
+    const warnings = ids(redactWarnings(lens, s.warnings)) as typeof s.warnings;
     return printed({
       ...s,
       revision,
       ...(s.error === undefined
         ? {}
         : {
-            error: errorShown(s.error, (t) => ids(lens.redact(t)) as string),
+            error: errorShown(s.error, (t) => textIds(lens.redact(t))),
           }),
-      data: ids(redactDeep(lens, s.data)),
-      warnings: [
-        ...(ids(redactWarnings(lens, s.warnings)) as typeof s.warnings),
-        ...(pathsHidden ? [PATHS_HIDDEN] : []),
-      ],
+      data,
+      warnings: [...warnings, ...(pathsHidden ? [PATHS_HIDDEN] : [])],
       text: r.fromData
         ? lastNet(lens, s.text, r.marked)
-        : textIds(lens.redact(s.text), s.data),
+        : textIds(lens.redact(s.text)),
     });
   });
