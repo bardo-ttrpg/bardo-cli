@@ -31,6 +31,17 @@ const image = (dir: string) => {
   return { ...files, ".bardo/state.json": state };
 };
 
+/** The campaign's event count: a player reply's revision counts only the events the party saw. */
+const events = (dir: string) => {
+  try {
+    return readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")
+      .split("\n")
+      .filter((l) => l !== "").length;
+  } catch {
+    return 0;
+  }
+};
+
 type Step = string[];
 const steps: fc.Arbitrary<Step> = fc.constantFrom<Step>(
   ["time", "advance", "45m", "--reason", "Wait"],
@@ -102,7 +113,7 @@ describe("undo restores state.json", () => {
               const snap = image(dir);
               const r = await bardoIn(dir, ...step, "--json");
               // A command that changed nothing (approving an approved rule) makes no event.
-              const rev = Number(r.json?.revision ?? 0);
+              const rev = events(dir);
               if (r.code === 0 && rev > revision) before.push(snap);
               if (rev > revision) revision = rev;
             }

@@ -1,9 +1,12 @@
 import {
+  type Claim,
   fieldKind,
   type Lens,
   markData,
+  printedNumber,
   redactDeep,
   redactStrings,
+  sightLogOf,
   slugify,
   stripControl,
   unreadShown,
@@ -486,6 +489,36 @@ const rendered = (
   }
 };
 
+/**
+ * The count a player's reply carries as its `revision` (#96): how many events the party view saw a
+ * line of, up to the latest one, as its own history numbers them (printedNumber), or 0. The
+ * campaign's count would move when a hidden event was logged.
+ */
+const viewRevision = (
+  store: Store,
+  party: { readonly lens: Lens; readonly claims: readonly Claim[] },
+  as: string | undefined,
+) =>
+  Effect.gen(function* () {
+    // a character's view (--as, --for) counts what that character saw, as its own history does
+    const built =
+      as === undefined
+        ? party
+        : yield* viewLens(store, { kind: "character", id: as }, "optional");
+    if (built === null) return 0;
+    const logs = yield* Effect.result(store.logs);
+    if (logs._tag === "Failure") return 0;
+    const log = sightLogOf(built.lens, {
+      events: logs.success.events.lines,
+      dice: logs.success.dice.lines,
+      claims: built.claims,
+    });
+    const seen = log.filter((s) => s.sight.line !== null).at(-1);
+    return seen === undefined
+      ? 0
+      : printedNumber(log, as === undefined ? "party" : "character")(seen.seq);
+  });
+
 export const protect = (outcome: Outcome) =>
   Effect.gen(function* () {
     const { notices, recorded, lensing, gm } = emission.settle();
@@ -524,8 +557,8 @@ export const protect = (outcome: Outcome) =>
         lensing.tolerant ? "tolerant" : "fail-closed",
       ),
     );
-    const lens = built._tag === "Success" ? built.success.lens : null;
-    if (lens === null) {
+    const viewing = built._tag === "Success" ? built.success : null;
+    if (viewing === null) {
       if (!o.ok)
         return failed(
           bardoError(
@@ -537,7 +570,7 @@ export const protect = (outcome: Outcome) =>
       if (recorded !== null)
         return printed({
           command: o.success.command,
-          revision: o.success.revision,
+          revision: 0,
           data: null,
           warnings: [
             {
@@ -550,6 +583,7 @@ export const protect = (outcome: Outcome) =>
         });
       return failed(bardoError("BAD_FILE", undefined, UNVIEWABLE));
     }
+    const { lens } = viewing;
     if (!o.ok)
       o = {
         ok: false,
@@ -570,9 +604,20 @@ export const protect = (outcome: Outcome) =>
     if (!p.ok)
       return failed(new BardoError(errorShown(p.error, (t) => lens.redact(t))));
     const s = p.success;
+    // a player's reply counts the events its view saw (a GM's reply, --gm or --gm-reply, returned
+    // above with the campaign's count). --as names a character everywhere; --for only in brief
+    // (elsewhere it is a duration: 10m, 7d)
+    const typed = lensing.invocation().typed;
+    const as =
+      typed.find((t) => t.label === "--as")?.value ??
+      (s.command === "brief"
+        ? typed.find((t) => t.label === "--for")?.value
+        : undefined);
+    const revision = yield* viewRevision(lensing.store, viewing, as);
     const pathsHidden = hidesPath(lens, s.data) || hidesPath(lens, s.warnings);
     return printed({
       ...s,
+      revision,
       ...(s.error === undefined
         ? {}
         : { error: errorShown(s.error, (t) => lens.redact(t)) }),

@@ -416,7 +416,12 @@ describe("AGENTS.md follows the modules", () => {
     });
     expect(guideOf(dir)).toBe(edited);
     const forced = await bardoIn(dir, "guide", "--write", "--force", "--json");
-    const seq = forced.json?.revision as number;
+    // the copy is named by the campaign's event number; the party's revision counts only what it saw
+    const eventCount = () =>
+      readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")
+        .split("\n")
+        .filter((l) => l !== "").length;
+    const seq = eventCount();
     expect(forced.json).toMatchObject({
       ok: true,
       command: "guide",
@@ -434,7 +439,8 @@ describe("AGENTS.md follows the modules", () => {
     const again = guideOf(dir).replace("## Story", "## Story?");
     writeFileSync(join(dir, "AGENTS.md"), again);
     const second = await bardoIn(dir, "guide", "--write", "--force", "--json");
-    const seq2 = second.json?.revision as number;
+    expect(second.json?.ok).toBe(true);
+    const seq2 = eventCount();
     expect(seq2).toBeGreaterThan(seq);
     expect(
       readFileSync(join(dir, `.bardo/guide-before-force-${seq}.md`), "utf8"),

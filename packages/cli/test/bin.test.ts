@@ -126,9 +126,16 @@ describe.skipIf(!existsSync(bin))("bardo bin", () => {
         expect(out).toMatchObject({
           ok: true,
           command: "roll",
-          revision: SETUP_QUESTIONS.length + 3 + SMOKE_MAIN_QUEST_EVENTS,
           data: { expr: "2d6+1" },
         });
+        // a player's revision counts the events the party's view saw (#96), as its history does
+        expect(out.revision).toBe(
+          JSON.parse(inDir("history", "--json").stdout).revision,
+        );
+        expect(out.revision).toBeGreaterThan(SETUP_QUESTIONS.length);
+        expect(out.revision).toBeLessThanOrEqual(
+          SETUP_QUESTIONS.length + 3 + SMOKE_MAIN_QUEST_EVENTS,
+        );
         expect(out.data.total).toBeGreaterThanOrEqual(3);
         expect(out.data.total).toBeLessThanOrEqual(13);
       } finally {
