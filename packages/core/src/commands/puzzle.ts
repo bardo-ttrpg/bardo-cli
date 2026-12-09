@@ -1,5 +1,6 @@
 import { isValidId } from "../campaign/path.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
+import { MADE_TAIL } from "../hash.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import type { EngineState } from "../state.ts";
 import {
@@ -226,7 +227,10 @@ export function decidePuzzleAdd(
     );
   if (at !== null && world.places !== undefined && !world.places.has(at))
     return refuse("UNKNOWN_ENTITY", `No place has the id “${at}”.`);
-  if (input.clue !== null && !/^cl\d{1,15}(?:-\d{1,3})?$/.test(input.clue))
+  if (
+    input.clue !== null &&
+    !new RegExp(`^cl${MADE_TAIL}(?:-\\d{1,3})?$`).test(input.clue)
+  )
     return refuse("UNKNOWN_CLUE", `“${input.clue}” is not a clue id.`);
   const p: Puzzle = {
     id: input.id,

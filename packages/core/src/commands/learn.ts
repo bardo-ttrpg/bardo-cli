@@ -32,7 +32,12 @@ import {
   type Protected,
   secretToken,
 } from "../views/lens.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 import { headerFieldRefusal } from "./add.ts";
 import { PARTY_WORD } from "./bond.ts";
 import {
@@ -84,12 +89,13 @@ const claimIdFor = (
   ev: string,
   about: Ref,
   teller: Entity | undefined,
+  salt: string,
 ) => {
   if (input.from !== null && teller?.header.shownAs === undefined) {
-    const told = toldClaimId(input.from, ev, "said");
+    const told = toldClaimId(input.from, ev, "said", salt);
     if (told.length <= 64) return told;
   }
-  return claimId(ev, input.who, about);
+  return claimId(ev, input.who, about, salt);
 };
 
 /** What learn answers: a claim forgotten, or one learned. It echoes only what was typed. */
@@ -418,6 +424,7 @@ export function decideLearn(
       ev,
       about,
       input.from === null ? undefined : world.entities.get(input.from),
+      saltOf(ctx),
     ),
     holder: input.who,
     about,

@@ -28,7 +28,12 @@ import {
 } from "../story/threads.ts";
 import { type CalendarDef, minutesPerDay } from "../time/calendar.ts";
 import { type Lens, redactStrings, type Shown } from "../views/lens.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 import {
   engineOf,
   type FileWrite,
@@ -115,7 +120,7 @@ export function decideThreadAdd(
       "TOO_LARGE",
       `A campaign keeps at most ${MAX_THREADS} threads.`,
     );
-  const tid = threadId(ctx.seq);
+  const tid = threadId(ctx.seq, saltOf(ctx));
   if (world.threads.some((x) => x.id === tid)) return madeIdTaken(tid);
   const t: Thread = {
     id: tid,
@@ -254,7 +259,7 @@ export function decideClueAdd(
     if (points === null)
       return refuse(
         "USAGE",
-        "--points-to takes a thread (th<n>), a quest (q<n>), an entity id or a fact (<entity>#<key>).",
+        "--points-to takes a thread (th<id>), a quest (q<id>), an entity id or a fact (<entity>#<key>).",
       );
     const r = targetRefusal(points, world);
     if (r) return r;
@@ -274,7 +279,7 @@ export function decideClueAdd(
       "TOO_LARGE",
       `A campaign keeps at most ${MAX_STORY_CLUES} clues.`,
     );
-  const cid = clueId(ctx.seq);
+  const cid = clueId(ctx.seq, saltOf(ctx));
   if (world.clues.some((x) => x.id === cid)) return madeIdTaken(cid);
   const c: StoryClue = {
     id: cid,
@@ -357,7 +362,7 @@ export function decideClueFound(
     );
   const about = { kind: "event" as const, id: ev };
   const claim: Claim = {
-    id: claimId(ev, input.by, about),
+    id: claimId(ev, input.by, about, saltOf(ctx)),
     holder: input.by,
     about,
     mode: "observed",

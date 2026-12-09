@@ -1,8 +1,10 @@
 // bardo set and bardo give (M7): changing facts after creation, the belief rule for changed facts,
 // handing things over and splitting stacks, and what session zero lets them do.
+
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
+import { madeId } from "../src/campaign/path.ts";
 import { decideAdd } from "../src/commands/add.ts";
 import { decideGive } from "../src/commands/give.ts";
 import type { Noop, Plan } from "../src/commands/plan.ts";
@@ -661,9 +663,9 @@ describe("bardo give", () => {
       quantity: 3,
       at: "wren",
     });
-    expect(p.changes[1]?.path).toBe("things/torch-e2.md");
+    expect(p.changes[1]?.path).toBe(`things/${madeId("torch", 2, "")}.md`);
     expect(header(p, 1)).toMatchObject({
-      id: "torch-e2",
+      id: madeId("torch", 2, ""),
       quantity: 2,
       at: "hollis",
     });
@@ -690,7 +692,7 @@ describe("bardo give", () => {
       header: { ...theirs.header, id: "torch-8" },
     });
     expect(ok(give({ count: 2 }, w)).output).toMatchObject({
-      id: "torch-e2",
+      id: madeId("torch", 2, ""),
       merged: false,
     });
   });

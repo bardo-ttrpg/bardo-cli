@@ -36,4 +36,10 @@ export interface CommitContext {
   readonly secret?: () => string;
 }
 
+/**
+ * The salt the ids of what an event makes are hashed under (the campaign's secret). The CLI always
+ * supplies it; a context without one hashes under an empty salt, which only a test builds.
+ */
+export const saltOf = (ctx: CommitContext): string => ctx.secret?.() ?? "";
+
 export type { CampaignConfig };

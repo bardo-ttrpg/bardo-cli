@@ -20,7 +20,12 @@ import {
   PROSE_CONTROL,
   utf8Length,
 } from "../text.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 
 export const PLAYERS = "players";
 export const PLAYERS_PATH = "story/players.md";
@@ -405,7 +410,7 @@ export function decideHandout(
   for (const holder of p.plays) {
     const about = { kind: "event" as const, id: ev };
     const claim: Claim = {
-      id: claimId(ev, holder, about),
+      id: claimId(ev, holder, about, saltOf(ctx)),
       holder,
       about,
       mode: "observed",

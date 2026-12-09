@@ -535,7 +535,10 @@ describe("P3-2: check finds the hand edit of state.json that INTERNAL_STATE's hi
     for (const view of [[], ["--gm"]]) {
       const w = await stateWarnings(dir, ...view);
       expect(w, view.join(" ")).toHaveLength(1);
-      expect(w[0]?.message).toMatch(/before event \d+/);
+      // the party's view names no event number (#96)
+      expect(w[0]?.message).toMatch(
+        view.length === 0 ? /before an event/ : /before event \d+/,
+      );
     }
     expect(await text(dir, "check")).toContain("warning STATE_EDITED");
   });

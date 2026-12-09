@@ -1,12 +1,15 @@
 import { isValidId } from "../campaign/path.ts";
 import { isRecord } from "../guards.ts";
+import { MADE_TAIL } from "../hash.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import { LINE_CONTROL } from "../text.ts";
 
 // the shapes of a quest's and a thread's id (story/quests.ts, story/threads.ts), here so that
 // the engine state, which holds clocks, reads them without the story modules
-const isQuestId = (s: string) => /^q\d{1,15}(?:-\d{1,3})?$/.test(s);
-const isThreadId = (s: string) => /^th\d{1,15}(?:-\d{1,3})?$/.test(s);
+const isQuestId = (s: string) =>
+  new RegExp(`^q${MADE_TAIL}(?:-\\d{1,3})?$`).test(s);
+const isThreadId = (s: string) =>
+  new RegExp(`^th${MADE_TAIL}(?:-\\d{1,3})?$`).test(s);
 
 /**
  * Progress clocks: a count of filled segments toward something (a ritual, a rival's plan, a

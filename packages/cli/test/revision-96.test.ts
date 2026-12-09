@@ -49,7 +49,8 @@ const twins = async () => {
 const reply = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args, "--json");
   expect(r.json, args.join(" ")).not.toBeNull();
-  // ids made from the campaign's own counter (`k_`, `clN`) are step 4b of #96: `k_` ids are masked
+  // a `k_` id is a hash of its event's number under the campaign's secret (#96 step 4b), so twins that
+  // made it at different numbers hold different ones: masked here, tested in made-ids-96.test.ts
   return r.stdout
     .replace(/"ts":"[^"]*"/g, '"ts":""')
     .replace(/\bk_[0-9a-f]+\b/g, "k_ID");

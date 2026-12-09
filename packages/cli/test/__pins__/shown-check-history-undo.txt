@@ -53,7 +53,7 @@ r-1: wren rolls 1d6[2] +HP([hidden]) = [hidden] (Grit)
 
 $ bardo learn wren A secret.
 exit 0
-wren learned (observed) [k_67bec70ed147faad81035de0]: A secret.
+wren learned (observed) [k_ff5e5c87d46e146357d66d05]: A secret.
 
 $ bardo record GM aside. --gm
 exit 0

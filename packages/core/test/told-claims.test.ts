@@ -45,6 +45,7 @@ const told = (
     eventId: "ev1",
     at: 12,
     existing: [],
+    salt: "",
     ...over,
   });
 
@@ -53,7 +54,7 @@ describe("toldClaims", () => {
     const source = claim("c1", { sourceRevision: 4 });
     expect(told([source])).toEqual([
       {
-        id: toldClaimId("mara", "ev1", "c1"),
+        id: toldClaimId("mara", "ev1", "c1", ""),
         holder: "player",
         about: source.about,
         mode: "told",
@@ -66,15 +67,15 @@ describe("toldClaims", () => {
         secret: false,
       },
     ]);
-    expect(toldClaimId("mara", "ev1", "c1")).toMatch(
+    expect(toldClaimId("mara", "ev1", "c1", "")).toMatch(
       /^told\.mara\.[0-9a-f]{16}$/,
     );
     // the id binds the event and the teller's claim: another of either is another id
-    expect(toldClaimId("mara", "ev2", "c1")).not.toBe(
-      toldClaimId("mara", "ev1", "c1"),
+    expect(toldClaimId("mara", "ev2", "c1", "")).not.toBe(
+      toldClaimId("mara", "ev1", "c1", ""),
     );
-    expect(toldClaimId("mara", "ev1", "c2")).not.toBe(
-      toldClaimId("mara", "ev1", "c1"),
+    expect(toldClaimId("mara", "ev1", "c2", "")).not.toBe(
+      toldClaimId("mara", "ev1", "c1", ""),
     );
   });
 
@@ -219,6 +220,7 @@ describe("toldClaims", () => {
           eventId: "ev9",
           at: 30,
           existing,
+          salt: "",
         });
         expect(JSON.stringify(input)).toBe(frozen);
         expect(out.length).toBeLessThanOrEqual(MAX_VOICED_CLAIMS);
@@ -236,7 +238,7 @@ describe("toldClaims", () => {
           // it came from a claim the teller itself could say, at no more than its strength
           const from = input.filter(
             (v) =>
-              toldClaimId("mara", "ev9", v.claim.id) === c.id &&
+              toldClaimId("mara", "ev9", v.claim.id, "") === c.id &&
               v.claim.holder === "mara" &&
               !v.claim.secret &&
               v.claim.aware &&

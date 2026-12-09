@@ -26,7 +26,7 @@ import { type CalendarDef, minutesPerDay } from "../time/calendar.ts";
 import { type ClockView, clockView } from "../time/clock.ts";
 import { formatDuration } from "../time/duration.ts";
 import { type Lens, redactStrings, type Shown } from "../views/lens.ts";
-import type { CommitContext, Entity } from "../world.ts";
+import { type CommitContext, type Entity, saltOf } from "../world.ts";
 import { engineOf, type Plan, plan } from "./plan.ts";
 import { decideSchedule } from "./time.ts";
 
@@ -187,7 +187,7 @@ export function decideQuestAdd(
       `Quest ${main.id} is the open main quest; there is one at a time.`,
       "Close it first (bardo quest close <id> --done|--failed|--abandoned), or add this one as a side quest.",
     );
-  const id = questId(ctx.seq);
+  const id = questId(ctx.seq, saltOf(ctx));
   if (world.quests.some((x) => x.id === id)) return madeIdTaken(id);
   const q: Quest = {
     id,

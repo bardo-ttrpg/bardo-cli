@@ -18,7 +18,7 @@ import { rollTable } from "../tables/roll.ts";
 import { diceNotation, GM_TABLE } from "../tables/table.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { presentAt } from "../world/perception.ts";
-import type { CommitContext, Entity } from "../world.ts";
+import { type CommitContext, type Entity, saltOf } from "../world.ts";
 import { splitId } from "./give.ts";
 import { badLine, type Plan, plan, validLine } from "./plan.ts";
 import { rollIdFor } from "./stats.ts";
@@ -217,13 +217,14 @@ export function decideItemRoll(
   const id = splitId(
     slugify(item.name) ?? "item",
     ctx.seq,
+    saltOf(ctx),
     world.entities,
     world.paths,
   );
   if (id === null)
     return refuse(
       "ID_TAKEN",
-      `The id ${madeId(slugify(item.name) ?? "item", ctx.seq)} is held by a file made by hand.`,
+      `The id ${madeId(slugify(item.name) ?? "item", ctx.seq, saltOf(ctx))} is held by a file made by hand.`,
     );
   const header: EntityHeader = {
     kind: "thing",

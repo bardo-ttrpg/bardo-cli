@@ -24,4 +24,14 @@ crypto.randomInt = (min, max) => {
   state = (state * 48271) % 2147483647;
   return lo + (state % (hi - lo));
 };
+// the campaign's secret (the ids of what an event makes are hashed under it) comes from a stream
+// of its own, so it moves no die
+let bytes = state * 7 + 13;
+crypto.randomBytes = (n) =>
+  Buffer.from(
+    Array.from({ length: n }, () => {
+      bytes = (bytes * 48271) % 2147483647;
+      return bytes % 256;
+    }),
+  );
 syncBuiltinESMExports();

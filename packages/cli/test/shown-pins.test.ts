@@ -254,7 +254,7 @@ describe("what every command family shows (pinned transcripts)", () => {
     await t.run("learn", "wren", "The bell is cracked.");
     await t.both(["learn", "wren", "The bell is cracked."]);
     await t.both(
-      ["learn", "wren", "--forget", "k_f74df10c5b350d81e325d5e8"],
+      ["learn", "wren", "--forget", "k_6d4f329027c0f143793c2f28"],
       true,
     );
     await t.both(["learn", "nobody", "x"]);

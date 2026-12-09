@@ -30,8 +30,13 @@ import {
   parseQuests,
   QUESTS_PATH,
   type Quest,
+  questId,
   serializeQuests,
 } from "../src/story/quests.ts";
+
+// a quest's id from its event under no secret (a core test's context holds none)
+const q = (n: number) => questId(n, "");
+
 import type { ViewSpec } from "../src/views/lens.ts";
 import { lensFor } from "../src/views/viewLens.ts";
 import type { CommitContext, Entity } from "../src/world.ts";
@@ -140,7 +145,7 @@ describe("the quests file", () => {
     const text = serializeQuests(qs);
     expect(validateWrite(QUESTS_PATH, text)).toBeNull();
     expect(text).toContain(
-      "## Ring the bell\n<!-- quest:q3 main open made:3 moved:3 at:0 giver:hollis -->\nGoal: Do the thing.\nStakes: The fair fails.\n- [ ] Ask Hollis\n- [ ] Search the mill\n",
+      `## Ring the bell\n<!-- quest:${q(3)} main open made:3 moved:3 at:0 giver:hollis -->\nGoal: Do the thing.\nStakes: The fair fails.\n- [ ] Ask Hollis\n- [ ] Search the mill\n`,
     );
     expect(
       validateWrite(QUESTS_PATH, text.replace("main open", "main maybe"))?.code,
@@ -215,14 +220,14 @@ describe("quest decisions", () => {
     );
     expect(isRefusal(r) && r.code).toBe("ID_TAKEN");
     expect(add(hand, 5, { kind: "side" }).map((q) => q.id)).toEqual([
-      "q4",
-      "q5",
+      q(4),
+      q(5),
     ]);
   });
   it("adds a quest with an id from its event, never from a count", () => {
     const qs = add([], 17, { kind: "side" });
     expect(qs[0]).toMatchObject({
-      id: "q17",
+      id: q(17),
       status: "open",
       made: 17,
       moved: 17,
@@ -247,7 +252,7 @@ describe("quest decisions", () => {
     const closed = questsOf(
       ok(
         decideQuestClose(
-          { id: "q2", status: "failed", outcome: "Too late." },
+          { id: q(2), status: "failed", outcome: "Too late." },
           qs,
           ctx(4),
         ),
@@ -287,11 +292,11 @@ describe("quest decisions", () => {
   it("adds steps, marks them done, and counts each as progress", () => {
     let qs = add([], 2, { kind: "side", steps: ["One"] });
     qs = questsOf(
-      ok(decideQuestStep({ id: "q2", text: "Two", done: null }, qs, ctx(8))),
+      ok(decideQuestStep({ id: q(2), text: "Two", done: null }, qs, ctx(8))),
     );
     expect(qs[0]?.moved).toBe(8);
     const p = ok(
-      decideQuestStep({ id: "q2", text: null, done: 1 }, qs, ctx(9)),
+      decideQuestStep({ id: q(2), text: null, done: 1 }, qs, ctx(9)),
     );
     expect(p.output).toMatchObject({ stepNo: 1, nextStep: "Two" });
     qs = questsOf(p);
@@ -300,16 +305,16 @@ describe("quest decisions", () => {
       { text: "Two", done: false },
     ]);
     expect(
-      code(decideQuestStep({ id: "q2", text: null, done: 1 }, qs, ctx(10))),
+      code(decideQuestStep({ id: q(2), text: null, done: 1 }, qs, ctx(10))),
     ).toBe("UNKNOWN_STEP");
     expect(
-      code(decideQuestStep({ id: "q2", text: null, done: 3 }, qs, ctx(10))),
+      code(decideQuestStep({ id: q(2), text: null, done: 3 }, qs, ctx(10))),
     ).toBe("UNKNOWN_STEP");
     expect(
-      code(decideQuestStep({ id: "q9", text: "x", done: null }, qs, ctx(10))),
+      code(decideQuestStep({ id: q(9), text: "x", done: null }, qs, ctx(10))),
     ).toBe("UNKNOWN_QUEST");
     expect(
-      code(decideQuestStep({ id: "q2", text: "x", done: 1 }, qs, ctx(10))),
+      code(decideQuestStep({ id: q(2), text: "x", done: 1 }, qs, ctx(10))),
     ).toBe("USAGE");
   });
   it("ties a clue to a party claim, or keeps it as text", () => {
@@ -317,7 +322,7 @@ describe("quest decisions", () => {
     qs = questsOf(
       ok(
         decideQuestClue(
-          { id: "q2", clue: "k_abc", gm: false },
+          { id: q(2), clue: "k_abc", gm: false },
           qs,
           new Set(["k_abc"]),
           ctx(3),
@@ -327,7 +332,7 @@ describe("quest decisions", () => {
     qs = questsOf(
       ok(
         decideQuestClue(
-          { id: "q2", clue: "Mud on the stairs", gm: false },
+          { id: q(2), clue: "Mud on the stairs", gm: false },
           qs,
           new Set(),
           ctx(4),
@@ -337,7 +342,7 @@ describe("quest decisions", () => {
     qs = questsOf(
       ok(
         decideQuestClue(
-          { id: "q2", clue: "The miller lies", gm: true },
+          { id: q(2), clue: "The miller lies", gm: true },
           qs,
           new Set(),
           ctx(5),
@@ -371,7 +376,7 @@ describe("quest decisions", () => {
     const gm = asEvent(
       ok(
         decideQuestClue(
-          { id: "q2", clue: "The miller lies", gm: true },
+          { id: q(2), clue: "The miller lies", gm: true },
           qs,
           new Set(),
           ctx(3),
@@ -382,7 +387,7 @@ describe("quest decisions", () => {
     const open = asEvent(
       ok(
         decideQuestClue(
-          { id: "q2", clue: "Mud on the stairs", gm: false },
+          { id: q(2), clue: "Mud on the stairs", gm: false },
           qs,
           new Set(),
           ctx(4),
@@ -406,7 +411,7 @@ describe("quest decisions", () => {
     const qs = add(add([], 2, { kind: "side" }), 3, { kind: "secret" });
     const p = ok(
       decideQuestDeadline(
-        { id: "q2", text: "The fair opens.", in: "2d", at: null },
+        { id: q(2), text: "The fair opens.", in: "2d", at: null },
         { quests: qs, entities, calendar: null },
         ctx(4),
       ),
@@ -426,7 +431,7 @@ describe("quest decisions", () => {
     expect(qs1[0]?.deadline).toBe("c1");
     const p2 = ok(
       decideQuestDeadline(
-        { id: "q3", text: "The cult strikes.", in: "1d", at: null },
+        { id: q(3), text: "The cult strikes.", in: "1d", at: null },
         { quests: qs1, entities, calendar: null },
         ctx(5, s1),
       ),
@@ -439,7 +444,7 @@ describe("quest decisions", () => {
     expect(p2.summary).not.toContain("cult");
     const p3 = ok(
       decideQuestDeadline(
-        { id: "q2", text: "The fair opens early.", in: "1d", at: null },
+        { id: q(2), text: "The fair opens early.", in: "1d", at: null },
         { quests: questsOf(p2), entities, calendar: null },
         ctx(6, p2.state),
       ),
@@ -452,13 +457,13 @@ describe("quest decisions", () => {
     const qs = add([], 2, { kind: "side" });
     expect(
       code(
-        decideQuestClose({ id: "q2", status: "", outcome: "x" }, qs, ctx(3)),
+        decideQuestClose({ id: q(2), status: "", outcome: "x" }, qs, ctx(3)),
       ),
     ).toBe("USAGE");
     expect(
       code(
         decideQuestClose(
-          { id: "q2", status: "done", outcome: null },
+          { id: q(2), status: "done", outcome: null },
           qs,
           ctx(3),
         ),
@@ -467,7 +472,7 @@ describe("quest decisions", () => {
     const closed = questsOf(
       ok(
         decideQuestClose(
-          { id: "q2", status: "abandoned", outcome: "They left." },
+          { id: q(2), status: "abandoned", outcome: "They left." },
           qs,
           ctx(3),
         ),
@@ -479,7 +484,7 @@ describe("quest decisions", () => {
     });
     expect(
       code(
-        decideQuestStep({ id: "q2", text: "x", done: null }, closed, ctx(4)),
+        decideQuestStep({ id: q(2), text: "x", done: null }, closed, ctx(4)),
       ),
     ).toBe("QUEST_CLOSED");
   });
@@ -509,14 +514,14 @@ describe("closing a quest", () => {
     const qs = add(add([], 2, { kind: "side" }), 3, { kind: "side" });
     const d1 = ok(
       decideQuestDeadline(
-        { id: "q2", text: "Doom.", in: "2d", at: null },
+        { id: q(2), text: "Doom.", in: "2d", at: null },
         { quests: qs, entities, calendar: null },
         ctx(4),
       ),
     );
     const d2 = ok(
       decideQuestDeadline(
-        { id: "q3", text: "Other doom.", in: "3d", at: null },
+        { id: q(3), text: "Other doom.", in: "3d", at: null },
         { quests: questsOf(d1), entities, calendar: null },
         ctx(5, d1.state),
       ),
@@ -524,7 +529,7 @@ describe("closing a quest", () => {
     const engine = d2.state as EngineState;
     const p = ok(
       decideQuestClose(
-        { id: "q2", status: "done", outcome: "Saved." },
+        { id: q(2), status: "done", outcome: "Saved." },
         questsOf(d2),
         ctx(6, engine),
       ),
@@ -541,7 +546,7 @@ describe("closing a quest", () => {
     expect(
       ok(
         decideQuestClose(
-          { id: "q2", status: "failed", outcome: "Lost." },
+          { id: q(2), status: "failed", outcome: "Lost." },
           qs,
           ctx(3),
         ),
@@ -549,14 +554,14 @@ describe("closing a quest", () => {
     ).toBeUndefined();
     const d = ok(
       decideQuestDeadline(
-        { id: "q2", text: "Doom.", in: "1h", at: null },
+        { id: q(2), text: "Doom.", in: "1h", at: null },
         { quests: qs, entities, calendar: null },
         ctx(4),
       ),
     );
     const fired = ok(
       decideQuestClose(
-        { id: "q2", status: "failed", outcome: "Too late." },
+        { id: q(2), status: "failed", outcome: "Too late." },
         questsOf(d),
         ctx(5),
       ),
@@ -578,46 +583,46 @@ describe("who sees a quest", () => {
   const byId = (id: string) => qs.find((q) => q.id === id) as Quest;
   it("main and side: every view; personal: its owner; secret: who learned of it; the GM: all", () => {
     const cases: [ViewSpec, readonly Claim[], string[]][] = [
-      [{ kind: "gm" }, [], ["q2", "q3", "q4", "q5"]],
-      [{ kind: "party" }, [], ["q2", "q3", "q4"]],
-      [{ kind: "character", id: "tamsin" }, [], ["q2", "q3"]],
-      [{ kind: "character", id: "wren" }, [], ["q2", "q3", "q4"]],
-      [{ kind: "party" }, [learned("tamsin", "q5")], ["q2", "q3", "q4", "q5"]],
+      [{ kind: "gm" }, [], [q(2), q(3), q(4), q(5)]],
+      [{ kind: "party" }, [], [q(2), q(3), q(4)]],
+      [{ kind: "character", id: "tamsin" }, [], [q(2), q(3)]],
+      [{ kind: "character", id: "wren" }, [], [q(2), q(3), q(4)]],
+      [{ kind: "party" }, [learned("tamsin", q(5))], [q(2), q(3), q(4), q(5)]],
       [
         { kind: "character", id: "wren" },
-        [learned("tamsin", "q5")],
-        ["q2", "q3", "q4"],
+        [learned("tamsin", q(5))],
+        [q(2), q(3), q(4)],
       ],
       [
         { kind: "character", id: "tamsin" },
-        [learned("tamsin", "q5")],
-        ["q2", "q3", "q5"],
+        [learned("tamsin", q(5))],
+        [q(2), q(3), q(5)],
       ],
       [
         { kind: "party" },
-        [learned("tamsin", "q5", { state: "forgotten" })],
-        ["q2", "q3", "q4"],
+        [learned("tamsin", q(5), { state: "forgotten" })],
+        [q(2), q(3), q(4)],
       ],
       [
         { kind: "party" },
-        [learned("tamsin", "q5", { gmOnly: true })],
-        ["q2", "q3", "q4"],
+        [learned("tamsin", q(5), { gmOnly: true })],
+        [q(2), q(3), q(4)],
       ],
-      [{ kind: "party" }, [learned("hollis", "q5")], ["q2", "q3", "q4"]],
+      [{ kind: "party" }, [learned("hollis", q(5))], [q(2), q(3), q(4)]],
     ];
     for (const [spec, claims, ids] of cases) {
       const l = lens(spec, claims);
       expect(
         qs.filter((q) => questVisible(q, l, claims)).map((q) => q.id),
         JSON.stringify(spec),
-      ).toEqual(ids);
+      ).toEqual(qs.map((q) => q.id).filter((id) => ids.includes(id)));
       expect(
         questList(qs, l, world(claims))
           .map((v) => v.id)
           .sort(),
-      ).toEqual(ids);
+      ).toEqual([...ids].sort());
     }
-    expect(questVisible(byId("q5"), lens({ kind: "gm" }), [])).toBe(true);
+    expect(questVisible(byId(q(5)), lens({ kind: "gm" }), [])).toBe(true);
   });
   it("shows a giver by the name the view knows", () => {
     const g = add([], 2, { kind: "side", giver: "pilgrim" });
@@ -719,7 +724,7 @@ describe("a secret quest never reaches a player view before someone learns of it
               ctx(seq, engine),
             );
             const added = ok(r);
-            const id = `q${seq}`;
+            const id = q(seq);
             log(added);
             if (d.stepDone)
               log(
@@ -828,20 +833,20 @@ describe("check's quest warnings", () => {
       undoes: number | null = null,
     ) => ({ seq, minute: seq * 100, command, data, undoes, shown });
     const events = [
-      ev(1, "quest", { action: "add", quest: "q0" }),
+      ev(1, "quest", { action: "add", quest: q(0) }),
       ev(2, "thread", { action: "add", thread: "th2" }),
-      ev(3, "quest", { action: "clue", quest: "q0", gm: true }, false),
+      ev(3, "quest", { action: "clue", quest: q(0), gm: true }, false),
       ev(4, "clue", { action: "found", thread: "th2" }, false),
-      ev(5, "quest", { action: "step", quest: "q0" }),
+      ev(5, "quest", { action: "step", quest: q(0) }),
       ev(6, "undo", {}, true, 5),
-      ev(7, "quest", { action: "close", quest: "q0" }),
+      ev(7, "quest", { action: "close", quest: q(0) }),
     ];
     const party = lastTouches(events, (e) => e.shown);
-    expect(party.quest("q0")).toEqual({ seq: 1, at: 100 });
+    expect(party.quest(q(0))).toEqual({ seq: 1, at: 100 });
     expect(party.thread("th2")).toEqual({ seq: 2, at: 200 });
-    expect(party.quest("q9")).toBeNull();
+    expect(party.quest(q(9))).toBeNull();
     const gm = lastTouches(events, () => true);
-    expect(gm.quest("q0")).toEqual({ seq: 3, at: 300 });
+    expect(gm.quest(q(0))).toEqual({ seq: 3, at: 300 });
     expect(gm.thread("th2")).toEqual({ seq: 4, at: 400 });
     const qs = add([], 2, { kind: "main", steps: ["Go"] });
     const late = { ...defaultEngine, clock: STALL_DAYS * 24 * 60 + 100 };
@@ -856,7 +861,7 @@ describe("check's quest warnings", () => {
     const event = fc.record({
       command: fc.constantFrom("quest", "thread", "clue", "record"),
       action: fc.constantFrom("add", "step", "clue", "close", "found"),
-      id: fc.constantFrom("q0", "th2"),
+      id: fc.constantFrom(q(0), "th2"),
       shown: fc.boolean(),
     });
     fc.assert(
@@ -877,7 +882,7 @@ describe("check's quest warnings", () => {
           lines.filter((e) => e.shown),
           () => true,
         );
-        for (const id of ["q0", "th2"]) {
+        for (const id of [q(0), "th2"]) {
           expect(all.quest(id)).toEqual(seenOnly.quest(id));
           expect(all.thread(id)).toEqual(seenOnly.thread(id));
         }
@@ -900,7 +905,7 @@ describe("check's quest warnings", () => {
     const qs = add([], 2, { kind: "main", steps: ["Go"] });
     const far = ok(
       decideQuestDeadline(
-        { id: "q2", text: "Doom.", in: "3d", at: null },
+        { id: q(2), text: "Doom.", in: "3d", at: null },
         { quests: qs, entities, calendar: null },
         ctx(3),
       ),

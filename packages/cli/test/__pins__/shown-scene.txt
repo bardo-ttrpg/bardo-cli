@@ -95,11 +95,11 @@ exit 1
 
 $ bardo learn wren She is Sister Ide. --name hooded-pilgrim
 exit 0
-wren learned (observed) [k_74c93a528e260386f2108b17]: She is Sister Ide.
+wren learned (observed) [k_f86764e8eecb1162ab6166c0]: She is Sister Ide.
 
 $ bardo learn wren The pilgrim hides a key.
 exit 0
-wren learned (observed) [k_2b3fae5b4ee3ec4f2fe5ea35]: The pilgrim hides a key.
+wren learned (observed) [k_25193b73c851b888c07d9051]: The pilgrim hides a key.
 
 $ bardo scene --as wren
 exit 0
@@ -117,12 +117,12 @@ Quests:
 - Main quest q0: The silent bell (next: Learn what happened to the bell)
 
 Knows:
-- She is Sister Ide. [k_74c93a528e260386f2108b17]
-- The pilgrim hides a key. [k_2b3fae5b4ee3ec4f2fe5ea35]
+- She is Sister Ide. [k_f86764e8eecb1162ab6166c0]
+- The pilgrim hides a key. [k_25193b73c851b888c07d9051]
 
 $ bardo scene --as wren --json
 exit 0
-{"ok":true,"command":"scene","revision":2,"data":{"view":"character","viewer":"wren","party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"name":"a nameless crossing","kind":"place","minutes":null},{"id":"square","name":"Millbrook Square","kind":"place","minutes":4}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"id":"hooded-pilgrim","name":"Sister Ide","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."}],"things":[]}],"sheet":{"id":"wren","name":"Wren","facts":{"grit":0,"role":"scout","wits":2},"counters":{"stress":0},"carrying":[]},"knowledge":[{"id":"k_74c93a528e260386f2108b17","text":"She is Sister Ide.","mode":"observed","distrusted":false},{"id":"k_2b3fae5b4ee3ec4f2fe5ea35","text":"The pilgrim hides a key.","mode":"observed","distrusted":false}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+{"ok":true,"command":"scene","revision":2,"data":{"view":"character","viewer":"wren","party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"name":"a nameless crossing","kind":"place","minutes":null},{"id":"square","name":"Millbrook Square","kind":"place","minutes":4}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"id":"hooded-pilgrim","name":"Sister Ide","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."}],"things":[]}],"sheet":{"id":"wren","name":"Wren","facts":{"grit":0,"role":"scout","wits":2},"counters":{"stress":0},"carrying":[]},"knowledge":[{"id":"k_f86764e8eecb1162ab6166c0","text":"She is Sister Ide.","mode":"observed","distrusted":false},{"id":"k_25193b73c851b888c07d9051","text":"The pilgrim hides a key.","mode":"observed","distrusted":false}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
 
 $ bardo scene
 exit 0

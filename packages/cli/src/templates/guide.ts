@@ -257,7 +257,7 @@ const gear = `## Containers, equipment and value
 - A thing's **value** is its fact \`value\`, a whole number of the base currency's smallest coin (the world pack's first currency): \`bardo set <thing> value=40\`. A sheet shows it only as the party knows it: \`--gm\` changes it in secret, \`--secret\` keeps it hidden until \`bardo learn <who> "<sentence>" --secret <thing>:value\`.
 - \`bardo thing <id>\` lists who held a thing and where it went, as the view saw it, and where it is now if the view perceives it.
 - In setup, closing or opening a container (\`bardo condition <container> add closed\`) and setting the value or rarity of a thing a party character carries are building: prepare the hidden chest and the starting gear before the first scene.
-- An id Bardo makes (a split, a bought stack, a rolled item, a clock without \`--id\`) is the name and the event that made it, \`torch-e12\`; ids you type never end in \`-e<number>\`.`;
+- An id Bardo makes (a split, a bought stack, a rolled item, a clock without \`--id\`) is the name and a hash of the event that made it, \`torch-e5c1f09a2b7d\` (a campaign made earlier may hold \`torch-e12\`); ids you type never end that way. Threads, clues and quests are named the same way (\`th…\`, \`cl…\`, \`q…\`): copy the id Bardo printed, never work one out.`;
 
 const tables = `## Tables
 

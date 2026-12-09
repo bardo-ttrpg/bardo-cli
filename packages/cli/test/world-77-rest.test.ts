@@ -17,6 +17,12 @@ const made: string[] = [];
 afterAll(() => {
   for (const d of made) cleanup(d);
 });
+// the salt the example's buy made: an id made from its event
+const saltId = (dir: string) =>
+  readdirSync(join(dir, "things"))
+    .find((n) => /^salt-e[0-9a-f]{12}\.md$/.test(n))
+    ?.replace(/\.md$/, "") ?? "salt-e?";
+
 const salt = () => {
   const home = tempDir();
   made.push(home);
@@ -102,10 +108,10 @@ describe("world simulation, the rest (issue #77)", () => {
     expect(
       await error(dir, "pay", "oda", "pell", "900m", "mark"),
     ).toMatchObject({ message: expect.stringMatching(/^Oda holds /) });
-    expect(await error(dir, "give", "salt-e43", "--to", "oda")).toMatchObject({
+    expect(await error(dir, "give", saltId(dir), "--to", "oda")).toMatchObject({
       message: "Salt is already there.",
     });
-    expect(await error(dir, "equip", "pell", "salt-e43")).toMatchObject({
+    expect(await error(dir, "equip", "pell", saltId(dir))).toMatchObject({
       message: "Pell does not carry Salt in hand.",
     });
     // a hidden name stays hidden: the refusal reads the NPC as the party sees them
@@ -119,7 +125,7 @@ describe("world simulation, the rest (issue #77)", () => {
       "--at",
       AT,
     );
-    const hooded = await error(dir, "equip", "hooded-pilgrim", "salt-e43");
+    const hooded = await error(dir, "equip", "hooded-pilgrim", saltId(dir));
     expect(hooded).toMatchObject({
       message: "a hooded pilgrim does not carry Salt in hand.",
     });
@@ -136,8 +142,8 @@ describe("world simulation, the rest (issue #77)", () => {
     const cases = [
       ["buy", "oda", "grain", "--at", chapel],
       ["buy", "brin", "grain"],
-      ["give", "salt-e43", "--into", chapel],
-      ["give", "salt-e43", "--out-of", chapel, "--to", "oda"],
+      ["give", saltId(dir), "--into", chapel],
+      ["give", saltId(dir), "--out-of", chapel, "--to", "oda"],
     ];
     for (const args of cases)
       expect(
@@ -166,7 +172,7 @@ describe("world simulation, the rest (issue #77)", () => {
     await ok(dir, "add", "thing", "Relic", "--at", "cave");
     for (const args of [
       ["give", "relic", "--out-of", "cave"],
-      ["give", "salt-e43", "--to", "cave"],
+      ["give", saltId(dir), "--to", "cave"],
       ["give", "relic", "--to", "cave"],
     ]) {
       const refused = await error(dir, ...args);

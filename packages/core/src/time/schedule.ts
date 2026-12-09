@@ -27,7 +27,12 @@ import {
   MAX_PENDING,
 } from "../state.ts";
 import type { ProgressClock, Ticked } from "../story/clocks.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 
 /**
  * The public schedule and the GM's are kept apart: each has its own ids (c1, c2 and g1, g2), its
@@ -269,7 +274,7 @@ export function fireConsequences(
     const about: Ref = { kind: "event", id: `${ev}.${firedKey(c)}` };
     for (const holder of witnesses) {
       const claim: Claim = {
-        id: claimId(ev, holder, about),
+        id: claimId(ev, holder, about, saltOf(ctx)),
         holder,
         about,
         mode: c.rumour ? "rumor" : "observed",

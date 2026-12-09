@@ -109,7 +109,7 @@ const changing = (
   );
 
 const questArg = Argument.String("id").pipe(
-  Argument.withDescription("The quest's id (q<n>)"),
+  Argument.withDescription("The quest's id (q<id>)"),
 );
 const text = (name: string, description: string) =>
   Flag.String(name).pipe(Flag.withDescription(description), Flag.optional);

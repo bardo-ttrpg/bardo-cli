@@ -46,7 +46,12 @@ import {
   together,
 } from "../world/perception.ts";
 import { standingAt } from "../world/whereabouts.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 import {
   badLine,
   engineOf,
@@ -140,10 +145,11 @@ const believedAlike = (
 export function splitId(
   id: string,
   seq: number,
+  salt: string,
   entities: ReadonlyMap<string, Entity>,
   paths: ReadonlySet<string>,
 ): string | null {
-  const next = madeId(id, seq);
+  const next = madeId(id, seq, salt);
   return entities.has(next) || paths.has(`things/${next}.md`) ? null : next;
 }
 
@@ -202,6 +208,7 @@ function carriedClaims(
   from: string,
   part: string,
   seq: number,
+  salt: string,
 ): FileWrite[] | Refusal {
   const out: FileWrite[] = [];
   const ev = eventId(seq);
@@ -223,7 +230,7 @@ function carriedClaims(
         : [
             {
               ...c,
-              id: claimId(`${ev}:${c.id}`, k.holder, about),
+              id: claimId(`${ev}:${c.id}`, k.holder, about, salt),
               about,
               sourceRevision: seq,
             },
@@ -454,11 +461,17 @@ export function decideGive(
     } else {
       if (world.entities.size >= MAX_ENTITIES)
         return refuse("TOO_MANY_ENTITIES");
-      const next = splitId(t.header.id, ctx.seq, world.entities, world.paths);
+      const next = splitId(
+        t.header.id,
+        ctx.seq,
+        saltOf(ctx),
+        world.entities,
+        world.paths,
+      );
       if (next === null)
         return refuse(
           "ID_TAKEN",
-          `The id ${madeId(t.header.id, ctx.seq)} a part of ${t.header.id} would get is held by a file made by hand.`,
+          `The id ${madeId(t.header.id, ctx.seq, saltOf(ctx))} a part of ${t.header.id} would get is held by a file made by hand.`,
         );
       id = next;
       changes.push({
@@ -475,6 +488,7 @@ export function decideGive(
           t.header.id,
           next,
           ctx.seq,
+          saltOf(ctx),
         );
         if (isRefusal(kept)) return kept;
         changes.push(...kept);

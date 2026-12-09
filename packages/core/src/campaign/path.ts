@@ -1,3 +1,4 @@
+import { MADE_TAIL, madeHash } from "../hash.ts";
 import { C0_OR_DEL, PATH_FORBIDDEN } from "../text.ts";
 
 /**
@@ -134,8 +135,12 @@ export function slugify(name: string): string | null {
   return isValidId(slug) ? slug : `${slug.slice(0, 62)}-x`;
 }
 
-/** The ending of an id Bardo makes for a thing or a clock: `-e<event>` (madeId). */
-export const MADE_ID = /-e\d+$/;
+/**
+ * The ending of an id Bardo makes for a thing or a clock (madeId): `-e` and a hash of the event
+ * (`torch-e5c1f09a2b7d`), or the event's number in a campaign made before step 4b of #96
+ * (`torch-e12`). Both are read for ever.
+ */
+export const MADE_ID = new RegExp(`-e${MADE_TAIL}$`);
 
 /**
  * The id Bardo gives what an event makes when the GM named none (a split stack, a bought stack,
@@ -144,9 +149,9 @@ export const MADE_ID = /-e\d+$/;
  * (review m13 P2-2). An id the GM types never ends so (add and clock add refuse it), so only a
  * file made by hand can already hold it.
  */
-export function madeId(base: string, seq: number): string {
+export function madeId(base: string, seq: number, salt: string): string {
   const stem =
-    base.replace(MADE_ID, "").slice(0, 52).replace(/-+$/, "") || "thing";
-  const id = `${stem}-e${seq}`;
-  return isValidId(id) ? id : `thing-e${seq}`;
+    base.replace(MADE_ID, "").slice(0, 48).replace(/-+$/, "") || "thing";
+  const id = `${stem}-e${madeHash(salt, "made", seq, stem)}`;
+  return isValidId(id) ? id : `thing-e${madeHash(salt, "made", seq)}`;
 }

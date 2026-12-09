@@ -23,7 +23,12 @@ import type { CalendarDef } from "../time/calendar.ts";
 import type { Lens } from "../views/lens.ts";
 import { placeOf } from "../world/perception.ts";
 import { standingAt } from "../world/whereabouts.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 import { badLine, type FileWrite, type Plan, plan, validLine } from "./plan.ts";
 import { appendSessionLine, sessionPath } from "./session.ts";
 
@@ -161,7 +166,7 @@ export function decideRecord(
       continue;
     }
     const claim: Claim = {
-      id: claimId(ev, holder, about),
+      id: claimId(ev, holder, about, saltOf(ctx)),
       holder,
       about,
       mode: "observed",

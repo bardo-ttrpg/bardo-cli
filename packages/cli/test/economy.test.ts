@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEntityFile } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { bardoIn, cleanup, copyExample, newestMade } from "./helpers.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -56,12 +56,7 @@ const campaign = async (seed = true) => {
   return dir;
 };
 
-/** The newest thing Bardo made of `base` (madeId: `<base>-e<event>`). */
-const newest = (dir: string, base: string) =>
-  readdirSync(join(dir, "things"))
-    .map((f) => new RegExp(`^(${base}-e(\\d+))\\.md$`).exec(f))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .sort((a, b) => Number(b[2]) - Number(a[2]))[0]?.[1] ?? `${base}-e?`;
+const newest = newestMade;
 
 describe("purses and paying", () => {
   it("pay moves money between purses in one event; undo restores both", async () => {

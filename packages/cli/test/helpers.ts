@@ -8,6 +8,7 @@ import {
 import fs, {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -64,13 +65,26 @@ export const copyShippedExample = () => {
   return dir;
 };
 
+/** The campaign secret every copyExample campaign holds. */
+export const TEST_SECRET = "c0ffeec0ffeec0ffeec0ffeec0ffee42";
+
 /**
  * A fresh copy of the example campaign at format 2 with every module on: what the shipped one
  * reads as, without the upgrade event, so a test's event numbers are its own commands'. The
  * upgrade itself is tested on copyShippedExample (format-upgrade.test.ts).
  */
-export const copyExample = () => {
+export const copyExample = (secret = true) => {
   const dir = copyShippedExample();
+  // one campaign secret for every copy, so twins that make an id at the same event number make
+  // the same id (ids hash the number under the secret, #96); a test of the secret's own making
+  // passes false
+  if (secret) {
+    mkdirSync(join(dir, ".bardo"), { recursive: true });
+    writeFileSync(
+      join(dir, ".bardo/state.json"),
+      `${JSON.stringify({ bardo: 1, revision: 0, clock: 0, secret: TEST_SECRET })}\n`,
+    );
+  }
   const file = join(dir, "bardo.json");
   const config = JSON.parse(readFileSync(file, "utf8"));
   writeFileSync(
@@ -277,3 +291,20 @@ export const readsDuring = async (dir: string, f: () => Promise<unknown>) => {
   if (counts.size === 0) throw new Error(`no read under ${dir} was counted`);
   return (rel: string) => counts.get(rel) ?? 0;
 };
+
+/**
+ * The newest thing Bardo made of `base` (madeId: `<base>-e` and a hash of the event, or its
+ * number in an older campaign), by the time its file was written.
+ */
+export const newestMade = (dir: string, base: string) =>
+  readdirSync(join(dir, "things"))
+    .filter((f) => new RegExp(`^${base}-e(?:\\d+|[0-9a-f]{12})\\.md$`).test(f))
+    .map((f) => ({ f, t: statSync(join(dir, "things", f)).mtimeMs }))
+    .sort((a, b) => b.t - a.t)[0]
+    ?.f.replace(/\.md$/, "") ?? `${base}-e?`;
+
+/** The id of the quest titled `title` (a quest's id is a hash of its event, #96). */
+export const questIdOf = (dir: string, title: string) =>
+  new RegExp(`## ${title}\\n<!-- quest:(q\\w+) `).exec(
+    readFileSync(join(dir, "story/quests.md"), "utf8"),
+  )?.[1] ?? "q?";

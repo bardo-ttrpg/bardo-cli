@@ -19,7 +19,12 @@ import {
 import type { CalendarDef } from "../time/calendar.ts";
 import { minutesPerDay } from "../time/calendar.ts";
 import { formatDuration, parseDuration } from "../time/duration.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 import {
   badLine,
   engineOf,
@@ -83,11 +88,15 @@ export interface ClockAddInput {
 }
 
 /** `bardo clock add`: a clock of 2 to 12 segments, public unless --gm, attached or not. */
+/** A clock as a reply shows it: never `made`, the campaign's number of the event that made it. */
+export type ShownClock = Omit<ProgressClock, "made">;
+const shown = ({ made: _made, ...c }: ProgressClock): ShownClock => c;
+
 export function decideClockAdd(
   input: ClockAddInput,
   world: ClockWorld,
   ctx: CommitContext,
-): Plan<ProgressClock> | Refusal {
+): Plan<ShownClock> | Refusal {
   const engine = engineOf(ctx);
   const clocks = engine.clocks ?? [];
   if (!validClockName(input.name) || !validLine(input.name, 200))
@@ -171,7 +180,7 @@ export function decideClockAdd(
     if (MADE_ID.test(input.id))
       return refuse(
         "BAD_ID",
-        `“${input.id}” ends like the ids Bardo makes (-e<number>): choose another.`,
+        `“${input.id}” ends like the ids Bardo makes (-e<id>): choose another.`,
       );
     if (taken.has(input.id))
       return refuse(
@@ -187,7 +196,7 @@ export function decideClockAdd(
     id = input.id;
   } else {
     // from the event alone, never stepping past ids in use (review m13 P2-2)
-    id = madeId(slugify(input.name) ?? "clock", ctx.seq);
+    id = madeId(slugify(input.name) ?? "clock", ctx.seq, saltOf(ctx));
     if (held(id))
       return refuse(
         "ID_TAKEN",
@@ -231,12 +240,12 @@ export function decideClockAdd(
       witnesses: input.gm ? [] : [...world.config.party],
     },
     state: { ...engine, clocks: [...clocks, made] },
-    output: made,
+    output: shown(made),
   });
 }
 
 export interface ClockTickOutput {
-  readonly clock: ProgressClock;
+  readonly clock: ShownClock;
   readonly before: number;
   readonly filled: boolean;
 }
@@ -279,7 +288,10 @@ export function decideClockTick(
     );
   const after = Math.max(0, Math.min(c.segments, c.value + input.n));
   if (after === c.value)
-    return { noop: true, output: { clock: c, before: c.value, filled: false } };
+    return {
+      noop: true,
+      output: { clock: shown(c), before: c.value, filled: false },
+    };
   const filled = after === c.segments;
   const { filled: _f, filledAt: _a, ...open } = c;
   const next: ProgressClock = {
@@ -311,7 +323,7 @@ export function decideClockTick(
       ...engine,
       clocks: clocks.map((x) => (x.id === c.id ? next : x)),
     },
-    output: { clock: next, before: c.value, filled },
+    output: { clock: shown(next), before: c.value, filled },
   });
 }
 
@@ -320,7 +332,7 @@ export function decideClockRemove(
   input: { readonly id: string },
   _world: ClockWorld,
   ctx: CommitContext,
-): Plan<ProgressClock> | Refusal {
+): Plan<ShownClock> | Refusal {
   const engine = engineOf(ctx);
   const clocks = engine.clocks ?? [];
   const c = clocks.find((x) => x.id === input.id);
@@ -330,7 +342,7 @@ export function decideClockRemove(
     summary: `Clock removed: ${c.name}${c.gm ? " [GM]" : ""}`,
     data: { action: "remove", id: c.id, name: c.name, gm: c.gm === true },
     state: { ...engine, clocks: clocks.filter((x) => x.id !== c.id) },
-    output: c,
+    output: shown(c),
   });
 }
 

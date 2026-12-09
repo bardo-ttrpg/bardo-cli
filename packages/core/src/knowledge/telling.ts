@@ -23,8 +23,9 @@ export const toldClaimId = (
   teller: string,
   eventId: string,
   sourceClaimId: string,
+  salt: string,
 ) =>
-  `${toldPrefix(teller)}${sha256Hex(JSON.stringify([eventId, sourceClaimId])).slice(0, 16)}`;
+  `${toldPrefix(teller)}${hmacSha256Hex(salt, JSON.stringify([eventId, sourceClaimId])).slice(0, 16)}`;
 
 const sameTelling = (a: Claim, b: Claim) =>
   a.about.kind === b.about.kind &&
@@ -45,6 +46,8 @@ export function toldClaims(input: {
   readonly tag?: string;
   /** The tag told claims of this teller carried before the secret: they still count as held. */
   readonly legacyTag?: string;
+  /** The campaign's secret, which the told claims' ids are hashed under. */
+  readonly salt: string;
 }): Claim[] {
   const { teller, listener, eventId, at } = input;
   const tag = input.tag ?? teller;
@@ -64,7 +67,7 @@ export function toldClaims(input: {
       listener,
       eventId,
       at,
-      toldClaimId(tag, eventId, claim.id),
+      toldClaimId(tag, eventId, claim.id, input.salt),
     );
     if (!made.ok || ids.has(made.claim.id)) continue;
     if ([...held, ...out].some((c) => sameTelling(c, made.claim))) continue;
