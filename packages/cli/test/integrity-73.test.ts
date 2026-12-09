@@ -91,9 +91,19 @@ describe("integrity (issue #73)", () => {
         };
       }
     )?.data;
+    // a player's check names no event number: the campaign's is not the view's (#96)
     expect(data?.warnings).toContainEqual(
       expect.objectContaining({
         code: "EVENTS_MISSING",
+        message: expect.stringContaining("An event is not in the event log"),
+      }),
+    );
+    const gm = await bardoIn(dir, "check", "--gm", "--json");
+    expect(
+      (gm.json as unknown as { data: { warnings: { message: string }[] } }).data
+        .warnings,
+    ).toContainEqual(
+      expect.objectContaining({
         message: expect.stringContaining(
           `Event ${gone} is not in the event log`,
         ),

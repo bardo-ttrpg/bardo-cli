@@ -79,8 +79,10 @@ describe("tables through the CLI", () => {
     expect(picks).toHaveLength(3);
     const log = diceLog(dir);
     expect(log.every((l) => l.reason === "the north road")).toBe(true);
-    for (const p of picks) {
-      const line = log.find((l) => l.id === p.pickRoll);
+    // a player's reply names the rolls by the view's numbers (#96), not the log's ids: by order
+    const road = log.filter((l) => l.table === "road" && l.expr === "1d6");
+    for (const [i, p] of picks.entries()) {
+      const line = road[i];
       expect(line).toMatchObject({
         table: "road",
         entry: p.pickText,

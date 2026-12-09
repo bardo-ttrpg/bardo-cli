@@ -91,7 +91,7 @@ exit 0
 
 $ bardo roll 2d6+1 --reason Luck
 exit 0
-r-9: GM rolls 2d6[2,1] +1 = 4 (Luck)
+r-1: GM rolls 2d6[2,1] +1 = 4 (Luck)
 
 $ bardo undo
 exit 0
@@ -99,36 +99,36 @@ Undid the latest event.
 
 $ bardo roll 2d6+1 --reason Luck --json
 exit 0
-{"ok":true,"command":"roll","revision":4,"data":{"id":"r-11","expr":"2d6+1","who":null,"reason":"Luck","check":null,"terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[1,2],"kept":[0,1],"value":3},{"kind":"number","sign":1,"value":1}],"total":4,"secretStat":false,"band":null},"warnings":[{"code":"REROLL","message":"r-11 repeats r-9 with nothing happening in between. Narrate the first result."}]}
+{"ok":true,"command":"roll","revision":4,"data":{"id":"r-2","expr":"2d6+1","who":null,"reason":"Luck","check":null,"terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[1,2],"kept":[0,1],"value":3},{"kind":"number","sign":1,"value":1}],"total":4,"secretStat":false,"band":null},"warnings":[{"code":"REROLL","message":"r-2 repeats r-1 with nothing happening in between. Narrate the first result."}]}
 
 $ bardo roll 2d6+WITS --who wren
 exit 0
-r-12: wren rolls 2d6[2,6] +WITS(2) = 10
+r-3: wren rolls 2d6[2,6] +WITS(2) = 10
 warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
 $ bardo undo
 exit 0
-Undid event 5 (roll: wren rolled 2d6+WITS = 10). Voided: r-12.
+Undid event 5 (roll: wren rolled 2d6+WITS = 10). Voided: r-3.
 
 $ bardo roll 2d6+WITS --who wren --json
 exit 0
-{"ok":true,"command":"roll","revision":7,"data":{"id":"r-14","expr":"2d6+WITS","who":"wren","reason":null,"check":null,"terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[6,6],"kept":[0,1],"value":12},{"kind":"stat","sign":1,"name":"WITS","value":2}],"total":14,"secretStat":false,"band":null},"warnings":[{"code":"ROLL_WITHOUT_REASON","message":"Give every roll a --reason, so history explains it."},{"code":"REROLL","message":"r-14 repeats r-12 with nothing happening in between. Narrate the first result."}]}
+{"ok":true,"command":"roll","revision":7,"data":{"id":"r-4","expr":"2d6+WITS","who":"wren","reason":null,"check":null,"terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[6,6],"kept":[0,1],"value":12},{"kind":"stat","sign":1,"name":"WITS","value":2}],"total":14,"secretStat":false,"band":null},"warnings":[{"code":"ROLL_WITHOUT_REASON","message":"Give every roll a --reason, so history explains it."},{"code":"REROLL","message":"r-4 repeats r-3 with nothing happening in between. Narrate the first result."}]}
 
 $ bardo roll d6+HP --who wren --reason Grit
 exit 0
-r-15: wren rolls 1d6[6] +HP([hidden]) = [hidden] (Grit)
+r-5: wren rolls 1d6[6] +HP([hidden]) = [hidden] (Grit)
 
 $ bardo undo
 exit 0
-Undid event 8 (roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)). Voided: r-15.
+Undid event 8 (roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)). Voided: r-5.
 
 $ bardo roll d6+HP --who wren --reason Grit --json
 exit 0
-{"ok":true,"command":"roll","revision":10,"data":{"id":"r-17","expr":"1d6+HP","who":"wren","reason":"Grit","check":null,"terms":[{"kind":"dice","sign":1,"notation":"1d6","dice":[6],"kept":[0],"value":6},{"kind":"stat","sign":1,"name":"HP","value":"[hidden]"}],"total":"[hidden]","secretStat":true,"band":null},"warnings":[{"code":"REROLL","message":"r-17 repeats r-15 with nothing happening in between. Narrate the first result."}]}
+{"ok":true,"command":"roll","revision":10,"data":{"id":"r-6","expr":"1d6+HP","who":"wren","reason":"Grit","check":null,"terms":[{"kind":"dice","sign":1,"notation":"1d6","dice":[6],"kept":[0],"value":6},{"kind":"stat","sign":1,"name":"HP","value":"[hidden]"}],"total":"[hidden]","secretStat":true,"band":null},"warnings":[{"code":"REROLL","message":"r-6 repeats r-5 with nothing happening in between. Narrate the first result."}]}
 
 $ bardo roll 4d6kh3
 exit 0
-r-18: GM rolls 4d6kh3[2,6,4,4] = 14
+r-7: GM rolls 4d6kh3[2,6,4,4] = 14
 warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
 $ bardo undo
@@ -137,65 +137,65 @@ Undid the latest event.
 
 $ bardo roll 4d6kh3 --json
 exit 0
-{"ok":true,"command":"roll","revision":10,"data":{"id":"r-20","expr":"4d6kh3","who":null,"reason":null,"check":null,"terms":[{"kind":"dice","sign":1,"notation":"4d6kh3","dice":[4,4,6,3],"kept":[0,1,2],"value":14}],"total":14,"secretStat":false,"band":null},"warnings":[{"code":"ROLL_WITHOUT_REASON","message":"Give every roll a --reason, so history explains it."},{"code":"REROLL","message":"r-20 repeats r-18 with nothing happening in between. Narrate the first result."}]}
+{"ok":true,"command":"roll","revision":10,"data":{"id":"r-8","expr":"4d6kh3","who":null,"reason":null,"check":null,"terms":[{"kind":"dice","sign":1,"notation":"4d6kh3","dice":[4,4,6,3],"kept":[0,1,2],"value":14}],"total":14,"secretStat":false,"band":null},"warnings":[{"code":"ROLL_WITHOUT_REASON","message":"Give every roll a --reason, so history explains it."},{"code":"REROLL","message":"r-8 repeats r-7 with nothing happening in between. Narrate the first result."}]}
 
 $ bardo roll 6d10>=8 --who tamsin
 exit 0
-r-21: tamsin rolls 6d10>=8[4,6,3,6,1,8]=1 = 1
+r-9: tamsin rolls 6d10>=8[4,6,3,6,1,8]=1 = 1
 warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
 $ bardo undo
 exit 0
-Undid event 11 (roll: tamsin rolled 6d10>=8 = 1). Voided: r-21.
+Undid event 11 (roll: tamsin rolled 6d10>=8 = 1). Voided: r-9.
 
 $ bardo roll 6d10>=8 --who tamsin --json
 exit 0
-{"ok":true,"command":"roll","revision":13,"data":{"id":"r-23","expr":"6d10>=8","who":"tamsin","reason":null,"check":null,"terms":[{"kind":"dice","sign":1,"notation":"6d10>=8","dice":[8,9,1,1,6,8],"kept":[0,1,5],"value":3,"pool":8}],"total":3,"secretStat":false,"band":null},"warnings":[{"code":"ROLL_WITHOUT_REASON","message":"Give every roll a --reason, so history explains it."},{"code":"REROLL","message":"r-23 repeats r-21 with nothing happening in between. Narrate the first result."}]}
+{"ok":true,"command":"roll","revision":13,"data":{"id":"r-10","expr":"6d10>=8","who":"tamsin","reason":null,"check":null,"terms":[{"kind":"dice","sign":1,"notation":"6d10>=8","dice":[8,9,1,1,6,8],"kept":[0,1,5],"value":3,"pool":8}],"total":3,"secretStat":false,"band":null},"warnings":[{"code":"ROLL_WITHOUT_REASON","message":"Give every roll a --reason, so history explains it."},{"code":"REROLL","message":"r-10 repeats r-9 with nothing happening in between. Narrate the first result."}]}
 
 $ bardo roll --check notice --who wren
 exit 0
-notice: r-24: wren rolls 2d6[4,3] +WITS(2) = 9 (clue)
+notice: r-11: wren rolls 2d6[4,3] +WITS(2) = 9 (clue)
 
 $ bardo undo
 exit 0
-Undid event 14 (roll: wren rolled notice (2d6+WITS) = 9: clue). Voided: r-24.
+Undid event 14 (roll: wren rolled notice (2d6+WITS) = 9: clue). Voided: r-11.
 
 $ bardo roll --check notice --who wren --json
 exit 0
-{"ok":true,"command":"roll","revision":16,"data":{"id":"r-26","expr":"2d6+WITS","who":"wren","reason":null,"check":"notice","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[4,1],"kept":[0,1],"value":5},{"kind":"stat","sign":1,"name":"WITS","value":2}],"total":7,"band":"clue","secretStat":false},"warnings":[{"code":"REROLL","message":"r-26 repeats r-24 with nothing happening in between. Narrate the first result."}]}
+{"ok":true,"command":"roll","revision":16,"data":{"id":"r-12","expr":"2d6+WITS","who":"wren","reason":null,"check":"notice","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[4,1],"kept":[0,1],"value":5},{"kind":"stat","sign":1,"name":"WITS","value":2}],"total":7,"band":"clue","secretStat":false},"warnings":[{"code":"REROLL","message":"r-12 repeats r-11 with nothing happening in between. Narrate the first result."}]}
 
 $ bardo roll --check struggle --who tamsin --vs hooded-pilgrim --reason Shove
 exit 0
-struggle: r-27: tamsin rolls 2d6[5,4] +GRIT(2) = 11 (prevail); r-27-2: hooded-pilgrim rolls 2d6[5,4] +GRIT(1) = 10 (prevail). tamsin wins (Shove)
+struggle: r-13: tamsin rolls 2d6[5,4] +GRIT(2) = 11 (prevail); r-14: hooded-pilgrim rolls 2d6[5,4] +GRIT(1) = 10 (prevail). tamsin wins (Shove)
 
 $ bardo undo
 exit 0
-Undid event 17 (roll: tamsin vs hooded-pilgrim: struggle 11 to 10, tamsin wins (Shove)). Voided: r-27, r-27-2.
+Undid event 17 (roll: tamsin vs hooded-pilgrim: struggle 11 to 10, tamsin wins (Shove)). Voided: r-13, r-14.
 
 $ bardo roll --check struggle --who tamsin --vs hooded-pilgrim --reason Shove --json
 exit 0
-{"ok":true,"command":"roll","revision":19,"data":{"check":"struggle","expr":"2d6+GRIT","who":"tamsin","vs":"hooded-pilgrim","reason":"Shove","attacker":{"id":"r-29","expr":"2d6+GRIT","who":"tamsin","reason":"Shove","check":"struggle","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[6,6],"kept":[0,1],"value":12},{"kind":"stat","sign":1,"name":"GRIT","value":2}],"total":14,"band":"prevail","secretStat":false},"defender":{"id":"r-29-2","expr":"2d6+GRIT","who":"hooded-pilgrim","reason":"Shove","check":"struggle","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[5,3],"kept":[0,1],"value":8},{"kind":"stat","sign":1,"name":"GRIT","value":1}],"total":9,"band":"trade","secretStat":false},"winner":"attacker"},"warnings":[{"code":"REROLL","message":"r-29 repeats r-27 with nothing happening in between. Narrate the first result."},{"code":"REROLL","message":"r-29-2 repeats r-27-2 with nothing happening in between. Narrate the first result."}]}
+{"ok":true,"command":"roll","revision":19,"data":{"check":"struggle","expr":"2d6+GRIT","who":"tamsin","vs":"hooded-pilgrim","reason":"Shove","attacker":{"id":"r-15","expr":"2d6+GRIT","who":"tamsin","reason":"Shove","check":"struggle","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[6,6],"kept":[0,1],"value":12},{"kind":"stat","sign":1,"name":"GRIT","value":2}],"total":14,"band":"prevail","secretStat":false},"defender":{"id":"r-16","expr":"2d6+GRIT","who":"hooded-pilgrim","reason":"Shove","check":"struggle","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[5,3],"kept":[0,1],"value":8},{"kind":"stat","sign":1,"name":"GRIT","value":1}],"total":9,"band":"trade","secretStat":false},"winner":"attacker"},"warnings":[{"code":"REROLL","message":"r-15 repeats r-13 with nothing happening in between. Narrate the first result."},{"code":"REROLL","message":"r-16 repeats r-14 with nothing happening in between. Narrate the first result."}]}
 
 $ bardo roll --check struggle --who wren --vs hollis
 exit 0
-struggle: r-30: wren rolls 2d6[6,4] +GRIT(0) = 10 (prevail); r-30-2: hollis rolls 2d6[1,6] +GRIT(1) = 8 (trade). wren wins
+struggle: r-17: wren rolls 2d6[6,4] +GRIT(0) = 10 (prevail); r-18: hollis rolls 2d6[1,6] +GRIT(1) = 8 (trade). wren wins
 
 $ bardo undo
 exit 0
-Undid event 20 (roll: wren vs hollis: struggle 10 to 8, wren wins). Voided: r-30, r-30-2.
+Undid event 20 (roll: wren vs hollis: struggle 10 to 8, wren wins). Voided: r-17, r-18.
 
 $ bardo roll --check struggle --who wren --vs hollis --json
 exit 0
-{"ok":true,"command":"roll","revision":22,"data":{"check":"struggle","expr":"2d6+GRIT","who":"wren","vs":"hollis","reason":null,"attacker":{"id":"r-32","expr":"2d6+GRIT","who":"wren","reason":null,"check":"struggle","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[2,5],"kept":[0,1],"value":7},{"kind":"stat","sign":1,"name":"GRIT","value":0}],"total":7,"band":"trade","secretStat":false},"defender":{"id":"r-32-2","expr":"2d6+GRIT","who":"hollis","reason":null,"check":"struggle","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[2,3],"kept":[0,1],"value":5},{"kind":"stat","sign":1,"name":"GRIT","value":1}],"total":6,"band":"falter","secretStat":false},"winner":"attacker"},"warnings":[{"code":"REROLL","message":"r-32 repeats r-30 with nothing happening in between. Narrate the first result."},{"code":"REROLL","message":"r-32-2 repeats r-30-2 with nothing happening in between. Narrate the first result."}]}
+{"ok":true,"command":"roll","revision":22,"data":{"check":"struggle","expr":"2d6+GRIT","who":"wren","vs":"hollis","reason":null,"attacker":{"id":"r-19","expr":"2d6+GRIT","who":"wren","reason":null,"check":"struggle","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[2,5],"kept":[0,1],"value":7},{"kind":"stat","sign":1,"name":"GRIT","value":0}],"total":7,"band":"trade","secretStat":false},"defender":{"id":"r-20","expr":"2d6+GRIT","who":"hollis","reason":null,"check":"struggle","terms":[{"kind":"dice","sign":1,"notation":"2d6","dice":[2,3],"kept":[0,1],"value":5},{"kind":"stat","sign":1,"name":"GRIT","value":1}],"total":6,"band":"falter","secretStat":false},"winner":"attacker"},"warnings":[{"code":"REROLL","message":"r-19 repeats r-17 with nothing happening in between. Narrate the first result."},{"code":"REROLL","message":"r-20 repeats r-18 with nothing happening in between. Narrate the first result."}]}
 
 $ bardo roll 2d6 --reason Same
 exit 0
-r-33: GM rolls 2d6[2,5] = 7 (Same)
+r-21: GM rolls 2d6[2,5] = 7 (Same)
 
 $ bardo roll 2d6 --reason Same
 exit 0
-r-34: GM rolls 2d6[6,4] = 10 (Same)
-warning REROLL: r-34 repeats r-33 with nothing happening in between. Narrate the first result.
+r-22: GM rolls 2d6[6,4] = 10 (Same)
+warning REROLL: r-22 repeats r-21 with nothing happening in between. Narrate the first result.
 
 $ bardo roll --check climb --who wren
 exit 2

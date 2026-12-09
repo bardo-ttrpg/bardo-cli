@@ -4,6 +4,7 @@ import {
   type Lens,
   markData,
   printedNumber,
+  printedRoll,
   redactDeep,
   redactStrings,
   sightLogOf,
@@ -490,11 +491,62 @@ const rendered = (
 };
 
 /**
- * The count a player's reply carries as its `revision` (#96): how many events the party view saw a
- * line of, up to the latest one, as its own history numbers them (printedNumber), or 0. The
- * campaign's count would move when a hidden event was logged.
+ * What a player's reply counts by its view (#96): its `revision` (how many events the party view
+ * saw a line of, up to the latest one, as its own history numbers them, or 0), and the ids it
+ * names. `ev-N` and `r-N` carry the campaign's own counter, so a hidden event or roll would move
+ * them: `ids` prints them by the view's numbers, and only where Bardo put one, never in a string
+ * the player or the GM typed (an entity id `r-7`, a record's text).
  */
-const viewRevision = (
+interface ViewCount {
+  readonly revision: number;
+  /** Rewrites the id fields of a reply's data or warnings; remembers each id it rewrote. */
+  readonly ids: (value: unknown) => unknown;
+  /** A text or message of the same reply: only the ids `ids` rewrote, exactly. */
+  readonly textIds: (text: string) => string;
+}
+const noIds: ViewCount = { revision: 0, ids: (v) => v, textIds: (t) => t };
+
+const ROLL_EXACT = /^r-\d+(?:-\d+|-w\d+)?$/;
+const EVENT_EXACT = /^ev-\d+$/;
+const ID_TOKENS = /\b(?:r-\d+(?:-\d+|-w\d+)?|ev-\d+)\b/g;
+// Where Bardo puts an id in a reply's data, by path from the data's root (`[]` is an array's
+// element). Matching by key name alone would also take a map whose keys the user chose (facts,
+// counters, conditions, profile fields), so only these exact paths are rewritten. The list is
+// every path an id-shaped value took in any command's reply over the whole CLI test suite
+// (traced), checked against the commands' output types. Not here: `events[].id` and
+// `searchHits[].id`, which history, brief and search print by the view's number already, and
+// entity ids and values someone typed.
+const ROLL_PATHS = new Set([
+  "id", // roll, only beside its `expr` (an entity's reply has an `id` too)
+  "roll", // item roll
+  "oracleRoll",
+  "voided[]",
+  "attacker.id",
+  "defender.id",
+  "rolls[].id",
+  "rolls[].rerollOf",
+  "events[].rolls[]",
+  "events[].rerollOf",
+  "draftRolls[].id",
+  "effects.rolls[].id",
+  "effects.applied[].roll",
+  "periods[].roll",
+  "periods[].applied[].roll",
+  "madeStats[].roll",
+  "tablePicks[].pickRoll",
+  "tablePicks[].pickNested[].pickRoll",
+]);
+const EVENT_PATHS = new Set(["event"]);
+// the warnings of a reply, and of `check`'s data, whose messages name rolls by id
+const NAMED_PATHS = new Set(["[]", "warnings[]", "errors[]"]);
+// warnings whose message names rolls by id, which Bardo wrote
+const ROLL_WARNINGS = new Set([
+  "REROLL",
+  "LABELLED_REPEAT",
+  "ROLL_WITHOUT_REASON",
+]);
+
+const viewCount = (
   store: Store,
   party: { readonly lens: Lens; readonly claims: readonly Claim[] },
   as: string | undefined,
@@ -505,18 +557,55 @@ const viewRevision = (
       as === undefined
         ? party
         : yield* viewLens(store, { kind: "character", id: as }, "optional");
-    if (built === null) return 0;
+    if (built === null) return noIds;
     const logs = yield* Effect.result(store.logs);
-    if (logs._tag === "Failure") return 0;
+    if (logs._tag === "Failure") return noIds;
     const log = sightLogOf(built.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
       claims: built.claims,
     });
+    const view = as === undefined ? "party" : "character";
+    const num = printedNumber(log, view);
+    const roll = printedRoll(log, view);
     const seen = log.filter((s) => s.sight.line !== null).at(-1);
-    return seen === undefined
-      ? 0
-      : printedNumber(log, as === undefined ? "party" : "character")(seen.seq);
+    const real = new Set(
+      logs.success.dice.lines.flatMap((d) => (d.type === "roll" ? [d.id] : [])),
+    );
+    const printed = new Map<string, string>();
+    const put = (raw: string, shown: string) => {
+      printed.set(raw, shown);
+      return shown;
+    };
+    const field = (path: string, v: string): string => {
+      if (ROLL_PATHS.has(path) && ROLL_EXACT.test(v)) return put(v, roll(v));
+      if (EVENT_PATHS.has(path) && EVENT_EXACT.test(v))
+        return put(v, `ev-${num(Number(v.slice(3)))}`);
+      return v;
+    };
+    const ids = (value: unknown, path = ""): unknown => {
+      if (typeof value === "string") return field(path, value);
+      if (Array.isArray(value)) return value.map((x) => ids(x, `${path}[]`));
+      if (typeof value !== "object" || value === null) return value;
+      const o = value as Record<string, unknown>;
+      const named =
+        NAMED_PATHS.has(path) &&
+        typeof o.code === "string" &&
+        ROLL_WARNINGS.has(o.code);
+      return Object.fromEntries(
+        Object.entries(o).map(([k, v]) => [
+          k,
+          typeof v === "string" && k === "message" && named
+            ? v.replace(ID_TOKENS, (m) => (real.has(m) ? put(m, roll(m)) : m))
+            : path === "" && k === "id" && !("expr" in o)
+              ? v
+              : ids(v, path === "" ? k : `${path}.${k}`),
+        ]),
+      );
+    };
+    const textIds = (text: string) =>
+      text.replace(ID_TOKENS, (m) => printed.get(m) ?? m);
+    return { revision: seen === undefined ? 0 : num(seen.seq), ids, textIds };
   });
 
 export const protect = (outcome: Outcome) =>
@@ -593,39 +682,49 @@ export const protect = (outcome: Outcome) =>
           (t) => lens.redact(t) !== t,
         ),
       };
-    const r = rendered(
-      sanitizeOutcome(o, (k) => lens.redact(k)),
-      (d) => redactStrings(lens, d),
-      recorded,
-      false,
-      true,
-    );
-    const p = r.outcome;
-    if (!p.ok)
-      return failed(new BardoError(errorShown(p.error, (t) => lens.redact(t))));
-    const s = p.success;
     // a player's reply counts the events its view saw (a GM's reply, --gm or --gm-reply, returned
     // above with the campaign's count). --as names a character everywhere; --for only in brief
     // (elsewhere it is a duration: 10m, 7d)
     const typed = lensing.invocation().typed;
     const as =
       typed.find((t) => t.label === "--as")?.value ??
-      (s.command === "brief"
+      (o.ok && o.success.command === "brief"
         ? typed.find((t) => t.label === "--for")?.value
         : undefined);
-    const revision = yield* viewRevision(lensing.store, viewing, as);
+    const { revision, ids, textIds } = yield* viewCount(
+      lensing.store,
+      viewing,
+      as,
+    );
+    const r = rendered(
+      sanitizeOutcome(o, (k) => lens.redact(k)),
+      (d) => ids(redactStrings(lens, d)),
+      recorded,
+      false,
+      true,
+    );
+    const p = r.outcome;
+    if (!p.ok)
+      return failed(
+        new BardoError(errorShown(p.error, (t) => textIds(lens.redact(t)))),
+      );
+    const s = p.success;
     const pathsHidden = hidesPath(lens, s.data) || hidesPath(lens, s.warnings);
+    // data and warnings first: the texts and errors name only the ids they rewrote
+    const data = ids(redactDeep(lens, s.data));
+    const warnings = ids(redactWarnings(lens, s.warnings)) as typeof s.warnings;
     return printed({
       ...s,
       revision,
       ...(s.error === undefined
         ? {}
-        : { error: errorShown(s.error, (t) => lens.redact(t)) }),
-      data: redactDeep(lens, s.data),
-      warnings: [
-        ...redactWarnings(lens, s.warnings),
-        ...(pathsHidden ? [PATHS_HIDDEN] : []),
-      ],
-      text: r.fromData ? lastNet(lens, s.text, r.marked) : lens.redact(s.text),
+        : {
+            error: errorShown(s.error, (t) => textIds(lens.redact(t))),
+          }),
+      data,
+      warnings: [...warnings, ...(pathsHidden ? [PATHS_HIDDEN] : [])],
+      text: r.fromData
+        ? lastNet(lens, s.text, r.marked)
+        : textIds(lens.redact(s.text)),
     });
   });

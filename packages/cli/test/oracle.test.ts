@@ -71,7 +71,8 @@ describe("bardo oracle", () => {
       `Asked the oracle (likely): Is the ferryman awake? Answer: ${out.oracleAnswer}`,
     );
     const u = await bardoIn(dir, "undo");
-    expect(u.stdout).toContain(`Voided: ${log.map((l) => l.id).join(", ")}`);
+    // a player's reply names the rolls by the view's own numbers (#96): the first two it saw
+    expect(u.stdout).toContain("Voided: r-1, r-2");
   });
   it("flags the same question asked again with nothing in between, but not once something happened", async () => {
     const dir = await withOracle();

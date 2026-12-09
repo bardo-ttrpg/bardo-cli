@@ -480,18 +480,26 @@ describe("check", () => {
         items.map((i) => JSON.stringify(i)).join("\n"),
         (l) => JSON.parse(l) as T,
       );
-    const r = checkCampaign({
+    const damaged = {
       configText: config.replace('["wren"]', "[]"),
       files: [],
       events: log([ev(1, ["r-1"]), ev(2, ["r-2"])]),
       dice: log([roll("r-1", 1), roll("r-3", 3)]),
-    });
-    expect(r.errors.map((e) => [e.code, e.message.match(/r-\d/)?.[0]])).toEqual(
-      [
-        ["ROLL_NOT_LOGGED", "r-2"],
-        ["ROLL_WITHOUT_EVENT", "r-3"],
-      ],
-    );
+    };
+    const gm = checkCampaign({ ...damaged, gm: true });
+    expect(
+      gm.errors.map((e) => [e.code, e.message.match(/r-\d/)?.[0]]),
+    ).toEqual([
+      ["ROLL_NOT_LOGGED", "r-2"],
+      ["ROLL_WITHOUT_EVENT", "r-3"],
+    ]);
+    // a player's report names neither the roll nor the event: both count the campaign's rolls (#96)
+    const party = checkCampaign(damaged);
+    expect(party.errors.map((e) => e.code)).toEqual([
+      "ROLL_NOT_LOGGED",
+      "ROLL_WITHOUT_EVENT",
+    ]);
+    for (const e of party.errors) expect(e.message).not.toMatch(/\d/);
   });
   // #96: a player's report counts and names only the rolls the party's sight log shows, its
   // line's, those it weighs for re-rolls (a line it does not see) and its own
