@@ -84,7 +84,7 @@ Undid event 7 (time: Time passed: 10m, to Restday 14 Sowing, year 412, 00:10 (Sp
 
 $ bardo time advance 10m --reason Waiting --json
 exit 0
-{"ok":true,"command":"time","revision":14,"data":{"from":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1},"to":{"minute":10,"text":"Restday 14 Sowing, year 412, 00:10 (Spring)","day":1},"minutes":10,"duration":"10m","fired":[{"id":"c1","text":"The bell rings.","place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"},{"id":"tamsin","name":"Tamsin"},{"id":"wren","name":"Wren"}]},{"id":"c2","text":"The bell rings.","place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"},{"id":"tamsin","name":"Tamsin"},{"id":"wren","name":"Wren"}]}]},"warnings":[]}
+{"ok":true,"command":"time","revision":9,"data":{"from":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1},"to":{"minute":10,"text":"Restday 14 Sowing, year 412, 00:10 (Spring)","day":1},"minutes":10,"duration":"10m","fired":[{"id":"c1","text":"The bell rings.","place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"},{"id":"tamsin","name":"Tamsin"},{"id":"wren","name":"Wren"}]},{"id":"c2","text":"The bell rings.","place":{"id":"lantern-inn","name":"The Lantern Inn"},"witnesses":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"},{"id":"tamsin","name":"Tamsin"},{"id":"wren","name":"Wren"}]}]},"warnings":[]}
 
 $ bardo time advance 3h
 exit 0
@@ -96,7 +96,7 @@ Undid event 10 (time: Time passed: 3h, to Restday 14 Sowing, year 412, 03:10 (Sp
 
 $ bardo time advance 3h --json
 exit 0
-{"ok":true,"command":"time","revision":17,"data":{"from":{"minute":10,"text":"Restday 14 Sowing, year 412, 00:10 (Spring)","day":1},"to":{"minute":190,"text":"Restday 14 Sowing, year 412, 03:10 (Spring)","day":1},"minutes":180,"duration":"3h","fired":[]},"warnings":[]}
+{"ok":true,"command":"time","revision":12,"data":{"from":{"minute":10,"text":"Restday 14 Sowing, year 412, 00:10 (Spring)","day":1},"to":{"minute":190,"text":"Restday 14 Sowing, year 412, 03:10 (Spring)","day":1},"minutes":180,"duration":"3h","fired":[]},"warnings":[]}
 
 $ bardo time
 exit 0

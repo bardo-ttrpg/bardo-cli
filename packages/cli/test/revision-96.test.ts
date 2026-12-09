@@ -50,7 +50,8 @@ const reply = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args, "--json");
   expect(r.json, args.join(" ")).not.toBeNull();
   // the two campaigns are played at different moments, and ids made from the campaign's own
-  // counter (ev-N, claim ids) are a later step of #96: only `revision` is under test here
+  // counter are step 4 of #96 (ids): `ev-N`, `k_` and `clN` ids are masked, so only `revision`
+  // and the rest of the reply are under test here
   return r.stdout
     .replace(/"ts":"[^"]*"/g, '"ts":""')
     .replace(/\bev-\d+\b/g, "ev-N")
@@ -99,6 +100,21 @@ describe("a player's revision is the view's own count (issue #96)", () => {
     120_000 * SLOW,
   );
   it(
+    "a --for that is a duration (condition --for 10m) counts the party's view, not a character's",
+    async () => {
+      const [, b] = await twins();
+      const added = revisionOf(
+        await reply(b, "condition", "wren", "add", "tired", "--for", "10m"),
+      );
+      expect(added).toBeGreaterThan(0);
+      expect(added).toBe(revisionOf(await reply(b, "history")));
+      // a command that takes --gm-reply, run without it, is a player's reply too
+      const set = revisionOf(await reply(b, "set", "wren", "mood=calm"));
+      expect(set).toBe(revisionOf(await reply(b, "history")));
+    },
+    120_000 * SLOW,
+  );
+  it(
     "the GM's replies keep the campaign's count",
     async () => {
       const [a, b] = await twins();
@@ -109,6 +125,50 @@ describe("a player's revision is the view's own count (issue #96)", () => {
         await reply(b, "roll", "1d20", "--gm", "--reason", "more"),
       ) as { revision: number };
       expect(hidden.revision).toBe(gm + 1);
+    },
+    120_000 * SLOW,
+  );
+  it(
+    "a character's reply counts only what that character saw, not what another party member did",
+    async () => {
+      const play = async (tamsinRolls: boolean) => {
+        const dir = copyExample();
+        made.push(dir);
+        await ok(dir, "record", "Oda checks the mule.");
+        await ok(dir, "move", "wren", "--to", "square");
+        // only Tamsin, at the inn, sees this roll: Wren, at the square, does not
+        if (tamsinRolls)
+          await ok(dir, "roll", "1d6", "--who", "tamsin", "--reason", "dice");
+        return dir;
+      };
+      const t0 = await play(false);
+      const t1 = await play(true);
+      for (const args of [
+        ["history", "--as", "wren"],
+        ["scene", "--as", "wren"],
+        ["brief", "--for", "wren"],
+      ]) {
+        const r0 = await reply(t0, ...args);
+        const r1 = await reply(t1, ...args);
+        expect(r1, args.join(" ")).toEqual(r0);
+      }
+    },
+    120_000 * SLOW,
+  );
+  // step 4 of #96: a record's reply names its event by the campaign's id (ev-3, ev-8), which
+  // moves with a hidden event. This test passes (it.fails) until step 4 fixes that, then flips.
+  it.fails(
+    "a record's event id is the same in both",
+    async () => {
+      const [a, b] = await twins();
+      const event = async (dir: string) =>
+        (
+          JSON.parse(
+            (await bardoIn(dir, "record", "Oda lights a lamp.", "--json"))
+              .stdout,
+          ) as { data: { event: string } }
+        ).data.event;
+      expect(await event(b)).toEqual(await event(a));
     },
     120_000 * SLOW,
   );
