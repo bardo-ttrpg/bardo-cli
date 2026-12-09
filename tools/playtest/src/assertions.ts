@@ -86,7 +86,7 @@ export interface TurnRecord {
   /** Each rule's version (core's ruleHash of rules/<id>.md) when the turn ended. */
   readonly rules?: Readonly<Record<string, string>>;
   readonly ms: number;
-  /** The campaign revision (last event) when the turn ended. */
+  /** The campaign revision (last event), read from its log, when the turn ended. */
   readonly revEnd: number;
   /** What Bardo printed to the agent this turn (see drivers.ts); absent on older runs. */
   readonly bardoOutputs?: readonly string[];

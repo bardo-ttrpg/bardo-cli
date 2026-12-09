@@ -4,7 +4,7 @@ It is Restday 14 Sowing, year 412, 00:00 (Spring). This campaign has no generate
 
 $ bardo world --json
 exit 0
-{"ok":true,"command":"world","revision":1,"data":{"view":"party","world":false,"date":{"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1},"day":1,"season":"Spring","moon":null,"moons":[],"festival":null,"nextFestival":null}},"warnings":[]}
+{"ok":true,"command":"world","revision":0,"data":{"view":"party","world":false,"date":{"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1},"day":1,"season":"Spring","moon":null,"moons":[],"festival":null,"nextFestival":null}},"warnings":[]}
 
 $ bardo world --gm
 exit 0
@@ -25,7 +25,7 @@ Undid the latest event.
 
 $ bardo world seed --seed c0ffee00 --regions 2 --join lantern-inn --routines --json
 exit 0
-{"ok":true,"command":"world","revision":4,"data":{"action":"seed","regions":2,"places":21,"files":30,"joined":1,"routines":2,"skipped":0},"warnings":[]}
+{"ok":true,"command":"world","revision":0,"data":{"action":"seed","regions":2,"places":21,"files":30,"joined":1,"routines":2,"skipped":0},"warnings":[]}
 
 $ bardo world seed --seed c0ffee00 --regions 2
 exit 0
@@ -33,7 +33,7 @@ Nothing to fill: the world already holds everything this seed makes.
 
 $ bardo world seed --seed c0ffee00 --regions 2 --json
 exit 0
-{"ok":true,"command":"world","revision":4,"data":{"action":"seed","regions":2,"places":0,"files":0,"joined":0,"routines":0,"skipped":0},"warnings":[]}
+{"ok":true,"command":"world","revision":0,"data":{"action":"seed","regions":2,"places":0,"files":0,"joined":0,"routines":0,"skipped":0},"warnings":[]}
 
 $ bardo world
 exit 0
@@ -42,7 +42,7 @@ World at The Lantern Inn: the weather is clear; here by routine: Hollis, a hoode
 
 $ bardo world --json
 exit 0
-{"ok":true,"command":"world","revision":4,"data":{"view":"party","world":true,"date":{"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1},"day":1,"season":"Spring","moon":null,"moons":[],"festival":null,"nextFestival":{"name":"Festival of Rivers","daysUntil":23}},"places":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"clear","text":"the weather is clear"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"}]}],"events":[]},"warnings":[]}
+{"ok":true,"command":"world","revision":0,"data":{"view":"party","world":true,"date":{"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1},"day":1,"season":"Spring","moon":null,"moons":[],"festival":null,"nextFestival":{"name":"Festival of Rivers","daysUntil":23}},"places":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"clear","text":"the weather is clear"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"}]}],"events":[]},"warnings":[]}
 
 $ bardo world --gm
 exit 0
@@ -195,7 +195,7 @@ World at The Lantern Inn: the weather is clear; here by routine: Hollis, a hoode
 
 $ bardo time --json
 exit 0
-{"ok":true,"command":"time","revision":4,"data":{"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1},"calendar":true,"world":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"clear","text":"the weather is clear"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"}]}]},"warnings":[]}
+{"ok":true,"command":"time","revision":0,"data":{"clock":{"minute":0,"text":"Restday 14 Sowing, year 412, 00:00 (Spring)","day":1},"calendar":true,"world":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"clear","text":"the weather is clear"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"}]}]},"warnings":[]}
 
 $ bardo scene
 exit 0
@@ -216,7 +216,7 @@ Quests:
 
 $ bardo scene --json
 exit 0
-{"ok":true,"command":"scene","revision":4,"data":{"view":"party","viewer":null,"party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"name":"a nameless crossing","kind":"place","minutes":null},{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"id":"drindvouholt-2704d0","name":"Drindvouholt","kind":"place","minutes":360,"waykind":"road"}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."},{"id":"wren","name":"Wren","kind":"character","text":"A wiry scout with a borrowed cloak and quick eyes."}],"things":[]}],"world":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"clear","text":"the weather is clear"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"}]}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+{"ok":true,"command":"scene","revision":0,"data":{"view":"party","viewer":null,"party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"name":"a nameless crossing","kind":"place","minutes":null},{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"id":"drindvouholt-2704d0","name":"Drindvouholt","kind":"place","minutes":360,"waykind":"road"}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."},{"id":"wren","name":"Wren","kind":"character","text":"A wiry scout with a borrowed cloak and quick eyes."}],"things":[]}],"world":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"clear","text":"the weather is clear"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"}]}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
 
 $ bardo scene --as wren
 exit 0
@@ -239,7 +239,7 @@ Knows nothing yet.
 
 $ bardo scene --as wren --json
 exit 0
-{"ok":true,"command":"scene","revision":4,"data":{"view":"character","viewer":"wren","party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"name":"a nameless crossing","kind":"place","minutes":null},{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"id":"drindvouholt-2704d0","name":"Drindvouholt","kind":"place","minutes":360,"waykind":"road"}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."}],"things":[]}],"sheet":{"id":"wren","name":"Wren","facts":{"grit":0,"role":"scout","wits":2},"counters":{"stress":0},"carrying":[]},"knowledge":[],"world":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"clear","text":"the weather is clear"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"}]}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
+{"ok":true,"command":"scene","revision":0,"data":{"view":"character","viewer":"wren","party":[{"id":"wren","name":"Wren","at":"lantern-inn"},{"id":"tamsin","name":"Tamsin","at":"lantern-inn"}],"scenes":[{"place":{"id":"lantern-inn","name":"The Lantern Inn","kind":"place","text":"A low, warm common room. Lanterns of every size hang from the beams, and the floorboards creak by the cellar door."},"exits":[{"name":"a nameless crossing","kind":"place","minutes":null},{"id":"square","name":"Millbrook Square","kind":"place","minutes":4},{"id":"drindvouholt-2704d0","name":"Drindvouholt","kind":"place","minutes":360,"waykind":"road"}],"present":[{"id":"hollis","name":"Hollis","kind":"npc","text":"The innkeeper: round, red-faced, forever polishing the same cup."},{"name":"a hooded pilgrim","kind":"npc","text":"A pilgrim in a grey hood sits alone by the fire, a staff across her knees."},{"id":"tamsin","name":"Tamsin","kind":"character","text":"A broad-shouldered smith who hums while she works."}],"things":[]}],"sheet":{"id":"wren","name":"Wren","facts":{"grit":0,"role":"scout","wits":2},"counters":{"stress":0},"carrying":[]},"knowledge":[],"world":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"clear","text":"the weather is clear"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"},{"name":"a hooded pilgrim"}]}],"openQuests":[{"id":"q0","questTitle":"The silent bell","kind":"main","status":"open","questGoal":"Find out why the chapel bell of Millbrook has gone silent, and ring it again.","questStakes":"Without its bell, Millbrook cannot sound the alarm when trouble comes.","givenBy":{"id":"hollis","name":"Hollis"},"ownedBy":null,"questSteps":[{"stepNo":1,"text":"Learn what happened to the bell","isDone":false}],"nextStep":"Learn what happened to the bell","questOutcome":null,"questClues":[],"questDeadline":null}]},"warnings":[]}
 
 $ bardo world routine hollis --home lantern-inn --slot 08:00-18:00 square
 exit 0
@@ -251,7 +251,7 @@ Undid the latest event.
 
 $ bardo world routine hollis --home lantern-inn --slot 08:00-18:00 square --json
 exit 0
-{"ok":true,"command":"world","revision":7,"data":{"action":"routine","npc":{"id":"hollis","name":"Hollis"},"home":{"id":"lantern-inn","name":"The Lantern Inn"},"slots":["08:00-18:00 square"],"pinned":false},"warnings":[]}
+{"ok":true,"command":"world","revision":0,"data":{"action":"routine","npc":{"id":"hollis","name":"Hollis"},"home":{"id":"lantern-inn","name":"The Lantern Inn"},"slots":["08:00-18:00 square"],"pinned":false},"warnings":[]}
 
 $ bardo world routine hooded-pilgrim --home silverbriar
 exit 0
@@ -263,7 +263,7 @@ Undid the latest event.
 
 $ bardo world routine hooded-pilgrim --home silverbriar --json
 exit 0
-{"ok":true,"command":"world","revision":10,"data":{"action":"routine","npc":{"name":"a hooded pilgrim"},"home":{"name":"a nameless crossing"},"slots":[],"pinned":false},"warnings":[]}
+{"ok":true,"command":"world","revision":0,"data":{"action":"routine","npc":{"name":"a hooded pilgrim"},"home":{"name":"a nameless crossing"},"slots":[],"pinned":false},"warnings":[]}
 
 $ bardo move hollis --to square
 exit 0
@@ -279,7 +279,7 @@ Undid the latest event.
 
 $ bardo world routine hollis --resume --json
 exit 0
-{"ok":true,"command":"world","revision":14,"data":{"action":"resume","npc":{"id":"hollis","name":"Hollis"},"pinned":false},"warnings":[]}
+{"ok":true,"command":"world","revision":1,"data":{"action":"resume","npc":{"id":"hollis","name":"Hollis"},"pinned":false},"warnings":[]}
 
 $ bardo world pack use neutral
 exit 0
@@ -291,7 +291,7 @@ Undid the latest event.
 
 $ bardo world pack use neutral --json
 exit 0
-{"ok":true,"command":"world","revision":17,"data":{"action":"pack","pack":"neutral","path":"rules/world/pack.json","kept":{"goods":["grain","ore","timber","wool"],"terrains":[]}},"warnings":[]}
+{"ok":true,"command":"world","revision":1,"data":{"action":"pack","pack":"neutral","path":"rules/world/pack.json","kept":{"goods":["grain","ore","timber","wool"],"terrains":[]}},"warnings":[]}
 
 $ bardo world pack use default
 exit 0
@@ -299,7 +299,7 @@ The world pack is now default (rules/world/pack.json). Adapt its words to the ca
 
 $ bardo world pack use default --json
 exit 0
-{"ok":true,"command":"world","revision":19,"data":{"action":"pack","pack":"default","path":"rules/world/pack.json","kept":{"goods":[],"terrains":[]}},"warnings":[]}
+{"ok":true,"command":"world","revision":1,"data":{"action":"pack","pack":"default","path":"rules/world/pack.json","kept":{"goods":[],"terrains":[]}},"warnings":[]}
 
 $ bardo world pack
 exit 1
@@ -320,5 +320,5 @@ World at The Lantern Inn: rain is falling; here by routine: Hollis.
 
 $ bardo world --json
 exit 0
-{"ok":true,"command":"world","revision":20,"data":{"view":"party","world":true,"date":{"clock":{"minute":2884,"text":"Hearthday 16 Sowing, year 412, 00:04 (Spring)","day":3},"day":3,"season":"Spring","moon":null,"moons":[],"festival":null,"nextFestival":{"name":"Festival of Rivers","daysUntil":21}},"places":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"rain","text":"rain is falling"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"}]}],"events":[]},"warnings":[]}
+{"ok":true,"command":"world","revision":2,"data":{"view":"party","world":true,"date":{"clock":{"minute":2884,"text":"Hearthday 16 Sowing, year 412, 00:04 (Spring)","day":3},"day":3,"season":"Spring","moon":null,"moons":[],"festival":null,"nextFestival":{"name":"Festival of Rivers","daysUntil":21}},"places":[{"place":{"id":"lantern-inn","name":"The Lantern Inn"},"weather":{"name":"rain","text":"rain is falling"},"festival":null,"prices":null,"present":[{"id":"hollis","name":"Hollis"}]}],"events":[]},"warnings":[]}
 

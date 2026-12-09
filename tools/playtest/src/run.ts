@@ -316,10 +316,19 @@ export async function playRun(
     )?.minute;
     return typeof m === "number" ? m : null;
   };
-  const revisionOf = (r: { json: Record<string, unknown> | null }) =>
-    typeof r.json?.revision === "number" ? r.json.revision : 0;
+  // The campaign's event count, read from its log: a party reply's `revision` is the party view's
+  // own count (#96), and the assertions place events in turns by the campaign's numbers.
+  const revision = (): number => {
+    const seqs: unknown[] = jsonl(join(p.campaign, ".bardo/events.jsonl")).map(
+      (e: { seq?: unknown }) => e.seq,
+    );
+    return Math.max(
+      0,
+      ...seqs.filter((n): n is number => typeof n === "number"),
+    );
+  };
   const t0 = await bardo(["time"]);
-  const revStart = revisionOf(t0);
+  const revStart = revision();
   const clockStart = clockOf(t0);
 
   // The turns.
@@ -416,7 +425,7 @@ export async function playRun(
       out = parseOutput(options.agent, r.stdout);
       if (turn === 1 && options.agent !== "claude") sessionId = out.sessionId;
     }
-    const revEnd = revisionOf(await bardo(["time"]));
+    const revEnd = revision();
     turns.push({
       turn,
       player: t.player,

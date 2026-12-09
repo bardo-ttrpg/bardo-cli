@@ -156,7 +156,8 @@ describe("bardo clue", () => {
       "square",
     );
     const id = String(c.data.clueId);
-    expect(id).toBe(`cl${c.revision}`);
+    // the id carries the campaign's event number (a later step of #96), not the party's revision
+    expect(id).toMatch(/^cl\d+$/);
     expect(await playerText(dir)).not.toContain("Grey wool");
     expect(await text(dir, "clue", "--gm")).toContain(
       `${id}: Grey wool caught on the belfry ladder.\n  points to thread Who took the clapper? [${th}]; lies at Millbrook Square; not found`,

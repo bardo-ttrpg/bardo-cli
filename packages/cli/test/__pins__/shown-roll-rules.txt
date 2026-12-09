@@ -5,7 +5,7 @@ struggle  draft  2d6+GRIT  [10+: prevail, 7-9: trade, -6: falter]
 
 $ bardo rules --json
 exit 0
-{"ok":true,"command":"rules","revision":1,"data":{"rules":[{"id":"notice","status":"draft","approval":"draft","changed":false,"roll":"2d6+WITS","bands":["10+: success","7-9: clue","-6: nothing"],"tie":null},{"id":"struggle","status":"draft","approval":"draft","changed":false,"roll":"2d6+GRIT","bands":["10+: prevail","7-9: trade","-6: falter"],"tie":"defender"}],"unreadable":[]},"warnings":[]}
+{"ok":true,"command":"rules","revision":0,"data":{"rules":[{"id":"notice","status":"draft","approval":"draft","changed":false,"roll":"2d6+WITS","bands":["10+: success","7-9: clue","-6: nothing"],"tie":null},{"id":"struggle","status":"draft","approval":"draft","changed":false,"roll":"2d6+GRIT","bands":["10+: prevail","7-9: trade","-6: falter"],"tie":"defender"}],"unreadable":[]},"warnings":[]}
 
 $ bardo rules show notice
 exit 0
@@ -18,7 +18,7 @@ When a character looks for something hidden, roll 2d6 + wits. On 10 or more they
 
 $ bardo rules show notice --json
 exit 0
-{"ok":true,"command":"rules","revision":1,"data":{"view":"party","id":"notice","status":"draft","approval":"draft","changed":false,"roll":"2d6+WITS","bands":["10+: success","7-9: clue","-6: nothing"],"tie":null,"name":null,"text":"# Notice\n\nWhen a character looks for something hidden, roll 2d6 + wits. On 10 or more they find it; on 7 to 9 they find a clue; on 6 or less they find nothing and lose time."},"warnings":[]}
+{"ok":true,"command":"rules","revision":0,"data":{"view":"party","id":"notice","status":"draft","approval":"draft","changed":false,"roll":"2d6+WITS","bands":["10+: success","7-9: clue","-6: nothing"],"tie":null,"name":null,"text":"# Notice\n\nWhen a character looks for something hidden, roll 2d6 + wits. On 10 or more they find it; on 7 to 9 they find a clue; on 6 or less they find nothing and lose time."},"warnings":[]}
 
 $ bardo rules show notice --gm
 exit 0
@@ -44,7 +44,7 @@ Undid the latest event.
 
 $ bardo rules add climb --roll 2d6+WITS --band 10+:up,-9:down --tie attacker --text Climb it. --json
 exit 0
-{"ok":true,"command":"rules","revision":4,"data":{"id":"climb","status":"draft","roll":"2d6+WITS","bands":["10+: up","-9: down"],"tie":"attacker","path":"rules/climb.md"},"warnings":[]}
+{"ok":true,"command":"rules","revision":0,"data":{"id":"climb","status":"draft","roll":"2d6+WITS","bands":["10+: up","-9: down"],"tie":"attacker","path":"rules/climb.md"},"warnings":[]}
 
 $ bardo rules add climb --roll 2d6
 exit 2
@@ -65,7 +65,7 @@ Undid event 1 (rules: The player approved the check notice (2d6+WITS; 10+: succe
 
 $ bardo rules approve notice --json
 exit 0
-{"ok":true,"command":"rules","revision":7,"data":{"id":"notice","status":"approved","roll":"2d6+WITS","bands":["10+: success","7-9: clue","-6: nothing"],"tie":null,"hash":"e5d86c4623bf85c8e5941b5cef061738c1278c0ed55fc678c1143aad81b41faf","was":"draft"},"warnings":[]}
+{"ok":true,"command":"rules","revision":3,"data":{"id":"notice","status":"approved","roll":"2d6+WITS","bands":["10+: success","7-9: clue","-6: nothing"],"tie":null,"hash":"e5d86c4623bf85c8e5941b5cef061738c1278c0ed55fc678c1143aad81b41faf","was":"draft"},"warnings":[]}
 
 $ bardo rules approve struggle
 exit 0
@@ -77,7 +77,7 @@ struggle is already approved as it stands.
 
 $ bardo rules approve struggle --json
 exit 0
-{"ok":true,"command":"rules","revision":8,"data":{"id":"struggle","status":"approved","roll":"2d6+GRIT","bands":["10+: prevail","7-9: trade","-6: falter"],"tie":"defender","hash":"013a14d06d26a2f17524a5e1d4d1dc30b43872a42eec9dd24d8405577a4bd90c","was":"approved"},"warnings":[]}
+{"ok":true,"command":"rules","revision":4,"data":{"id":"struggle","status":"approved","roll":"2d6+GRIT","bands":["10+: prevail","7-9: trade","-6: falter"],"tie":"defender","hash":"013a14d06d26a2f17524a5e1d4d1dc30b43872a42eec9dd24d8405577a4bd90c","was":"approved"},"warnings":[]}
 
 $ bardo rules list
 exit 0
@@ -87,7 +87,7 @@ struggle  approved  2d6+GRIT  [10+: prevail, 7-9: trade, -6: falter]
 
 $ bardo rules list --json
 exit 0
-{"ok":true,"command":"rules","revision":8,"data":{"rules":[{"id":"climb","status":"draft","approval":"draft","changed":false,"roll":"2d6+WITS","bands":["10+: up","-9: down"],"tie":"attacker"},{"id":"notice","status":"approved","approval":"approved","changed":false,"roll":"2d6+WITS","bands":["10+: success","7-9: clue","-6: nothing"],"tie":null},{"id":"struggle","status":"approved","approval":"approved","changed":false,"roll":"2d6+GRIT","bands":["10+: prevail","7-9: trade","-6: falter"],"tie":"defender"}],"unreadable":[]},"warnings":[]}
+{"ok":true,"command":"rules","revision":4,"data":{"rules":[{"id":"climb","status":"draft","approval":"draft","changed":false,"roll":"2d6+WITS","bands":["10+: up","-9: down"],"tie":"attacker"},{"id":"notice","status":"approved","approval":"approved","changed":false,"roll":"2d6+WITS","bands":["10+: success","7-9: clue","-6: nothing"],"tie":null},{"id":"struggle","status":"approved","approval":"approved","changed":false,"roll":"2d6+GRIT","bands":["10+: prevail","7-9: trade","-6: falter"],"tie":"defender"}],"unreadable":[]},"warnings":[]}
 
 $ bardo roll 2d6+1 --reason Luck
 exit 0

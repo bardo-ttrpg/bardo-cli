@@ -32,7 +32,7 @@ Order: Wren ([hidden]), a hooded pilgrim ([hidden]), Hollis (14)
 
 $ bardo fight --json
 exit 0
-{"ok":true,"command":"fight","revision":5,"data":{"action":"status","round":1,"turns":0,"current":{"id":"wren","name":"Wren"},"order":[{"id":"wren","init":"[hidden]","in":true,"name":"Wren"},{"init":"[hidden]","in":true,"name":"a hooded pilgrim"},{"id":"hollis","init":14,"in":true,"name":"Hollis"}]},"warnings":[]}
+{"ok":true,"command":"fight","revision":4,"data":{"action":"status","round":1,"turns":0,"current":{"id":"wren","name":"Wren"},"order":[{"id":"wren","init":"[hidden]","in":true,"name":"Wren"},{"init":"[hidden]","in":true,"name":"a hooded pilgrim"},{"id":"hollis","init":14,"in":true,"name":"Hollis"}]},"warnings":[]}
 
 $ bardo roll --check struggle --who wren --reason Hit
 exit 0
@@ -108,7 +108,7 @@ Order: Wren ([hidden]), Tamsin, a hooded pilgrim ([hidden]) [out], Hollis (14) [
 
 $ bardo fight --json
 exit 0
-{"ok":true,"command":"fight","revision":20,"data":{"action":"status","round":1,"turns":1,"current":null,"order":[{"id":"wren","init":"[hidden]","in":true,"name":"Wren"},{"id":"tamsin","init":null,"in":true,"name":"Tamsin"},{"init":"[hidden]","in":false,"reason":null,"name":"a hooded pilgrim"},{"id":"hollis","init":14,"in":false,"name":"Hollis"}]},"warnings":[]}
+{"ok":true,"command":"fight","revision":18,"data":{"action":"status","round":1,"turns":1,"current":null,"order":[{"id":"wren","init":"[hidden]","in":true,"name":"Wren"},{"id":"tamsin","init":null,"in":true,"name":"Tamsin"},{"init":"[hidden]","in":false,"reason":null,"name":"a hooded pilgrim"},{"id":"hollis","init":14,"in":false,"name":"Hollis"}]},"warnings":[]}
 
 $ bardo fight end --note A truce
 exit 0
