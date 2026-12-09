@@ -44,8 +44,10 @@ describe("a hidden name that is an ordinary word (issue #66)", () => {
   });
   it("never puts the disguise where the word is in lower case, and never shows the name (property)", () => {
     const lower = fc.stringMatching(/^[a-z]{3,8}$/);
+    // the hidden name is never the party's Oda: a name two entities share reads [hidden]
+    const named = lower.filter((w) => w !== "oda");
     fc.assert(
-      fc.property(lower, fc.array(lower, { maxLength: 6 }), (word, rest) => {
+      fc.property(named, fc.array(lower, { maxLength: 6 }), (word, rest) => {
         const name = word[0]?.toUpperCase() + word.slice(1);
         const lens = lensWith(name, "a grey stranger");
         const prose = [...rest, word, ...rest].join(" ");

@@ -6,6 +6,7 @@ import {
   parseConfig,
 } from "../src/campaign/config.ts";
 import { validateWrite } from "../src/campaign/fileKinds.ts";
+import { isValidId } from "../src/campaign/path.ts";
 import { decideAdd } from "../src/commands/add.ts";
 import { decideLearn } from "../src/commands/learn.ts";
 import { isRemoval, type Plan } from "../src/commands/plan.ts";
@@ -245,7 +246,7 @@ describe("add writes only what parses", () => {
   });
   it("every file an accepted add writes parses back to the same header (property)", () => {
     const w = world();
-    const id = fc.stringMatching(/^[a-z][a-z0-9_-]{0,20}$/);
+    const id = fc.stringMatching(/^[a-z][a-z0-9_-]{0,20}$/).filter(isValidId);
     const text = fc.string({ maxLength: 40 });
     const kv = fc
       .tuple(fc.stringMatching(/^[a-z][a-z0-9_.-]{0,10}$/), text)

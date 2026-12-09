@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
-import { LEGACY_MODULE_IDS, MODULE_IDS, plan } from "@bardo/core";
+import { isValidId, LEGACY_MODULE_IDS, MODULE_IDS, plan } from "@bardo/core";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
 import fc from "fast-check";
@@ -348,7 +348,9 @@ describe("accepted commands write only readable files", () => {
     "whatever accepted commands write parses back (property)",
     async () => {
       const word = fc.stringMatching(/^[A-Za-z][a-z]{0,8}$/);
-      const exitId = fc.stringMatching(/^[a-z][a-z0-9]{0,8}$/);
+      const exitId = fc
+        .stringMatching(/^[a-z][a-z0-9]{0,8}$/)
+        .filter(isValidId);
       const line = fc
         .string({ minLength: 1, maxLength: 60 })
         .filter((t) => !t.startsWith("-")); // a leading dash is a flag
