@@ -1,4 +1,5 @@
 import type { SeenEvent } from "../sight/sight.ts";
+import { printedNumber } from "./numbering.ts";
 import { undoneIn } from "./rerolls.ts";
 
 /** A player as the spotlight counts them: a name and the characters they play. */
@@ -16,7 +17,10 @@ export interface Spotlight {
   readonly spotlightLines: readonly SpotlightLine[];
   /** The players who have had the least, when the balance is uneven; none when it is even. */
   readonly spotlightLeast: readonly string[];
-  /** The event the count starts after: the play session's start, or 0 for the whole log. */
+  /**
+   * The event the count starts after, by the party view's own numbering (#96): the last it saw
+   * at or before the play session's start, or 0 for the whole log.
+   */
   readonly sinceEvent: number;
 }
 
@@ -39,6 +43,7 @@ export function spotlightOf(
       s.sight.undoes === undefined &&
       !undone.has(s.seq),
   );
+  const lastSeen = log.findLast((s) => s.seq <= since && s.sight.line !== null);
   const spotlightLines = players.map((p) => ({
     playerName: p.name,
     spotlightCount: counted.filter((s) =>
@@ -56,7 +61,8 @@ export function spotlightOf(
         : spotlightLines
             .filter((l) => l.spotlightCount === least)
             .map((l) => l.playerName),
-    sinceEvent: since,
+    sinceEvent:
+      lastSeen === undefined ? 0 : printedNumber(log, "party")(lastSeen.seq),
   };
 }
 
