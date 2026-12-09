@@ -315,7 +315,8 @@ describe("rolling on a table", () => {
       file("place", "gm: true\n", ["the ford", "the mill"]),
     );
     expect(code(roll({}, gmPlace))).toBe("TABLE_GM_ONLY");
-    expect(code(roll({ id: "place" }, gmPlace))).toBe("TABLE_GM_ONLY");
+    // a GM-only table typed by id reads as no table to a party view (issue #137)
+    expect(code(roll({ id: "place" }, gmPlace))).toBe("UNKNOWN_TABLE");
     const gm = ok(roll({ id: "place", gm: true }, gmPlace));
     expect(gm.rolls.every((x) => x.gm === true)).toBe(true);
     expect(gm.data).toMatchObject({ gm: true });
@@ -435,7 +436,7 @@ describe("list and show", () => {
     expect(JSON.stringify(tableShow("open", files, true))).toContain(
       "ZQSECRET",
     );
-    expect(code(tableShow("hidden", files, false))).toBe("TABLE_GM_ONLY");
+    expect(code(tableShow("hidden", files, false))).toBe("UNKNOWN_TABLE");
     expect(JSON.stringify(tableShow("hidden", files, true))).toContain(
       "ZQHIDDEN",
     );
@@ -635,7 +636,7 @@ describe("a table the log made with --gm is GM-only whatever its file says now (
     expect(tableList(files, true).unreadable).toEqual(["tables/zqplot.md"]);
     const shown = tableShow("zqplot", files, false);
     expect(isRefusal(shown) && shown.message).toBe(
-      "a GM-only table does not read: it has no --- header (line 1).",
+      "No table has the id “zqplot” (no file tables/zqplot.md).",
     );
     const roll = (gm: boolean) =>
       decideTableRoll(

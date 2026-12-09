@@ -26,6 +26,7 @@ import {
   seenCounters,
   sellsGood,
   standingAt,
+  veil,
   viewKnowsPlace,
   type WorldData,
 } from "@bardo/core";
@@ -35,6 +36,7 @@ import { bardoError } from "../errors.ts";
 import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import { sightReply } from "./items.ts";
+import { veiled } from "./people.ts";
 import {
   asFlag,
   calendarOf,
@@ -248,25 +250,32 @@ export const pay = Command.make(
         const { calendar } = yield* calendarOf(store);
         const { party } = yield* store.config;
         const pack = yield* packOf(store);
-        const r = yield* store.commit((ctx) =>
-          decidePay(
-            {
-              from: input.from,
-              to: input.to,
-              amount: input.amount,
-              currency: input.currency,
-              force: input.force,
-              reason: opt(input.reason),
-            },
-            {
-              entities: map,
-              calendar,
-              party,
-              pack,
-              gm: lens.kind === "gm",
-              display: (id) => lens.display(id),
-            },
-            ctx,
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commit((ctx) =>
+            veil(
+              (entities) =>
+                decidePay(
+                  {
+                    from: input.from,
+                    to: input.to,
+                    amount: input.amount,
+                    currency: input.currency,
+                    force: input.force,
+                    reason: opt(input.reason),
+                  },
+                  {
+                    entities,
+                    calendar,
+                    party,
+                    pack,
+                    gm: lens.kind === "gm",
+                    display: (id) => lens.display(id),
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         return yield* sightReply(store, lens, r, "pay", "payLine");

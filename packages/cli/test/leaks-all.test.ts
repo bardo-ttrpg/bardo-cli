@@ -388,8 +388,9 @@ describe("every M2 command keeps every planted secret out of player views", () =
     });
     await both(["set", "silverbriar", "lit=true", "--gm"], { mutates: true });
     await both(["set", "nobody-at-all", "x=1"], { fails: "UNKNOWN_ENTITY" });
+    // brass-key lies where the party has not been: its id reads as one nothing has (issue #137)
     await both(["give", "brass-key", "--to", "hooded-pilgrim"], {
-      fails: "NOT_TOGETHER",
+      fails: "UNKNOWN_ENTITY",
     });
     await both(
       ["give", "brass-key", "--to", "silverbriar", "--force", "--reason", "x"],
@@ -435,7 +436,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
     await both(["table"]);
     await both(["table", "list"]);
     await both(["table", "show", "gossip"]);
-    await both(["table", "show", "plot"], { fails: "TABLE_GM_ONLY" });
+    await both(["table", "show", "plot"], { fails: "UNKNOWN_TABLE" });
     await both(["table", "show", "nope"], { fails: "UNKNOWN_TABLE" });
     await both(
       ["table", "roll", "gossip", "--who", "wren", "--reason", "ear"],
@@ -447,7 +448,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       mutates: true,
     });
     await both(["table", "roll", "plot", "--reason", "x"], {
-      fails: "TABLE_GM_ONLY",
+      fails: "UNKNOWN_TABLE",
     });
     await both(["table", "roll", "nope"], { fails: "UNKNOWN_TABLE" });
     await both(["roll", "3d6!", "--who", "wren", "--reason", "boom"], {

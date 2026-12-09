@@ -10,12 +10,13 @@ import {
   PARTY_WORD,
   seenBondReply,
   storedSight,
+  veil,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError, fromRefusal } from "../errors.ts";
 import type { Success } from "../output.ts";
-import { peopleView } from "./people.ts";
+import { peopleView, veiled } from "./people.ts";
 import {
   asFlag,
   calendarOf,
@@ -44,10 +45,13 @@ const show = (input: {
       const store = yield* open;
       const v = yield* peopleView(store, yield* viewSpec(input));
       const { lens } = v;
-      if (!v.knowsOf(input.holder))
+      if (!v.knowsOf(input.holder) || !v.meets(input.holder))
         return yield* bardoError(
           "UNKNOWN_ENTITY",
           `Nothing has the id “${input.holder}”.`,
+          v.gm
+            ? undefined
+            : `Read a bond the party does not know of with bardo bond ${input.holder} --gm, never to show the player.`,
         );
       if (v.hide.has(input.holder))
         return yield* fromRefusal(moduleOffRefusal(FACTIONS));
@@ -140,29 +144,36 @@ export const bond = Command.make(
         const { calendar } = yield* calendarOf(store);
         const config = yield* store.config;
         const { party } = config;
-        const r = yield* store.commitWitnessed(
-          ({ ctx, knowledge, events }) =>
-            decideBond(
-              {
-                holder: input.holder,
-                toward: toward ?? "",
-                attitude,
-                note,
-                clearNote: input.clearNote,
-                reason: opt(input.reason),
-                gm: input.gm,
-              },
-              {
-                entities: map,
-                calendar,
-                knowledge,
-                facts: factHistory(events),
-                party,
-                factions: isModuleOn(config, FACTIONS),
-              },
-              ctx,
-            ),
-          { events: true },
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commitWitnessed(
+            ({ ctx, knowledge, events }) =>
+              veil(
+                (entities) =>
+                  decideBond(
+                    {
+                      holder: input.holder,
+                      toward: toward ?? "",
+                      attitude,
+                      note,
+                      clearNote: input.clearNote,
+                      reason: opt(input.reason),
+                      gm: input.gm,
+                    },
+                    {
+                      entities,
+                      calendar,
+                      knowledge,
+                      facts: factHistory(events),
+                      party,
+                      factions: isModuleOn(config, FACTIONS),
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+              ),
+            { events: true },
+          ),
         );
         const noop = "noop" in r;
         const o = noop ? r.output : r.plan.output;

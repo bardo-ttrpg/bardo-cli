@@ -1,8 +1,9 @@
-import { decideRecord, recordView } from "@bardo/core";
+import { decideRecord, recordView, veil } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { viewLens } from "../lens.ts";
 import { inFlag, tonguesFor } from "./lang.ts";
+import { veiled } from "./people.ts";
 import {
   calendarOf,
   committed,
@@ -52,18 +53,25 @@ export const record = Command.make(
         const who = input.who.length ? splitList(input.who) : null;
         const at = opt(input.at);
         const { calendar } = yield* calendarOf(store);
-        const r = yield* store.commitWitnessed(({ ctx, session, knowledge }) =>
-          decideRecord(
-            { text: input.text, who, gm: input.gm, at, in: language },
-            {
-              config,
-              entities: map,
-              knowledge,
-              session,
-              calendar,
-              ...(tongues ? { tongues } : {}),
-            },
-            ctx,
+        const r = yield* veiled(store, input.gmReply, (unmet) =>
+          store.commitWitnessed(({ ctx, session, knowledge }) =>
+            veil(
+              (entities) =>
+                decideRecord(
+                  { text: input.text, who, gm: input.gm, at, in: language },
+                  {
+                    config,
+                    entities,
+                    knowledge,
+                    session,
+                    calendar,
+                    ...(tongues ? { tongues } : {}),
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         const { lens } = yield* viewLens(

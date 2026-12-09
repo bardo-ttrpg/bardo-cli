@@ -19,6 +19,7 @@ import {
   storedSight,
   TWIST_TABLES,
   thingHistoryLines,
+  veil,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -26,6 +27,7 @@ import { bardoError } from "../errors.ts";
 import { lensOf, lensSource, viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
+import { veiled } from "./people.ts";
 import {
   anyShown,
   asFlag,
@@ -138,17 +140,24 @@ const equipping = (op: "equip" | "unequip") =>
             "slot" in input && input.slot !== undefined
               ? opt(input.slot)
               : null;
-          const r = yield* store.commit((ctx) =>
-            decideEquip(
-              { who: input.who, thing: input.thing, slot, op },
-              {
-                entities: map,
-                calendar,
-                party,
-                gm: lens.kind === "gm",
-                display: (id) => lens.display(id),
-              },
-              ctx,
+          const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+            store.commit((ctx) =>
+              veil(
+                (entities) =>
+                  decideEquip(
+                    { who: input.who, thing: input.thing, slot, op },
+                    {
+                      entities,
+                      calendar,
+                      party,
+                      gm: lens.kind === "gm",
+                      display: (id) => lens.display(id),
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+              ),
             ),
           );
           return yield* sightReply(store, lens, r, "equip", "equipLine");

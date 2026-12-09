@@ -44,6 +44,7 @@ export * from "./commands/tell.ts";
 export * from "./commands/thread.ts";
 export * from "./commands/time.ts";
 export * from "./commands/undo.ts";
+export * from "./commands/veil.ts";
 export * from "./commands/weather.ts";
 export * from "./commands/world.ts";
 export * from "./dice/dice.ts";

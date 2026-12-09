@@ -14,6 +14,7 @@ import {
   setGateData,
   setView,
   tonguesOf,
+  veil,
   viewKnowsPlace,
 } from "@bardo/core";
 import { Effect } from "effect";
@@ -21,6 +22,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import { sightReply } from "./items.ts";
 import { worldTongues } from "./lang.ts";
+import { veiled } from "./people.ts";
 import {
   anyShown,
   beliefsBefore,
@@ -127,22 +129,37 @@ export const set = Command.make(
         const tongues = isModuleOn(config, "languages")
           ? tonguesOf((yield* worldTongues(store)).pack)
           : null;
-        const r = yield* store.commitWitnessed(
-          ({ ctx, knowledge, events }) =>
-            decideSet(
-              setInput,
-              {
-                entity,
-                entities: map,
-                calendar,
-                knowledge,
-                facts: factHistory(events),
-                party,
-                tongues,
-              },
-              ctx,
+        const change = (known: boolean, unmet: ReadonlySet<string>) =>
+          store.commitWitnessed(
+            ({ ctx, knowledge, events }) =>
+              veil(
+                (entities) =>
+                  decideSet(
+                    setInput,
+                    {
+                      entity: known && entities.has(input.id) ? entity : null,
+                      entities,
+                      calendar,
+                      knowledge,
+                      facts: factHistory(events),
+                      party,
+                      tongues,
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+              ),
+            { events: true },
+          );
+        // what the commit says of a file's size is no party's to read of an NPC it has not met
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          change(true, unmet).pipe(
+            Effect.catchIf(
+              (e) => e.code === "TOO_LARGE" && unmet.has(input.id),
+              () => change(false, unmet),
             ),
-          { events: true },
+          ),
         );
         const o = "noop" in r ? r.output : r.plan.output;
         const { events } = yield* store.logs;
@@ -278,32 +295,40 @@ export const give = Command.make(
           giveGateData(input.thing, giveTarget(where, map), input.force, map),
         );
         const { party } = yield* store.config;
-        const r = yield* store.commitWitnessed(
-          ({ ctx, knowledge, events }) =>
-            decideGive(
-              {
-                ...where,
-                count,
-                force: input.force,
-                reason: opt(input.reason),
-              },
-              {
-                entities: map,
-                paths,
-                calendar,
-                knowledge,
-                facts: factHistory(events),
-                party,
-                display: (id) => lens.display(id),
-                knowsPlace: viewKnowsPlace(
-                  map,
-                  lens.kind === "gm" ? null : lens.viewers,
-                  (id) => knowledge(id).claims,
-                ),
-              },
-              ctx,
-            ),
-          { events: true },
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commitWitnessed(
+            ({ ctx, knowledge, events }) =>
+              veil(
+                (entities) =>
+                  decideGive(
+                    {
+                      ...where,
+                      count,
+                      force: input.force,
+                      reason: opt(input.reason),
+                    },
+                    {
+                      entities,
+                      paths,
+                      calendar,
+                      knowledge,
+                      facts: factHistory(events),
+                      party,
+                      display: (id) => lens.display(id),
+                      knowsPlace: viewKnowsPlace(
+                        map,
+                        lens.kind === "gm" ? null : lens.viewers,
+                        (id) => knowledge(id).claims,
+                      ),
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+                ["USAGE"],
+              ),
+            { events: true },
+          ),
         );
         // into or out of a container (M13), the party's reply is its stored line, the one path
         // every M13 command replies by (review m13 fixes 1 P2-A): a container the party did not
