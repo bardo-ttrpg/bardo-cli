@@ -380,6 +380,20 @@ export function hasWord(text: string, term: string): boolean {
 }
 
 /**
+ * Whether `text` holds `term` joined to a letter of a script that writes no spaces at least once:
+ * the recap check's reading (RedactOptions.unspaced) finds it more often than whole words do.
+ * Player views show it there.
+ */
+export function hasJoinedWord(text: string, term: string): boolean {
+  if (key(term) === "") return false;
+  const f = foldOf(text.normalize("NFC")).text;
+  const words = wholeWords([key(term)]);
+  const count = (unspaced: boolean) =>
+    f.match(words.in(f, unspaced))?.length ?? 0;
+  return count(true) > count(false);
+}
+
+/**
  * The whole-word matches of `words` in `text` (`unspaced`: as Words.in): each match's key, the
  * keys it reads as, and the text it was read from, as written, with where it is in `text` (NFC):
  * from `from` to `to`, `own` where its last letter ends.
