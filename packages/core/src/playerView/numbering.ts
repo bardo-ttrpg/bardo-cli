@@ -24,3 +24,18 @@ export function viewNumbers(log: readonly SeenEvent[]): {
     toSeq: (n) => byPlace.get(n) ?? null,
   };
 }
+
+/**
+ * The number a view prints for an event (#96): its place among the events it saw a line of
+ * (an open roll's dice, news an event brought, or an old event that parts rolls have none), or
+ * the campaign's own for the GM's look at one character's view (--gm --as), as the GM's views
+ * do. The one place history, brief, search and thing take their numbers from.
+ */
+export const printedNumber = (
+  log: readonly SeenEvent[],
+  view: "party" | "character" | "gm",
+): ((seq: number) => number) => {
+  if (view === "gm") return (seq) => seq;
+  const nums = viewNumbers(log.filter((s) => s.sight.line !== null));
+  return (seq) => nums.toView(seq) ?? 0;
+};

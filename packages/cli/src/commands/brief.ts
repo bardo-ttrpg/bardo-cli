@@ -503,6 +503,7 @@ export const brief = Command.make(
                   }),
                   since,
                   lens,
+                  lens.view,
                 ),
           priority: 8,
         });
@@ -638,7 +639,7 @@ const docsOf = (store: Store, v: Effect.Success<ReturnType<typeof viewed>>) =>
           add({ kind: "history", id: `ev-${e.seq}`, title: "event", text: s });
       }
     else
-      for (const h of seenHistory(log, lens))
+      for (const h of seenHistory(log, lens, lens.view))
         add({ kind: "history", id: h.id, title: "event", text: h.text });
     const holders = gm
       ? [...v.entities.values()]
