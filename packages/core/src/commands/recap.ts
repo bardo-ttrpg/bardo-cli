@@ -245,7 +245,9 @@ export function recapSources(
     dice: [],
     claims: world.claims,
   });
-  const read = new Map(seenHistory(log, lens).map((h) => [h.id, h.text]));
+  const read = new Map(
+    seenHistory(log, lens, lens.view).map((h) => [h.seq, h.text]),
+  );
   // a puzzle's words are the party's once it has come before them; each answer of an unsolved
   // puzzle is a GM value, as a --gm fact's is
   const seenPuzzle = new Set(seenPuzzles(log).map((p) => p.puzzleId));
@@ -258,7 +260,7 @@ export function recapSources(
     const shown =
       lens.kind === "gm"
         ? eventFor(lens, e, world.context)
-        : (read.get(`ev-${e.seq}`) ?? null);
+        : (read.get(e.seq) ?? null);
     if (shown !== null) party.push(shown);
     else if (typeof e.data.text === "string") prose.push(e.data.text);
     // speech in a language the view did not follow: its line is the stand-in, so its words are

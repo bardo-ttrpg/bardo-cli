@@ -197,22 +197,29 @@ function compare(dir: string, step: string) {
     const undone = undoneSeqs(bare);
     const named = new Set<string>();
     const since: string[] = [];
-    const found: { id: string; text: string }[] = [];
+    const found: { id: string; seq: number; text: string }[] = [];
+    // a player view numbers the events it saw a line of by itself (#96)
+    let place = 0;
     for (const e of bare) {
       const line = shownEvent(lens, e, old);
+      if (line !== null) place += 1;
+      const n = lens.view === "gm" ? e.seq : place;
       if (line !== null && !undone.has(e.seq))
-        found.push({ id: `ev-${e.seq}`, text: line.summary });
+        found.push({ id: `ev-${n}`, seq: e.seq, text: line.summary });
       if (e.undoes !== null || undone.has(e.seq) || line === null) continue;
       for (const id of lineNames(e, line, lens.viewers)) named.add(id);
-      since.push(`ev-${e.seq} ${line.command}: ${line.summary}`);
+      since.push(`ev-${n} ${line.command}: ${line.summary}`);
     }
     expect([...namedInLog(log)].sort(), `${step}: ${who} named`).toEqual(
       [...named].sort(),
     );
-    expect(seenSinceLines(log, 0, lens), `${step}: ${who} brief`).toEqual(
-      since.reverse().slice(0, 40),
+    expect(
+      seenSinceLines(log, 0, lens, lens.view),
+      `${step}: ${who} brief`,
+    ).toEqual(since.reverse().slice(0, 40));
+    expect(seenHistory(log, lens, lens.view), `${step}: ${who} search`).toEqual(
+      found,
     );
-    expect(seenHistory(log, lens), `${step}: ${who} search`).toEqual(found);
     // the counters the view believes (item 3: proven equal to the old store, views/held.ts): every
     // party character's, and every thing's one of them carries, that the view saw change
     const believed = seenCounters(log);
