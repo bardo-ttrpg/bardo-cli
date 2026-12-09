@@ -172,12 +172,13 @@ describe("P1-1: a GM roll and a party roll of the same thing", () => {
         // the party's first roll, by the view's own number (#96)
         { message: expect.stringMatching(/\br-1\b/) },
       ]);
-      // as in a campaign where the GM never rolled (an oracle's twist die takes a number too)
-      const twin = await fresh();
-      expect((await bardoIn(twin, ...args)).code).toBe(0);
-      expect(replyRoll(third)).toBe(
-        replyRoll(await bardoIn(twin, ...args, "--json")),
-      );
+      // the party's next number follows the dice of its first roll (an oracle's twist dice take
+      // numbers too), as in a campaign where the GM never rolled: the GM's roll takes none
+      const firstDice = (await rollsOf(dir, "--gm")).filter(
+        (r) => r.seq === first.seq,
+      ).length;
+      expect(firstDice).toBeGreaterThan(0);
+      expect(replyRoll(third)).toBe(`r-${firstDice + 1}`);
     });
   }
 });
