@@ -86,6 +86,7 @@ export * from "./playerView/fight.ts";
 export * from "./playerView/history.ts";
 export * from "./playerView/known.ts";
 export * from "./playerView/map.ts";
+export * from "./playerView/numbering.ts";
 export * from "./playerView/puzzles.ts";
 export * from "./playerView/reply.ts";
 export * from "./playerView/rerolls.ts";
