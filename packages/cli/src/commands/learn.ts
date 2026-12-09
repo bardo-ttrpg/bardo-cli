@@ -6,11 +6,13 @@ import {
   heldHistory,
   parseEngine,
   retiredOf,
+  veil,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { viewLens } from "../lens.ts";
 import type { Success } from "../output.ts";
+import { veiled } from "./people.ts";
 import {
   adviceOnly,
   clockNow,
@@ -126,29 +128,37 @@ export const learn = Command.make(
                 entities: (yield* store.entities).map,
                 retired: retiredOf((yield* store.logs).events.lines),
               };
-        const r = yield* store.commitProbed((ctx) =>
-          decideLearn(
-            li,
-            {
+        const r = yield* veiled(store, input.gmReply, (unmet) =>
+          store.commitProbed((ctx) =>
+            veil(
+              (ents) =>
+                decideLearn(
+                  li,
+                  {
+                    entities: ents,
+                    knowledge: k,
+                    quests,
+                    clocks,
+                    ...(view ? { view } : {}),
+                    ...(held
+                      ? {
+                          believes: (h: string, c: string) =>
+                            conditionBelief(
+                              held,
+                              h,
+                              c,
+                              [input.who],
+                              entities.get(h)?.header.conditions.includes(c) ??
+                                false,
+                            ).held,
+                        }
+                      : {}),
+                  },
+                  ctx,
+                ),
               entities,
-              knowledge: k,
-              quests,
-              clocks,
-              ...(view ? { view } : {}),
-              ...(held
-                ? {
-                    believes: (h: string, c: string) =>
-                      conditionBelief(
-                        held,
-                        h,
-                        c,
-                        [input.who],
-                        entities.get(h)?.header.conditions.includes(c) ?? false,
-                      ).held,
-                  }
-                : {}),
-            },
-            ctx,
+              unmet,
+            ),
           ),
         );
         // the reply is the party's sight of what was learned (docs/perception.md, "Replies"): an

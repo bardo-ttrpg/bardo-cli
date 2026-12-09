@@ -5,13 +5,14 @@ import {
   type Profile,
   type ProfileField,
   type ProfileOutput,
+  veil,
 } from "@bardo/core";
 import { Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import type { Success } from "../output.ts";
 import { GM_REPLY_HINT } from "../usage.ts";
-import { peopleView } from "./people.ts";
+import { peopleView, veiled } from "./people.ts";
 import { gmMark, gmReplyFlag, many, open, run } from "./shared.ts";
 
 const FIELD_HELP: Readonly<Record<ProfileField, string>> = {
@@ -98,6 +99,8 @@ export const profile = Command.make(
             `A profile has no secret form: an NPC's or a faction's is always the GM's, and a party character's is the party's. ${GM_REPLY_HINT}`,
           );
         const full = gm || own;
+        // the same hint for an id that names nothing, so the refusal does not tell the two apart
+        const gmHint = `Show it with bardo profile ${input.id} --gm, and never show that output to the player.`;
         const text = (v: Shown, changed: readonly string[]) =>
           gmMark(
             gm ? "gm" : "party",
@@ -115,16 +118,17 @@ export const profile = Command.make(
           );
         // a faction the view never heard of reads as an id nothing has, as faction show reads
         // it (review m11 P3-3)
+        // and so does a person the party has not met (issue #137)
         const unheard =
           reading &&
           !gm &&
-          entity?.header.kind === "faction" &&
-          !(yield* peopleView(store, { kind: "party" })).knowsOf(input.id);
+          entity !== null &&
+          !(yield* peopleView(store, { kind: "party" })).meets(input.id);
         if (reading && entity !== null && !full && !unheard)
           return yield* bardoError(
             "PROFILE_GM_ONLY",
             `${entity.header.kind === "faction" ? "A faction's" : "An NPC's"} profile is the GM's.`,
-            `Show it with bardo profile ${input.id} --gm, and never show that output to the player.`,
+            gmHint,
           );
         if (reading) {
           if (entity === null || unheard || !hasProfile(entity.header.kind))
@@ -133,6 +137,7 @@ export const profile = Command.make(
               entity === null || unheard
                 ? `Nothing has the id “${input.id}”.`
                 : `“${input.id}” is a ${entity.header.kind}: only characters, NPCs and factions have a profile.`,
+              (entity === null || unheard) && !gm ? gmHint : undefined,
             );
           const h = entity.header;
           const d = shown(
@@ -154,11 +159,30 @@ export const profile = Command.make(
             text: text(d, []),
           } satisfies Success;
         }
-        const r = yield* store.commit((ctx) =>
-          decideProfile(
-            { id: input.id, set, clear: input.clear },
-            { entity, party },
-            ctx,
+        const { map } = yield* store.entities;
+        const change = (known: boolean, unmet: ReadonlySet<string>) =>
+          store.commit((ctx) =>
+            veil(
+              (entities) =>
+                decideProfile(
+                  { id: input.id, set, clear: input.clear },
+                  {
+                    entity: known && entities.has(input.id) ? entity : null,
+                    party,
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
+          );
+        // what the commit says of a file's size is no party's to read of an NPC it has not met
+        const r = yield* veiled(store, gm, (unmet) =>
+          change(true, unmet).pipe(
+            Effect.catchIf(
+              (e) => e.code === "TOO_LARGE" && unmet.has(input.id),
+              () => change(false, unmet),
+            ),
           ),
         );
         const o = "noop" in r ? r.output : r.plan.output;

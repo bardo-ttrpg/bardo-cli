@@ -670,7 +670,17 @@ describe("what a typed value stands in, and how a refusal reads (issue #68, item
     );
   });
   it("a hint that ends with a command takes a full stop before the pointer; a flag's own value drops its label", async () => {
-    const hint = (await error("equip", "tamsin", "brass-key")).hint;
+    await bardoIn(
+      dir,
+      "add",
+      "thing",
+      "Lamp",
+      "--id",
+      "lamp",
+      "--at",
+      "lantern-inn",
+    );
+    const hint = (await error("equip", "tamsin", "lamp")).hint;
     expect(hint).toBe(
       "Give it to them first: bardo give … --to …. --gm-reply gives the whole reply.",
     );
@@ -682,11 +692,16 @@ describe("what a typed value stands in, and how a refusal reads (issue #68, item
     expect((await error("bond", "Rook", "wren", "friendly")).hint).toBe(
       "--gm-reply gives the whole reply.",
     );
-    expect((await error("bond", "Rook")).hint).toBeNull();
+    // a read of an NPC the party has not met points to --gm, as a read of a miss does
+    expect((await error("bond", "Rook")).hint).toBe(
+      (await error("bond", "Quorble")).hint,
+    );
     expect((await error("profile", "Rook", "--goal", "x")).hint).toBe(
       "--gm-reply gives the whole reply.",
     );
-    expect((await error("profile", "Rook")).hint).toBeNull();
+    expect((await error("profile", "Rook")).hint).toBe(
+      (await error("profile", "Quorble")).hint,
+    );
   });
   it("create's stat typed twice is quoted", async () => {
     const rule = `---

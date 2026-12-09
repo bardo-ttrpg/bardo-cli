@@ -9,6 +9,7 @@ import {
   standingAt,
   type TellOutput,
   undoneSeqs,
+  veil,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -16,6 +17,7 @@ import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { inFlag, tonguesFor } from "./lang.ts";
+import { unmetOf, veiled } from "./people.ts";
 import {
   calendarOf,
   clockNow,
@@ -116,25 +118,32 @@ export const tell = Command.make(
         }));
         const clocks =
           (parseEngine(yield* store.state) ?? defaultEngine).clocks ?? [];
-        const r = yield* store.commitWitnessed(({ ctx, knowledge }) =>
-          decideTell(
-            {
-              teller: input.teller,
-              listener: input.listener,
-              about: input.about,
-              topics: splitList(input.topic).map((t) => t.toLowerCase()),
-              reason: opt(input.reason),
-              in: language,
-            },
-            {
-              config,
-              entities: standingAt(map, calendar, ctx.minute),
-              knowledge,
-              quests,
-              clocks,
-              ...(tongues ? { tongues } : {}),
-            },
-            ctx,
+        const r = yield* veiled(store, input.gmReply, (unmet) =>
+          store.commitWitnessed(({ ctx, knowledge }) =>
+            veil(
+              (entities) =>
+                decideTell(
+                  {
+                    teller: input.teller,
+                    listener: input.listener,
+                    about: input.about,
+                    topics: splitList(input.topic).map((t) => t.toLowerCase()),
+                    reason: opt(input.reason),
+                    in: language,
+                  },
+                  {
+                    config,
+                    entities: standingAt(entities, calendar, ctx.minute),
+                    knowledge,
+                    quests,
+                    clocks,
+                    ...(tongues ? { tongues } : {}),
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         const { lens } = yield* viewLens(
@@ -217,21 +226,38 @@ export const distrust = Command.make(
           ? yield* store.knowledge(input.holder)
           : { path: "", holder: input.holder, text: null, claims: [] };
         const { events } = yield* store.logs;
-        const r = yield* store.commitProbed((ctx) =>
-          decideDistrust(
-            { holder: input.holder, target: input.target },
-            {
-              entities: map,
-              knowledge,
-              fromTeller: givenBy(events.lines, input.holder),
-            },
-            ctx,
+        const { party } = yield* store.config;
+        // doubting what a teller the party has not met told reads as no such teller
+        const hiddenTeller =
+          !input.gmReply &&
+          party.includes(input.holder) &&
+          map.has(input.target) &&
+          (yield* unmetOf(store, false)).has(input.target);
+        const r = yield* veiled(store, input.gmReply, (unmet) =>
+          store.commitProbed((ctx) =>
+            veil(
+              (entities) =>
+                decideDistrust(
+                  { holder: input.holder, target: input.target },
+                  {
+                    entities: hiddenTeller
+                      ? new Map(
+                          [...entities].filter(([id]) => id !== input.target),
+                        )
+                      : entities,
+                    knowledge,
+                    fromTeller: givenBy(events.lines, input.holder),
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         const noop = "noop" in r;
         const o = noop ? r.output : r.plan.output;
         const warnings = noop ? [...r.warnings] : [...r.plan.warnings];
-        const { party } = yield* store.config;
         const { lens } = yield* viewLens(
           store,
           input.gmReply ? { kind: "gm" } : { kind: "party" },

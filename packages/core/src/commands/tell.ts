@@ -413,7 +413,7 @@ export function decideDistrust(
     return refuse(
       "UNKNOWN_CLAIM",
       `${input.holder} holds no claim “${input.target}”, and no character or NPC has that id.`,
-      `bardo scene --as ${input.holder} lists the claims they hold.`,
+      `bardo scene --as ${input.holder} lists the claims they hold. A teller only the GM knows of is doubted with --gm-reply.`,
     );
   const ev = eventId(ctx.seq);
   const fresh = targets.filter((c) => c.state !== "distrusted");
