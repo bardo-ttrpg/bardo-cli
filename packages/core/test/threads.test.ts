@@ -200,7 +200,13 @@ describe("what a player view sees of threads and clues", () => {
         },
       ],
     ]) as unknown as Parameters<typeof decideClueFound>[1]["entities"];
-    const ctx = { seq: 9, ts: "t", today: "2026-01-01", minute: 0 };
+    const ctx = {
+      seq: 9,
+      ts: "t",
+      today: "2026-01-01",
+      secret: () => "",
+      minute: 0,
+    };
     const knowledge = {
       path: "knowledge/wren.md",
       holder: "wren",

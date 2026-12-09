@@ -141,7 +141,7 @@ describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
     // a split's id is its stack's and the event that split it (review m13 P2-2)
     expect(
       readdirSync(join(r.runDir, "campaign/things")).some((f) =>
-        /^rope-e\d+\.md$/.test(f),
+        /^rope-e[0-9a-f]{12}\.md$/.test(f),
       ),
     ).toBe(true);
     const collected = JSON.parse(

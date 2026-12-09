@@ -167,7 +167,13 @@ describe("add and check catch a name that shown_as or the id gives away (finding
     entities: world(WREN),
     paths: new Set<string>(),
   };
-  const ctx = { seq: 1, ts: "", today: "2026-11-19", minute: 0 };
+  const ctx = {
+    seq: 1,
+    ts: "",
+    today: "2026-11-19",
+    secret: () => "",
+    minute: 0,
+  };
   it("knows when shown_as holds the name", () => {
     expect(nameInShownAs({ name: "Thug", shownAs: "a scarred thug" })).toBe(
       true,

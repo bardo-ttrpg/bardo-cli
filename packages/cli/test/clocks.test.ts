@@ -294,11 +294,11 @@ describe("progress clocks", () => {
       const wrenId = String(
         (wren.json?.data as { id?: string } | undefined)?.id,
       );
-      expect(wrenId).toMatch(/^wren-e\d+$/);
+      expect(wrenId).toMatch(/^wren-e[0-9a-f]{12}$/);
       await ok(dir, "add", "faction", "The Red Hand");
       const hand = await ok(dir, "clock", "add", "The Red Hand", "4", "--json");
       expect((hand.json?.data as { id?: string } | undefined)?.id).toMatch(
-        /^the-red-hand-e\d+$/,
+        /^the-red-hand-e[0-9a-f]{12}$/,
       );
       await ok(dir, "clock", "tick", wrenId, "2");
       for (const v of [

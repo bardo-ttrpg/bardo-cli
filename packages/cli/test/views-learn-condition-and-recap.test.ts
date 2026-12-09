@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { bardoIn, cleanup, copyExample, questIdOf } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
@@ -239,17 +239,24 @@ describe("P2-2: a secret quest's events part no roll in a party view", () => {
         "Hollis buries it.",
       ],
     ],
-    step: [["quest", "step", "q1", "Open the sluice"]],
-    clue: [["quest", "clue", "q1", "Wet stones by the sluice."]],
-    deadline: [["quest", "deadline", "q1", "--in", "2d", "It floods."]],
-    close: [["quest", "close", "q1", "--done", "The tunnel floods."]],
+    step: [["quest", "step", "<q>", "Open the sluice"]],
+    clue: [["quest", "clue", "<q>", "Wet stones by the sluice."]],
+    deadline: [["quest", "deadline", "<q>", "--in", "2d", "It floods."]],
+    close: [["quest", "close", "<q>", "--done", "The tunnel floods."]],
   };
   for (const [name, between] of Object.entries(BETWEEN))
     it(`quest ${name} of a secret quest between two identical rolls: the second is a re-roll, as with nothing between`, async () => {
       const run = async (gm: boolean) => {
         const dir = await secretQuest();
         await ok(dir, ...ROLL);
-        if (gm) for (const args of between) await ok(dir, ...args);
+        if (gm)
+          for (const args of between)
+            await ok(
+              dir,
+              ...args.map((a) =>
+                a === "<q>" ? questIdOf(dir, "Flood the tunnel") : a,
+              ),
+            );
         const r = await ok(dir, ...ROLL);
         // the dice and the numbers events and rolls take are not what is compared
         const plainer = (s: string) =>

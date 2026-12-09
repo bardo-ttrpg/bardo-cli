@@ -320,7 +320,7 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     );
     expect(thread.code, thread.stdout).toBe(0);
     const id = String(dataOf(thread).threadId);
-    expect(id).toMatch(/^th\d+$/);
+    expect(id).toMatch(/^th[0-9a-f]{12}$/);
     const linked = ["tables/abbess-betrayal.md", `story/threads/${id}.md`];
     for (const rel of linked) linkOut(dir, out, rel);
     const party = await bardoIn(dir, "check", "--json");
@@ -769,7 +769,7 @@ describe("files Bardo cannot read (issue #125)", () => {
       ...["thread", "add", "The abbess plots", "--gm", "--json"],
     );
     const th = String(dataOf(thread).threadId);
-    expect(th).toMatch(/^th\d+$/);
+    expect(th).toMatch(/^th[0-9a-f]{12}$/);
     const linked = ["tables/abbess-plot.md", `story/threads/${th}.md`];
     for (const rel of linked) linkOut(dir, out, rel);
     return { dir, th, linked };
@@ -954,7 +954,11 @@ describe("files Bardo cannot read (issue #125)", () => {
     ])
       expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
     // by hand: the second thread is about an entity there is none of
-    const th2 = join(dir, "story/threads/th2.md");
+    const th2 = join(
+      dir,
+      "story/threads",
+      `${readdirSync(join(dir, "story/threads")).find((n) => readFileSync(join(dir, "story/threads", n), "utf8").includes("Who rang?"))}`,
+    );
     writeFileSync(
       th2,
       readFileSync(th2, "utf8").replace(" -->", " about:ghost -->"),
@@ -975,12 +979,19 @@ describe("files Bardo cannot read (issue #125)", () => {
     };
     const before = await warned();
     expect(before.r.code, before.r.stdout).toBe(0);
-    expect(before.codes).toEqual([
-      ["QUEST_STALLED", "story/quests.md"],
-      ["THREAD_STALLED", "story/threads/th1.md"],
-      ["THREAD_STALLED", "story/threads/th2.md"],
-      ["UNKNOWN_REFERENCE", "story/threads/th2.md"],
-    ]);
+    // a thread's id is a hash of its event, so the files sort in no order of their making
+    const threadFile = (text: string) =>
+      `story/threads/${readdirSync(join(dir, "story/threads")).find((n) => readFileSync(join(dir, "story/threads", n), "utf8").includes(text))}`;
+    const first = threadFile("Whose key?");
+    const second = threadFile("Who rang?");
+    expect(before.codes).toEqual(
+      [
+        ["QUEST_STALLED", "story/quests.md"],
+        ["THREAD_STALLED", first],
+        ["THREAD_STALLED", second],
+        ["UNKNOWN_REFERENCE", second],
+      ].sort(),
+    );
     linkOut(dir, out, "things/brass-key.md");
     const after = await warned();
     expect(after.r.code, after.r.stdout).toBe(2);
@@ -1215,7 +1226,11 @@ describe("files Bardo cannot read or write, GM side (issue #125 review)", () => 
     expect(
       (await bardoIn(dir, "thread", "add", "Who rang?", "--json")).code,
     ).toBe(0);
-    const th = join(dir, "story/threads/th1.md");
+    const th = join(
+      dir,
+      "story/threads",
+      `${readdirSync(join(dir, "story/threads"))[0]}`,
+    );
     writeFileSync(
       th,
       readFileSync(th, "utf8").replace(" -->", " about:old-hall -->"),
@@ -1226,7 +1241,7 @@ describe("files Bardo cannot read or write, GM side (issue #125 review)", () => 
       .sort();
     expect(warnings).toContainEqual([
       "UNKNOWN_REFERENCE",
-      "story/threads/th1.md",
+      `story/threads/${readdirSync(join(dir, "story/threads"))[0]}`,
     ]);
     expect(warnings).toContainEqual([
       "FACTIONS_FOLDER",

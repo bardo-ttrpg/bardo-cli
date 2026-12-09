@@ -40,7 +40,7 @@ import {
 } from "../world/view.ts";
 import { standingAt } from "../world/whereabouts.ts";
 import type { GeographyDoc } from "../world/worldFiles.ts";
-import type { CommitContext, Entity } from "../world.ts";
+import { type CommitContext, type Entity, saltOf } from "../world.ts";
 import {
   amountText,
   type Currency,
@@ -675,13 +675,14 @@ export function decideTrade(
       const id = splitId(
         slugify(good) ?? "goods",
         ctx.seq,
+        saltOf(ctx),
         world.entities,
         world.paths,
       );
       if (id === null)
         return refuse(
           "ID_TAKEN",
-          `The id ${madeId(slugify(good) ?? "goods", ctx.seq)} is held by a file made by hand.`,
+          `The id ${madeId(slugify(good) ?? "goods", ctx.seq, saltOf(ctx))} is held by a file made by hand.`,
         );
       thingId = id;
       stackNow = input.qty;

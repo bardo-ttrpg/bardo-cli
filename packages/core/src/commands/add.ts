@@ -295,7 +295,7 @@ export function decideAdd(
   if (input.id !== undefined && MADE_ID.test(input.id))
     return refuse(
       "BAD_ID",
-      `“${input.id}” ends like the ids Bardo makes (-e<number>): choose another.`,
+      `“${input.id}” ends like the ids Bardo makes (-e and a number or 12 hex digits): choose another.`,
     );
   // a name that slugs to the shape of a made id keeps clear of it
   const slug = slugify(input.name);

@@ -37,7 +37,7 @@ const secretOf = (dir: string) => {
 };
 /** A campaign whose hidden pilgrim believes two things about Hollis and has told Wren the first. */
 const campaign = async () => {
-  const dir = copyExample();
+  const dir = copyExample(false);
   made.push(join(dir, ".."));
   await ok(dir, "learn", "hooded-pilgrim", "Hollis owes the church a debt.");
   await ok(dir, "tell", "hooded-pilgrim", "wren", "--about", "hollis");
@@ -167,6 +167,8 @@ describe("a hidden teller's tag in claim ids (issue #68)", () => {
     async () => {
       const dir = await campaign();
       const path = join(dir, ".bardo/state.json");
+      // a command that makes an id (a claim's) needs the secret too, so it is taught before
+      await ok(dir, "learn", "hooded-pilgrim", "Hollis fears the miller.");
       const st = JSON.parse(readFileSync(path, "utf8"));
       writeFileSync(path, `${JSON.stringify({ ...st, secret: "ZZ" })}\n`);
       const code = async (...args: string[]) =>
@@ -175,7 +177,6 @@ describe("a hidden teller's tag in claim ids (issue #68)", () => {
           data?: { warnings?: { code: string }[] };
           warnings?: { code: string }[];
         };
-      await ok(dir, "learn", "hooded-pilgrim", "Hollis fears the miller.");
       const t = await code(
         "tell",
         "hooded-pilgrim",

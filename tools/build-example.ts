@@ -3,7 +3,7 @@
 // It needs the built bin (pnpm build). The clock and the dice are fixed for each command
 // (tools/example-clock-and-dice.mjs), so every build is the same, byte for byte.
 import { execFileSync } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -285,8 +285,8 @@ const STEPS: readonly (readonly string[])[] = [
     "record",
     "Pell talks the salt seller round, at a cost: she rides back with them as far as Greyford. She weighs out four sacks and ties them on the cart.",
   ],
-  ["quest", "step", "q31", "--done", "1"],
-  ["quest", "step", "q31", "--done", "2"],
+  ["quest", "step", "<salt-road>", "--done", "1"],
+  ["quest", "step", "<salt-road>", "--done", "2"],
   [
     "time",
     "advance",
@@ -327,7 +327,17 @@ export const buildExample = (target: string) => {
   const dir = resolve(target);
   rmSync(dir, { recursive: true, force: true });
   run(dirname(dir), 0, ["init", dir, "--name", "The Salt Road"]);
-  for (const [i, args] of STEPS.entries()) run(dir, i + 1, args);
+  // a quest's id is a hash of its event under the campaign's secret: read it back from the file
+  const questId = () =>
+    /## The salt road\n<!-- quest:(q\w+) /.exec(
+      readFileSync(join(dir, "story/quests.md"), "utf8"),
+    )?.[1] ?? "q?";
+  for (const [i, args] of STEPS.entries())
+    run(
+      dir,
+      i + 1,
+      args.map((a) => (a === "<salt-road>" ? questId() : a)),
+    );
   const check = run(dir, STEPS.length + 1, ["check"]);
   if (!/^check: 0 error\(s\), 0 warning\(s\)/.test(check))
     throw new Error(`bardo check is not clean:\n${check}`);

@@ -791,7 +791,10 @@ export class Run {
         .replace(/"revision":\d+/g, '"revision":#')
         .replace(/"ts":"[^"]*"/g, '"ts":"#"')
         .replace(/\b(ev|r)-(\d+)/g, (_, p, n) => `${p}-${name(n)}`)
-        // an id Bardo made carries its event (madeId), which differs as event numbers do
+        // an id Bardo made is a hash of its event's number under the campaign's secret (#96),
+        // which differs as event numbers do; ids made before the hash carry the number
+        .replace(/\b(th|cl|q)[0-9a-f]{12}\b/g, "$1#")
+        .replace(/-e[0-9a-f]{12}\b/g, "-e#")
         .replace(/([a-z0-9])-e(\d+)\b/g, (_, c, n) => `${c}-e${name(n)}`)
         .replace(/\bev:(\d+)/g, (_, n) => `ev:${name(n)}`)
         .replace(

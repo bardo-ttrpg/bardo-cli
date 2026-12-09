@@ -169,9 +169,9 @@ describe("P2-2: an id Bardo makes depends on its event alone", () => {
     const a = await twin("Poison Vial");
     const b = await twin("Ash Bowl");
     expect(b).toEqual(a);
-    expect(a[0]).toMatch(/Poison vial \[poison-vial-e\d+\]/);
-    expect(a[1]).toMatch(/Torch \[torch-e\d+\]/);
-    expect(a[2]).toMatch(/poison-vial-e\d+/);
+    expect(a[0]).toMatch(/Poison vial \[poison-vial-e[0-9a-f]{12}\]/);
+    expect(a[1]).toMatch(/Torch \[torch-e[0-9a-f]{12}\]/);
+    expect(a[2]).toMatch(/poison-vial-e[0-9a-f]{12}/);
   });
   it("an id the GM types never ends like a made one", async () => {
     const dir = campaign();

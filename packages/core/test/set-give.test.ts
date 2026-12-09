@@ -1,8 +1,10 @@
 // bardo set and bardo give (M7): changing facts after creation, the belief rule for changed facts,
 // handing things over and splitting stacks, and what session zero lets them do.
+
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
+import { madeId } from "../src/campaign/path.ts";
 import { decideAdd } from "../src/commands/add.ts";
 import { decideGive } from "../src/commands/give.ts";
 import type { Noop, Plan } from "../src/commands/plan.ts";
@@ -65,7 +67,13 @@ const world = () =>
       ),
     ].map((e) => [e.header.id, e] as const),
   );
-const ctx = (seq = 2) => ({ seq, ts: "", today: "2026-01-01", minute: 0 });
+const ctx = (seq = 2) => ({
+  seq,
+  ts: "",
+  today: "2026-01-01",
+  secret: () => "",
+  minute: 0,
+});
 const ok = <T>(r: Plan<T> | Noop<unknown> | Refusal): Plan<T> => {
   if (isRefusal(r)) throw new Error(`${r.code}: ${r.message}`);
   if ("noop" in r) throw new Error("noop");
@@ -543,7 +551,7 @@ describe("decideSet: a set those there see teaches them the truth (review m7-fix
         facts: history,
         party,
       },
-      { seq: 4, ts: "", today: "", minute: 0 },
+      { seq: 4, ts: "", today: "", secret: () => "", minute: 0 },
     );
   it("a set to the value it holds is a change for them; with --gm it changes nothing", () => {
     const r = run({ mood: "sly" }, { assign: ["mood=sly"] });
@@ -661,9 +669,9 @@ describe("bardo give", () => {
       quantity: 3,
       at: "wren",
     });
-    expect(p.changes[1]?.path).toBe("things/torch-e2.md");
+    expect(p.changes[1]?.path).toBe(`things/${madeId("torch", 2, "")}.md`);
     expect(header(p, 1)).toMatchObject({
-      id: "torch-e2",
+      id: madeId("torch", 2, ""),
       quantity: 2,
       at: "hollis",
     });
@@ -690,7 +698,7 @@ describe("bardo give", () => {
       header: { ...theirs.header, id: "torch-8" },
     });
     expect(ok(give({ count: 2 }, w)).output).toMatchObject({
-      id: "torch-e2",
+      id: madeId("torch", 2, ""),
       merged: false,
     });
   });

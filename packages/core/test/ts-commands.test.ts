@@ -223,6 +223,7 @@ describe("FileWrite", () => {
         seq: 6,
         ts: "2026-11-20T10:01:00.000Z",
         today: "2026-11-20",
+        secret: () => "",
         minute: 0,
       },
     );

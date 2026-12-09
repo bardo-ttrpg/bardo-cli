@@ -59,7 +59,7 @@ describe("bardo thread", () => {
       "q0",
     );
     const id = String(a.data.threadId);
-    expect(id).toBe(`th${a.revision}`);
+    expect(id).toMatch(/^th[0-9a-f]{12}$/);
     const file = readFileSync(join(dir, `story/threads/${id}.md`), "utf8");
     expect(file).toContain("Text: Hollis promised a free room");
     expect(file).toContain("about:hollis");
@@ -157,7 +157,7 @@ describe("bardo clue", () => {
     );
     const id = String(c.data.clueId);
     // the id carries the campaign's event number (a later step of #96), not the party's revision
-    expect(id).toMatch(/^cl\d+$/);
+    expect(id).toMatch(/^cl[0-9a-f]{12}$/);
     expect(await playerText(dir)).not.toContain("Grey wool");
     expect(await text(dir, "clue", "--gm")).toContain(
       `${id}: Grey wool caught on the belfry ladder.\n  points to thread Who took the clapper? [${th}]; lies at Millbrook Square; not found`,

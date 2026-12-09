@@ -1,5 +1,6 @@
 import { isValidId } from "../campaign/path.ts";
 import { groupAt } from "../guards.ts";
+import { MADE_TAIL, madeHash } from "../hash.ts";
 import { utf8Length } from "../text.ts";
 import { isQuestId, MAX_QUEST_TEXT, validQuestText } from "./quests.ts";
 
@@ -69,15 +70,17 @@ export interface StoryClue {
   readonly found: readonly Finder[];
 }
 
-const THREAD_ID = /^th\d{1,15}(?:-\d{1,3})?$/;
-const CLUE_ID = /^cl\d{1,15}(?:-\d{1,3})?$/;
+const THREAD_ID = new RegExp(`^th${MADE_TAIL}(?:-\\d{1,3})?$`);
+const CLUE_ID = new RegExp(`^cl${MADE_TAIL}(?:-\\d{1,3})?$`);
 export const isThreadId = (s: string) => THREAD_ID.test(s);
 export const isClueId = (s: string) => CLUE_ID.test(s);
 
-/** A thread's id: `th` and the number of the event that made it, as a quest's is (questId). */
-export const threadId = (seq: number) => `th${seq}`;
-/** A clue's id: `cl` and the number of the event that made it. */
-export const clueId = (seq: number) => `cl${seq}`;
+/** A thread's id: `th` and a hash of the event that made it under the campaign's secret (madeHash). */
+export const threadId = (seq: number, salt: string) =>
+  `th${madeHash(salt, "th", seq)}`;
+/** A clue's id: `cl` and a hash of the event that made it. */
+export const clueId = (seq: number, salt: string) =>
+  `cl${madeHash(salt, "cl", seq)}`;
 
 export const validStoryText = (s: string) => validQuestText(s, MAX_STORY_TEXT);
 

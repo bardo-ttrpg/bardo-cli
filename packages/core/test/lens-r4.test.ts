@@ -209,7 +209,13 @@ describe("review m2 r4 F2: invisible characters in protected metadata", () => {
   });
   it("add refuses them in the name, --shown-as and --secret with BAD_INPUT", () => {
     const w = { config, entities: world(WREN), paths: new Set<string>() };
-    const ctx = { seq: 1, ts: "", today: "2026-11-19", minute: 0 };
+    const ctx = {
+      seq: 1,
+      ts: "",
+      today: "2026-11-19",
+      secret: () => "",
+      minute: 0,
+    };
     for (const c of INVISIBLE)
       for (const input of [
         { kind: "npc" as const, name: `Sis${c}ter Ide` },

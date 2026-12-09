@@ -1,5 +1,6 @@
 import { isValidId } from "../campaign/path.ts";
 import { groupAt, isMember } from "../guards.ts";
+import { MADE_TAIL, madeHash } from "../hash.ts";
 import { CONSEQUENCE_ID } from "../state.ts";
 import { COMMENT_MARK, LINE_CONTROL, utf8Length } from "../text.ts";
 
@@ -49,13 +50,15 @@ export interface Quest {
 }
 
 /**
- * A quest's id: `q` and the number of the event that made it, so an id never says how many
- * quests exist, nor which others do (review m13 fixes 1 P3-7). A hand-written file may already
+ * A quest's id: `q` and a hash of the event that made it under the campaign's secret (madeHash),
+ * so an id never says how many quests exist, nor which others do, nor how many events (review
+ * m13 fixes 1 P3-7, #96). A hand-written file may already
  * hold that id (the example's `q0` cannot clash): the command then refuses (`madeIdTaken`),
  * never stepping to another id, which would tell of that file.
  */
-export const questId = (seq: number) => `q${seq}`;
-const QUEST_ID = /^q\d{1,15}(?:-\d{1,3})?$/;
+export const questId = (seq: number, salt: string) =>
+  `q${madeHash(salt, "q", seq)}`;
+const QUEST_ID = new RegExp(`^q${MADE_TAIL}(?:-\\d{1,3})?$`);
 export const isQuestId = (s: string) => QUEST_ID.test(s);
 
 /** One line of quest text Bardo can store and read back. */

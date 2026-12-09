@@ -10,6 +10,7 @@ import {
   cleanup,
   copyExample,
   lines,
+  newestMade,
   snapshot,
   tempDir,
 } from "./helpers.ts";
@@ -37,14 +38,7 @@ const sheet = async (dir: string, who: string) =>
     }
   ).data.sheet.facts;
 
-/** The newest part Bardo made of `base` (madeId: `<base>-e<event>`, review m13 P2-2). */
-const newest = (dir: string, base: string) => {
-  const ids = readdirSync(join(dir, "things"))
-    .map((f) => new RegExp(`^(${base}-e(\\d+))\\.md$`).exec(f))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .sort((a, b) => Number(b[2]) - Number(a[2]));
-  return ids[0]?.[1] ?? `${base}-e?`;
-};
+const newest = newestMade;
 
 describe("bardo set", () => {
   it("whoever is there sees the change: it shows in their sheet and history; undo takes it back", async () => {
@@ -192,11 +186,11 @@ describe("bardo give", () => {
       data: {
         giveCount: 2,
         splitFrom: { id: "torch" },
-        thing: { id: expect.stringMatching(/^torch-e\d+$/) },
+        thing: { id: expect.stringMatching(/^torch-e[0-9a-f]{12}$/) },
       },
     });
     expect((await bardoIn(dir, "scene", "--as", "tamsin")).stdout).toMatch(
-      /Carrying: 2 × Torch \[torch-e\d+\]/,
+      /Carrying: 2 × Torch \[torch-e[0-9a-f]{12}\]/,
     );
     // a compound key, so no plain word becomes one a secret cannot hide (review m7 P3-17)
     expect(
@@ -791,7 +785,7 @@ describe("a later witnessed change shows the value its viewers believed, never t
       "--count",
       "1",
     );
-    expect(g.stdout).toMatch(/as rope-e\d+/);
+    expect(g.stdout).toMatch(/as rope-e[0-9a-f]{12}/);
     const r = await bardoIn(dir, "set", newest(dir, "rope"), "color=white");
     expect(r.stdout).toMatch(/color "red" -> "white"/);
     const outs = [r.stdout + r.stderr];

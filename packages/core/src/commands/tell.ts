@@ -28,7 +28,12 @@ import {
 import { hasWord } from "../views/lens.ts";
 import { perceivers, together } from "../world/perception.ts";
 import { wayEnds } from "../world/ways.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 import {
   badLine,
   type FileWrite,
@@ -306,6 +311,7 @@ export function decideTell(
       at: ctx.seq,
       existing: k.claims,
       tag,
+      salt: saltOf(ctx),
       ...(hidden ? { legacyTag: legacyTellerTag(input.teller) } : {}),
     }).map((c) => ({ ...c, time: ctx.minute }));
     if (hearing === null && told.length === 0) continue;

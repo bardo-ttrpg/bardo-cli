@@ -20,6 +20,7 @@ import {
   bardoIn,
   cleanup,
   copyExample,
+  questIdOf,
   snapshot,
   tempDir,
 } from "./helpers.ts";
@@ -215,22 +216,43 @@ describe("P3: quests and setup", () => {
       "Stop it.",
     );
     expect(
-      await code(dir, "learn", "wren", "She hears of it.", "--quest", "q1"),
+      await code(
+        dir,
+        "learn",
+        "wren",
+        "She hears of it.",
+        "--quest",
+        questIdOf(dir, "Hammer"),
+      ),
     ).toBe("QUEST_NOT_SECRET");
     expect(
       await code(dir, "learn", "wren", "She hears of it.", "--quest", "q0"),
     ).toBe("QUEST_NOT_SECRET");
     expect(
-      await code(dir, "learn", "hooded-pilgrim", "She knows.", "--quest", "q2"),
+      await code(
+        dir,
+        "learn",
+        "hooded-pilgrim",
+        "She knows.",
+        "--quest",
+        questIdOf(dir, "Cult"),
+      ),
     ).toBe("NOT_A_CHARACTER");
     expect(
-      await code(dir, "learn", "wren", "She hears of it.", "--quest", "q2"),
+      await code(
+        dir,
+        "learn",
+        "wren",
+        "She hears of it.",
+        "--quest",
+        questIdOf(dir, "Cult"),
+      ),
     ).toBe("OK");
   });
   it("a quest deadline waits in setup, like time schedule", async () => {
     const dir = await fresh();
     await mainQuest(dir);
-    const id = "q5";
+    const id = questIdOf(dir, "Survive");
     expect(
       await code(dir, "quest", "deadline", id, "Doom.", "--in", "2d"),
     ).toBe("SETUP_PENDING");

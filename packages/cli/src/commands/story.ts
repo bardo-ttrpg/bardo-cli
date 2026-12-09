@@ -160,7 +160,7 @@ const threadAdd = Command.make(
 const threadClose = Command.make(
   "close",
   {
-    id: idArg("id", "The thread's id (th<n>)"),
+    id: idArg("id", "The thread's id (th<id>)"),
     outcome: Flag.String("outcome").pipe(
       Flag.withDescription("What came of it, in one line"),
       Flag.optional,
@@ -192,7 +192,7 @@ const threadClose = Command.make(
 
 const threadReopen = Command.make(
   "reopen",
-  { id: idArg("id", "The thread's id (th<n>)") },
+  { id: idArg("id", "The thread's id (th<id>)") },
   (input) =>
     changing("thread", (store) =>
       Effect.gen(function* () {
@@ -273,7 +273,7 @@ const threadListCommand = Command.make(
 
 const threadShow = Command.make(
   "show",
-  { id: idArg("id", "The thread's id (th<n>)"), as: asFlag, gm: gmFlag },
+  { id: idArg("id", "The thread's id (th<id>)"), as: asFlag, gm: gmFlag },
   (input) =>
     run(
       Effect.gen(function* () {
@@ -334,7 +334,7 @@ const clueAdd = Command.make(
     text: textArg("What the party may find, in one line"),
     pointsTo: Flag.String("points-to").pipe(
       Flag.withDescription(
-        "What it is evidence of: a thread (th<n>), a quest (q<n>), an entity, or a fact (<entity>#<key>)",
+        "What it is evidence of: a thread (th<id>), a quest (q<id>), an entity, or a fact (<entity>#<key>)",
       ),
       Flag.optional,
     ),
@@ -378,7 +378,7 @@ const clueAdd = Command.make(
 const clueFound = Command.make(
   "found",
   {
-    id: idArg("clue", "The clue's id (cl<n>)"),
+    id: idArg("clue", "The clue's id (cl<id>)"),
     by: Flag.String("by").pipe(
       Flag.withDescription("The character (or NPC) who finds it"),
     ),

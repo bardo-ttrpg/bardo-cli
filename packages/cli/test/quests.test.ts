@@ -10,6 +10,7 @@ import {
   bardoIn,
   cleanup,
   copyExample,
+  questIdOf,
   tempDir,
 } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
@@ -56,7 +57,7 @@ describe("bardo quest", () => {
       "Ask Hollis",
     );
     const id = String(a.data.questId);
-    expect(id).toBe(`q${a.revision}`);
+    expect(id).toMatch(/^q[0-9a-f]{12}$/);
     expect(a.data).toMatchObject({
       kind: "main",
       questTitle: "Ring the bell again",
@@ -149,7 +150,7 @@ describe("bardo quest", () => {
     );
     const s = await bardoIn(dir, "scene");
     expect(s.stdout).toMatch(
-      /\nQuests:\n- Main quest q\d+: Ring the bell again \(next: Find the clapper\)\n- Personal quest q\d+: Wren's debt \(no next step\)/,
+      /\nQuests:\n- Main quest q[0-9a-f]{12}: Ring the bell again \(next: Find the clapper\)\n- Personal quest q[0-9a-f]{12}: Wren's debt \(no next step\)/,
     );
     expect(
       (await bardoIn(dir, "scene", "--as", "tamsin")).stdout,
@@ -232,7 +233,7 @@ describe("the example campaign", () => {
       "--goal",
       "Pay the miller.",
     );
-    expect(added.data.questId).toBe("q1");
+    expect(added.data.questId).toMatch(/^q[0-9a-f]{12}$/);
     const second = await bardoIn(
       dir,
       "quest",
@@ -363,7 +364,15 @@ describe("check's quest warnings", () => {
       "--goal",
       "Stop it.",
     );
-    await ok(dir, "quest", "deadline", "q2", "Doom.", "--in", "5h");
+    await ok(
+      dir,
+      "quest",
+      "deadline",
+      questIdOf(dir, "Cult"),
+      "Doom.",
+      "--in",
+      "5h",
+    );
     expect(await w()).toEqual(["QUEST_NO_NEXT_STEP"]);
     expect(await w(true)).toEqual([
       "QUEST_NO_NEXT_STEP",

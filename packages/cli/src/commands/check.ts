@@ -205,7 +205,7 @@ const campaignReport = (store: Store, gm: boolean) =>
     const report =
       logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
     const story = yield* storyIssues(store, files, gm, refusedPaths);
-    const state = yield* stateIssues(store, events.lines);
+    const state = yield* stateIssues(store, events.lines, gm);
     const secret = gm ? yield* secretIssues(store) : [];
     return {
       ...report,
@@ -237,7 +237,7 @@ const STATE_CHECK_EVENTS = 25;
  * refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
  * (PENDING_RECOVERY), whose state the next command rewrites.
  */
-const stateIssues = (store: Store, events: readonly EventLine[]) =>
+const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
   Effect.gen(function* () {
     // a stopped command's journal is not yet in the log: its state is Bardo's, not a hand edit
     if ((yield* store.journalIssue) !== null) return [];
@@ -267,8 +267,11 @@ const stateIssues = (store: Store, events: readonly EventLine[]) =>
         : [
             {
               code: "UNDO_EDITED",
-              message: `The undo image of event ${seq} was changed outside Bardo: it does not hold what the event log says the event changed, so undo will not take event ${seq} back (BAD_UNDO). Put back what was there (from a copy or version control).`,
-              path: undoBlobPath(seq),
+              // a party's view names no event number: a hidden event would move it (#96)
+              message: gm
+                ? `The undo image of event ${seq} was changed outside Bardo: it does not hold what the event log says the event changed, so undo will not take event ${seq} back (BAD_UNDO). Put back what was there (from a copy or version control).`
+                : "The undo image of an event was changed outside Bardo: it does not hold what the event log says the event changed, so undo will not take that event back (BAD_UNDO). Put back what was there (from a copy or version control).",
+              path: gm ? undoBlobPath(seq) : ".bardo/undo",
             },
           ];
     });
@@ -286,7 +289,7 @@ const stateIssues = (store: Store, events: readonly EventLine[]) =>
           ...edited,
           {
             code: "STATE_EDITED",
-            message: `This file was changed outside Bardo ${at.before === null ? "after the last event" : `before event ${at.before}`}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE. To keep the edit instead, run bardo check --accept: undo still cannot go back past it.`,
+            message: `This file was changed outside Bardo ${at.before === null ? "after the last event" : gm ? `before event ${at.before}` : "before an event"}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE. To keep the edit instead, run bardo check --accept: undo still cannot go back past it.`,
             path: ".bardo/state.json",
           },
         ];
@@ -300,7 +303,7 @@ const secretIssues = (store: Store) =>
       ? [
           {
             code: "SECRET_INVALID",
-            message: `The "${SECRET_STATE_KEY}" key of .bardo/state.json does not hold a campaign secret, so a command that needs it (tell, distrust of a teller) is refused with BAD_CAMPAIGN. Put the file back from a backup or version control, or remove the key to make a new secret: claims told under the old one will not be recognised as told by the same teller.`,
+            message: `The "${SECRET_STATE_KEY}" key of .bardo/state.json does not hold a campaign secret, so a command that needs it (tell, distrust of a teller, any command that makes an id) is refused with BAD_CAMPAIGN. Put the file back from a backup or version control, or remove the key to make a new secret: claims told under the old one will not be recognised as told by the same teller.`,
             path: ".bardo/state.json",
           },
         ]

@@ -12,7 +12,7 @@ import { cleanup, copyExample, snapshot } from "./helpers.ts";
 
 const made: string[] = [];
 const campaign = () => {
-  const d = copyExample();
+  const d = copyExample(false);
   made.push(join(d, ".."));
   return d;
 };

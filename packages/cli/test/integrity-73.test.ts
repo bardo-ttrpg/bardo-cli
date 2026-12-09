@@ -122,8 +122,9 @@ describe("undo images the log does not vouch for (issue #73)", () => {
     const seq = JSON.parse(eventLines(dir).at(-1) ?? "{}").seq as number;
     return { seq, path: join(dir, `.bardo/undo/${seq}.json`) };
   };
+  // the GM's check names the image's path, with its event number; the party's names none (#96)
   const warnings = async (dir: string) => {
-    const r = await bardoIn(dir, "check", "--json");
+    const r = await bardoIn(dir, "check", "--gm", "--json");
     return (
       (r.json as { data?: { warnings?: { code: string; path?: string }[] } })
         .data?.warnings ?? []

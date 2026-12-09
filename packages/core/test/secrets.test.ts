@@ -225,7 +225,7 @@ describe("GM-only spans", () => {
     const p = decideAdd(
       { kind: "npc", name: "Ide", text, gmText },
       { config: defaultConfig("T"), entities: new Map(), paths: new Set() },
-      { seq: 1, ts: "", today: "2026-11-18", minute: 0 },
+      { seq: 1, ts: "", today: "2026-11-18", secret: () => "", minute: 0 },
     );
     if (isRefusal(p)) throw new Error(p.message);
     return written((p as Plan).changes[0]);

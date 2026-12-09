@@ -36,7 +36,12 @@ import { utf8Length } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { type Lens, MIN_REDACTED, secretFit } from "../views/lens.ts";
 import { carrierOf, presentAt } from "../world/perception.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 import { parseAssignments } from "./add.ts";
 import {
   badLine,
@@ -317,7 +322,7 @@ export function decideSet(
       const claims: Claim[] = revealed.map((c) => {
         const about: Ref = { kind: "fact", id: secretFact(h.id, c.key) };
         return {
-          id: claimId(ev, holder, about),
+          id: claimId(ev, holder, about, saltOf(ctx)),
           holder,
           about,
           mode: "observed",

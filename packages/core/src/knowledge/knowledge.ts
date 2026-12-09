@@ -1,5 +1,5 @@
 import { elementAt, groupAt, isMember } from "../guards.ts";
-import { sha256Hex } from "../hash.ts";
+import { hmacSha256Hex, sha256Hex } from "../hash.ts";
 import { gmOnlyLines } from "../secrets.ts";
 import {
   COMMENT_MARK,
@@ -172,8 +172,18 @@ export function validateClaim(c: Claim): ClaimIssue[] {
 
 export const refKey = (r: Ref) => `${r.kind}:${r.id}`;
 
-export const claimId = (eventId: string, holder: string, about: Ref) =>
-  `k_${sha256Hex(JSON.stringify([eventId, holder, refKey(about)])).slice(0, 24)}`;
+/**
+ * A claim's id: a hash of its event, holder and subject under the campaign's secret (the salt), so
+ * a player who knows the holder and the subject cannot hash their way to the event's number
+ * (#96). Claims stored before the salt keep the unsalted id they have; ids are read as stored.
+ */
+export const claimId = (
+  eventId: string,
+  holder: string,
+  about: Ref,
+  salt: string,
+) =>
+  `k_${hmacSha256Hex(salt, JSON.stringify([eventId, holder, refKey(about)])).slice(0, 24)}`;
 
 /**
  * Whether a handout taught this claim. A handout is one player's: their characters' own views

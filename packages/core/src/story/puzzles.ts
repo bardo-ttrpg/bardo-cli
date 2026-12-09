@@ -1,5 +1,6 @@
 import { isValidId } from "../campaign/path.ts";
 import { isRecord } from "../guards.ts";
+import { MADE_TAIL } from "../hash.ts";
 import { LINE_CONTROL } from "../text.ts";
 
 /**
@@ -38,8 +39,10 @@ export const MAX_ATTEMPTS = 10_000;
 /** The holder of a puzzle's facts: never an entity's id. */
 export const puzzleHolder = (id: string) => `puzzle:${id}`;
 
-const isQuestId = (s: string) => /^q\d{1,15}(?:-\d{1,3})?$/.test(s);
-const isClueId = (s: string) => /^cl\d{1,15}(?:-\d{1,3})?$/.test(s);
+const isQuestId = (s: string) =>
+  new RegExp(`^q${MADE_TAIL}(?:-\\d{1,3})?$`).test(s);
+const isClueId = (s: string) =>
+  new RegExp(`^cl${MADE_TAIL}(?:-\\d{1,3})?$`).test(s);
 
 /** One line of text a puzzle holds: its riddle, a hint, an answer tried. */
 export const validPuzzleText = (

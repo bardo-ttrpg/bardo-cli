@@ -122,7 +122,7 @@ describe("a player view's undo reply is its own sight of the undone event", () =
       "Open the well",
     );
     const list = await ok(dir, "quest", "list", "--gm", "--json");
-    const q = /"(q[1-9]\d*)"/.exec(JSON.stringify(list.json))?.[1] ?? "q1";
+    const q = /"(q[0-9a-f]{12})"/.exec(JSON.stringify(list.json))?.[1] ?? "q1";
     const r = await bardoIn(
       dir,
       "puzzle",

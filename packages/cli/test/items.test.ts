@@ -1,8 +1,8 @@
 // M13 part 2: the items module: rarity, durability and items rolled from tables.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { bardoIn, cleanup, copyExample, newestMade } from "./helpers.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -30,12 +30,7 @@ const dice = (dir: string) =>
     ? readFileSync(join(dir, ".bardo/dice.jsonl"), "utf8")
     : "";
 
-/** The newest thing Bardo made of `base` (madeId: `<base>-e<event>`). */
-const newest = (dir: string, base: string) =>
-  readdirSync(join(dir, "things"))
-    .map((f) => new RegExp(`^(${base}-e(\\d+))\\.md$`).exec(f))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .sort((a, b) => Number(b[2]) - Number(a[2]))[0]?.[1] ?? `${base}-e?`;
+const newest = newestMade;
 
 describe("item roll", () => {
   it("makes the item a table gives, with logged dice; undo takes it away", async () => {

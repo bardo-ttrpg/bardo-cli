@@ -383,7 +383,7 @@ Keep `.bardo/state.json`. Bardo cannot rebuild a lost copy: its undo images keep
 
 ## The Salt Road example campaign
 
-Explore [The Salt Road](https://github.com/bardo-ttrpg/bardo-cli/tree/main/examples/the-salt-road), a fully seeded campaign built with Bardo's own commands (`tools/build-example.ts`). It includes a completed Session Zero, a living world, a market and its currency, a faction with clocks, an NPC profile, a first session log and several days of world simulation. Copy it to explore an existing campaign or use it as a starting point.
+Explore [The Salt Road](https://github.com/bardo-ttrpg/bardo-cli/tree/main/examples/the-salt-road), a fully seeded campaign built with Bardo's own commands (`tools/build-example.ts`). It includes a completed Session Zero, a living world, a market and its currency, a faction with clocks, an NPC profile, a first session log and several days of world simulation. Copy it to explore an existing campaign or use it as a starting point. A copy shares the example's campaign secret (the key behind the ids of what an event makes, kept in `.bardo/state.json`), which is public, so a real game starts with `bardo init`, not a copy. A safe way to give a copy its own would be for the copy tool, or a command run on it, to replace the `secret` key with fresh random hex (ids already made keep their hash and stay valid); it is not built.
 
 ## Contributing and security
 

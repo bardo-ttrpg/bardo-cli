@@ -53,6 +53,7 @@ const input = (over: Partial<Parameters<typeof toldClaims>[0]> = {}) => ({
   eventId: "ev2",
   at: 2,
   existing: [] as Claim[],
+  salt: "",
   ...over,
 });
 
@@ -61,12 +62,12 @@ describe("toldClaims with a legacy tag", () => {
   const old = legacyTellerTag("ide");
   it("names a new claim by the keyed tag", () => {
     const [made] = toldClaims(input({ tag, legacyTag: old }));
-    expect(made?.id).toBe(toldClaimId(tag, "ev2", "c1"));
+    expect(made?.id).toBe(toldClaimId(tag, "ev2", "c1", ""));
     expect(made?.id.startsWith(`told.${tag}.`)).toBe(true);
   });
   it("counts a claim held under the legacy tag, so the same telling is not made twice", () => {
     const held = {
-      ...claim(toldClaimId(old, "ev1", "c1")),
+      ...claim(toldClaimId(old, "ev1", "c1", "")),
       holder: "wren",
       mode: "told" as const,
     };

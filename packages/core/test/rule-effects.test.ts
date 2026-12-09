@@ -40,6 +40,7 @@ const ctx: CommitContext = {
   seq: 9,
   ts: "2026-11-23T10:00:00.000Z",
   today: "2026-11-23",
+  secret: () => "",
   minute: 0,
 };
 

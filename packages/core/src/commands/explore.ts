@@ -18,7 +18,12 @@ import type { CalendarDef } from "../time/calendar.ts";
 import { peopleAt } from "../world/perception.ts";
 import { exitWords, hiddenWrite, wayId, wayKnowledge } from "../world/ways.ts";
 import { standingAt } from "../world/whereabouts.ts";
-import type { CommitContext, Entity, Knowledge } from "../world.ts";
+import {
+  type CommitContext,
+  type Entity,
+  type Knowledge,
+  saltOf,
+} from "../world.ts";
 import { badLine, type FileWrite, type Plan, plan, validLine } from "./plan.ts";
 import { knowledgeWrite } from "./record.ts";
 
@@ -412,7 +417,7 @@ export function decideDiscover(
     );
     if (fresh.length === 0) continue;
     const claims: Claim[] = fresh.map((about) => ({
-      id: claimId(ev, holder, about),
+      id: claimId(ev, holder, about, saltOf(ctx)),
       holder,
       about,
       mode: "observed",

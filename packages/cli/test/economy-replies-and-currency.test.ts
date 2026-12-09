@@ -1,7 +1,7 @@
 // Review m13 fixes 1 (round 2): each finding's repro, as a test.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { decideThreadAdd, isRefusal } from "@bardo/core";
+import { decideThreadAdd, isRefusal, threadId } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 
@@ -285,9 +285,9 @@ describe("P3s", () => {
     expect(r.stdout).toContain("Tamsin sold 1 × Dull Coins");
   });
 
-  it("a thread's id is its event's; a hand-made file under it refuses rather than steps (P3-7)", () => {
+  it("a thread's id is made from its event; a hand-made file under it refuses rather than steps (P3-7)", () => {
     const thread = {
-      id: "th5",
+      id: threadId(5, ""),
       text: "Made by hand.",
       status: "open",
       gm: true,
@@ -297,16 +297,16 @@ describe("P3s", () => {
     const r = decideThreadAdd(
       { text: "Who rang the bell?", about: [], quest: null, gm: false },
       { threads: [thread], quests: [], entities: new Map() },
-      { seq: 5, ts: "", today: "2026-01-01", minute: 0 },
+      { seq: 5, ts: "", today: "2026-01-01", minute: 0, secret: () => "" },
     );
     expect(isRefusal(r) && r.code).toBe("ID_TAKEN");
     const free = decideThreadAdd(
       { text: "Who rang the bell?", about: [], quest: null, gm: false },
       { threads: [thread], quests: [], entities: new Map() },
-      { seq: 6, ts: "", today: "2026-01-01", minute: 0 },
+      { seq: 6, ts: "", today: "2026-01-01", minute: 0, secret: () => "" },
     );
     expect(
       !isRefusal(free) && "output" in free && JSON.stringify(free.output),
-    ).toContain("th6");
+    ).toContain(threadId(6, ""));
   });
 });

@@ -428,6 +428,7 @@ describe("M16: overrule", () => {
     seq,
     ts: "2026-12-01T00:00:00.000Z",
     today: "2026-12-01",
+    secret: () => "",
     minute: state.clock,
     state,
   });
