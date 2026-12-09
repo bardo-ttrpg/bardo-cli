@@ -109,7 +109,7 @@ describe("a name written with a capital, met in lower case (replacer, issue #66)
     );
     expect(vell.redact("Mara\u200bVell")).toBe(`${HIDDEN}\u200b${HIDDEN}`);
   });
-  it("shows a word of a name of more than one in lower case (SECURITY.md: a hidden name that is an ordinary word)", () => {
+  it("shows a word of a name of more than one in lower case, full-width too since the fold reads it as the same word (SECURITY.md: `a vell of mist`)", () => {
     expect(vell.redact("\uff56\uff45\uff4c\uff4c of mist")).toBe(
       "\uff56\uff45\uff4c\uff4c of mist",
     );
@@ -244,7 +244,7 @@ describe("the marks a name or value begins or ends with (replacer, docs/percepti
     expect(girl.redact(`${DEV}${CGJ}x`)).toBe(`a girl${CGJ}x`);
   });
   const una = lensOf([npc("u", `${MARK}\uff35na`, "a girl")]);
-  it("a name begins with go with a match where a sign or a space stands before them", () => {
+  it("a name begins with go with a match where the text's start, a sign or a space stands before them", () => {
     expect(una.redact(`x-${MARK}\uff35na.`)).toBe("x-a girl.");
     expect(una.redact(`(${MARK}\uff35na)`)).toBe("(a girl)");
     expect(una.redact(`${MARK}\uff35na`)).toBe("a girl");
@@ -270,7 +270,7 @@ describe("a name that is a number (replacer, RedactOptions.bookkeeping)", () => 
       "x a number y",
     );
   });
-  it("is hidden in an id, a date or a time, except in Bardo's own bookkeeping", () => {
+  it("is hidden in an id, a date or a time, except in Bardo's own bookkeeping (lens.ts RedactOptions.bookkeeping: a number in Bardo's ids and times is not hidden there)", () => {
     for (const id of [
       `r-${FULL_4}`,
       `${FULL_4}:12`,
