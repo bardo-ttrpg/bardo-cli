@@ -4,7 +4,7 @@ Recorded ev-2 at The Lantern Inn. Witnesses: Hollis, a hooded pilgrim, Tamsin, W
 
 $ bardo undo
 exit 0
-Undid event 2 (record: The bell rings.). Restored: knowledge of Hollis, knowledge of a hooded pilgrim, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
+Undid event 1 (record: The bell rings.). Restored: knowledge of Hollis, knowledge of a hooded pilgrim, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
 
 $ bardo record The bell rings. --json
 exit 0
@@ -16,7 +16,7 @@ Recorded ev-5 (GM only) at The Lantern Inn. Witnesses: none.
 
 $ bardo undo
 exit 0
-Undid event 5 (an event hidden from the party).
+Undid the latest event.
 
 $ bardo record The thief hides. --gm --json
 exit 0
@@ -28,7 +28,7 @@ Recorded ev-8 at The Lantern Inn. Witnesses: a hooded pilgrim, Wren.
 
 $ bardo undo
 exit 0
-Undid event 8 (record: A whisper.). Restored: knowledge of a hooded pilgrim, knowledge of Wren, sessions/<date>.md.
+Undid event 4 (record: A whisper.). Restored: knowledge of a hooded pilgrim, knowledge of Wren, sessions/<date>.md.
 
 $ bardo record A whisper. --who hooded-pilgrim,wren --json
 exit 0
@@ -40,7 +40,7 @@ No party member saw it, so the party's view shows nothing of it (--gm-reply show
 
 $ bardo undo
 exit 0
-Undid event 11 (an event hidden from the party).
+Undid the latest event.
 
 $ bardo record Water rises. --at silverbriar --json
 exit 0
@@ -52,7 +52,7 @@ No party member saw it, so the party's view shows nothing of it (--gm-reply show
 
 $ bardo undo
 exit 0
-Undid event 14 (an event hidden from the party).
+Undid the latest event.
 
 $ bardo record A cart passes. --at square --json
 exit 0
@@ -64,7 +64,7 @@ wren learned (observed) [k_8740a053e919a51a4468efd2]: The bell is cracked.
 
 $ bardo undo
 exit 0
-Undid event 17 (learn: Wren learned something.). Restored: knowledge of Wren.
+Undid event 7 (learn: Wren learned something.). Restored: knowledge of Wren.
 
 $ bardo learn wren The bell is cracked. --json
 exit 0
@@ -76,7 +76,7 @@ tamsin learned (told) [k_77a3a4c109ab471fbe7461e4]: Hollis owes money.
 
 $ bardo undo
 exit 0
-Undid event 20 (learn: Tamsin learned something.). Restored: knowledge of Tamsin.
+Undid event 10 (learn: Tamsin learned something.). Restored: knowledge of Tamsin.
 
 $ bardo learn tamsin Hollis owes money. --from hooded-pilgrim --json
 exit 0
@@ -88,7 +88,7 @@ wren learned (observed) [k_1c4fc3dced6fbbdbe55c1048]: She is Sister Ide.
 
 $ bardo undo
 exit 0
-Undid event 23 (learn: Wren learned something.). Restored: knowledge of Wren.
+Undid event 13 (learn: Wren learned something.). Restored: knowledge of Wren.
 
 $ bardo learn wren She is Sister Ide. --name hooded-pilgrim --json
 exit 0
@@ -114,7 +114,7 @@ wren forgot k_f74df10c5b350d81e325d5e8.
 
 $ bardo undo
 exit 0
-Undid event 26 (learn: Wren forgot something.). Restored: knowledge of Wren.
+Undid event 16 (learn: Wren forgot something.). Restored: knowledge of Wren.
 
 $ bardo learn wren --forget k_f74df10c5b350d81e325d5e8 --json
 exit 0

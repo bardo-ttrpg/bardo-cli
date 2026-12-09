@@ -113,7 +113,7 @@ describe("bardo roll --gm", () => {
     );
     expect((await bardoIn(dir, "undo")).code).toBe(0); // the player's roll
     const undone = await bardoIn(dir, "undo");
-    expect(undone.stdout).toContain("hidden from the party");
+    expect(undone.stdout).toContain("Undid the latest event");
     expect(undone.stdout).not.toMatch(/zqvault|\b(98[89]|99[01])\b/);
     expect(
       diceLog(dir)

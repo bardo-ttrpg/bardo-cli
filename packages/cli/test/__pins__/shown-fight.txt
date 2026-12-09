@@ -19,7 +19,7 @@ Order: Wren ([hidden]), Hollis (14), a hooded pilgrim ([hidden])
 
 $ bardo undo
 exit 0
-Undid event 3 (fight: Fight started: Wren, Hollis (14), a hooded pilgrim (10). Round 1: Wren's turn). Voided: r-3, r-3-2, r-3-3.
+Undid event 2 (fight: Fight started: Wren, Hollis (14), a hooded pilgrim (10). Round 1: Wren's turn). Voided: r-3, r-3-2, r-3-3.
 
 $ bardo fight start wren hooded-pilgrim hollis --initiative 2d6+HP --json
 exit 0
@@ -53,7 +53,7 @@ Order: Wren ([hidden]), a hooded pilgrim ([hidden]), Hollis (14)
 
 $ bardo undo
 exit 0
-Undid event 9 (fight: Round 1: a hooded pilgrim's turn (Steel rings)).
+Undid event 7 (fight: Round 1: a hooded pilgrim's turn (Steel rings)).
 
 $ bardo fight turn --note Steel rings --json
 exit 0
@@ -67,7 +67,7 @@ Order: Wren ([hidden]), Tamsin, a hooded pilgrim ([hidden]), Hollis (14)
 
 $ bardo undo
 exit 0
-Undid event 12 (fight: Tamsin joined the fight after Wren).
+Undid event 10 (fight: Tamsin joined the fight after Wren).
 
 $ bardo fight join tamsin --after wren --json
 exit 0
@@ -81,7 +81,7 @@ Order: Wren ([hidden]), Tamsin, a hooded pilgrim ([hidden]), Hollis (14) [out]
 
 $ bardo undo
 exit 0
-Undid event 15 (fight: Hollis left the fight).
+Undid event 13 (fight: Hollis left the fight).
 
 $ bardo fight leave hollis --reason fled --json
 exit 0
@@ -95,7 +95,7 @@ Order: Wren ([hidden]), Tamsin, a hooded pilgrim ([hidden]) [out], Hollis (14) [
 
 $ bardo undo
 exit 0
-Undid event 18 (fight: a hooded pilgrim left the fight).
+Undid event 16 (fight: a hooded pilgrim left the fight).
 
 $ bardo fight leave hooded-pilgrim --json
 exit 0
@@ -116,7 +116,7 @@ The fight ends after 1 round(s), 1 turn(s): 2 checks: 2 trade.
 
 $ bardo undo
 exit 0
-Undid event 21 (fight: Fight ended after 1 round(s), 1 turn(s); 2 checks: 2 trade (A truce)).
+Undid event 19 (fight: Fight ended after 1 round(s), 1 turn(s); 2 checks: 2 trade (A truce)).
 
 $ bardo fight end --note A truce --json
 exit 0
@@ -130,7 +130,7 @@ Order: Hollis, Tamsin
 
 $ bardo undo
 exit 0
-Undid event 24 (fight: Fight started: Hollis, Tamsin. Round 1: Hollis's turn).
+Undid event 22 (fight: Fight started: Hollis, Tamsin. Round 1: Hollis's turn).
 
 $ bardo fight start tamsin hollis --order hollis,tamsin --json
 exit 0

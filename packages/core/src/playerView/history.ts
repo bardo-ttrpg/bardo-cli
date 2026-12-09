@@ -4,7 +4,7 @@ import {
   type SeenEvent,
   type Sight,
 } from "../sight/sight.ts";
-import { printedNumber } from "./numbering.ts";
+import { printedLine, printedNumber } from "./numbering.ts";
 import {
   seenReasonKey,
   seenRerollBetween,
@@ -96,9 +96,11 @@ export function playerHistory(
       warnings,
     };
   }
-  const visible = log.flatMap((s) =>
-    s.sight.line === null ? [] : [{ s, line: s.sight.line }],
-  );
+  const lineOf = printedLine(log, opts.view);
+  const visible = log.flatMap((s) => {
+    const line = lineOf(s);
+    return line === null ? [] : [{ s, line }];
+  });
   const shown = visible.slice(-opts.limit).map(({ s, line }) => {
     const rolls = s.sight.rolls;
     const repeated = rolls.find((r) => found.has(r));

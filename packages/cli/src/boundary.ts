@@ -332,17 +332,23 @@ export type Printed = Outcome<Printable>;
 const printed = (success: Printable): Printed => ({ ok: true, success });
 const failed = (error: BardoError): Printed => ({ ok: false, error });
 
-const recordedSuccess = (c: Recorded, code: string): Printable => ({
+// a player's reply names no event number: the campaign's would shift when a hidden event came
+// before it, and the view's own may not be buildable here (#96)
+const recordedSuccess = (
+  c: Recorded,
+  code: string,
+  gm: boolean,
+): Printable => ({
   command: c.command,
   revision: c.seq,
   data: null,
   warnings: [
     {
       code: "OUTPUT_FAILED",
-      message: `The change was recorded as event ${c.seq}, but its output could not be shown (${code}). Do not run the command again: bardo history shows what happened.`,
+      message: `The change was recorded${gm ? ` as event ${c.seq}` : ""}, but its output could not be shown (${code}). Do not run the command again: bardo history shows what happened.`,
     },
   ],
-  text: `Recorded (event ${c.seq}).`,
+  text: gm ? `Recorded (event ${c.seq}).` : "Recorded.",
 });
 
 const sanitize = (value: unknown, key: (k: string) => string): unknown => {
@@ -440,6 +446,7 @@ const rendered = (
   o: Outcome,
   view: (data: unknown) => unknown,
   recorded: Recorded | null,
+  gm: boolean,
   mark = false,
 ): { outcome: Printed; fromData: boolean; marked: string | null } => {
   if (!o.ok) return { outcome: o, fromData: false, marked: null };
@@ -465,7 +472,7 @@ const rendered = (
   } catch (d) {
     if (recorded !== null)
       return {
-        outcome: printed(recordedSuccess(recorded, "INTERNAL")),
+        outcome: printed(recordedSuccess(recorded, "INTERNAL", gm)),
         fromData: false,
         marked: null,
       };
@@ -494,7 +501,7 @@ export const protect = (outcome: Outcome) =>
     )
       o = { ok: false, error: bardoError("NO_CAMPAIGN") };
     if (!o.ok && recorded !== null)
-      o = { ok: true, success: recordedSuccess(recorded, o.error.code) };
+      o = { ok: true, success: recordedSuccess(recorded, o.error.code, gm) };
     if (o.ok)
       o = {
         ok: true,
@@ -508,6 +515,7 @@ export const protect = (outcome: Outcome) =>
         sanitizeOutcome(o, (k) => k),
         (d) => d,
         recorded,
+        gm,
       ).outcome;
     const built = yield* Effect.result(
       viewLens(
@@ -538,7 +546,7 @@ export const protect = (outcome: Outcome) =>
                 "The command was recorded, but the party view could not be built afterwards, so its output is withheld. Run bardo check.",
             },
           ],
-          text: `Done (event ${o.success.revision}).`,
+          text: "Done.",
         });
       return failed(bardoError("BAD_FILE", undefined, UNVIEWABLE));
     }
@@ -555,6 +563,7 @@ export const protect = (outcome: Outcome) =>
       sanitizeOutcome(o, (k) => lens.redact(k)),
       (d) => redactStrings(lens, d),
       recorded,
+      false,
       true,
     );
     const p = r.outcome;

@@ -200,12 +200,22 @@ function compare(dir: string, step: string) {
     const found: { id: string; seq: number; text: string }[] = [];
     // a player view numbers the events it saw a line of by itself (#96)
     let place = 0;
+    const numberOf = new Map<number, number>();
     for (const e of bare) {
       const line = shownEvent(lens, e, old);
       if (line !== null) place += 1;
-      const n = lens.view === "gm" ? e.seq : place;
+      numberOf.set(e.seq, lens.view === "gm" ? e.seq : place);
+      const n = numberOf.get(e.seq);
+      // an undo's line names the event it took back by the view's number too
+      const text =
+        line !== null && e.undoes !== null && numberOf.has(e.undoes)
+          ? line.summary.replace(
+              `Undid event ${e.undoes}:`,
+              `Undid event ${numberOf.get(e.undoes)}:`,
+            )
+          : (line?.summary ?? "");
       if (line !== null && !undone.has(e.seq))
-        found.push({ id: `ev-${n}`, seq: e.seq, text: line.summary });
+        found.push({ id: `ev-${n}`, seq: e.seq, text });
       if (e.undoes !== null || undone.has(e.seq) || line === null) continue;
       for (const id of lineNames(e, line, lens.viewers)) named.add(id);
       since.push(`ev-${n} ${line.command}: ${line.summary}`);

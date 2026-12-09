@@ -81,9 +81,7 @@ describe("undo names an entity it removes as the party knows it, from the file a
     );
     expect(text.code).toBe(0);
     const undone = await bardoIn(dir, "undo");
-    expect(undone.stdout).toMatch(
-      /^Undid event \d+ \(an event hidden from the party\)\.\n$/,
-    );
+    expect(undone.stdout).toMatch(/^Undid the latest event\.\n$/);
     expect(undone.stdout).not.toMatch(/marrow/i);
   });
 });

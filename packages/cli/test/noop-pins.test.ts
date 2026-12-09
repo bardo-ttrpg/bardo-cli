@@ -174,7 +174,7 @@ describe("rules approve: already approved", () => {
     // The undo before this one took back the condition; the next takes back the approval.
     const u = await json(dir, "undo");
     expect(u.json.ok).toBe(true);
-    expect(u.json.data).toMatchObject({ undid: 2 });
+    expect(u.json.data).toMatchObject({ undid: 1 });
   });
 });
 
@@ -215,7 +215,7 @@ describe("world seed: the world already holds everything", () => {
     );
     expect((await json(dir, "undo")).json.ok).toBe(true);
     const u = await json(dir, "undo");
-    expect(u.json.data).toMatchObject({ undid: 1 });
+    expect(u.json.data).toMatchObject({ undid: null });
     expect(readFileSync(join(dir, "bardo.json"), "utf8")).toBeTruthy();
   });
 });

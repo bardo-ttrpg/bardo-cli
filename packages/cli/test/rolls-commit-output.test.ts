@@ -68,7 +68,7 @@ describe("review r2 R6: output that fails after a commit", () => {
     // Text too: an acknowledgement, exit 0, never INTERNAL.
     const text = await withFault("render", dir, "fight", "turn");
     expect(text.code).toBe(0);
-    expect(text.stdout).toMatch(/Recorded \(event \d+\)/);
+    expect(text.stdout).toMatch(/^Recorded\./);
     expect(text.stderr).not.toMatch(/error INTERNAL/);
     expect((await bardoIn(dir, "fight", "--json")).json?.data).toMatchObject({
       turns: 2,

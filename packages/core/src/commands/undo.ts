@@ -11,6 +11,7 @@ import { isSha256, type Sha256, sha256Hex } from "../hash.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import type { DiceLine, EventLine } from "../log/events.ts";
 import { isSeq, undoTarget } from "../log/events.ts";
+import { printedNumber } from "../playerView/numbering.ts";
 import { firedKey } from "../playerView/reply.ts";
 import { undoneAsSeen } from "../playerView/undo.ts";
 import { stripGmOnly } from "../secrets.ts";
@@ -119,8 +120,16 @@ export function undoView(
       ? () => true
       : fileInSight(seen, target, view);
   const { before, ...rest } = o;
+  // a player view names the undone event by its own count, and none it saw no line of (#96)
+  const undid =
+    log === null
+      ? o.undid
+      : gmOnly
+        ? null
+        : printedNumber(log, "party")(o.undid);
   return {
     ...rest,
+    undid,
     // a line that stands in for an event names the command it reads as, never the event's own
     command: gmOnly ? null : (line?.command ?? o.command),
     files: gmOnly
@@ -593,13 +602,13 @@ export function decideUndo(
   if (!blob || blob.seq !== target.seq)
     return refuse(
       "NOTHING_TO_UNDO",
-      `The undo image of event ${target.seq} is missing or damaged.`,
+      `The undo image of the latest event is missing or damaged.`,
       `Bardo keeps the last ${UNDO_KEEP} events.`,
     );
   if (!imageMatches(target, blob))
     return refuse(
       "BAD_UNDO",
-      `The undo image of event ${target.seq} does not match what the log recorded: it was changed by hand.`,
+      `The undo image of the latest event does not match what the log recorded: it was changed by hand.`,
       "Bardo will not restore it. Run bardo check, which names the image (UNDO_EDITED): put it back from a copy or version control, then undo again.",
     );
   const agentFile = blob.files.find((f) => isAgentFilePath(f.path));
@@ -615,12 +624,12 @@ export function decideUndo(
     return !world.shows(target)
       ? refuse(
           "UNDO_CONFLICT",
-          `A file that event ${target.seq}, an event hidden from the party, wrote has changed since.`,
+          `A file that the latest event wrote has changed since.`,
           "Run bardo check --gm, which names it. Undo takes the event back only from the file as the event left it: put that back by hand, then undo again; accepting the edit does not let undo through.",
         )
       : refuse(
           "UNDO_CONFLICT",
-          `Changed since event ${target.seq}: ${[
+          `Changed since the latest event: ${[
             ...new Set(
               changed.map((p) => (world.gmTablePaths?.has(p) ? GM_TABLE : p)),
             ),
