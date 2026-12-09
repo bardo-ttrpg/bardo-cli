@@ -4,6 +4,7 @@ import {
   type SeenEvent,
   type Sight,
 } from "../sight/sight.ts";
+import { viewNumbers } from "./numbering.ts";
 import {
   seenReasonKey,
   seenRerollBetween,
@@ -38,7 +39,8 @@ interface Flag {
 /**
  * A player view's history, from its sight log alone (ADR 0007): the events it saw, newest last,
  * each as it saw it, marked when undone or when one of its rolls repeats an earlier one the view
- * weighs; or, with `rolls`, the viewer's own rolls.
+ * weighs; or, with `rolls`, the viewer's own rolls. It numbers the events by the view's own
+ * count (viewNumbers, #96), never the campaign's, except for the GM (--gm --as).
  */
 export function playerHistory(
   log: readonly SeenEvent[],
@@ -51,6 +53,11 @@ export function playerHistory(
 ) {
   const read = (t: string) => readLine(t, namer);
   const undone = undoneIn(log);
+  // a player view numbers the events it saw by itself (#96): a hidden event moves no number. The
+  // GM's look at one character's view (--gm --as) keeps the campaign's, as the GM's history does.
+  const nums = viewNumbers(log);
+  const num = (seq: number) =>
+    opts.view === "gm" ? seq : (nums.toView(seq) ?? 0);
   const found = seenRerolls(log, (t) => readLine(t, namer));
   const warnings: Flag[] = [];
   const flag = (roll: string, of: string, seq: number) => {
@@ -67,7 +74,7 @@ export function playerHistory(
     const shown = rolls.slice(-opts.limit).map(({ d, s }) => ({
       ...(d.target === undefined ? {} : { target: read(d.target) }),
       id: d.id,
-      seq: s.seq,
+      seq: num(s.seq),
       ts: s.ts,
       expr: d.expr,
       total: d.total,
@@ -99,10 +106,10 @@ export function playerHistory(
     const rolls = s.sight.rolls;
     const repeated = rolls.find((r) => found.has(r));
     const rerollOf = repeated ? (found.get(repeated)?.of ?? null) : null;
-    if (repeated && rerollOf) flag(repeated, rerollOf, s.seq);
+    if (repeated && rerollOf) flag(repeated, rerollOf, num(s.seq));
     return {
-      seq: s.seq,
-      id: s.id,
+      seq: num(s.seq),
+      id: opts.view === "gm" ? s.id : `ev-${num(s.seq)}`,
       ts: s.ts,
       command: s.sight.command,
       summary: readLine(line, namer),

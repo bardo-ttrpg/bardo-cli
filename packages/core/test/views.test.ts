@@ -253,10 +253,10 @@ describe("history views (review r2 items 2 and 7)", () => {
     expect(v.data.view).toBe("party");
     // a party member's private learn: the party sees that it happened, never what (review
     // m10-fixes-5 P2-1)
-    expect((v.data.events ?? []).map((e) => e.seq)).toEqual([
-      1, 4, 6, 7, 8, 11,
-    ]);
-    expect((v.data.events ?? []).find((e) => e.seq === 6)?.summary).toBe(
+    // numbered by the party's own count (#96): events 1, 4, 6, 7, 8 and 11 of the campaign; 6 is
+    // the GM's open roll (event 9), which the party sees as dice only (history --rolls)
+    expect((v.data.events ?? []).map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 7]);
+    expect((v.data.events ?? []).find((e) => e.seq === 3)?.summary).toBe(
       "Wren learned something.",
     );
     const text = JSON.stringify(v);
@@ -269,7 +269,7 @@ describe("history views (review r2 items 2 and 7)", () => {
       "stranger",
     ])
       expect(text, hidden).not.toContain(hidden);
-    expect((v.data.events ?? []).find((e) => e.seq === 11)?.summary).toBe(
+    expect((v.data.events ?? []).find((e) => e.seq === 7)?.summary).toBe(
       "Undid event 4: a masked guest drops a glove.",
     );
   });
@@ -287,10 +287,11 @@ describe("history views (review r2 items 2 and 7)", () => {
   });
   it("flags re-rolls on event entries and as warnings", () => {
     const v = view({ kind: "party" });
-    expect((v.data.events ?? []).find((e) => e.seq === 8)).toMatchObject({
+    // the campaign's events 8 and 7 are the party's 5 and 4 (#96)
+    expect((v.data.events ?? []).find((e) => e.seq === 5)).toMatchObject({
       rerollOf: "r-7",
     });
-    expect((v.data.events ?? []).find((e) => e.seq === 7)).toMatchObject({
+    expect((v.data.events ?? []).find((e) => e.seq === 4)).toMatchObject({
       rerollOf: null,
     });
     expect(v.warnings).toEqual([
