@@ -2,6 +2,7 @@ import type { CampaignConfig } from "../campaign/config.ts";
 import { slugify } from "../campaign/path.ts";
 import type { EntityHeader, Scalar } from "../entity/entityFile.ts";
 import { groupAt, isRecord, isStringArray } from "../guards.ts";
+import { MADE_TAIL } from "../hash.ts";
 import {
   type Claim,
   knowsName,
@@ -1520,8 +1521,11 @@ const BOOKKEEPING_FIELDS = new Set([
   "voided",
   "path",
 ]);
-const BARDO_SHAPE =
-  /^(?:ev-\d+|r-\d+(?:-\d+|-w\d+)?|[cg]\d+|q[0-9a-f]+(?:-\d+)?|(?:th|cl)[0-9a-f]+(?:-\d+)?|k_[0-9a-f]{24}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z|sessions\/\d{4}-\d{2}-\d{2}\.md)$/;
+// the ids Bardo makes, as bookkeeping fields hold them: a made id's tail is a number (older
+// campaigns) or exactly twelve hex digits, never any run of hex, so `the` or `clad` is no id
+export const BARDO_SHAPE = new RegExp(
+  `^(?:ev-\\d+|r-\\d+(?:-\\d+|-w\\d+)?|[cg]\\d+|(?:q|th|cl)${MADE_TAIL}(?:-\\d+)?|k_[0-9a-f]{24}|\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z|sessions\\/\\d{4}-\\d{2}-\\d{2}\\.md)$`,
+);
 const COUNT_FIELDS = new Set([
   "seq",
   "revision",

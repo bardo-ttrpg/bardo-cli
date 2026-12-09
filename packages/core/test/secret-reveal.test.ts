@@ -35,6 +35,7 @@ const ctx = (seq: number): CommitContext => ({
   seq,
   ts: "2026-11-21T10:00:00.000Z",
   today: "2026-11-21",
+  secret: () => "",
   minute: 0,
 });
 const empty = (holder: string): Knowledge => ({

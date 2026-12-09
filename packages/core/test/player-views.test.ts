@@ -198,6 +198,7 @@ const ctx = {
   seq: 7,
   ts: "2026-11-20T00:00:00.000Z",
   today: "2026-11-20",
+  secret: () => "",
   minute: 0,
 };
 /** A plain roll's output, decided by core with a seeded Rng. */

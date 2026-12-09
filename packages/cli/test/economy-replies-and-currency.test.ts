@@ -297,13 +297,13 @@ describe("P3s", () => {
     const r = decideThreadAdd(
       { text: "Who rang the bell?", about: [], quest: null, gm: false },
       { threads: [thread], quests: [], entities: new Map() },
-      { seq: 5, ts: "", today: "2026-01-01", minute: 0 },
+      { seq: 5, ts: "", today: "2026-01-01", minute: 0, secret: () => "" },
     );
     expect(isRefusal(r) && r.code).toBe("ID_TAKEN");
     const free = decideThreadAdd(
       { text: "Who rang the bell?", about: [], quest: null, gm: false },
       { threads: [thread], quests: [], entities: new Map() },
-      { seq: 6, ts: "", today: "2026-01-01", minute: 0 },
+      { seq: 6, ts: "", today: "2026-01-01", minute: 0, secret: () => "" },
     );
     expect(
       !isRefusal(free) && "output" in free && JSON.stringify(free.output),

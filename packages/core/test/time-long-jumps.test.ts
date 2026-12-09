@@ -56,6 +56,7 @@ const ctx = (seq: number, state: EngineState): CommitContext => ({
   seq,
   ts: "2026-11-19T10:00:00.000Z",
   today: "2026-11-19",
+  secret: () => "",
   minute: state.clock,
   state,
 });

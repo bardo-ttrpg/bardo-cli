@@ -38,8 +38,12 @@ export interface CommitContext {
 
 /**
  * The salt the ids of what an event makes are hashed under (the campaign's secret). The CLI always
- * supplies it; a context without one hashes under an empty salt, which only a test builds.
+ * supplies it; a context without one is a defect, never an unsalted id.
  */
-export const saltOf = (ctx: CommitContext): string => ctx.secret?.() ?? "";
+export const saltOf = (ctx: CommitContext): string => {
+  if (ctx.secret === undefined)
+    throw new Error("The commit context holds no campaign secret.");
+  return ctx.secret();
+};
 
 export type { CampaignConfig };

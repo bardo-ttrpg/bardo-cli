@@ -55,7 +55,14 @@ const undo = (e: EventLine, blob: UndoBlob, now: EngineState) =>
       currentHash: () => null,
       shows: () => true,
     },
-    { seq: 2, ts: "", today: "2026-12-05", minute: now.clock, state: now },
+    {
+      seq: 2,
+      ts: "",
+      today: "2026-12-05",
+      secret: () => "",
+      minute: now.clock,
+      state: now,
+    },
   );
 const logged = (from: EngineState, to: EngineState) =>
   event({ before: engineHash(from), after: engineHash(to) });

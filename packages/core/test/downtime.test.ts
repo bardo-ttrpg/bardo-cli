@@ -81,6 +81,7 @@ const ctx: CommitContext = {
   seq: 4,
   ts: "2026-11-26T00:00:00.000Z",
   today: "2026-11-26",
+  secret: () => "",
   minute: 600,
 };
 const counting = (inner: Rng) => {

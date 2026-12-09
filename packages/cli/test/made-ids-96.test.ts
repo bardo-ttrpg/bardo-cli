@@ -207,6 +207,77 @@ describe("ids of what an event makes carry no event number (issue #96)", () => {
   );
 
   it(
+    "the same event makes other th, cl, q and -e ids under another secret, the same ids under the same one, and no id is or decodes to its event's number",
+    async () => {
+      const lastSeq = (dir: string) =>
+        (
+          JSON.parse(
+            readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")
+              .trim()
+              .split("\n")
+              .at(-1) ?? "{}",
+          ) as { seq: number }
+        ).seq;
+      const make = async (secret: string) => {
+        const dir = campaign(secret);
+        const seqs: Record<string, number> = {};
+        await ok(dir, "thread", "add", "Who rang the bell?");
+        seqs.thread = lastSeq(dir);
+        await ok(dir, "clue", "add", "Mud on the stair", "--at", "ford");
+        seqs.clue = lastSeq(dir);
+        await ok(
+          dir,
+          "quest",
+          "add",
+          "Find it",
+          "--kind",
+          "side",
+          "--goal",
+          "x",
+        );
+        seqs.quest = lastSeq(dir);
+        await ok(
+          dir,
+          "add",
+          "thing",
+          "Torch",
+          "--at",
+          "tamsin",
+          "--quantity",
+          "4",
+        );
+        await ok(dir, "give", "torch", "--to", "wren", "--count", "2");
+        seqs.split = lastSeq(dir);
+        return { ids: idsIn(dir) as Record<string, string>, seqs };
+      };
+      const a = await make(SECRET);
+      const same = await make(SECRET);
+      const other = await make(OTHER);
+      expect(same.ids).toEqual(a.ids);
+      expect(same.seqs).toEqual(a.seqs);
+      for (const kind of ["thread", "clue", "quest", "split"] as const) {
+        const id = a.ids[kind] as string;
+        expect(other.ids[kind], kind).not.toBe(id);
+        const tail = id.replace(/^(?:th|cl|q|torch-e)/, "");
+        const seq = a.seqs[kind] as number;
+        expect(tail, kind).toMatch(/^[0-9a-f]{12}$/);
+        // neither the number nor its hex, padded or not, and no tail reads back to it
+        for (const form of [
+          String(seq),
+          seq.toString(16),
+          String(seq).padStart(12, "0"),
+          seq.toString(16).padStart(12, "0"),
+        ])
+          expect(tail, `${kind} ${form}`).not.toBe(form);
+        expect(Number.parseInt(tail, 16), kind).not.toBe(seq);
+        expect(Number.parseInt(tail, 10), kind).not.toBe(seq);
+        expect(tail.replace(/^0+/, ""), kind).not.toBe(seq.toString(16));
+      }
+    },
+    120_000 * SLOW,
+  );
+
+  it(
     "a claim id differs under another secret, and an unsalted guess does not find its event",
     async () => {
       const claimOf = async (secret: string) => {

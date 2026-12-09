@@ -72,6 +72,7 @@ const ctx = (
   seq,
   ts: "2026-11-22T10:00:00.000Z",
   today: "2026-11-22",
+  secret: () => "",
   minute: state.clock,
   state,
 });
@@ -216,7 +217,7 @@ describe("quest decisions", () => {
       { quests: hand, entities: new Map() } as unknown as Parameters<
         typeof decideQuestAdd
       >[1],
-      { seq: 4, ts: "", today: "2026-01-01", minute: 0 },
+      { seq: 4, ts: "", today: "2026-01-01", secret: () => "", minute: 0 },
     );
     expect(isRefusal(r) && r.code).toBe("ID_TAKEN");
     expect(add(hand, 5, { kind: "side" }).map((q) => q.id)).toEqual([

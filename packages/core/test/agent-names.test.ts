@@ -33,6 +33,7 @@ const ctx: CommitContext = {
   seq: 4,
   ts: "2026-11-20T10:00:00.000Z",
   today: "2026-11-20",
+  secret: () => "",
   minute: 0,
 };
 const world = (entities: Entity[] = []) => ({

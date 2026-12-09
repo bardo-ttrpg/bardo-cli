@@ -180,7 +180,7 @@ export function decideClockAdd(
     if (MADE_ID.test(input.id))
       return refuse(
         "BAD_ID",
-        `“${input.id}” ends like the ids Bardo makes (-e<id>): choose another.`,
+        `“${input.id}” ends like the ids Bardo makes (-e and a number or 12 hex digits): choose another.`,
       );
     if (taken.has(input.id))
       return refuse(
