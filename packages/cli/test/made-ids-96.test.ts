@@ -11,7 +11,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
@@ -406,9 +406,12 @@ describe("ids of what an event makes carry no event number (issue #96)", () => {
           const f = join(d, n);
           return statSync(f).isDirectory() ? walk(f) : [f];
         });
-      for (const f of walk(dir))
-        if (!f.endsWith("/.bardo/state.json") && !f.endsWith("/pending.json"))
+      // compared by the path in the campaign with `/`, so a Windows path reads alike
+      for (const f of walk(dir)) {
+        const rel = relative(dir, f).split(sep).join("/");
+        if (rel !== ".bardo/state.json" && !rel.endsWith("/pending.json"))
           expect(readFileSync(f, "utf8"), f).not.toContain(SECRET);
+      }
     },
     240_000 * SLOW,
   );
