@@ -44,7 +44,7 @@ struggle: r-8: hooded-pilgrim rolls 2d6[4,4] +GRIT(1) = 9 (trade)
 
 $ bardo roll 2d6 --reason Plain
 exit 0
-r-0: GM rolls 2d6[6,3] = 9 (Plain)
+r-9: GM rolls 2d6[6,3] = 9 (Plain)
 
 $ bardo fight turn --note Steel rings
 exit 0

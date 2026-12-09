@@ -4,9 +4,26 @@
 // maps back.
 
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
+
+// the dice are seeded, and re-seeded before each compared command, so the two campaigns roll the
+// same dice for it whatever was rolled in each before
+const dice = vi.hoisted(() => ({ n: 1 }));
+vi.mock("node:crypto", async (importOriginal) => {
+  const real = await importOriginal<typeof import("node:crypto")>();
+  return {
+    ...real,
+    randomInt: (max: number) => {
+      dice.n = (dice.n * 48271) % 2147483647;
+      return dice.n % max;
+    },
+  };
+});
+beforeEach(() => {
+  dice.n = 1;
+});
 
 const made: string[] = [];
 afterAll(() => {
@@ -15,6 +32,11 @@ afterAll(() => {
 
 const ok = async (dir: string, ...args: string[]) =>
   expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
+// a roll the party sees falls the same in both campaigns, whatever was rolled before it
+const okSeeded = async (dir: string, ...args: string[]) => {
+  dice.n = 3;
+  await ok(dir, ...args);
+};
 
 // A: a record, a roll Tamsin makes, a session. B: the same with hidden events and rolls before
 // and between them (GM-only rolls, one undone, a far NPC's roll).
@@ -40,38 +62,27 @@ const twins = async () => {
     }
     await ok(dir, "record", "Oda checks the mule.");
     if (hidden) await ok(dir, "roll", "1d20", "--gm", "--reason", "again");
-    await ok(dir, "roll", "1d20", "--who", "tamsin", "--reason", "first");
+    await okSeeded(dir, "roll", "1d20", "--who", "tamsin", "--reason", "first");
     if (hidden) await ok(dir, "roll", "1d20", "--gm", "--reason", "more");
     await ok(dir, "session", "start");
-    await ok(dir, "roll", "1d6", "--who", "wren", "--reason", "later");
+    await okSeeded(dir, "roll", "1d6", "--who", "wren", "--reason", "later");
     return dir;
   };
   return [await play(false), await play(true)] as const;
 };
 
-// only `ts` differs between the two campaigns; the dice differ too, so a roll's values are
-// masked by playing the same rolls through `--who` is not possible: totals and dice are masked
+// only `ts` differs between the two campaigns, which are played at different moments
 const whole = async (dir: string, ...args: string[]) => {
+  dice.n = 7;
   const j = await bardoIn(dir, ...args, "--json");
   expect(j.json, args.join(" ")).not.toBeNull();
+  dice.n = 7;
   const t = await bardoIn(dir, ...args);
   return {
     json: j.stdout.replace(/"ts":"[^"]*"/g, '"ts":""'),
     text: t.stdout,
   };
 };
-// the dice fall differently in the two games: their values are not under test, the ids are
-const noDice = (s: string) =>
-  s
-    .replace(/"(?:total|value)":\d+/g, '"$1":0')
-    .replace(/"dice":\[[^\]]*\]/g, '"dice":[]')
-    .replace(/"kept":\[[^\]]*\]/g, '"kept":[]')
-    .replace(/\[\d+\]/g, "[0]")
-    .replace(/= \d+/g, "= 0");
-const masked = (r: { json: string; text: string }) => ({
-  json: noDice(r.json),
-  text: noDice(r.text),
-});
 
 describe("a player's reply names events and rolls by the view's numbers (issue #96)", () => {
   it(
@@ -85,8 +96,8 @@ describe("a player's reply names events and rolls by the view's numbers (issue #
         ["check"],
         ["history", "--rolls", "--as", "wren"],
       ]) {
-        expect(masked(await whole(b, ...args)), args.join(" ")).toEqual(
-          masked(await whole(a, ...args)),
+        expect(await whole(b, ...args), args.join(" ")).toEqual(
+          await whole(a, ...args),
         );
       }
       for (const args of [
@@ -94,9 +105,113 @@ describe("a player's reply names events and rolls by the view's numbers (issue #
         ["roll", "1d6", "--who", "tamsin", "--reason", "first"],
         ["roll", "1d6", "--who", "tamsin", "--reason", "first"],
       ]) {
-        const ra = masked(await whole(a, ...args));
-        const rb = masked(await whole(b, ...args));
+        const ra = await whole(a, ...args);
+        const rb = await whole(b, ...args);
         expect(rb, args.join(" ")).toEqual(ra);
+      }
+    },
+    120_000 * SLOW,
+  );
+  it(
+    "table roll, oracle, a check with effects and an opposed check reply alike in both",
+    async () => {
+      const play = async (hidden: boolean) => {
+        const dir = copyExample();
+        made.push(dir);
+        await ok(dir, "module", "on", "oracle");
+        await ok(
+          dir,
+          "rules",
+          "add",
+          "strike",
+          "--roll",
+          "2d6",
+          "--band",
+          "7+:hit",
+          "--band=-6:miss",
+          "--tie",
+          "stalemate",
+          "--effect",
+          "cost: self stamina -1",
+          "--effect",
+          "hit: target hp -1d6",
+        );
+        await ok(dir, "rules", "approve", "strike");
+        await ok(dir, "rules", "approve", "struggle");
+        await ok(dir, "counter", "wren", "stamina", "=9");
+        await ok(
+          dir,
+          "table",
+          "add",
+          "road",
+          "--name",
+          "Road",
+          "--dice",
+          "2d6",
+          "--entry",
+          "2-12: a road of wolves",
+        );
+        if (hidden) {
+          await ok(dir, "roll", "1d20", "--gm", "--reason", "ambush");
+          await ok(dir, "roll", "1d20", "--gm", "--reason", "again");
+          await ok(dir, "table", "roll", "road", "--gm", "--reason", "hidden");
+        }
+        return dir;
+      };
+      const a = await play(false);
+      const b = await play(true);
+      for (const args of [
+        ["table", "roll", "road", "--who", "wren", "--reason", "t"],
+        ["oracle", "Is it raining?", "--odds", "even"],
+        [
+          "roll",
+          "--check",
+          "strike",
+          "--who",
+          "wren",
+          "--target",
+          "hollis",
+          "--reason",
+          "e",
+        ],
+        [
+          "roll",
+          "--check",
+          "struggle",
+          "--who",
+          "tamsin",
+          "--vs",
+          "hooded-pilgrim",
+          "--reason",
+          "o",
+        ],
+        ["roll", "1d6", "--who", "tamsin", "--reason", "o"],
+        ["roll", "1d6", "--who", "tamsin", "--reason", "o"],
+        ["history", "--rolls", "-n", "50"],
+        ["history", "-n", "50"],
+        ["session", "draft"],
+        ["check"],
+        ["undo"],
+      ]) {
+        const ra = await whole(a, ...args);
+        const rb = await whole(b, ...args);
+        expect(rb, args.join(" ")).toEqual(ra);
+      }
+    },
+    120_000 * SLOW,
+  );
+  it(
+    "a roll with no --who is numbered like any roll the view saw, and no warning reads r-0",
+    async () => {
+      const [a, b] = await twins();
+      for (const dir of [a, b]) {
+        const first = await bardoIn(dir, "roll", "1d6", "--reason", "weather");
+        const second = await bardoIn(dir, "roll", "1d6", "--reason", "weather");
+        // after "first" and "later" (r-1, r-2): its own are r-3 and r-4, in both
+        expect(first.stdout).toMatch(/^r-3: GM rolls/);
+        expect(second.stdout).toMatch(/^r-4: GM rolls/);
+        expect(second.stdout).toContain("r-4 repeats r-3");
+        expect(first.stdout + second.stdout).not.toMatch(/\br-0\b/);
       }
     },
     120_000 * SLOW,
@@ -226,6 +341,65 @@ describe("a player's reply names events and rolls by the view's numbers (issue #
       expect(json.stdout).not.toMatch(/\br-0\b/);
       const shown = await bardoIn(dir, "scene", "--json");
       expect(shown.stdout).not.toMatch(/\br-0\b/);
+    },
+    120_000 * SLOW,
+  );
+  it(
+    "facts, counters and conditions named like an id field keep their names and values, in every read",
+    async () => {
+      const dir = await lookalike();
+      const names = [
+        "roll",
+        "rolls",
+        "event",
+        "voided",
+        "rerollof",
+        "pickroll",
+        "oracleroll",
+        "eventid",
+      ];
+      const facts: Record<string, string> = {};
+      for (const [i, name] of names.entries()) {
+        facts[name] = i % 2 === 0 ? "r-1" : "ev-1";
+        await ok(dir, "set", "wren", `${name}=${facts[name]}`);
+        await ok(dir, "counter", "wren", name, "=1");
+        await ok(dir, "condition", "wren", "add", name);
+      }
+      // "id" is a header field, not a fact: the refusal names it as typed
+      const refused = await bardoIn(dir, "set", "wren", "id=r-1");
+      expect(refused.stdout + refused.stderr).not.toMatch(/\b(r|ev)-0\b/);
+      for (const args of [
+        ["scene", "--as", "wren"],
+        ["scene"],
+        ["brief", "--for", "wren"],
+        ["brief"],
+        ["search", "r-1"],
+        ["history"],
+      ])
+        for (const r of await both(dir, ...args)) {
+          const out = r.stdout + r.stderr;
+          expect(out, args.join(" ")).not.toMatch(/\b(r|ev)-0\b/);
+          if (args[0] === "scene" && args[1] === "--as" && r.json) {
+            const sheet = (
+              r.json as unknown as {
+                data: {
+                  sheet: {
+                    facts: Record<string, unknown>;
+                    counters: Record<string, number>;
+                    conditions: string[];
+                  };
+                };
+              }
+            ).data.sheet;
+            expect(sheet.facts).toMatchObject(facts);
+            for (const n of names) expect(sheet.counters[n]).toBe(1);
+            expect(sheet.conditions).toEqual(expect.arrayContaining(names));
+          }
+        }
+      for (const [name, value] of Object.entries(facts))
+        expect((await bardoIn(dir, "history", "-n", "200")).stdout).toContain(
+          `${name} set to "${value}"`,
+        );
     },
     120_000 * SLOW,
   );

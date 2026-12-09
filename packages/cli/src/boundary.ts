@@ -509,17 +509,36 @@ const noIds: ViewCount = { revision: 0, ids: (v) => v, textIds: (t) => t };
 const ROLL_EXACT = /^r-\d+(?:-\d+|-w\d+)?$/;
 const EVENT_EXACT = /^ev-\d+$/;
 const ID_TOKENS = /\b(?:r-\d+(?:-\d+|-w\d+)?|ev-\d+)\b/g;
-// the fields of a reply's data that hold a roll id (the id of a roll object is `id` beside its
-// `expr` or `total`), and the ones that hold an event id
-const ROLL_FIELDS = new Set([
-  "rerollOf",
-  "pickRoll",
+// Where Bardo puts an id in a reply's data, by path from the data's root (`[]` is an array's
+// element). Matching by key name alone would also take a map whose keys the user chose (facts,
+// counters, conditions, profile fields), so only these exact paths are rewritten. The list is
+// every path an id-shaped value took in any command's reply over the whole CLI test suite
+// (traced), checked against the commands' output types. Not here: `events[].id` and
+// `searchHits[].id`, which history, brief and search print by the view's number already, and
+// entity ids and values someone typed.
+const ROLL_PATHS = new Set([
+  "id", // roll, only beside its `expr` (an entity's reply has an `id` too)
+  "roll", // item roll
   "oracleRoll",
-  "roll",
-  "rolls",
-  "voided",
+  "voided[]",
+  "attacker.id",
+  "defender.id",
+  "rolls[].id",
+  "rolls[].rerollOf",
+  "events[].rolls[]",
+  "events[].rerollOf",
+  "draftRolls[].id",
+  "effects.rolls[].id",
+  "effects.applied[].roll",
+  "periods[].roll",
+  "periods[].applied[].roll",
+  "madeStats[].roll",
+  "tablePicks[].pickRoll",
+  "tablePicks[].pickNested[].pickRoll",
 ]);
-const EVENT_FIELDS = new Set(["event", "eventId"]);
+const EVENT_PATHS = new Set(["event"]);
+// the warnings of a reply, and of `check`'s data, whose messages name rolls by id
+const NAMED_PATHS = new Set(["[]", "warnings[]", "errors[]"]);
 // warnings whose message names rolls by id, which Bardo wrote
 const ROLL_WARNINGS = new Set([
   "REROLL",
@@ -558,30 +577,29 @@ const viewCount = (
       printed.set(raw, shown);
       return shown;
     };
-    // History, brief and search print the view's number in their `ev-N` already: they hold it
-    // under `id`, which is no event field here.
-    const field = (key: string | null, v: string): string => {
-      if (key !== null && ROLL_FIELDS.has(key) && ROLL_EXACT.test(v))
-        return put(v, roll(v));
-      if (key !== null && EVENT_FIELDS.has(key) && EVENT_EXACT.test(v))
+    const field = (path: string, v: string): string => {
+      if (ROLL_PATHS.has(path) && ROLL_EXACT.test(v)) return put(v, roll(v));
+      if (EVENT_PATHS.has(path) && EVENT_EXACT.test(v))
         return put(v, `ev-${num(Number(v.slice(3)))}`);
       return v;
     };
-    const ids = (value: unknown, key: string | null = null): unknown => {
-      if (typeof value === "string") return field(key, value);
-      if (Array.isArray(value)) return value.map((x) => ids(x, key));
+    const ids = (value: unknown, path = ""): unknown => {
+      if (typeof value === "string") return field(path, value);
+      if (Array.isArray(value)) return value.map((x) => ids(x, `${path}[]`));
       if (typeof value !== "object" || value === null) return value;
       const o = value as Record<string, unknown>;
-      const rollObject = "expr" in o || "total" in o;
-      const named = typeof o.code === "string" && ROLL_WARNINGS.has(o.code);
+      const named =
+        NAMED_PATHS.has(path) &&
+        typeof o.code === "string" &&
+        ROLL_WARNINGS.has(o.code);
       return Object.fromEntries(
         Object.entries(o).map(([k, v]) => [
           k,
-          typeof v === "string" && k === "id" && rollObject
-            ? field("roll", v)
-            : typeof v === "string" && k === "message" && named
-              ? v.replace(ID_TOKENS, (m) => (real.has(m) ? put(m, roll(m)) : m))
-              : ids(v, k),
+          typeof v === "string" && k === "message" && named
+            ? v.replace(ID_TOKENS, (m) => (real.has(m) ? put(m, roll(m)) : m))
+            : path === "" && k === "id" && !("expr" in o)
+              ? v
+              : ids(v, path === "" ? k : `${path}.${k}`),
         ]),
       );
     };
