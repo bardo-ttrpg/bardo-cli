@@ -14,7 +14,7 @@ Fired c1: The bell rings. Witnesses: Tamsin, Wren.
 
 $ bardo undo
 exit 0
-Undid event 4 (move: Wren, Tamsin moved from The Lantern Inn to Millbrook Square (4m) | c1: The bell rings.). Restored: Wren, Tamsin, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
+Undid event 2 (move: Wren, Tamsin moved from The Lantern Inn to Millbrook Square (4m) | c1: The bell rings.). Restored: Wren, Tamsin, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
 
 $ bardo move wren tamsin --to square --json
 exit 0
@@ -26,7 +26,7 @@ a hooded pilgrim arrives. Time passed: 4m, to Restday 14 Sowing, year 412, 00:08
 
 $ bardo undo
 exit 0
-Undid event 7 (move: a hooded pilgrim arrives. Time passed: 4m, to Restday 14 Sowing, year 412, 00:08 (Spring)). Restored: a hooded pilgrim.
+Undid event 5 (move: a hooded pilgrim arrives. Time passed: 4m, to Restday 14 Sowing, year 412, 00:08 (Spring)). Restored: a hooded pilgrim.
 
 $ bardo move hooded-pilgrim --to square --json
 exit 0
@@ -39,7 +39,7 @@ hint: Exits: The Lantern Inn [lantern-inn] (4 min), The Old Mill [old-mill] (16 
 
 $ bardo undo
 exit 0
-Undid event 9 (move: a hooded pilgrim arrives. Time passed: 4m, to Restday 14 Sowing, year 412, 00:08 (Spring)). Restored: a hooded pilgrim.
+Undid event 7 (move: a hooded pilgrim arrives. Time passed: 4m, to Restday 14 Sowing, year 412, 00:08 (Spring)). Restored: a hooded pilgrim.
 
 $ bardo move wren --to silverbriar --json
 exit 2
@@ -51,7 +51,7 @@ No party member saw it, so the party's view shows nothing of it (--gm-reply show
 
 $ bardo undo
 exit 0
-Undid event 11 (an event hidden from the party).
+Undid the latest event.
 
 $ bardo move hollis --to ford --force --reason A dream --json
 exit 0
@@ -65,7 +65,7 @@ Wren, Tamsin travelled to Millbrook Ford: 2 leg(s), 36 min. It is now Restday 14
 
 $ bardo undo
 exit 0
-Undid event 14 (travel: Wren, Tamsin travelled from Millbrook Square to Millbrook Ford, 2 leg(s), 36m: Millbrook Square to The Old Mill 16m; The Old Mill to Millbrook Ford 20m). Restored: Wren, Tamsin.
+Undid event 9 (travel: Wren, Tamsin travelled from Millbrook Square to Millbrook Ford, 2 leg(s), 36m: Millbrook Square to The Old Mill 16m; The Old Mill to Millbrook Ford 20m). Restored: Wren, Tamsin.
 
 $ bardo travel wren tamsin --to ford --json
 exit 0
@@ -78,7 +78,7 @@ Wren travelled to The Old Mill by horse: 1 leg(s), 10 min. It is now Restday 14 
 
 $ bardo undo
 exit 0
-Undid event 17 (travel: Wren travelled from Millbrook Ford to The Old Mill by horse, 1 leg(s), 10m: Millbrook Ford to The Old Mill 10m). Restored: Wren.
+Undid event 12 (travel: Wren travelled from Millbrook Ford to The Old Mill by horse, 1 leg(s), 10m: Millbrook Ford to The Old Mill 10m). Restored: Wren.
 
 $ bardo travel wren --to old-mill --by horse --json
 exit 0
@@ -90,7 +90,7 @@ a hooded pilgrim arrives. Time passed: 20m, to Restday 14 Sowing, year 412, 01:1
 
 $ bardo undo
 exit 0
-Undid event 20 (move: a hooded pilgrim arrives. Time passed: 20m, to Restday 14 Sowing, year 412, 01:10 (Spring)). Restored: a hooded pilgrim.
+Undid event 15 (move: a hooded pilgrim arrives. Time passed: 20m, to Restday 14 Sowing, year 412, 01:10 (Spring)). Restored: a hooded pilgrim.
 
 $ bardo travel hooded-pilgrim --to old-mill --json
 exit 0

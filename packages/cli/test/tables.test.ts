@@ -94,9 +94,7 @@ describe("tables through the CLI", () => {
     // Undo voids every roll of the event, and rolling again is flagged as a re-roll. A table
     // rolled for no party character is not in the party's view: undo names none of its rolls.
     const u = await ok(dir, "undo");
-    expect(u.stdout).toMatch(
-      /^Undid event \d+ \(an event hidden from the party\)\.\n$/,
-    );
+    expect(u.stdout).toMatch(/^Undid the latest event\.\n$/);
     expect(
       diceLog(dir)
         .filter((l) => l.type === "void")
@@ -279,7 +277,7 @@ describe("a GM-only table", () => {
     expect((await bardoIn(dir, "history", "--gm")).stdout).toContain("ZQTWIST");
     expect((await bardoIn(dir, "table", "--gm")).stdout).toContain("plot");
     const u = await ok(dir, "undo");
-    expect(u.stdout).toContain("hidden from the party");
+    expect(u.stdout).toContain("Undid the latest event");
     expect(u.stdout).not.toMatch(/ZQTWIST|zqhidden/);
   });
   it("a player table that names a GM-only table is refused at add, and its roll needs --gm when the file says so", async () => {

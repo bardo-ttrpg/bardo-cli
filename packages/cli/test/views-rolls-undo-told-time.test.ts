@@ -125,7 +125,7 @@ describe("P2-1: undo of an event the party's view does not show reads as undo of
   };
   it("the reply names no command, file or entity", async () => {
     const gm = await undoAfter(GM_THREAD);
-    expect(gm.t).toBe("Undid event # (an event hidden from the party).\n");
+    expect(gm.t).toBe("Undid the latest event.\n");
     for (const [name, args] of Object.entries(HIDDEN))
       expect(await undoAfter(args), name).toEqual(gm);
   });
@@ -149,7 +149,7 @@ describe("P2-1: undo of an event the party's view does not show reads as undo of
     };
     const gm = await refusal(GM_THREAD);
     expect(gm[1]).toContain("UNDO_CONFLICT");
-    expect(gm[1]).toContain("an event hidden from the party");
+    expect(gm[1]).toContain("A file that the latest event wrote");
     for (const name of ["add npc", "add npc --shown-as", "set --secret"])
       expect(await refusal(HIDDEN[name] ?? []), name).toEqual(gm);
   });

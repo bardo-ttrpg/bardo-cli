@@ -32,7 +32,8 @@ describe("left at the M11 merge", () => {
     );
     expect(r.json?.ok, r.stdout).toBe(false);
     expect(r.stdout).toContain("moves only by its ticks");
-    expect(r.stdout).toContain("--secret harvest:progress");
+    // the party's reply repeats no id typed (issue #68)
+    expect(r.stdout).toContain("--secret …:progress");
     const doc = readFileSync(
       new URL("../../../docs/perception.md", import.meta.url),
       "utf8",
@@ -54,8 +55,9 @@ describe("left at the M11 merge", () => {
       "hollis:status=dead",
     );
     expect(r.code).not.toBe(0);
+    // the party's reply repeats no id typed (issue #68)
     expect(r.stdout + r.stderr).toContain(
-      "--believes hollis:fate=dead, with the truth bardo set hollis fate=<the truth> --gm",
+      "--believes …:fate=dead, with the truth bardo set … fate=<the truth> --gm",
     );
     // the hint's own commands are accepted
     expect(

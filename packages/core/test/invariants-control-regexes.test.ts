@@ -2,6 +2,7 @@
 // The old regexes are built from String.fromCharCode, so this file needs no Biome suppression.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { SLOW } from "../../cli/test/slow.ts";
 import { validateName } from "../src/campaign/path.ts";
 import { validLine, validProse } from "../src/commands/plan.ts";
 import { validSentence } from "../src/knowledge/knowledge.ts";
@@ -85,38 +86,48 @@ const disagreements = (
 };
 
 describe("every code point, one character at a time", () => {
-  it("the shared classes agree with the old regexes", () => {
-    expect(
-      disagreements({
-        line: (ch) => LINE_CONTROL.test(ch) === OLD.line.test(ch),
-        prose: (ch) => PROSE_CONTROL.test(ch) === OLD.prose.test(ch),
-        path: (ch) =>
-          (PATH_FORBIDDEN.test(ch) || C0_OR_DEL.test(ch)) === OLD.path.test(ch),
-        calendar: (ch) =>
-          (ch === "|" || C0_OR_DEL.test(ch)) === OLD.calendar.test(ch),
-        hasControl: (ch) => hasControl(ch) === OLD.hasControl.test(ch),
-        strip: (ch) => stripControl(ch) === ch.replace(OLD.strip, ""),
-      }),
-    ).toEqual([]);
-  }, 120_000);
-  it("the checks built on them agree with the old ones", () => {
-    expect(
-      disagreements({
-        validLine: (ch) => validLine(`a${ch}b`) === !OLD.line.test(ch),
-        validSentence: (ch) => validSentence(`a${ch}b`) === !OLD.line.test(ch),
-        validProse: (ch) => validProse(`a${ch}b`) === !OLD.prose.test(ch),
-        validateName: (ch) => {
-          let refused = false;
-          try {
-            validateName(`a${ch}b.md`, "file");
-          } catch {
-            refused = true;
-          }
-          return !OLD.path.test(ch) || refused;
-        },
-      }),
-    ).toEqual([]);
-  }, 120_000);
+  it(
+    "the shared classes agree with the old regexes",
+    () => {
+      expect(
+        disagreements({
+          line: (ch) => LINE_CONTROL.test(ch) === OLD.line.test(ch),
+          prose: (ch) => PROSE_CONTROL.test(ch) === OLD.prose.test(ch),
+          path: (ch) =>
+            (PATH_FORBIDDEN.test(ch) || C0_OR_DEL.test(ch)) ===
+            OLD.path.test(ch),
+          calendar: (ch) =>
+            (ch === "|" || C0_OR_DEL.test(ch)) === OLD.calendar.test(ch),
+          hasControl: (ch) => hasControl(ch) === OLD.hasControl.test(ch),
+          strip: (ch) => stripControl(ch) === ch.replace(OLD.strip, ""),
+        }),
+      ).toEqual([]);
+    },
+    120_000 * SLOW,
+  );
+  it(
+    "the checks built on them agree with the old ones",
+    () => {
+      expect(
+        disagreements({
+          validLine: (ch) => validLine(`a${ch}b`) === !OLD.line.test(ch),
+          validSentence: (ch) =>
+            validSentence(`a${ch}b`) === !OLD.line.test(ch),
+          validProse: (ch) => validProse(`a${ch}b`) === !OLD.prose.test(ch),
+          validateName: (ch) => {
+            let refused = false;
+            try {
+              validateName(`a${ch}b.md`, "file");
+            } catch {
+              refused = true;
+            }
+            return !OLD.path.test(ch) || refused;
+          },
+        }),
+      ).toEqual([]);
+    },
+    120_000 * SLOW,
+  );
 });
 
 describe("any string, the old and the new agree (property)", () => {

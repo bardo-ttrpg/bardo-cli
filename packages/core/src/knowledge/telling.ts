@@ -1,4 +1,4 @@
-import { sha256Hex } from "../hash.ts";
+import { hmacSha256Hex, sha256Hex } from "../hash.ts";
 import { type Claim, tell } from "./knowledge.ts";
 
 export const MAX_VOICED_CLAIMS = 3;
@@ -11,10 +11,13 @@ export interface VoicedClaim {
 const TOLD = "told";
 /**
  * What told claims' ids name a teller by: its id, or for a teller hidden behind a shown_as (whose
- * id the views would not otherwise show) a neutral tag made from it.
+ * id the views would not otherwise show) a neutral tag: the first 12 hex digits of the HMAC-SHA-256
+ * of its id under the campaign's secret, so nobody can compute it from a guessed id.
  */
-export const tellerTag = (id: string, hidden: boolean) =>
-  hidden ? `x${sha256Hex(id).slice(0, 12)}` : id;
+export const tellerTag = (id: string, hidden: boolean, secret: string) =>
+  hidden ? `x${hmacSha256Hex(secret, id).slice(0, 12)}` : id;
+/** The tag campaigns made before the secret gave a hidden teller (a bare hash of its id): still matched, never made. */
+export const legacyTellerTag = (id: string) => `x${sha256Hex(id).slice(0, 12)}`;
 export const toldPrefix = (teller: string) => `${TOLD}.${teller}.`;
 export const toldClaimId = (
   teller: string,
@@ -40,15 +43,17 @@ export function toldClaims(input: {
   readonly existing: readonly Claim[];
   /** What the told claims' ids name the teller by (default its id): neutral for a hidden teller. */
   readonly tag?: string;
+  /** The tag told claims of this teller carried before the secret: they still count as held. */
+  readonly legacyTag?: string;
 }): Claim[] {
   const { teller, listener, eventId, at } = input;
   const tag = input.tag ?? teller;
-  const prefix = toldPrefix(tag);
+  const prefixes = [tag, input.legacyTag ?? tag].map(toldPrefix);
   const held = input.existing.filter(
     (c) =>
       c.holder === listener &&
       c.state !== "forgotten" &&
-      c.id.startsWith(prefix),
+      prefixes.some((p) => c.id.startsWith(p)),
   );
   const ids = new Set(input.existing.map((c) => c.id));
   const out: Claim[] = [];

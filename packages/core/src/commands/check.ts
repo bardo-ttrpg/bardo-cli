@@ -76,6 +76,7 @@ import {
 import { escapeRe } from "../text.ts";
 import { CALENDAR_PATH } from "../time/calendarFile.ts";
 import {
+  hasJoinedWord,
   hasWord,
   idRevealsName,
   NAME_CLASH_TEXT,
@@ -522,6 +523,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     let unsearchable = false;
     let nowUnhideable = false;
     let inProse = 0;
+    let shownInProse = 0;
     for (const value of Object.values(h.secret)) {
       const fit = secretFit(value);
       if (fit === "short") tooShort = true;
@@ -534,11 +536,22 @@ export function checkCampaign(input: CheckInput): CheckReport {
       if (token === null) continue;
       const n = proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token));
       if (n && (inProse === 0 || n < inProse)) inProse = n;
+      // a line where it is joined to text without spaces: views show it there
+      const u = proseLine({ ...e, text: text(e) }, (l) =>
+        hasJoinedWord(l, token),
+      );
+      if (u && (shownInProse === 0 || u < shownInProse)) shownInProse = u;
     }
     if (inProse)
       warn(
         "SECRET_IN_PROSE",
         `A secret: value appears in player-visible prose (line ${inProse}); player views show [hidden] there.`,
+        e.path,
+      );
+    if (shownInProse)
+      warn(
+        "SECRET_SHOWN_IN_PROSE",
+        `A secret: value appears in player-visible prose (line ${shownInProse}) joined to text of a script without spaces; player views show it there. Put a space before and after it, or take it out.`,
         e.path,
       );
     if (tooShort)
@@ -1139,11 +1152,24 @@ export function checkCampaign(input: CheckInput): CheckReport {
       ? labelledRepeatsOf(input.dice.lines, input.events.lines)
       : new Map<string, Reroll>();
   // The party's counts, like its warnings, leave GM-only rolls out: they never learn one happened.
+  // With its sight log, also every roll it did not see (an NPC's far away): only those its sight
+  // log shows count or warn (#96), by its line, by the dice it weighs for re-rolls, or as its own.
+  const seenRolls =
+    input.gm === true || input.seen === undefined
+      ? null
+      : new Set(
+          input.seen.log.flatMap(({ sight }) => [
+            ...sight.rolls,
+            ...(sight.keys ?? []).map((k) => k.id),
+            ...(sight.dice ?? []).map((d) => d.id),
+          ]),
+        );
   let rolls = 0;
   let voidedSeen = 0;
   for (const d of input.dice.lines) {
     if (d.type !== "roll") continue;
     if (d.gm === true && input.gm !== true) continue;
+    if (seenRolls !== null && !seenRolls.has(d.id)) continue;
     rolls++;
     if (voided.has(d.id)) voidedSeen++;
     if (d.reason === null && d.check === null && !voided.has(d.id))

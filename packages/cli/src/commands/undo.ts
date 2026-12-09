@@ -24,7 +24,7 @@ import {
 } from "./shared.ts";
 
 const undoText = (d: UndoView) =>
-  `Undid event ${d.undid} (${d.command === null ? "an event hidden from the party" : `${d.command}${d.summary === null ? ", hidden from the party" : `: ${d.summary}`}`}).${d.files.length ? ` Restored: ${d.files.map((f) => f.name).join(", ")}.` : ""}${d.voided.length ? ` Voided: ${d.voided.join(", ")}.` : ""}`;
+  `${d.command === null ? "Undid the latest event" : `Undid event ${d.undid} (${d.command}${d.summary === null ? ", hidden from the party" : `: ${d.summary}`})`}.${d.files.length ? ` Restored: ${d.files.map((f) => f.name).join(", ")}.` : ""}${d.voided.length ? ` Voided: ${d.voided.join(", ")}.` : ""}`;
 
 export const undo = Command.make("undo", { gmReply: gmReplyFlag }, (input) =>
   run(

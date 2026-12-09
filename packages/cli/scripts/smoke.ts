@@ -35,7 +35,7 @@ try {
   const roll = json(...c, "roll", "2d6", "--reason", "smoke");
   assert.equal(roll.terms[0].dice.length, 2);
   assert(roll.total >= 2 && roll.total <= 12);
-  assert.equal(json(...c, "undo").undid, 2);
+  assert.equal(json(...c, "undo").undid, null);
   assert.deepEqual(json(...c, "check").errors, []);
   console.log(`smoke: ${command} ${prefix.join(" ")} plays`);
 } finally {

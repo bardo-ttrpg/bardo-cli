@@ -59,6 +59,7 @@ import {
   seenStalls,
   sessionZeroIssues,
   setupRecordIssues,
+  sightLogOf,
   standingAt,
   stateEditedAt,
   THREADS_DIR,
@@ -79,7 +80,12 @@ import { type BardoError, bardoError } from "../errors.ts";
 import { sha256Hex } from "../hash.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
-import type { RepairedLog, Store } from "../store.ts";
+import {
+  type RepairedLog,
+  SECRET_STATE_KEY,
+  type Store,
+  secretInvalid,
+} from "../store.ts";
 import { GUIDE_PATH, guideBody, readGuideFile } from "../templates/guide.ts";
 import { limitsOfCampaign } from "./safety.ts";
 import {
@@ -200,6 +206,7 @@ const campaignReport = (store: Store, gm: boolean) =>
       logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
     const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines);
+    const secret = gm ? yield* secretIssues(store) : [];
     return {
       ...report,
       counts: gm ? report.counts : yield* partyCounts(store, report.counts),
@@ -208,6 +215,7 @@ const campaignReport = (store: Store, gm: boolean) =>
         ...report.warnings,
         ...story.warnings,
         ...state,
+        ...secret,
         ...(yield* guideIssues(store, configText)),
       ],
     };
@@ -284,14 +292,30 @@ const stateIssues = (store: Store, events: readonly EventLine[]) =>
         ];
   });
 
+/** SECRET_INVALID (GM view only): the campaign secret in state.json is not one, so a telling would be refused. */
+const secretIssues = (store: Store) =>
+  Effect.gen(function* () {
+    const st = yield* Effect.result(store.state);
+    return st._tag === "Success" && secretInvalid(st.success)
+      ? [
+          {
+            code: "SECRET_INVALID",
+            message: `The "${SECRET_STATE_KEY}" key of .bardo/state.json does not hold a campaign secret, so a command that needs it (tell, distrust of a teller) is refused with BAD_CAMPAIGN. Put the file back from a backup or version control, or remove the key to make a new secret: claims told under the old one will not be recognised as told by the same teller.`,
+            path: ".bardo/state.json",
+          },
+        ]
+      : [];
+  });
+
 /**
- * The counts a player view of check prints: the entities the party knows of and the claims its
- * members hold, never how many there are in all, which a hidden add or an NPC's knowledge would
- * move (review m10, noninterference). Without a party lens neither count is shown.
+ * The counts a player view of check prints: the entities the party knows of, the claims its
+ * members hold, and the events its sight log holds (#96), never how many there are in all, which
+ * a hidden add, a hidden roll or an NPC's knowledge would move (review m10, noninterference).
+ * Without a party lens none of the three is shown.
  */
 const partyCounts = (store: Store, counts: CheckReport["counts"]) => {
-  const { entities: _all, claims: _held, ...rest } = counts;
-  // check reports a campaign that does not read: then neither count is shown
+  const { entities: _all, claims: _held, events: _logged, ...rest } = counts;
+  // check reports a campaign that does not read: then none of the three is shown
   return Effect.result(knownCounts(store)).pipe(
     Effect.map((r) =>
       r._tag === "Success" && r.success ? { ...r.success, ...rest } : rest,
@@ -319,7 +343,18 @@ const knownCounts = (store: Store) =>
       },
       party.lens,
     );
-    return { entities: known.size, claims: claims.length };
+    // the party's event count: only the events it saw a line of (#96), as its history numbers
+    // them, with all of its claims read for old events, as partySightLog does (commands/shared.ts)
+    const thatLog = sightLogOf(party.lens, {
+      events,
+      dice: logs.success.dice.lines,
+      claims: party.claims as readonly Claim[],
+    });
+    return {
+      entities: known.size,
+      claims: claims.length,
+      events: thatLog.filter((e) => e.sight.line !== null).length,
+    };
   });
 
 /**

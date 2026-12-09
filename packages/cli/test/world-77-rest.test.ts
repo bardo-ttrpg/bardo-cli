@@ -43,8 +43,9 @@ describe("world simulation, the rest (issue #77)", () => {
     // a secret place and a hidden way nobody in the party knows read as nothing there at all
     expect(await error(dir, "travel", "oda", "pell", "--to", "cave")).toEqual({
       code: "UNKNOWN_ENTITY",
-      message: "No place has the id “cave”.",
-      hint: null,
+      // the party's reply quotes no id typed (issue #68)
+      message: "No place has the id “…” (--to).",
+      hint: "--gm-reply gives the whole reply.",
     });
     expect(
       await error(dir, "travel", "oda", "pell", "--to", "shed"),
@@ -145,8 +146,8 @@ describe("world simulation, the rest (issue #77)", () => {
       ).not.toContain("Drowned");
     expect(await error(dir, "buy", "oda", "grain", "--at", chapel)).toEqual({
       code: "UNKNOWN_ENTITY",
-      message: `No place has the id “${chapel}”.`,
-      hint: null,
+      message: "No place has the id “…” (--at).",
+      hint: "--gm-reply gives the whole reply.",
     });
     expect(await error(dir, "buy", "brin", "grain")).toMatchObject({
       code: "NO_MARKET",
@@ -171,8 +172,8 @@ describe("world simulation, the rest (issue #77)", () => {
       const refused = await error(dir, ...args);
       expect(refused, args.join(" ")).toEqual({
         code: "UNKNOWN_ENTITY",
-        message: "Nothing has the id “cave”.",
-        hint: null,
+        message: `Nothing has the id “…” (${args[2]}).`,
+        hint: "--gm-reply gives the whole reply.",
       });
     }
     expect(

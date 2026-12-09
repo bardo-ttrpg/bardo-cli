@@ -308,7 +308,7 @@ describe("hidden ways and secret places", () => {
       );
       expect(
         (json.json?.error as { message?: string } | undefined)?.message,
-      ).toBe("No place has the id “cave”.");
+      ).toBe("No place has the id “…” (--to).");
       expect(json.stdout + json.stderr).not.toContain("Sunken Vault");
       const text = await bardoIn(dir, "move", "hollis", "--to", "cave");
       expect(text.stdout + text.stderr).not.toContain("Sunken Vault");

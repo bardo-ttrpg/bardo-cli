@@ -1,5 +1,6 @@
 import type { SeenEvent } from "../sight/sight.ts";
 import { type Namer, readLine } from "./history.ts";
+import { printedLine, printedNumber } from "./numbering.ts";
 import { undoneIn } from "./rerolls.ts";
 
 /** The events a view saw that it still reads: each with a line, but undos and what they took back. */
@@ -29,16 +30,19 @@ export const seenSinceLines = (
   log: readonly SeenEvent[],
   since: number,
   namer: Namer,
+  view: "party" | "character" | "gm",
   max = 40,
-): string[] =>
-  standing(log)
+): string[] => {
+  const num = printedNumber(log, view);
+  return standing(log)
     .filter((s) => s.seq >= since)
     .map(
       (s) =>
-        `ev-${s.seq} ${s.sight.command}: ${readLine(s.sight.line ?? "", namer)}`,
+        `ev-${num(s.seq)} ${s.sight.command}: ${readLine(s.sight.line ?? "", namer)}`,
     )
     .reverse()
     .slice(0, max);
+};
 
 /**
  * What a search finds in the history a view saw: every line it read (an undo's included) of an
@@ -47,13 +51,17 @@ export const seenSinceLines = (
 export const seenHistory = (
   log: readonly SeenEvent[],
   namer: Namer,
-): { readonly id: string; readonly text: string }[] => {
+  view: "party" | "character" | "gm",
+): { readonly id: string; readonly seq: number; readonly text: string }[] => {
   const undone = undoneIn(log);
-  return log.flatMap((s) =>
-    s.sight.line === null || undone.has(s.seq)
+  const num = printedNumber(log, view);
+  const lineOf = printedLine(log, view);
+  return log.flatMap((s) => {
+    const line = lineOf(s);
+    return line === null || undone.has(s.seq)
       ? []
-      : [{ id: `ev-${s.seq}`, text: readLine(s.sight.line, namer) }],
-  );
+      : [{ id: `ev-${num(s.seq)}`, seq: s.seq, text: readLine(line, namer) }];
+  });
 };
 
 /**
@@ -65,10 +73,13 @@ export const thingHistoryLines = (
   log: readonly SeenEvent[],
   thing: string,
   namer: Namer,
-): string[] =>
-  standing(log)
+  view: "party" | "character" | "gm",
+): string[] => {
+  const num = printedNumber(log, view);
+  return standing(log)
     .filter((s) => s.sight.names.some((n) => n.id === thing))
     .map(
       (s) =>
-        `ev-${s.seq} ${s.sight.command}: ${readLine(s.sight.line ?? "", namer)}`,
+        `ev-${num(s.seq)} ${s.sight.command}: ${readLine(s.sight.line ?? "", namer)}`,
     );
+};

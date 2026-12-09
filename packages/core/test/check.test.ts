@@ -7,6 +7,7 @@ import {
 import { storyIssues } from "../src/commands/thread.ts";
 import { sha256Hex } from "../src/hash.ts";
 import { type DiceLine, type EventLine, parseLog } from "../src/log/events.ts";
+import type { SeenEvent } from "../src/sight/sight.ts";
 import { defaultEngine } from "../src/state.ts";
 
 const file = (path: string, text: string) => ({
@@ -140,6 +141,49 @@ describe("check", () => {
       .map((w) => w.message)
       .join("\n");
     for (const v of ["XY", "42", "Q"]) expect(messages).not.toContain(v);
+  });
+  // Issue #68: a secret value joined to text of a script without spaces (Korean particle) is not
+  // hidden by player views, so check warns SECRET_SHOWN_IN_PROSE; a spaced version is hidden.
+  it("warns when a secret is joined to text of a script without spaces, which player views do not hide (#68)", () => {
+    const npc = (id: string, secret: string, prose: string) =>
+      file(
+        `npcs/${id}.md`,
+        `---\nbardo: npc\nid: ${id}\nname: "${id}"\nsecret:\n${secret}\n---\n${prose}\n`,
+      );
+    const r = checkCampaign({
+      configText: config,
+      files: [
+        file("characters/wren.md", wren),
+        npc("k", '  word: "지수"', "그는 지수를 안다."),
+        npc("s", '  word: "지수"', "그는 지수 를 안다."),
+        npc("n", '  word: "지수"', "Nothing here."),
+        npc("j", '  word: "Ide"', "Fine.\n日本語Ideです。"),
+        // whole on one line, joined on another: both warnings, each with its own line
+        npc("b", '  word: "지수"', "그는 지수 를 안다.\n지수를 보았다."),
+        // whole and joined on the same line: the joined one still shows
+        npc("m", '  word: "지수"', "지수 는 안다 지수를 본다."),
+      ],
+      ...noLogs,
+    });
+    const at = (code: string) =>
+      r.warnings.filter((w) => w.code === code).map((w) => w.path);
+    expect(at("SECRET_SHOWN_IN_PROSE")).toEqual([
+      "npcs/k.md",
+      "npcs/j.md",
+      "npcs/b.md",
+      "npcs/m.md",
+    ]);
+    expect(at("SECRET_IN_PROSE")).toEqual([
+      "npcs/s.md",
+      "npcs/b.md",
+      "npcs/m.md",
+    ]);
+    const shown = r.warnings.find(
+      (w) => w.code === "SECRET_SHOWN_IN_PROSE" && w.path === "npcs/b.md",
+    );
+    // the line in the file (7 header lines, then the prose), never the value
+    expect(shown?.message).toContain("(line 9)");
+    expect(shown?.message).not.toContain("지수");
   });
   // Owner decision 2026-11-18: the player may read check's output, so its messages quote no
   // secret value, GM-only text, id or unlearned name; only codes, paths and line numbers.
@@ -448,5 +492,88 @@ describe("check", () => {
         ["ROLL_WITHOUT_EVENT", "r-3"],
       ],
     );
+  });
+  // #96: a player's report counts and names only the rolls the party's sight log shows, its
+  // line's, those it weighs for re-rolls (a line it does not see) and its own
+  it("a player's report counts and warns of the rolls its sight log shows, and no others", () => {
+    const ev = (seq: number, rolls: string[]): EventLine => ({
+      v: 1,
+      seq,
+      id: `ev-${seq}`,
+      ts: "",
+      minute: 0,
+      command: "roll",
+      summary: "",
+      data: {},
+      files: [],
+      rolls,
+      undoes: null,
+      undoable: true,
+    });
+    const roll = (id: string, seq: number): DiceLine => ({
+      v: 1,
+      type: "roll",
+      id,
+      seq,
+      ts: "",
+      minute: 0,
+      expr: "1d6",
+      who: null,
+      reason: null,
+      check: null,
+      terms: [],
+      total: 3,
+    });
+    const log = <T>(items: T[]) =>
+      parseLog<T>(
+        items.map((i) => JSON.stringify(i)).join("\n"),
+        (l) => JSON.parse(l) as T,
+      );
+    const seenEvent = (
+      seq: number,
+      sight: Partial<SeenEvent["sight"]>,
+    ): SeenEvent => ({
+      seq,
+      id: `ev-${seq}`,
+      ts: "",
+      minute: 0,
+      sight: { command: "roll", line: null, names: [], rolls: [], ...sight },
+    });
+    const report = (seen: readonly SeenEvent[]) =>
+      checkCampaign({
+        configText: config.replace('["wren"]', "[]"),
+        files: [],
+        events: log([1, 2, 3, 4].map((n) => ev(n, [`r-${n}`]))),
+        dice: log([1, 2, 3, 4].map((n) => roll(`r-${n}`, n))),
+        seen: { log: seen, read: (t) => t },
+      });
+    const named = (r: ReturnType<typeof report>) =>
+      r.warnings
+        .filter((w) => w.code === "ROLL_WITHOUT_REASON")
+        .map((w) => w.message.match(/r-\d/)?.[0]);
+    // r-1 by its line, r-2 by a key with no line, r-3 as the viewer's own; r-4 never seen
+    const r = report([
+      seenEvent(1, { line: "rolls", rolls: ["r-1"] }),
+      seenEvent(2, { keys: [{ id: "r-2", key: "k" }] }),
+      seenEvent(3, {
+        dice: [
+          {
+            id: "r-3",
+            who: "wren",
+            expr: "1d6",
+            total: 3,
+            band: null,
+            reason: null,
+            check: null,
+          },
+        ],
+      }),
+    ]);
+    expect(r.counts.rolls).toBe(3);
+    expect(named(r)).toEqual(["r-1", "r-2", "r-3"]);
+    // with nothing seen, nothing counts or is named
+    const none = report([]);
+    expect(none.counts.rolls).toBe(0);
+    expect(named(none)).toEqual([]);
   });
 });

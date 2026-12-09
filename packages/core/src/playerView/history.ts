@@ -4,6 +4,7 @@ import {
   type SeenEvent,
   type Sight,
 } from "../sight/sight.ts";
+import { printedLine, printedNumber } from "./numbering.ts";
 import {
   seenReasonKey,
   seenRerollBetween,
@@ -38,7 +39,8 @@ interface Flag {
 /**
  * A player view's history, from its sight log alone (ADR 0007): the events it saw, newest last,
  * each as it saw it, marked when undone or when one of its rolls repeats an earlier one the view
- * weighs; or, with `rolls`, the viewer's own rolls.
+ * weighs; or, with `rolls`, the viewer's own rolls. It numbers the events by the view's own
+ * count (viewNumbers, #96), never the campaign's, except for the GM (--gm --as).
  */
 export function playerHistory(
   log: readonly SeenEvent[],
@@ -51,6 +53,8 @@ export function playerHistory(
 ) {
   const read = (t: string) => readLine(t, namer);
   const undone = undoneIn(log);
+  // a player view numbers the events it saw by itself (#96), the GM's --gm --as by the campaign
+  const num = printedNumber(log, opts.view);
   const found = seenRerolls(log, (t) => readLine(t, namer));
   const warnings: Flag[] = [];
   const flag = (roll: string, of: string, seq: number) => {
@@ -67,7 +71,7 @@ export function playerHistory(
     const shown = rolls.slice(-opts.limit).map(({ d, s }) => ({
       ...(d.target === undefined ? {} : { target: read(d.target) }),
       id: d.id,
-      seq: s.seq,
+      seq: num(s.seq),
       ts: s.ts,
       expr: d.expr,
       total: d.total,
@@ -92,17 +96,19 @@ export function playerHistory(
       warnings,
     };
   }
-  const visible = log.flatMap((s) =>
-    s.sight.line === null ? [] : [{ s, line: s.sight.line }],
-  );
+  const lineOf = printedLine(log, opts.view);
+  const visible = log.flatMap((s) => {
+    const line = lineOf(s);
+    return line === null ? [] : [{ s, line }];
+  });
   const shown = visible.slice(-opts.limit).map(({ s, line }) => {
     const rolls = s.sight.rolls;
     const repeated = rolls.find((r) => found.has(r));
     const rerollOf = repeated ? (found.get(repeated)?.of ?? null) : null;
-    if (repeated && rerollOf) flag(repeated, rerollOf, s.seq);
+    if (repeated && rerollOf) flag(repeated, rerollOf, num(s.seq));
     return {
-      seq: s.seq,
-      id: s.id,
+      seq: num(s.seq),
+      id: opts.view === "gm" ? s.id : `ev-${num(s.seq)}`,
       ts: s.ts,
       command: s.sight.command,
       summary: readLine(line, namer),

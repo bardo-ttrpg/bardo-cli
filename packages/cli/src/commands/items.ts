@@ -232,7 +232,7 @@ export const thing = Command.make(
                   namedIn(e, config.party).includes(t.header.id),
               )
               .map((e) => `ev-${e.seq} ${e.command}: ${e.summary}`)
-          : thingHistoryLines(log, t.header.id, lens);
+          : thingHistoryLines(log, t.header.id, lens, lens.view);
         // where it is now, as the view perceives it
         const seen = gm || perceivedBy(lens.viewers, t, standing, config.party);
         const holder = seen ? carrierOf(t, standing) : null;

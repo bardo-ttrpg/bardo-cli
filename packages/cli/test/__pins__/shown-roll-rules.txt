@@ -40,7 +40,7 @@ Drafted the check climb: roll 2d6+WITS; 10+: up, -9: down. Show the player this 
 
 $ bardo undo
 exit 0
-Undid event 2 (an event hidden from the party).
+Undid the latest event.
 
 $ bardo rules add climb --roll 2d6+WITS --band 10+:up,-9:down --tie attacker --text Climb it. --json
 exit 0
@@ -48,12 +48,12 @@ exit 0
 
 $ bardo rules add climb --roll 2d6
 exit 2
-stderr: error RULE_EXISTS: rules/climb.md already exists.
+stderr: error RULE_EXISTS: rules/….md already exists.
 hint: Show it with bardo rules show, or pick another id.
 
 $ bardo rules add climb --roll 2d6 --json
 exit 2
-{"ok":false,"error":{"code":"RULE_EXISTS","message":"rules/climb.md already exists.","hint":"Show it with bardo rules show, or pick another id."}}
+{"ok":false,"error":{"code":"RULE_EXISTS","message":"rules/….md already exists.","hint":"Show it with bardo rules show, or pick another id."}}
 
 $ bardo rules approve notice
 exit 0
@@ -61,7 +61,7 @@ Approved the check notice: roll 2d6+WITS; 10+: success, 7-9: clue, -6: nothing.
 
 $ bardo undo
 exit 0
-Undid event 5 (rules: The player approved the check notice (2d6+WITS; 10+: success, 7-9: clue, -6: nothing)). Restored: rules/notice.md.
+Undid event 1 (rules: The player approved the check notice (2d6+WITS; 10+: success, 7-9: clue, -6: nothing)). Restored: rules/notice.md.
 
 $ bardo rules approve notice --json
 exit 0
@@ -95,7 +95,7 @@ r-9: GM rolls 2d6[2,1] +1 = 4 (Luck)
 
 $ bardo undo
 exit 0
-Undid event 9 (an event hidden from the party).
+Undid the latest event.
 
 $ bardo roll 2d6+1 --reason Luck --json
 exit 0
@@ -108,7 +108,7 @@ warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
 $ bardo undo
 exit 0
-Undid event 12 (roll: wren rolled 2d6+WITS = 10). Voided: r-12.
+Undid event 5 (roll: wren rolled 2d6+WITS = 10). Voided: r-12.
 
 $ bardo roll 2d6+WITS --who wren --json
 exit 0
@@ -120,7 +120,7 @@ r-15: wren rolls 1d6[6] +HP([hidden]) = [hidden] (Grit)
 
 $ bardo undo
 exit 0
-Undid event 15 (roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)). Voided: r-15.
+Undid event 8 (roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)). Voided: r-15.
 
 $ bardo roll d6+HP --who wren --reason Grit --json
 exit 0
@@ -133,7 +133,7 @@ warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
 $ bardo undo
 exit 0
-Undid event 18 (an event hidden from the party).
+Undid the latest event.
 
 $ bardo roll 4d6kh3 --json
 exit 0
@@ -146,7 +146,7 @@ warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
 $ bardo undo
 exit 0
-Undid event 21 (roll: tamsin rolled 6d10>=8 = 1). Voided: r-21.
+Undid event 11 (roll: tamsin rolled 6d10>=8 = 1). Voided: r-21.
 
 $ bardo roll 6d10>=8 --who tamsin --json
 exit 0
@@ -158,7 +158,7 @@ notice: r-24: wren rolls 2d6[4,3] +WITS(2) = 9 (clue)
 
 $ bardo undo
 exit 0
-Undid event 24 (roll: wren rolled notice (2d6+WITS) = 9: clue). Voided: r-24.
+Undid event 14 (roll: wren rolled notice (2d6+WITS) = 9: clue). Voided: r-24.
 
 $ bardo roll --check notice --who wren --json
 exit 0
@@ -170,7 +170,7 @@ struggle: r-27: tamsin rolls 2d6[5,4] +GRIT(2) = 11 (prevail); r-27-2: hooded-pi
 
 $ bardo undo
 exit 0
-Undid event 27 (roll: tamsin vs hooded-pilgrim: struggle 11 to 10, tamsin wins (Shove)). Voided: r-27, r-27-2.
+Undid event 17 (roll: tamsin vs hooded-pilgrim: struggle 11 to 10, tamsin wins (Shove)). Voided: r-27, r-27-2.
 
 $ bardo roll --check struggle --who tamsin --vs hooded-pilgrim --reason Shove --json
 exit 0
@@ -182,7 +182,7 @@ struggle: r-30: wren rolls 2d6[6,4] +GRIT(0) = 10 (prevail); r-30-2: hollis roll
 
 $ bardo undo
 exit 0
-Undid event 30 (roll: wren vs hollis: struggle 10 to 8, wren wins). Voided: r-30, r-30-2.
+Undid event 20 (roll: wren vs hollis: struggle 10 to 8, wren wins). Voided: r-30, r-30-2.
 
 $ bardo roll --check struggle --who wren --vs hollis --json
 exit 0
@@ -199,12 +199,12 @@ warning REROLL: r-34 repeats r-33 with nothing happening in between. Narrate the
 
 $ bardo roll --check climb --who wren
 exit 2
-stderr: error CHECK_NOT_APPROVED: The check “climb” is a draft: the player has not approved it.
-hint: Show the player bardo rules show climb, ask "use this rule?", and run bardo rules approve climb only after a yes.
+stderr: error CHECK_NOT_APPROVED: The check “…” (--check) is a draft: the player has not approved it.
+hint: Show the player bardo rules show …, ask "use this rule?", and run bardo rules approve … only after a yes. --gm-reply gives the whole reply.
 
 $ bardo roll --check climb --who wren --json
 exit 2
-{"ok":false,"error":{"code":"CHECK_NOT_APPROVED","message":"The check “climb” is a draft: the player has not approved it.","hint":"Show the player bardo rules show climb, ask \"use this rule?\", and run bardo rules approve climb only after a yes."}}
+{"ok":false,"error":{"code":"CHECK_NOT_APPROVED","message":"The check “…” (--check) is a draft: the player has not approved it.","hint":"Show the player bardo rules show …, ask \"use this rule?\", and run bardo rules approve … only after a yes. --gm-reply gives the whole reply."}}
 
 $ bardo roll
 exit 1

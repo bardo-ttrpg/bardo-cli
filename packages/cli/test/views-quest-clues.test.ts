@@ -146,7 +146,7 @@ describe("P1-1: quest clue --gm on a public quest is an event no player view sho
       return [t, j, rt.code, norm(rt.stdout + rt.stderr), norm(rj.stdout)];
     };
     const gm = await undoAfter(GM_THREAD);
-    expect(gm[0]).toBe("Undid event # (an event hidden from the party).\n");
+    expect(gm[0]).toBe("Undid the latest event.\n");
     expect(gm[3]).toContain("UNDO_CONFLICT");
     expect(await undoAfter(GM_CLUE)).toEqual(gm);
   });
@@ -362,9 +362,7 @@ describe("P3-3: undo in a player view names an event that view shows, as it show
     expect(s).toContain("The bell tolls.");
     expect(s).not.toContain("hidden from the party");
     await ok(dir, "counter", "hollis", "hp", "-3", "--reason", "cut");
-    expect(await text(dir, "undo")).toMatch(
-      /^Undid event \d+ \(an event hidden from the party\)\.\n$/,
-    );
+    expect(await text(dir, "undo")).toMatch(/^Undid the latest event\.\n$/);
   });
   it("an event the view does not show still reads hidden", async () => {
     const dir = example();
@@ -379,9 +377,7 @@ describe("P3-3: undo in a player view names an event that view shows, as it show
       "hp=9",
     );
     await ok(dir, "counter", "vask", "hp", "-3");
-    expect(await text(dir, "undo")).toBe(
-      "Undid event 2 (an event hidden from the party).\n",
-    );
+    expect(await text(dir, "undo")).toBe("Undid the latest event.\n");
   });
 });
 

@@ -3,6 +3,7 @@
 // clock display.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { SLOW } from "../../cli/test/slow.ts";
 import { type CalendarDef, toDate } from "../src/time/calendar.ts";
 import {
   CALENDAR_PATH,
@@ -200,13 +201,13 @@ describe("calendar dates stay bounded", () => {
     seasons: [],
     moonPeriodDays: null,
   };
-  it("dates a clock far past year 2,000,000", { timeout: 2000 }, () => {
+  it("dates a clock far past year 2,000,000", { timeout: 2000 * SLOW }, () => {
     const d = toDate(tiny, 7 * 100_000 * 100 * 60);
     expect(d?.year).toBe(1_000_000 + 7 * 100_000 * 100);
     expect(formatClock(7 * 100_000 * 100 * 60, tiny)).toMatch(/year 71000000/);
   });
   it("every valid calendar dates every clock minute, quickly and consistently (property)", {
-    timeout: 20_000,
+    timeout: 20_000 * SLOW,
   }, () => {
     const calendar = fc
       .record({

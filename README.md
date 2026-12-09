@@ -1,6 +1,6 @@
 # Bardo
 
-Bardo turns any coding agent that can run commands into a tabletop RPG Game Master.
+Bardo turns any coding agent that can run commands (Claude Code, Codex, OpenCode, Gemini CLI, Cursor, Copilot and others) into a tabletop RPG Game Master.
 
 The agent tells the story. Bardo is the referee and the memory: it rolls the dice fairly, keeps the rules you agreed, remembers what each character knows, hides what the GM keeps secret, runs the clock and lets you undo. Bardo calls no AI of its own, so it needs no API key and no account. Everything lives in plain files in a folder on your computer.
 
@@ -26,8 +26,8 @@ Bardo is free and open source under the MIT licence. It has no account, subscrip
 
 ### Requirements
 
-- Node.js 22 or newer, unless you use an installer that includes Node.js.
-- A coding agent that can run commands in a folder.
+- [Node.js](https://nodejs.org/en/download) 22 or newer, unless you use the install script, which brings it when you have none.
+- A coding agent that can run commands in a folder, such as Claude Code, Codex, OpenCode, Gemini CLI, Cursor, Copilot and others.
 
 ### Quick install
 
@@ -43,7 +43,7 @@ curl -fsSL https://bardo.gg/install.sh | sh
 irm https://bardo.gg/install.ps1 | iex
 ```
 
-With Node.js 22 or newer, the install scripts use npm. If npm cannot write to its global folder, the installer uses `~/.local` on macOS/Linux and does not need `sudo`. Without Node.js, the scripts install Bardo as a standalone program with Node.js included.
+With Node.js 22 or newer, the install scripts use npm. If npm cannot write to its global folder, the installer uses `~/.local` on macOS/Linux and does not need `sudo`. Without Node.js, the scripts install Bardo as a standalone program with Node.js included, from the [latest release](https://github.com/bardo-ttrpg/bardo-cli/releases/latest). The script checks the download against the release's `SHA256SUMS`. On Windows, the program goes into `%LOCALAPPDATA%\Programs\bardo`, which is added to your PATH.
 
 ### Alternative methods
 
@@ -66,7 +66,7 @@ npx @bardo-ttrpg/cli --help
 
 The command is `bardo`.
 
-Standalone downloads are also available from the [releases page](https://github.com/bardo-ttrpg/bardo-cli/releases): Linux x64 and ARM64, macOS Intel and Apple silicon, and Windows x64.
+Standalone downloads are also available from the [releases page](https://github.com/bardo-ttrpg/bardo-cli/releases): `bardo-linux-x64.tar.gz`, `bardo-linux-arm64.tar.gz`, `bardo-darwin-arm64.tar.gz`, `bardo-darwin-x64.tar.gz` and `bardo-win32-x64.zip`. Each is about 50 MB, most of it Node.js.
 
 ## Quick start
 
@@ -77,15 +77,15 @@ bardo init the-lost-bell --name "The Lost Bell"
 cd the-lost-bell
 ```
 
-This creates a campaign folder with `bardo.json`, a short `README.md`, the agent guide (`AGENTS.md`, with `CLAUDE.md` and `GEMINI.md` pointing to it), Session Zero and safety files, and the folders for your campaign's characters, places and rules.
+This creates a campaign folder with `bardo.json`, a short `README.md`, the agent guide (`AGENTS.md`, with `CLAUDE.md` and `GEMINI.md` pointing to it), `story/session-zero.md`, `story/limits.md`, and empty folders for your campaign's characters, places and rules.
 
-`bardo init` refuses to use a folder that already contains files, so a campaign does not end up in a code project or your home folder by accident. Use `--here` when you intentionally want to create a campaign in the current folder.
+`bardo init` refuses to use a folder that already contains files, so a campaign does not end up in a code project or your home folder by accident. Use `--here` when you intentionally want to create a campaign in the current folder. With no folder name, `bardo init` creates the campaign where `BARDO_CAMPAIGN` points, if it is set.
 
 ### 2. Complete Session Zero
 
 A new campaign begins with Session Zero. Your agent asks twelve foundational questions, one at a time: the game and rules, setting, modules, tone, limits, party, character creation, danger, dice, the goal and length, narration, and the opening scene.
 
-Bardo waits to start play until the questions are answered and a main quest exists. You can still build the world and create characters while setup is in progress. To try Bardo without answering everything yourself:
+Bardo waits to start play until the questions are answered and a main quest exists. You can still build the world and create characters while setup is in progress. The modules question takes the ids of the modules your game needs (`bardo setup` lists them; `none` keeps the core alone). To try Bardo without answering everything yourself, choose no modules, leave every other question to the GM and give the story its main quest:
 
 ```sh
 bardo setup answer modules none
@@ -118,11 +118,15 @@ bardo record "Wren searches the cellar and finds only dust."
 
 Run commands from inside the campaign folder. From elsewhere, use `--campaign <folder>` with a command, or set `BARDO_CAMPAIGN=<folder>` for the session. The folder you are in takes precedence over the environment variable.
 
+To look at a campaign already in play, copy [The Salt Road](https://github.com/bardo-ttrpg/bardo-cli/tree/main/examples/the-salt-road) from the repository and run `bardo scene`, `bardo market` or `bardo world --gm` inside it.
+
 ## Agent integration
 
 Bardo is designed to work inside the coding agent you already use. It writes a Game Master guide into each campaign so the agent knows how to use `bardo` for rolls, movement, facts, records and secrets. The guide follows the instruction-file conventions documented by each agent.
 
-Most agents read `AGENTS.md`. Claude Code and Gemini CLI also read `CLAUDE.md` and `GEMINI.md`, which Bardo creates as pointers to the main guide. If your agent uses another convention, point it to `AGENTS.md` as its documentation describes. The agent needs permission to run `bardo` commands.
+Start your agent in the campaign folder and ask it to run the game. Most agents read `AGENTS.md`. Claude Code and Gemini CLI also read `CLAUDE.md` and `GEMINI.md`, which Bardo creates as pointers to the main guide. If your agent uses another convention, point it to `AGENTS.md` as its documentation describes. The agent needs permission to run `bardo` commands. An agent that reads more than one of these files (Crush, GitHub Copilot CLI and Antigravity can) loads the same guide more than once. That costs a little context and changes nothing else.
+
+The guide holds the core the agent needs every turn: look at the scene, understand what you want, roll if the rules call for it, record what happened, narrate from the results and end on what the party faces. It tells the agent to use `bardo` for every roll, move and fact, and never to reveal secrets. The agent reads the rest one topic at a time with `bardo guide <topic>` (`bardo guide rolls`, `bardo guide combat`). `bardo guide --all` prints all of it.
 
 ### Agents
 
@@ -136,24 +140,28 @@ The list is not exhaustive. Any agent that can run commands and follow `AGENTS.m
 
 ### Install the `bardo-gm` skill
 
-Install Bardo first. The `bardo` command and the `bardo-gm` skill are separate: the command provides the campaign system, and the skill teaches the agent how to run it. The skill is available in the repository and npm package.
+Install Bardo first. The `bardo` command and the `bardo-gm` skill are separate: the command provides the campaign system, and the skill teaches the agent how to run it. The skill is available in the repository and npm package, in [`skills/bardo-gm`](https://github.com/bardo-ttrpg/bardo-cli/tree/main/skills/bardo-gm). It is short: it holds the hard rules and has the agent run `bardo guide` for the rest.
 
-| Agent | Install the `bardo-gm` skill |
-| --- | --- |
-| **Claude Code** | `/plugin install bardo --marketplace bardo-ttrpg/bardo-cli` (Claude Code 2.1.275 or later). For earlier versions: `/plugin marketplace add bardo-ttrpg/bardo-cli`, then `/plugin install bardo@bardo-ttrpg`. |
-| **Codex** | `codex plugin marketplace add bardo-ttrpg/bardo-cli`, then install Bardo from the plugin list. |
-| **GitHub Copilot CLI** | `copilot plugin marketplace add bardo-ttrpg/bardo-cli`, then `copilot plugin install bardo@bardo-ttrpg`. |
-| **Gemini CLI** | `gemini extensions install https://github.com/bardo-ttrpg/bardo-cli` |
-| **Antigravity CLI** | `agy plugin install https://github.com/bardo-ttrpg/bardo-cli` |
-| **Other agents that read skills** | `npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm` |
+| Agent                                                                                                  | Install the `bardo-gm` skill                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Claude Code**                                                                                        | `/plugin install bardo --marketplace bardo-ttrpg/bardo-cli` (Claude Code 2.1.275 or later). For earlier versions: `/plugin marketplace add bardo-ttrpg/bardo-cli`, then `/plugin install bardo@bardo-ttrpg`. |
+| **Codex**                                                                                              | `codex plugin marketplace add bardo-ttrpg/bardo-cli`, then install Bardo from the plugin list.                                                                                                               |
+| **GitHub Copilot CLI**                                                                                 | `copilot plugin marketplace add bardo-ttrpg/bardo-cli`, then `copilot plugin install bardo@bardo-ttrpg`.                                                                                                     |
+| **Gemini CLI**                                                                                         | `gemini extensions install https://github.com/bardo-ttrpg/bardo-cli`                                                                                                                                         |
+| **Antigravity CLI**                                                                                    | `agy plugin install https://github.com/bardo-ttrpg/bardo-cli`                                                                                                                                                |
+| **Other agents that read skills** (Cursor, OpenCode, Amp, Goose, Cline, Windsurf, Kiro, Warp and more) | `npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm`                                                                                                                                                      |
 
 You can also copy the `skills/bardo-gm` folder into your agent's skills directory. For Claude Code, that is `~/.claude/skills/`. The skill can then offer to run `bardo init` when you start from a folder that does not have a campaign yet.
 
 ### MCP support
 
-Bardo is also available as a separate MCP server package, `@bardo-ttrpg/mcp`, for apps that support local MCP servers. In Claude Desktop, download `bardo.mcpb` from the [releases page](https://github.com/bardo-ttrpg/bardo-cli/releases) and open it. Claude Desktop runs it with its own Node.js. Other apps, including Cursor, VS Code, Windsurf, Goose and LM Studio, can use it through their MCP settings. See [`packages/mcp`](https://github.com/bardo-ttrpg/bardo-cli/tree/main/packages/mcp) for details.
+Bardo is also available as a separate MCP server package, `@bardo-ttrpg/mcp`, for apps that support local MCP servers. In Claude Desktop, download [`bardo.mcpb`](https://github.com/bardo-ttrpg/bardo-cli/releases/latest/download/bardo.mcpb) and open it. Claude Desktop runs it with its own Node.js. Other apps, including Cursor, VS Code, Windsurf, Goose and LM Studio, can use it through their MCP settings. See [`packages/mcp`](https://github.com/bardo-ttrpg/bardo-cli/tree/main/packages/mcp) for details.
 
 The MCP server is optional. The `bardo` command does not need it.
+
+### Open campaigns you trust
+
+**A campaign from someone else can configure your agent.** Your agent, not Bardo, loads the agent files in the folder you start it in: instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), settings whose hooks run commands (`.claude/settings.json`), MCP servers (`.mcp.json`) and other agent settings (`.codex/`, `.gemini/`, `opencode.json`). Bardo writes its own `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, but a shared campaign can hold anything. Open a shared campaign only if it comes from someone you trust, or check those files first.
 
 ## What Bardo does
 
@@ -162,9 +170,9 @@ Your agent tells the story. Bardo takes care of the rules, the records and the w
 ### Before the game: Session Zero
 
 - **A game built around your table:** Before the first scene, your agent asks how you want to play: the game and its rules, the setting and genre, the modules you need, tone, limits, party, character creation, difficulty and danger, dice visibility, the length and goal, narration style and opening scene.
-- **One question at a time:** The agent can add questions of its own. You can answer any question with `you decide` and leave it to the GM.
-- **A real start gate:** Gameplay waits until every question is answered and a main quest exists. World-building and character creation remain available during setup.
-- **A record of your choices:** Answers are kept in the campaign. Your limits appear at the top of every scene and every session brief.
+- **One question at a time:** The agent can add questions of its own. You can answer any question with `you decide` (`--you-decide` on the command line) and leave it to the GM. Your answers are recorded with `bardo setup answer`.
+- **A real start gate:** Gameplay waits until every question is answered and a main quest exists. Until `bardo setup done`, Bardo refuses the commands that play: checks and other rolls, records, learning and telling, moves and travel, letting time pass and scheduling, fights, and changes to counters, facts and things. Whether setup is done comes from Bardo's own event log, so deleting or editing a file does not finish it. World-building and character creation remain available during setup: a plain roll of dice for a player character (`bardo roll 3d6 --who wren --reason "Character creation: strength"`), setting a player character's counter (`=n`), a condition or a fact (`bardo set`), and giving it its starting things (`bardo give`).
+- **A record of your choices:** Answers are kept in the campaign. Your limits appear at the top of every scene and every session brief. Answers stay in `story/session-zero.md` and limits in `story/limits.md`. A campaign made before Session Zero counts as set up; see [`docs/adr/0002`](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/adr/0002-play-waits-for-session-zero.md).
 
 ### Safety and table management
 
@@ -180,7 +188,7 @@ Your agent tells the story. Bardo takes care of the rules, the records and the w
 
 ### Languages (module)
 
-- Each people in the world speaks its own language, built from its own sounds and a few hundred common words. The words stay consistent from session to session.
+- Each people in the world speaks its own language, built from its own sounds and a few hundred common words. The words stay consistent from session to session. Ask for a phrase in it, for flavour.
 - Bardo tracks who speaks which language. If someone speaks a language the characters do not know, they hear that something was said, and which language it was if they know of it, but they do not understand the words. Once a character learns the language, they can understand it.
 
 ### Characters that grow
@@ -190,11 +198,11 @@ Your agent tells the story. Bardo takes care of the rules, the records and the w
 
 ### A modular system
 
-Every campaign has a small core. Add only the modules your game needs, and switch them on or off as the campaign changes. Session Zero describes what each module is for; `bardo setup` and `bardo module` list the available modules.
+Every campaign has a small core. Add only the modules your game needs, and switch them on or off as the campaign changes. Session Zero describes what each module is for and what it is good for; `bardo setup` and `bardo module` list the available modules. Switch one with `bardo module on world` or `bardo module off world`; see [`docs/adr/0004`](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/adr/0004-modules-chosen-in-session-zero.md). The modules answer in Session Zero switches those modules on and the others off.
 
-Modules cover the living world and its calendar, simulation, combat, factions, multiple players, languages, items, money and markets, exploration, the solo oracle, road encounters, downtime and puzzles. Switch a module off without losing its files. Campaigns created before modules keep what they already had and are upgraded automatically; a module added later starts off.
+Modules cover a generated, living world (continents and seas, kingdoms with borders and rulers, faiths with their feasts, peoples who live somewhere and a dated history, in fantasy, plain or starfaring words), a calendar of the setting's own, a world that moves on its own day by day, fights with a turn order, factions, the players at your table, languages, items, money and markets, exploration (hidden ways, travel by road and weather, supplies and the map), the solo oracle, road encounters, downtime and puzzles. Switch a module off without losing its files. Campaigns created before modules keep what they already had and are upgraded automatically; a module added later starts off.
 
-The agent guide stays short. It contains the core instructions for every turn and a list of topics the agent can read with `bardo guide <topic>` when needed. It lists only the modules that are on and keeps your own notes when Bardo writes it again.
+The agent guide stays short. It contains the core instructions for every turn and a table of topics the agent can read with `bardo guide <topic>` when the game reaches them (`bardo guide --all` prints everything). It lists only the modules that are on and keeps your own notes when Bardo writes it again.
 
 ### Any game, your rules
 
@@ -202,8 +210,8 @@ The agent guide stays short. It contains the core instructions for every turn an
 - Rules can define named checks, dice expressions, outcome bands (such as `10+` success and `7–9` cost), ties and opposed rolls.
 - A check is rolled only after you approve the exact rule. If the rule changes, it needs approval again.
 - When a game has no rule for something, the agent asks you for one, or at least asks which dice to use. If nobody has decided how fights work, it asks before the first fight.
-- Rules can define what each outcome does: damage, a condition, ammunition spent or another effect. Bardo rolls and applies those effects in the same step as the check, so they are not forgotten or softened by the agent. You approve the effects with the rule.
-- Situational modifiers apply only within the range the rule allows, and their reasons are logged. Conditions can last for a period of world time or a number of combat rounds, then end automatically.
+- Rules can define what each outcome does: damage, a condition, ammunition spent or another effect. For example, a hit takes 1d8 hit points from the target, a miss leaves you off balance for a round, and each shot costs an arrow. Bardo rolls and applies those effects in the same step as the check, so they are never forgotten or softened by the agent. If a roll is repeated, a second roll is flagged, and undo takes the whole exchange back. You approve the effects with the rule.
+- Situational modifiers (such as +2 for high ground) apply only within the range the rule allows, and their reasons are logged. Conditions can last for a period of world time or a number of combat rounds, then end automatically.
 
 ### Fair dice
 
@@ -216,7 +224,7 @@ The agent guide stays short. It contains the core instructions for every turn an
 ### Tables and the oracle
 
 - Keep random tables in the campaign for encounters, rumours, loot, weather and anything else your game needs. The agent writes them from your setting or rulebook in its own words.
-- Bardo checks that a table covers its dice and can roll by range, weight or a d66. A table entry can roll its own dice or call another table; every die is logged.
+- Bardo checks that a table covers its dice and can roll by range, weight or a d66. A table entry can roll its own dice or call another table (`{1d4} wolves from {table:pack}`); every die is logged.
 - Starter tables for inspiration words, NPC traits, complications and place details are included for you to copy and adapt.
 - GM-only tables keep results from the party until the story reveals them.
 - **The solo oracle (module):** Ask a yes-or-no question at the odds suggested by the story. The answer can be yes, no or either, sometimes with an "and" or a "but", and occasionally a twist. Asking the same question again is flagged like a re-roll.
@@ -234,20 +242,20 @@ A week of training, crafting or rest can be resolved as one step. The clock adva
 
 ### Puzzles (module)
 
-Riddles, locks and ciphers keep their solutions from the players. Hints are given in order, and every attempted answer is logged and checked. The player is told only whether the puzzle is solved. The GM can accept an answer that is right in spirit, and solving a puzzle can complete a quest step.
+Riddles, locks and ciphers keep their solutions from the players. Hints are given in order, and every attempted answer is logged and checked (case, accents, punctuation and a leading "the" aside). The player is told only whether the puzzle is solved. The GM can accept an answer that is right in spirit, and solving a puzzle can complete a quest step.
 
 ### Secrets and perception
 
 The player sees only what the party knows. Bardo works out what each character perceived when something happens, then builds player views from that. What nobody in the party saw does not reach those views.
 
-- **GM-only text:** Text under a `## GM only` heading in a character, NPC, place or thing file stays out of player views. Use `--gm-text` when adding it, or add the heading by hand.
-- **Secret facts:** `--secret key=value` hides a fact, showing `[hidden]` wherever the value appears in player views. Numbers and very short or common values cannot reliably be hidden; Bardo refuses a one-letter value and warns about other values that are too easy to infer. Put those details under `## GM only` instead.
-- **Hidden identities:** An NPC added with `--shown-as "a hooded pilgrim"` appears under that description until a character learns the real name.
+- **GM-only text:** Text under a `## GM only` heading in a character, NPC, place or thing file stays out of player views. Every character, NPC, place and thing has its own file. Use `--gm-text` when adding it, or add the heading by hand.
+- **Secret facts:** `--secret key=value` hides a fact, showing `[hidden]` wherever the value appears in player views. Numbers and very short or common values (such as `14`, `true`, `no` or a single character) cannot reliably be hidden. Bardo refuses a one-letter value and warns about the others (`SECRET_NOT_HIDEABLE`). Put those details under `## GM only` instead.
+- **Hidden identities:** An NPC added with `--shown-as "a hooded pilgrim"` appears under that description until a character learns the real name (`bardo learn wren "…" --name hooded-pilgrim`).
 - **Knowledge by character:** A character knows what they witnessed or were told. Characters can learn from one another or forget what they know, and `bardo scene --as <character>` shows what one character knows.
-- **Learning a secret:** When a character discovers a secret, record that knowledge with `bardo learn`. That character's view and the party's view can then show what they learned, while the same information can remain hidden from other characters.
+- **Learning a secret:** When an NPC confides a secret, `bardo learn wren "…" --secret hooded-pilgrim:carries` tells Bardo that Wren knows it. From then on Wren's view and the party's view show that value instead of `[hidden]`. If another NPC keeps the same words secret, they stay hidden, and Bardo warns `SECRET_STILL_HIDDEN`. A secret quest stays out of your view until a character learns of it (`bardo learn … --quest <id>`).
 - **Separate views:** Normal `scene`, `history` and `world` output is player-safe. Adding `--gm` shows the GM's full view and must stay with the GM.
 - **Warnings:** Bardo warns when a secret slips into normal text. It also keeps GM-only events, clues and scheduled events out of player views.
-- **Consistency tests:** Twin-campaign tests compare campaigns that differ only in what the party never saw. Their player-facing views and replies should match, apart from event numbers. Event numbers count every event, so a gap can show that something unseen happened, but not what it was. With world simulation, the effects of GM-only goals reach the party only through the world itself: a rumour where they are, an NPC they meet or a changed market price. They are not revealed out of band through identifiers, roll numbers, counts, refusals or true names.
+- **Consistency tests:** Twin-campaign tests compare campaigns that differ only in what the party never saw. Their player-facing views and replies should match, apart from event numbers. Event numbers count every event, so a gap can show that something unseen happened, but not what it was ([`SECURITY.md`](https://github.com/bardo-ttrpg/bardo-cli/blob/main/SECURITY.md) lists it among the small accepted leaks). With world simulation, the effects of GM-only goals reach the party only through the world itself: a rumour where they are, an NPC they meet or a changed market price. They are not revealed out of band through identifiers, roll numbers, counts, refusals or true names (see [`docs/perception.md`](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/perception.md), "The world moving on its own").
 
 There are limits to what can be hidden. The campaign files contain the GM's information, and the agent reads those files. Anyone who opens the campaign folder can see it, and an agent that ignores its guide can reveal it. Bardo keeps secrets out of player-facing views; it is not file encryption or a security boundary between people who can access the campaign folder. There is also one shared clock, so the party may notice time passing while an NPC travels out of sight and may infer that a hidden route exists from how long someone took to leave. See [`docs/perception.md`](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/perception.md) for the details.
 
@@ -255,21 +263,22 @@ There are limits to what can be hidden. The campaign files contain the GM's info
 
 - **World clock and calendar:** Track days, hours, dates and deadlines, with an optional calendar of your own months, weekdays and hours per day.
 - **Travel and scheduled events:** Places have exits and travel times. Moving and taking the shortest route advance the clock, with travel modes such as walking or horseback. Planned events happen when their time comes, once or repeatedly, and are witnessed by whoever is there.
-- **Time jumps:** Advance days or years in one step with `bardo time advance`. Every scheduled event along the way is processed in order, and one undo reverses the whole jump.
-- **Simulation tick (module):** Each day that passes, Bardo runs the world simulation using its rules and dice. Factions pursue goals and set rivals back, NPCs follow personal goals and travel, markets change stock and prices in response to production, demand and the party's trading, exchange rates drift, and rumours travel along the roads from place to place.
-- **A chronicle:** Notable world events are written to `rules/world/chronicle.md`. The GM can inspect the daily log, preview future ticks without writing them, or overrule a result with a reason. The same campaign and history produce the same simulation results.
+- **Time jumps:** Advance days or years in one step with `bardo time advance 400d`, or `--until` a date. Every scheduled event along the way is processed in order, and one undo reverses the whole jump.
+- **Simulation tick (module):** Each day that passes, Bardo runs the world simulation using its rules and dice. Factions pursue goals and set rivals back, NPCs follow personal goals and travel, markets change stock and prices in response to production, demand and the party's trading, exchange rates drift, and rumours travel the roads a place a day.
+- **A chronicle:** Notable world events are written to `rules/world/chronicle.md`. All of it is the GM's until the party is there or hears of it. The reply to passing time ends with a short digest. `bardo world log --gm` lists what the world did, day by day. `bardo tick --days 30 --dry-run --gm` previews the next days without writing anything. `bardo overrule <id> --reason "…"` takes one result back, logged. The same campaign and history always give the same world, and one undo takes back a whole jump.
 - **Weather and routines:** With the world module, Bardo tracks weather, festivals, market prices and news in places the party has visited. NPCs can have daily routines and be where they should be at any hour.
-- **A world for your setting:** World packs define names, terrain, goods, weather, festivals, eras and calendar words. Built-in packs give you a starting point for different genres. An optional generated world can fill in regions, settlements, routes, sites and history, including continents, seas, kingdoms, borders, rulers, faiths and peoples, without replacing what you have already written.
+- **A world for your setting:** World packs define names, terrain, goods, weather, festivals, eras and calendar words. Built-in packs give you a starting point for different genres: `bardo world pack use default`, `neutral` or `starfaring`. An optional generated world can fill in regions, settlements, routes, sites and history, including continents, seas, kingdoms, borders, rulers, faiths and peoples, without replacing what you have already written. A kingdom's ruler or a faith's priest can be made when the story needs one (`bardo world npc`), named by the people of their region.
 - **World reports:** The GM can inspect regions, settlements, routes, markets, history, weather forecasts and current NPC locations. The world moves along real exits; a narrative jump that breaks the map needs a stated reason.
 
 The world can hold up to 10,000 characters, places and things, with an index to keep commands quick.
 
 ### Gear, money and markets
 
+- Player characters, NPCs, places and things each have their own file. Things can lie somewhere or be carried. Characters have stats, counters (hit points, stress, ammo and so on) that report when they hit zero, and conditions.
 - Backpacks, chests and pouches hold things. A closed container hides its contents from everyone except the person carrying it.
 - Character sheets show what a character carries and wears, and the value of their gear where it is known.
 - `bardo thing` shows an item's history as the party has seen it: who held it and where it went. Things can change hands with `bardo give`, and stacks of items can be split.
-- Facts can change during play. Characters present see the change; everyone else keeps believing what they last saw until they witness it or are told.
+- Characters wear or hold their gear. Stacks of items (shown as "3 × Torch") can be split. Facts can change during play (`bardo set wren mood=tired`). Characters present see the change; everyone else keeps believing what they last saw until they witness it or are told.
 - **Items (module):** Track rarity, wear and loot rolled from tables. When a weapon's wear runs out, it breaks.
 - **Money (module):** Use the setting's own currencies and coins, keep a purse for each character, pay one another and buy or sell at market prices. Prices follow the season and the news; foreign currency is converted at the current rate. The agent narrates the haggling while Bardo keeps the sums.
 
@@ -277,8 +286,8 @@ The world can hold up to 10,000 characters, places and things, with an index to 
 
 - **NPC profiles:** A person can have a GM-only profile with personality, motive, goal, fear and voice. A player can read their own character's profile.
 - **Bonds:** Track how one person feels about another, from hostile to devoted, with a short note. You see a bond change when you witness it; otherwise you learn about it as you learn anything else.
-- **Factions (module):** Track guilds, cults, houses, membership, spies, what each faction thinks of the party and what it is working toward. A spy looks like anyone else until discovered.
-- **Progress clocks:** Count segments toward a goal, such as a ritual or a rival's plan. Clocks can count down with world time, and GM clocks stay hidden.
+- **Factions (module):** Track guilds, cults, houses, membership, spies, what each faction thinks of the party and what it is working toward. A spy looks like anyone else until you find them out.
+- **Progress clocks:** Count segments toward a goal, such as a ritual or a rival's plan. A clock can count down with world time ("the ritual completes in 6 days"), and a GM clock stays hidden.
 
 ### Exploration (module)
 
@@ -289,12 +298,12 @@ The world can hold up to 10,000 characters, places and things, with an index to 
 
 ### A story with a purpose
 
-- **Quests:** Keep one main quest at a time, plus side, secret and personal quests. Each quest has a goal, stakes, who gave it, ordered steps, clues and an outcome: done, failed or abandoned.
+- **Quests:** Keep one main quest at a time, the campaign's purpose, plus side quests, secret quests (hidden until a character learns of them) and personal quests (tied to one character). Each quest has a goal, stakes, who gave it, ordered steps, clues and an outcome: done, failed or abandoned. Manage them with `bardo quest add`, `step`, `clue`, `deadline` and `close`; see [`docs/adr/0003`](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/adr/0003-quests-give-the-story-a-purpose.md).
 - **Deadlines:** A threat on the world clock happens when its time comes whether or not the party arrives. Closing the quest cancels its deadline.
 - **Clear next steps:** Every scene shows the next step for each open quest. `bardo quest list` answers "what are we doing?" without spoilers.
 - **Prompts for the agent:** Bardo warns when there is no main quest, a quest has no next step or has stalled, or a deadline is close.
-- **Threads and clues:** Threads track open questions, promises and foreshadowing that are not full quests. Clues are tied to what they are evidence of; the party sees a clue when a character finds it, and learns what it points to only when they have the knowledge to understand it.
-- **Rumours and beliefs:** NPCs can pass on what they believe, whether true or false. Everyone present hears the rumour the same way; only the GM's view says which beliefs are wrong.
+- **Threads and clues:** Threads track open questions, promises and foreshadowing that are not full quests. The agent closes each one with what came of it, and threads only the GM knows stay hidden. Clues are tied to what they are evidence of; the party sees a clue when a character finds it, and learns what it points to only when they have the knowledge to understand it.
+- **Rumours and beliefs:** NPCs can pass on what they believe, whether true or false. Everyone present hears the rumour the same way, and a character can doubt what they were told; only the GM's view says which beliefs are wrong.
 
 ### Fights (combat module)
 
@@ -308,7 +317,7 @@ The world can hold up to 10,000 characters, places and things, with an index to 
 
 - **Session brief:** At the start of every session, Bardo gives the agent a short brief: the player's limits first, then where everyone is, the fight, the last recap, open quests and threads, and recent events. The agent can use the brief instead of reading the whole campaign every time.
 - **Search:** Search people, places, history, knowledge, quests, threads, clues, tables and rules. A player-facing search sees only what the party knows.
-- **Sessions and recaps:** Play sessions are numbered, and each ends with a recap written for the player. Bardo refuses a recap that contains a secret, an unknown name or the GM's own words.
+- **Sessions and recaps:** Play sessions are numbered, and each ends with a recap written for the player. As a safety net, Bardo refuses a recap that contains a secret, a name the party has not learned or the GM's own words, and catches a secret or a name spelled in a variant the player views also hide (another case, accents added or dropped, full-width or common look-alike letters, invisible characters).
 - **History:** Keep a full history of what happened, newest last, as the party knows it or as the GM does.
 - **Campaign checks:** `bardo check` checks the campaign, adopts hand edits when asked and can repair a log line cut short by a crash.
 - **Safe writes:** Changes are all-or-nothing, including when a command is interrupted or two commands run at once.
@@ -321,7 +330,13 @@ The world can hold up to 10,000 characters, places and things, with an index to 
 
 ### Names that fit the world
 
-`bardo name --gm` suggests names for new characters and NPCs using the peoples in the campaign's world pack. Each people has its own sounds and naming forms by standing, family and place. You can shape suggestions with options such as `--people`, `--at`, `--status`, `--family` and `--parent`. Bardo never suggests a name, or given name, that the campaign already uses. Built-in packs include `default`, `neutral` and `starfaring`, and can be adapted to your setting. Names follow a people's culture, family and standing, not appearance.
+`bardo name --gm` suggests names for new characters and NPCs using the peoples in the campaign's world pack (`rules/world/pack.json`). Each people has its own sounds and naming forms by standing, family and place. You can shape suggestions with options such as `--people`, `--at`, `--status`, `--family` and `--parent`. Bardo never suggests a name, or given name, that the campaign already uses. Built-in packs include `default`, `neutral` and `starfaring`, and can be adapted to your setting. A place's people is its `people` fact. The output is for the GM, since it suggests names for NPCs whose real name is hidden. Names follow a people's culture, family and standing, never appearance; see [`docs/adr/0001`](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/adr/0001-names-come-from-the-campaigns-peoples.md).
+
+```text
+$ bardo name --gm --people hill --status noble --count 3
+GM VIEW (spoilers)
+Names (hill, noble): Elder Borur of Clan Korum · Thane Dunur of Clan Drora · Thane Dura of Clan Dubaka.
+```
 
 ## Undo
 
@@ -350,7 +365,7 @@ campaign/
 │   └── world/          # World pack, calendar and generated world
 ├── tables/             # Campaign random tables
 ├── knowledge/          # What each character knows
-├── sessions/           # Session logs
+├── sessions/           # Session logs, one per day of play
 ├── handouts/           # Player handouts (players module)
 ├── story/              # Session Zero, limits, players, quests, threads and clues
 └── .bardo/             # Internal history, dice log and undo images
@@ -359,7 +374,7 @@ campaign/
 - `bardo.json` stores the campaign format, active modules, name, party and house style.
 - `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` give the agent its instructions. Add your own instructions under `## Your notes` at the end of `AGENTS.md`; Bardo keeps them when it rewrites the guide.
 - `rules/` holds the rules of play in your own words. `rules/world/` holds the world pack, calendar and generated world.
-- `story/` contains Session Zero answers, limits, the players at the table, quests, threads, clues and play-session recaps.
+- `story/` contains the Session Zero answers (`session-zero.md`), the limits (`limits.md`), the players at the table (`players.md`), the quests (`quests.md`), and one file for each thread (`threads/`), clue (`clues/`) and play session with its recap (`sessions/`).
 - `.bardo/` contains Bardo's own history, dice log and undo images. Do not edit it by hand.
 
 Put the campaign folder in Git or another backup tool; it is your save game. After editing a file by hand, run `bardo check` to see whether the campaign is still sound. Use `bardo check --accept` to have Bardo adopt your changes.
@@ -368,7 +383,7 @@ Keep `.bardo/state.json`. Bardo cannot rebuild a lost copy: its undo images keep
 
 ## The Salt Road example campaign
 
-Explore [The Salt Road](https://github.com/bardo-ttrpg/bardo-cli/tree/main/examples/the-salt-road), a fully seeded campaign built with Bardo's own commands. It includes a completed Session Zero, a living world, a market and its currency, a faction with clocks, an NPC profile, a first session log and several days of world simulation. Copy it to explore an existing campaign or use it as a starting point.
+Explore [The Salt Road](https://github.com/bardo-ttrpg/bardo-cli/tree/main/examples/the-salt-road), a fully seeded campaign built with Bardo's own commands (`tools/build-example.ts`). It includes a completed Session Zero, a living world, a market and its currency, a faction with clocks, an NPC profile, a first session log and several days of world simulation. Copy it to explore an existing campaign or use it as a starting point.
 
 ## Contributing and security
 

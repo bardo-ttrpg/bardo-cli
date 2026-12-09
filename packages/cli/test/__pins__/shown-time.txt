@@ -12,7 +12,7 @@ Scheduled c1 in 5m (Restday 14 Sowing, year 412, 00:05 (Spring)).
 
 $ bardo undo
 exit 0
-Undid event 2 (time: Scheduled c1 for Restday 14 Sowing, year 412, 00:05 (Spring): The bell rings.).
+Undid event 1 (time: Scheduled c1 for Restday 14 Sowing, year 412, 00:05 (Spring): The bell rings.).
 
 $ bardo time schedule The bell rings. --in 5m --json
 exit 0
@@ -66,7 +66,7 @@ Cancelled g1.
 
 $ bardo undo
 exit 0
-Undid event 9 (an event hidden from the party).
+Undid the latest event.
 
 $ bardo time schedule --cancel g1 --gm --json
 exit 0
@@ -80,7 +80,7 @@ Fired c2 at The Lantern Inn: The bell rings. Witnesses: Hollis, a hooded pilgrim
 
 $ bardo undo
 exit 0
-Undid event 12 (time: Time passed: 10m, to Restday 14 Sowing, year 412, 00:10 (Spring) | c1: The bell rings. | c2: The bell rings.). Restored: knowledge of Hollis, knowledge of a hooded pilgrim, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
+Undid event 7 (time: Time passed: 10m, to Restday 14 Sowing, year 412, 00:10 (Spring) | c1: The bell rings. | c2: The bell rings.). Restored: knowledge of Hollis, knowledge of a hooded pilgrim, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
 
 $ bardo time advance 10m --reason Waiting --json
 exit 0
@@ -92,7 +92,7 @@ Time passes (3h). It is now Restday 14 Sowing, year 412, 03:10 (Spring).
 
 $ bardo undo
 exit 0
-Undid event 15 (time: Time passed: 3h, to Restday 14 Sowing, year 412, 03:10 (Spring)).
+Undid event 10 (time: Time passed: 3h, to Restday 14 Sowing, year 412, 03:10 (Spring)).
 
 $ bardo time advance 3h --json
 exit 0

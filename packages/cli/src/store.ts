@@ -1,14 +1,11 @@
-import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
   accessSync,
   constants as fsConstants,
   readFileSync,
-  readlinkSync,
   statSync,
   truncateSync,
 } from "node:fs";
-import { hostname } from "node:os";
 import {
   CALENDAR_PATH,
   type Claim,
@@ -95,7 +92,6 @@ import {
   shardPath,
   specWrites,
   stateObject,
-  stateText,
   TRACKED_FOLDERS,
   UNDO_KEEP,
   type UndoBlob,
@@ -137,10 +133,13 @@ import {
   type IndexWrite,
   type Journal,
   type JournalWrite,
-  parseJournal,
   parseState,
   type State,
 } from "./journal.ts";
+import { lockOf } from "./lock.ts";
+import { recoveryOf } from "./recovery.ts";
+
+export { startOf } from "./lock.ts";
 
 const isEntityPath = (rel: string) =>
   rel.endsWith(".md") &&
@@ -148,7 +147,6 @@ const isEntityPath = (rel: string) =>
     (f) => rel.startsWith(`${f}/`) && !rel.slice(f.length + 1).includes("/"),
   );
 
-const LOCK_WAIT_MS = 5000;
 /** How long ago a file must have last changed for its stamp to stand for its text in the index. */
 const INDEX_SETTLE_MS = 2000;
 /** What wrote an index shard: another Bardo's parser may read a file otherwise. */
@@ -159,8 +157,6 @@ const nonFileHint = (rel: string) =>
   rel === SESSION_ZERO_PATH
     ? "Replace it with the real session-zero file; Bardo writes it anew with the next bardo setup answer once it is gone. Neither finishes session zero."
     : "Replace it with a real file, or remove it.";
-const LOCK_UNVERIFIABLE_MS = 10 * 60_000;
-
 export interface StoreOptions {
   readonly lockWaitMs?: number;
   readonly fault?: (step: string) => Effect.Effect<void, unknown>;
@@ -172,7 +168,6 @@ export interface StoreOptions {
 }
 
 const JOURNAL = ".bardo/pending.json";
-const LOCK = ".bardo/lock";
 const STATE = ".bardo/state.json";
 const EVENTS = ".bardo/events.jsonl";
 const DICE = ".bardo/dice.jsonl";
@@ -381,62 +376,35 @@ const onFile = <A>(rel: string, access: "read" | "write", op: () => A): A => {
   }
 };
 
-const errnoCode = (e: unknown): unknown => (isRecord(e) ? e.code : undefined);
-
-/** The fields of a lock file, or null when its text is not a JSON object. */
-const lockFields = (text: string): Record<string, unknown> | null => {
-  try {
-    const o: unknown = JSON.parse(text);
-    return isRecord(o) ? o : null;
-  } catch {
-    return null;
-  }
+/** A commit context that carries the engine state it was made from. */
+type EngineContext = CommitContext & {
+  readonly state: EngineState;
+  /** The campaign secret made for this command, when its state had none (writePlan keeps it). */
+  readonly minted: () => string | null;
+  /** Whether the state holds a secret that is not one, and a command asked for it. */
+  readonly secretInvalid: () => boolean;
 };
 
 /**
- * When process `pid` started, which tells it from a later process given the same PID, or null
- * where that cannot be read. Linux: /proc/<pid>/stat, field 22. macOS: `ps -o lstart=`, a date
- * to the second, in UTC and the C locale so that every command reads the same text; two
- * processes started in the same second look the same, which keeps the lock held. Windows has
- * no cheap equivalent (a native module or a slow PowerShell call): there a lock naming a live
- * PID on this host stays held while that PID lives, whichever process has it now.
+ * The key of `.bardo/state.json` that holds the campaign's secret (hex), made once, the first time
+ * a command asks for it, and kept by every later commit and undo like any key Bardo does not own
+ * (state.ts). An older Bardo ignores it and keeps it.
  */
-export const startOf = (
-  pid: number,
-  platform: NodeJS.Platform = process.platform,
-): number | string | null => {
-  try {
-    if (platform === "darwin") {
-      const out = execFileSync("ps", ["-o", "lstart=", "-p", String(pid)], {
-        encoding: "utf8",
-        timeout: 1000,
-        stdio: ["ignore", "pipe", "ignore"],
-        env: { ...process.env, LC_ALL: "C", TZ: "UTC0" },
-      })
-        .trim()
-        .replace(/\s+/g, " ");
-      return /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2} \d\d:\d\d:\d\d \d{4}$/.test(
-        out,
-      )
-        ? out
-        : null;
-    }
-    if (platform !== "linux") return null;
-    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-    const start = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]);
-    return Number.isSafeInteger(start) ? start : null;
-  } catch {
-    return null;
-  }
-};
+export const SECRET_STATE_KEY = "secret";
+const SECRET = /^[0-9a-f]{32,128}$/;
+/** The state's secret key holds something that is not a secret (a hand edit): never replaced silently. */
+export const secretInvalid = (st: State) =>
+  st[SECRET_STATE_KEY] !== undefined &&
+  !(
+    typeof st[SECRET_STATE_KEY] === "string" &&
+    SECRET.test(st[SECRET_STATE_KEY])
+  );
 
-/** A temp file a lock file was written to before it was linked into place (files.ts `stage`). */
-const LOCK_TEMP = /^lock(?:\.steal-[0-9a-f]{16})?\.\d+\.[0-9a-f]{8}\.tmp$/;
-/** How old a lock temp file must be to be left over: no command waits for the lock that long. */
-const LOCK_TEMP_LEFT_MS = 60_000;
-
-/** A commit context that carries the engine state it was made from. */
-type EngineContext = CommitContext & { readonly state: EngineState };
+const badSecret = bardoError(
+  "BAD_CAMPAIGN",
+  `The "${SECRET_STATE_KEY}" key of .bardo/state.json does not hold a campaign secret (16 to 64 bytes as hex).`,
+  `Put .bardo/state.json back from a backup or version control (git), or remove the "${SECRET_STATE_KEY}" key to make a new secret: claims told under the old one will not be recognised as told by the same teller.`,
+);
 
 /** What a file's header protects, or null when the text is no entity file. */
 const protectionOf = (text: string): Protected | null => {
@@ -1475,273 +1443,20 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       return lastSeq(lines);
     });
 
-    const host = hostname();
-    const ns = (() => {
-      try {
-        return readlinkSync("/proc/self/ns/pid");
-      } catch {
-        return undefined;
-      }
-    })();
-    // read when a lock is first taken: on macOS it costs a ps
-    let start: ReturnType<typeof startOf> | undefined;
-    const lockBody = (token: string) => {
-      if (start === undefined) start = startOf(process.pid);
-      return JSON.stringify({
-        pid: process.pid,
-        host,
-        ns,
-        start,
-        ts: now().getTime(),
-        token,
-      });
-    };
-    const alive = (pid: number) => {
-      try {
-        process.kill(pid, 0);
-        return true;
-      } catch (e) {
-        return errnoCode(e) === "EPERM";
-      }
-    };
-    const mtimeAge = (rel: string) =>
-      fs.stat(abs(rel)).pipe(
-        Effect.map((s) =>
-          s.mtime._tag === "Some"
-            ? now().getTime() - s.mtime.value.getTime()
-            : 0,
-        ),
-        Effect.orElseSucceed(() => 0),
-      );
-    // The start read for the last lock text checked: its holder's start cannot change while it
-    // lives, and a dead holder is caught first, so a command waiting on a live lock reads it
-    // once (on macOS each read costs a ps).
-    let checked: { text: string; is: ReturnType<typeof startOf> } | undefined;
-    const takeover = (text: string | null, rel: string) =>
-      Effect.gen(function* () {
-        if (text === null) return null;
-        const l = lockFields(text);
-        const pid = l?.pid;
-        const lockHost = l?.host;
-        const ts = l?.ts;
-        if (
-          lockHost === host &&
-          l?.ns === ns &&
-          typeof pid === "number" &&
-          Number.isSafeInteger(pid) &&
-          pid > 0
-        ) {
-          if (!alive(pid)) return { ok: true } as const;
-          // a start time unknown on either side (an older lock, a hidden /proc, no ps), or of
-          // another kind than this system reads, is no mismatch; it is read only now, as on
-          // macOS that costs a ps
-          const was = l?.start;
-          if (typeof was !== "number" && typeof was !== "string") return null;
-          if (checked?.text !== text) checked = { text, is: startOf(pid) };
-          const is = checked.is;
-          return is === null || typeof is !== typeof was || was === is
-            ? null
-            : ({ ok: true } as const);
-        }
-        const at = now().getTime();
-        // A time in the future (or no whole number of milliseconds) is no age: the file's is used.
-        const age =
-          typeof lockHost === "string" &&
-          typeof ts === "number" &&
-          Number.isSafeInteger(ts) &&
-          ts >= 0 &&
-          ts <= at
-            ? at - ts
-            : yield* mtimeAge(rel);
-        if (age <= LOCK_UNVERIFIABLE_MS) return null;
-        const minutes = Math.floor(age / 60_000);
-        const shownHost =
-          typeof lockHost === "string" && /^[\w.-]{1,64}$/.test(lockHost)
-            ? ` (${lockHost})`
-            : "";
-        const message =
-          typeof lockHost === "string"
-            ? `Took over a campaign lock from another computer or sandbox${shownHost}, ${minutes} minutes old. If a bardo command is still running there, its changes may conflict: run bardo check.`
-            : `Took over a campaign lock that could not be read, ${minutes} minutes old. Run bardo check.`;
-        return {
-          ok: true,
-          warning: { code: "LOCK_TAKEN_OVER", message, path: LOCK },
-        } as const;
-      });
-    /**
-     * Runs `use` with `create`, which creates the lock file `rel` holding `body` and fails with
-     * AlreadyExists while it exists. The body is written and synced once, to a temp file in
-     * `.bardo/`, and each `create` links it to `rel`: the lock never exists without its body,
-     * which an empty lock (a command stopped between creating and writing it) lacked, so it
-     * could not be checked and was held for 10 minutes. The temp file is removed when `use`
-     * ends; one left by a stopped command is removed by a command that takes the lock once it
-     * is a minute old.
-     */
-    const withLockFile = <A, E>(
-      rel: string,
-      body: string,
-      use: (create: Effect.Effect<void, unknown>) => Effect.Effect<A, E>,
-    ) =>
-      Effect.gen(function* () {
-        const staged = yield* Effect.try({
-          try: () => stage(abs(rel), body, campaignRoot()),
-          catch: (e) => fileFailure(rel, "write", e),
-        });
-        if (staged === "outside")
-          return yield* bardoError(
-            "BAD_FILE",
-            `${rel} leads outside the campaign through a symbolic link.`,
-            "Replace the link with a real folder.",
-          );
-        let linked = false;
-        let noLink = false;
-        const create = Effect.gen(function* () {
-          yield* fault("lock-temp").pipe(Effect.orDie);
-          if (!noLink) {
-            // Windows: linking to a lock another command is deleting fails with EPERM, which is
-            // retried; elsewhere EPERM is a file system without hard links, which is not
-            const link = fs.link(staged.tmp, staged.target);
-            const got = yield* Effect.result(
-              process.platform === "win32" ? retryBusy(link) : link,
-            );
-            if (got._tag === "Success") {
-              linked = true;
-              return;
-            }
-            if (isTag(got.failure, "AlreadyExists"))
-              return yield* Effect.fail(got.failure);
-            noLink = true;
-          }
-          // A file system without hard links (FAT, some network shares), or a temp file another
-          // command removed: from then on the lock is opened and written as before, which a
-          // command stopped in between leaves empty.
-          yield* Effect.scoped(
-            Effect.gen(function* () {
-              const f = yield* retryBusy(fs.open(abs(rel), { flag: "wx" }));
-              yield* f.writeAll(new TextEncoder().encode(body));
-              yield* f.sync;
-            }),
-          );
-        });
-        return yield* use(create).pipe(
-          Effect.ensuring(
-            Effect.sync(() => {
-              removeTemp(staged.tmp);
-              releaseStaged(staged, linked);
-            }),
-          ),
-        );
-      });
-    /**
-     * Removes lock temp files older than LOCK_TEMP_LEFT_MS, which stopped commands left; a
-     * younger one may be a waiting command's, here or on another host. Best effort.
-     */
-    const clearLockTemps = fs.readDirectory(abs(".bardo")).pipe(
-      Effect.flatMap((names) =>
-        Effect.forEach(
-          names.filter((n) => LOCK_TEMP.test(n)),
-          (n) =>
-            Effect.gen(function* () {
-              const rel = `.bardo/${n}`;
-              if ((yield* mtimeAge(rel)) > LOCK_TEMP_LEFT_MS)
-                yield* remove(rel);
-            }).pipe(Effect.ignore),
-          { discard: true },
-        ),
-      ),
-      Effect.ignore,
-    );
-    const clearAbandoned = (
-      target: string,
-      seen: string,
-      depth = 0,
-    ): Effect.Effect<void, BardoError> =>
-      Effect.gen(function* () {
-        const guard = `${LOCK}.steal-${sha256Hex(seen).slice(0, 16)}`;
-        const token = randomBytes(8).toString("hex");
-        const got = yield* Effect.result(
-          withLockFile(guard, lockBody(token), (create) => create),
-        );
-        if (got._tag === "Failure") {
-          if (!isTag(got.failure, "AlreadyExists"))
-            return yield* fileFailure(guard, "write", got.failure);
-          const held = yield* readRaw(guard);
-          if (
-            depth < 4 &&
-            held !== null &&
-            (yield* takeover(held, guard)) !== null
-          )
-            yield* clearAbandoned(guard, held, depth + 1);
-          return;
-        }
-        yield* Effect.gen(function* () {
-          const again = yield* readRaw(target);
-          const t = again === seen ? yield* takeover(again, target) : null;
-          if (t) {
-            yield* remove(target);
-            if (t.warning && target === LOCK) options.warn?.(t.warning);
-          }
-        }).pipe(
-          Effect.ensuring(
-            Effect.gen(function* () {
-              if (yield* holds(guard, token)) yield* remove(guard);
-            }).pipe(Effect.ignore),
-          ),
-        );
-      });
-
-    const acquire = Effect.gen(function* () {
-      yield* mustContain(LOCK);
-      yield* fs
-        .makeDirectory(abs(".bardo"), { recursive: true })
-        .pipe(Effect.mapError((e) => fileFailure(".bardo/", "write", e)));
-      const token = randomBytes(8).toString("hex");
-      const deadline = Date.now() + (options.lockWaitMs ?? LOCK_WAIT_MS);
-      return yield* withLockFile(LOCK, lockBody(token), (create) =>
-        Effect.gen(function* () {
-          for (;;) {
-            const got = yield* Effect.result(create);
-            if (got._tag === "Success") {
-              yield* clearLockTemps;
-              return token;
-            }
-            if (!isTag(got.failure, "AlreadyExists"))
-              return yield* fileFailure(LOCK, "write", got.failure);
-            const seen = yield* readRaw(LOCK);
-            if (seen === null) continue;
-            if ((yield* takeover(seen, LOCK)) !== null) {
-              yield* clearAbandoned(LOCK, seen);
-              if ((yield* readRaw(LOCK)) !== seen) continue;
-            }
-            if (Date.now() > deadline)
-              return yield* bardoError(
-                "LOCK_TIMEOUT",
-                undefined,
-                "Try again. Bardo never takes the lock from a running command; if none is running, remove .bardo/lock by hand.",
-              );
-            yield* Effect.sleep(
-              `${10 + Math.floor(Math.random() * 30)} millis`,
-            );
-          }
-        }),
-      );
+    const { acquire, own, release, takeover } = lockOf({
+      fs,
+      abs,
+      now,
+      fault,
+      campaignRoot,
+      readRaw,
+      remove,
+      mustContain,
+      retryBusy,
+      isTag,
+      fileFailure,
+      options,
     });
-    const owns = (token: string) => holds(LOCK, token);
-    function holds(rel: string, token: string) {
-      return Effect.gen(function* () {
-        const text = yield* readRaw(rel).pipe(Effect.orElseSucceed(() => null));
-        if (text === null) return false;
-        return lockFields(text)?.token === token;
-      });
-    }
-    const own = (token: string) =>
-      Effect.gen(function* () {
-        if (!(yield* owns(token))) return yield* bardoError("LOCK_LOST");
-      });
-    const release = (token: string) =>
-      Effect.gen(function* () {
-        if (yield* owns(token)) yield* remove(LOCK);
-      }).pipe(Effect.ignore);
 
     const withLock = <A, E, R>(
       body: (token: string) => Effect.Effect<A, E, R>,
@@ -1759,171 +1474,6 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     let upgrading = false;
     const step = (name: string) =>
       fault(upgrading ? `upgrade-${name}` : name).pipe(Effect.orDie);
-
-    const preflight = (j: Journal) =>
-      Effect.gen(function* () {
-        const conflicts: string[] = [];
-        for (const w of j.writes) {
-          const now = yield* onDisk(w.path);
-          const cur = now === null ? null : sha256Hex(now);
-          const after = w.content === null ? null : sha256Hex(w.content);
-          if (cur !== after && cur !== w.before) conflicts.push(w.path);
-        }
-        const raw = (yield* onDisk(EVENTS)) ?? "";
-        const log = parsedLog(abs(EVENTS), raw, parseEventLine);
-        const tail = lastSeq(log.lines);
-        if (tail >= j.seq && !hasLine(raw, j.event)) conflicts.push(EVENTS);
-        if (conflicts.length)
-          return yield* bardoError(
-            "RECOVERY_CONFLICT",
-            `The unfinished command ${j.seq} would overwrite changes made since it stopped: ${conflicts.join(", ")}.`,
-            "Keep the version you want, then remove .bardo/pending.json by hand and run bardo check. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player).",
-          );
-      });
-
-    const rollForward = (j: Journal, token: string) =>
-      Effect.gen(function* () {
-        yield* preflight(j);
-        yield* own(token);
-        if (j.undo)
-          yield* writeAtomic(
-            undoBlobPath(j.seq),
-            `${JSON.stringify(j.undo)}\n`,
-          );
-        if (j.prune) yield* remove(j.prune);
-        yield* step("undo");
-        for (const w of j.writes) {
-          const now = yield* onDisk(w.path);
-          const after = w.content === null ? null : sha256Hex(w.content);
-          if ((now === null ? null : sha256Hex(now)) === after) continue;
-          yield* own(token);
-          if (w.content === null) yield* remove(w.path);
-          else yield* writeAtomic(w.path, w.content);
-        }
-        yield* step("files");
-        for (const w of j.index ?? []) {
-          yield* own(token);
-          const n = shardNumber(w.path);
-          const readable =
-            w.content !== null &&
-            n !== null &&
-            parseShard(w.content, n, sha256Hex, INDEX_MADE) !== null;
-          if (readable && w.content !== null)
-            yield* writeAtomic(w.path, w.content);
-          else yield* remove(w.path);
-        }
-        yield* step("index");
-        yield* own(token);
-        const st = yield* state;
-        yield* writeAtomic(
-          STATE,
-          stateText(
-            Math.max(j.state.revision, st.revision),
-            engineOf(j.state),
-            j.state,
-          ),
-        );
-        yield* step("state");
-        yield* own(token);
-        yield* appendNew(EVENTS, [j.event]);
-        yield* step("events");
-        yield* own(token);
-        yield* appendNew(DICE, j.dice);
-        yield* step("dice");
-        yield* own(token);
-        yield* remove(JOURNAL);
-        yield* step("clear");
-      });
-
-    const pendingJournal = Effect.gen(function* () {
-      const text = yield* readRaw(JOURNAL);
-      if (text === null) return null;
-      const bad = (why: string) =>
-        bardoError(
-          "BAD_JOURNAL",
-          `.bardo/pending.json cannot be replayed: ${why}. Nothing was changed.`,
-          "bardo check still reports on the campaign. Check the files the journal names, then remove .bardo/pending.json by hand.",
-        );
-      const j = parseJournal(text);
-      if (!j)
-        return yield* bad(
-          "it is damaged, or writes a file Bardo does not manage or could not read back",
-        );
-      for (const rel of [
-        ...j.writes.map((w) => w.path),
-        ...(j.prune ? [j.prune] : []),
-        undoBlobPath(j.seq),
-      ]) {
-        const c = yield* contained(rel);
-        if (c.kind === "blocked")
-          return yield* bad(`${c.at} is a file, not a folder`);
-        if (c.kind === "outside")
-          return yield* bad(`${rel} leads outside the campaign`);
-      }
-      for (const rel of [
-        ...j.writes.map((w) => w.path),
-        ...(j.prune ? [j.prune] : []),
-        ...(j.undo ? [undoBlobPath(j.seq)] : []),
-      ])
-        if (yield* nonFile(rel))
-          return yield* bad(`${rel} is not a regular file`);
-      return j;
-    });
-
-    const journalIssue = Effect.gen(function* () {
-      if ((yield* readRaw(JOURNAL)) === null) return null;
-      const issue = (code: string, message: string) => ({
-        code,
-        message,
-        path: JOURNAL,
-      });
-      const j = yield* Effect.result(pendingJournal);
-      if (j._tag === "Failure")
-        return issue(
-          j.failure.code,
-          `${j.failure.message} ${j.failure.hint ?? ""}`.trim(),
-        );
-      if (j.success === null) return null;
-      const pf = yield* Effect.result(preflight(j.success));
-      if (pf._tag === "Failure")
-        return issue(
-          pf.failure.code,
-          `${pf.failure.message} ${pf.failure.hint ?? ""}`.trim(),
-        );
-      // the files it writes, by path, so a view that hides a name in one says how to see it
-      return {
-        ...issue(
-          "PENDING_RECOVERY",
-          `Command ${j.success.seq} stopped before it finished (it writes ${j.success.writes.map((w) => w.path).join(", ") || "no files"}). The next bardo command completes it, a read such as bardo history too; only bardo check without --accept or --fix leaves it.`,
-        ),
-        writes: j.success.writes.map((w) => ({ path: w.path })),
-      };
-    });
-
-    /**
-     * A journal a stopped command left, rolled forward; the command stopped before it wrote
-     * AGENTS.md again, so a journal that writes bardo.json syncs the guide too (review m7 P3-7).
-     */
-    const recoverJournal = (j: Journal, token: string) =>
-      Effect.gen(function* () {
-        yield* rollForward(j, token);
-        if (j.writes.some((w) => w.path === "bardo.json"))
-          yield* syncGuide({ always: false, force: false, seq: j.seq, token });
-      });
-
-    const recover = Effect.gen(function* () {
-      if ((yield* readRaw(JOURNAL)) === null) return false;
-      return yield* withLock((token) =>
-        Effect.gen(function* () {
-          const j = yield* pendingJournal;
-          if (!j) return false;
-          yield* ownFilesSound;
-          yield* logsSound(j);
-          yield* recoverJournal(j, token);
-          return true;
-        }),
-      );
-    });
 
     const LOGS: readonly {
       readonly path: string;
@@ -2210,10 +1760,19 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         );
         // A campaign made before session zero keeps no mirror: it has no gate to guard.
         const { [SETUP_STATE_KEY]: _old, ...rest } = st;
+        const secret = ctx.minted();
+        const kept: State =
+          secret === null ? st : { ...st, [SECRET_STATE_KEY]: secret };
         const mirrored: State =
           mirror === "legacy"
-            ? { ...rest, bardo: 1, revision: st.revision, clock: st.clock }
-            : { ...st, [SETUP_STATE_KEY]: mirror };
+            ? {
+                ...rest,
+                ...(secret === null ? {} : { [SECRET_STATE_KEY]: secret }),
+                bardo: 1,
+                revision: st.revision,
+                clock: st.clock,
+              }
+            : { ...kept, [SETUP_STATE_KEY]: mirror };
         for (const c of plan.changes) {
           // First, so a hand-named entity file (npcs/Hollis.md) is the BAD_INPUT `check`
           // warns about (ID_MISMATCH), not the gate's INTERNAL.
@@ -2398,6 +1957,37 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       writeAtomic,
     });
 
+    const {
+      rollForward,
+      pendingJournal,
+      journalIssue,
+      recoverJournal,
+      recover,
+    } = recoveryOf({
+      onDisk,
+      abs,
+      own,
+      writeAtomic,
+      remove,
+      step,
+      state,
+      appendNew,
+      readRaw,
+      contained,
+      nonFile,
+      syncGuide,
+      withLock,
+      ownFilesSound,
+      logsSound,
+      parsedLog,
+      engineOf,
+      INDEX_MADE,
+      JOURNAL,
+      STATE,
+      EVENTS,
+      DICE,
+    });
+
     const afterCommit = <O>(done: Committed<O>, token: string) =>
       Effect.gen(function* () {
         const { plan } = done;
@@ -2505,6 +2095,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const decided = Effect.isEffect(d) ? yield* d : d;
             // what the commit decides from now on (the gates, the sights, the writes) reads anew
             forgetAll();
+            if (ctx.secretInvalid()) return yield* badSecret;
             if (isRefusal(decided)) return yield* fromRefusal(decided);
             if ("noop" in decided)
               return {
@@ -2530,6 +2121,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const d2 = decide(ctx2);
             const again = Effect.isEffect(d2) ? yield* d2 : d2;
             forgetAll();
+            if (ctx2.secretInvalid()) return yield* badSecret;
             if (isRefusal(again)) return yield* fromRefusal(again);
             if ("noop" in again)
               return {
@@ -2549,12 +2141,27 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
 
     const contextAt = (st: State, seq: number): EngineContext => {
       const date = now();
+      const stored = st[SECRET_STATE_KEY];
+      const invalid = secretInvalid(st);
+      let asked = false;
+      let minted: string | null = null;
       return {
         seq,
         ts: date.toISOString(),
         today: dayOf(date),
         minute: st.clock,
         state: engineOf(st),
+        secret: () => {
+          if (invalid) {
+            asked = true;
+            return "";
+          }
+          if (typeof stored === "string") return stored;
+          minted ??= randomBytes(16).toString("hex");
+          return minted;
+        },
+        minted: () => minted,
+        secretInvalid: () => asked,
       };
     };
 

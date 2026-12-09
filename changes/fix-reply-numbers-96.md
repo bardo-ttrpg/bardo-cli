@@ -1,0 +1,3 @@
+### Fixed
+
+- `bardo undo`'s reply to a player, and the `Undid event N: ...` line it leaves in `bardo history` and `bardo search`, name the undone event by the view's own count, as the rest of a player view does, so a GM-only event before it no longer shifts the number (#96). An undo of an event the party never saw now says only `Undid the latest event.`, which no longer confirms that a hidden event exists. The `Recorded (event N).` and `Done (event N).` fallbacks, shown when a command's output fails or the party view cannot be built, name no event number to a player. The GM's replies keep the campaign's numbers.

@@ -297,9 +297,7 @@ describe("P1-2: a counter of an NPC, or of a thing an NPC carries, shows no line
       );
     expect(await text(dir, "brief", "--long")).not.toContain("Amulet");
     expect(await text(dir, "search", "amulet")).toBe("Nothing found.\n");
-    expect(await text(dir, "undo")).toBe(
-      "Undid event 2 (an event hidden from the party).\n",
-    );
+    expect(await text(dir, "undo")).toBe("Undid the latest event.\n");
   });
   it("its charges, the change and the GM's reason make no player view differ", async () => {
     const a = await pack("3");
@@ -326,9 +324,7 @@ describe("P1-2: a counter of an NPC, or of a thing an NPC carries, shows no line
     expect(await text(dir, "history", "--gm", "-n", "1")).toContain(
       "Hollis: hp 6 to 3 (cut)",
     );
-    expect(await text(dir, "undo")).toBe(
-      "Undid event 1 (an event hidden from the party).\n",
-    );
+    expect(await text(dir, "undo")).toBe("Undid the latest event.\n");
   });
   it("a counter that takes an NPC out of a fight in front of the party shows the defeat alone", async () => {
     const dir = example();

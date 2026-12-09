@@ -8,5 +8,7 @@
  * so it grows with the platform: the default in vitest.config.ts, and every timeout a test gives
  * itself, which Vitest does not scale (slow.test.ts).
  */
-export const SLOW =
-  process.platform === "win32" ? 10 : process.platform === "darwin" ? 3 : 1;
+// through the global, so that core's tests, which have no process, can use it too
+const platform = (globalThis as { process?: { platform: string } }).process
+  ?.platform;
+export const SLOW = platform === "win32" ? 10 : platform === "darwin" ? 3 : 1;
