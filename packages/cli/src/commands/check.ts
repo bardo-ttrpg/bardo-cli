@@ -59,6 +59,7 @@ import {
   seenStalls,
   sessionZeroIssues,
   setupRecordIssues,
+  sightLogOf,
   standingAt,
   stateEditedAt,
   THREADS_DIR,
@@ -307,13 +308,14 @@ const secretIssues = (store: Store) =>
   });
 
 /**
- * The counts a player view of check prints: the entities the party knows of and the claims its
- * members hold, never how many there are in all, which a hidden add or an NPC's knowledge would
- * move (review m10, noninterference). Without a party lens neither count is shown.
+ * The counts a player view of check prints: the entities the party knows of, the claims its
+ * members hold, and the events its sight log holds (#96), never how many there are in all, which
+ * a hidden add, a hidden roll or an NPC's knowledge would move (review m10, noninterference).
+ * Without a party lens none of the three is shown.
  */
 const partyCounts = (store: Store, counts: CheckReport["counts"]) => {
-  const { entities: _all, claims: _held, ...rest } = counts;
-  // check reports a campaign that does not read: then neither count is shown
+  const { entities: _all, claims: _held, events: _logged, ...rest } = counts;
+  // check reports a campaign that does not read: then none of the three is shown
   return Effect.result(knownCounts(store)).pipe(
     Effect.map((r) =>
       r._tag === "Success" && r.success ? { ...r.success, ...rest } : rest,
@@ -341,7 +343,18 @@ const knownCounts = (store: Store) =>
       },
       party.lens,
     );
-    return { entities: known.size, claims: claims.length };
+    // the party's event count: only the events its sight log holds (#96), with all of its claims
+    // read for old events, as partySightLog does (commands/shared.ts)
+    const thatLog = sightLogOf(party.lens, {
+      events,
+      dice: logs.success.dice.lines,
+      claims: party.claims as readonly Claim[],
+    });
+    return {
+      entities: known.size,
+      claims: claims.length,
+      events: thatLog.length,
+    };
   });
 
 /**

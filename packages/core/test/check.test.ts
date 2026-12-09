@@ -7,6 +7,7 @@ import {
 import { storyIssues } from "../src/commands/thread.ts";
 import { sha256Hex } from "../src/hash.ts";
 import { type DiceLine, type EventLine, parseLog } from "../src/log/events.ts";
+import type { SeenEvent } from "../src/sight/sight.ts";
 import { defaultEngine } from "../src/state.ts";
 
 const file = (path: string, text: string) => ({
@@ -491,5 +492,88 @@ describe("check", () => {
         ["ROLL_WITHOUT_EVENT", "r-3"],
       ],
     );
+  });
+  // #96: a player's report counts and names only the rolls the party's sight log shows, its
+  // line's, those it weighs for re-rolls (a line it does not see) and its own
+  it("a player's report counts and warns of the rolls its sight log shows, and no others", () => {
+    const ev = (seq: number, rolls: string[]): EventLine => ({
+      v: 1,
+      seq,
+      id: `ev-${seq}`,
+      ts: "",
+      minute: 0,
+      command: "roll",
+      summary: "",
+      data: {},
+      files: [],
+      rolls,
+      undoes: null,
+      undoable: true,
+    });
+    const roll = (id: string, seq: number): DiceLine => ({
+      v: 1,
+      type: "roll",
+      id,
+      seq,
+      ts: "",
+      minute: 0,
+      expr: "1d6",
+      who: null,
+      reason: null,
+      check: null,
+      terms: [],
+      total: 3,
+    });
+    const log = <T>(items: T[]) =>
+      parseLog<T>(
+        items.map((i) => JSON.stringify(i)).join("\n"),
+        (l) => JSON.parse(l) as T,
+      );
+    const seenEvent = (
+      seq: number,
+      sight: Partial<SeenEvent["sight"]>,
+    ): SeenEvent => ({
+      seq,
+      id: `ev-${seq}`,
+      ts: "",
+      minute: 0,
+      sight: { command: "roll", line: null, names: [], rolls: [], ...sight },
+    });
+    const report = (seen: readonly SeenEvent[]) =>
+      checkCampaign({
+        configText: config.replace('["wren"]', "[]"),
+        files: [],
+        events: log([1, 2, 3, 4].map((n) => ev(n, [`r-${n}`]))),
+        dice: log([1, 2, 3, 4].map((n) => roll(`r-${n}`, n))),
+        seen: { log: seen, read: (t) => t },
+      });
+    const named = (r: ReturnType<typeof report>) =>
+      r.warnings
+        .filter((w) => w.code === "ROLL_WITHOUT_REASON")
+        .map((w) => w.message.match(/r-\d/)?.[0]);
+    // r-1 by its line, r-2 by a key with no line, r-3 as the viewer's own; r-4 never seen
+    const r = report([
+      seenEvent(1, { line: "rolls", rolls: ["r-1"] }),
+      seenEvent(2, { keys: [{ id: "r-2", key: "k" }] }),
+      seenEvent(3, {
+        dice: [
+          {
+            id: "r-3",
+            who: "wren",
+            expr: "1d6",
+            total: 3,
+            band: null,
+            reason: null,
+            check: null,
+          },
+        ],
+      }),
+    ]);
+    expect(r.counts.rolls).toBe(3);
+    expect(named(r)).toEqual(["r-1", "r-2", "r-3"]);
+    // with nothing seen, nothing counts or is named
+    const none = report([]);
+    expect(none.counts.rolls).toBe(0);
+    expect(named(none)).toEqual([]);
   });
 });
