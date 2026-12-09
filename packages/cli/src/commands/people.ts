@@ -3,9 +3,11 @@ import {
   bondsIn,
   type Claim,
   defaultEngine,
+  type ErrorCode,
   eventContext,
   factHistory,
   hiddenFactions,
+  KIND_OR_PLACE,
   knownSets,
   membershipsIn,
   PARTY_KEY,
@@ -16,6 +18,7 @@ import {
   type ViewSpec,
 } from "@bardo/core";
 import { Effect } from "effect";
+import type { BardoError } from "../errors.ts";
 import { viewLens } from "../lens.ts";
 import type { Store } from "../store.ts";
 import { calendarOf } from "./shared.ts";
@@ -77,6 +80,8 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
       hide,
       known,
       knowsOf,
+      /** Whether the view knows of the entity at all: the party's, only what `knownSets` lists. */
+      meets: (id: string) => gm || known.has(id),
       /** A known faction, or none while the module is off. */
       factions: [...map.values()]
         .filter(
@@ -97,3 +102,43 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
     };
   });
 export type PeopleView = Effect.Success<ReturnType<typeof peopleView>>;
+
+/**
+ * The entities a party reply must treat as ids nothing has (core's `veil`): the ones the party
+ * has not met or found, as scene and `knownSets` list them. None in the GM's reply.
+ */
+export const unmetOf = (store: Store, gm: boolean) =>
+  gm
+    ? Effect.succeed<ReadonlySet<string>>(new Set())
+    : Effect.map(
+        peopleView(store, { kind: "party" }),
+        ({ entities, known }): ReadonlySet<string> =>
+          new Set([...entities.keys()].filter((id) => !known.has(id))),
+      );
+
+/**
+ * Runs `attempt` as the party's reply: first with no unmet entity (the common case reads nothing
+ * more); when it fails as a refusal that may tell a hidden thing from a miss, again with the ones
+ * the party has not met, which the decider then reads as ids nothing has (core's `veil`). The GM's
+ * reply (`gm`) is never veiled.
+ */
+export const veiled = <A, R>(
+  store: Store,
+  gm: boolean,
+  attempt: (unmet: ReadonlySet<string>) => Effect.Effect<A, BardoError, R>,
+  /** The command's own refusals that tell a hidden id too (core's `veil` takes the same). */
+  also: readonly ErrorCode[] = [],
+) =>
+  attempt(new Set()).pipe(
+    Effect.catchIf(
+      (e) =>
+        !gm &&
+        (KIND_OR_PLACE.has(e.code) ||
+          e.code === "TOO_LARGE" ||
+          also.includes(e.code)),
+      (e) =>
+        Effect.flatMap(unmetOf(store, gm), (unmet) =>
+          unmet.size === 0 ? Effect.fail(e) : attempt(unmet),
+        ),
+    ),
+  );

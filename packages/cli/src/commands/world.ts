@@ -26,12 +26,14 @@ import {
   routineView,
   type SeedOutput,
   standingAt,
+  veil,
   visitedPlaces,
   wayFor,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
+import { veiled } from "./people.ts";
 import {
   anyShown,
   calendarOf,
@@ -380,16 +382,28 @@ const worldRoutine = Command.make(
         yield* requireModule(store, "world");
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
-        const r = yield* store.commit(() =>
-          decideRoutine(
-            {
-              npc: input.npc,
-              home: opt(input.home),
-              slots: input.slot,
-              resume: input.resume,
-            },
-            { entities: map, calendar },
-          ),
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commit(() =>
+              veil(
+                (entities) =>
+                  decideRoutine(
+                    {
+                      npc: input.npc,
+                      home: opt(input.home),
+                      slots: input.slot,
+                      resume: input.resume,
+                    },
+                    { entities, calendar },
+                  ),
+                map,
+                unmet,
+                ["USAGE", "NO_ROUTINE", "BAD_ROUTINE"],
+              ),
+            ),
+          ["USAGE", "NO_ROUTINE", "BAD_ROUTINE"],
         );
         return {
           command: r.plan.command,

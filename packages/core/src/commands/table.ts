@@ -89,18 +89,17 @@ export function tableOf(
 ): Table | Refusal {
   if (!isTableId(id))
     return refuse("UNKNOWN_TABLE", `“${id}” is not a table id.`);
-  const f = files.get(id);
+  const file = files.get(id);
+  // a GM-only table reads as no table to a party view (issue #137)
+  const f = file && !gm && isGmTableFile(file) ? undefined : file;
   if (!f)
     return refuse(
       "UNKNOWN_TABLE",
       `No table has the id “${id}” (no file tables/${id}.md).`,
-      "List the tables with bardo table, write one with bardo table add, or copy a starter table (bardo table add <id> --from starter:<name>).",
+      `List the tables with bardo table, write one with bardo table add, or copy a starter table (bardo table add <id> --from starter:<name>).${gm ? "" : " A GM-only table is rolled or shown with --gm, never to the player."}`,
     );
-  const named = !gm && isGmTableFile(f) ? GM_TABLE : `tables/${id}.md`;
-  const fix =
-    gm || named !== GM_TABLE
-      ? "Fix the file by hand, then run bardo check --accept."
-      : "Fix the file by hand (bardo check --gm names it), then run bardo check --accept.";
+  const named = `tables/${id}.md`;
+  const fix = "Fix the file by hand, then run bardo check --accept.";
   if (!f.parse.ok)
     return refuse(
       "BAD_FILE",

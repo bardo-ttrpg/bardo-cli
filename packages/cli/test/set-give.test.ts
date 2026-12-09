@@ -406,9 +406,14 @@ describe("bardo give", () => {
 
   it("refuses a giver and receiver apart unless forced, and move still refuses things", async () => {
     const dir = example();
+    // the key lies where the party has not been: its id reads as one nothing has, and
+    // --gm-reply gives the refusal (issue #137)
     expect(await codeOf(dir, "give", "brass-key", "--to", "wren")).toBe(
-      "NOT_TOGETHER",
+      "UNKNOWN_ENTITY",
     );
+    expect(
+      await codeOf(dir, "give", "brass-key", "--to", "wren", "--gm-reply"),
+    ).toBe("NOT_TOGETHER");
     expect(
       await codeOf(
         dir,

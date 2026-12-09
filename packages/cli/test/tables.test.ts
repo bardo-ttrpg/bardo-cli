@@ -244,9 +244,9 @@ describe("a GM-only table", () => {
         }
       ).error?.code ?? "OK";
     expect(await code("table", "roll", "plot", "--reason", "x")).toBe(
-      "TABLE_GM_ONLY",
+      "UNKNOWN_TABLE",
     );
-    expect(await code("table", "show", "plot")).toBe("TABLE_GM_ONLY");
+    expect(await code("table", "show", "plot")).toBe("UNKNOWN_TABLE");
     const r = await ok(
       dir,
       "table",

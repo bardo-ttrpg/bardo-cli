@@ -113,7 +113,8 @@ export function decideOracle(
   const twistTables: Table[] = [];
   for (const id of TWIST_TABLES) {
     if (!world.files.has(id)) return missingTwistTable(id);
-    const t = tableOf(id, world.files, input.gm);
+    // the twist tables are Bardo's own ids, not a typed one: a GM-only one is refused below
+    const t = tableOf(id, world.files, true);
     if (isRefusal(t)) return t;
     if (!input.gm && [t, ...reachable(t, tables)].some((x) => x.gm))
       return refuse(
