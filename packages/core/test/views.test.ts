@@ -270,7 +270,7 @@ describe("history views (review r2 items 2 and 7)", () => {
     ])
       expect(text, hidden).not.toContain(hidden);
     expect((v.data.events ?? []).find((e) => e.seq === 6)?.summary).toBe(
-      "Undid event 4: a masked guest drops a glove.",
+      "Undid event 2: a masked guest drops a glove.",
     );
   });
   it("a private learn shows only to its holder's --as view; the GM sees everything", () => {

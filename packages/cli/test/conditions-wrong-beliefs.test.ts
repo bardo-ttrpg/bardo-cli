@@ -149,7 +149,7 @@ describe("a condition the party believes wrongly can be put right (P2-A)", () =>
     expect(await lastLine(dir)).toContain("Wren is now cursed (for 1h)");
     await ok(dir, "undo");
     expect(await lastLine(dir)).toContain(
-      "Undid event 6: Wren is now cursed (for 1h)",
+      "Undid event 4: Wren is now cursed (for 1h)",
     );
     expect(await partyViews(dir)).not.toMatch(/still|already/);
   });

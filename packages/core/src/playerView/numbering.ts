@@ -39,3 +39,24 @@ export const printedNumber = (
   const nums = viewNumbers(log.filter((s) => s.sight.line !== null));
   return (seq) => nums.toView(seq) ?? 0;
 };
+
+/**
+ * The line a view reads of an event (#96): an undo's line names the event it took back as stored,
+ * by the campaign's number, so a player view reads it by its own (the GM's look keeps the
+ * campaign's). Null when the view saw no line.
+ */
+export const printedLine = (
+  log: readonly SeenEvent[],
+  view: "party" | "character" | "gm",
+): ((s: SeenEvent) => string | null) => {
+  const num = printedNumber(log, view);
+  return ({ sight }) => {
+    const { line, undoes } = sight;
+    const stored = undoes === undefined ? null : `Undid event ${undoes}: `;
+    return view === "gm" || line === null || stored === null
+      ? line
+      : line.startsWith(stored)
+        ? `Undid event ${num(undoes ?? 0)}: ${line.slice(stored.length)}`
+        : line;
+  };
+};

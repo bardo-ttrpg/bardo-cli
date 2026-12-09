@@ -1,6 +1,6 @@
 import type { SeenEvent } from "../sight/sight.ts";
 import { type Namer, readLine } from "./history.ts";
-import { printedNumber } from "./numbering.ts";
+import { printedLine, printedNumber } from "./numbering.ts";
 import { undoneIn } from "./rerolls.ts";
 
 /** The events a view saw that it still reads: each with a line, but undos and what they took back. */
@@ -55,17 +55,13 @@ export const seenHistory = (
 ): { readonly id: string; readonly seq: number; readonly text: string }[] => {
   const undone = undoneIn(log);
   const num = printedNumber(log, view);
-  return log.flatMap((s) =>
-    s.sight.line === null || undone.has(s.seq)
+  const lineOf = printedLine(log, view);
+  return log.flatMap((s) => {
+    const line = lineOf(s);
+    return line === null || undone.has(s.seq)
       ? []
-      : [
-          {
-            id: `ev-${num(s.seq)}`,
-            seq: s.seq,
-            text: readLine(s.sight.line, namer),
-          },
-        ],
-  );
+      : [{ id: `ev-${num(s.seq)}`, seq: s.seq, text: readLine(line, namer) }];
+  });
 };
 
 /**

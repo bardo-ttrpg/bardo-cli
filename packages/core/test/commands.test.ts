@@ -884,7 +884,7 @@ describe("re-rolls and undo targets", () => {
     expect(party).not.toContain("zqsecret");
     const gm = message({ action: "add", gm: true });
     expect(gm).not.toContain("tables/");
-    expect(gm).toContain("an event hidden from the party");
+    expect(gm).toContain("A file that the latest event wrote");
     expect(gm).toContain("bardo check --gm");
   });
 });
