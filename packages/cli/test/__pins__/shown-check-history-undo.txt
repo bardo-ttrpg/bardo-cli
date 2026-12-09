@@ -61,13 +61,13 @@ Recorded ev-6 (GM only) at The Lantern Inn. Witnesses: none.
 
 $ bardo history
 exit 0
-2 record: The bell rings.
-4 roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)
-5 learn: Wren learned something.
+1 record: The bell rings.
+2 roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)
+3 learn: Wren learned something.
 
 $ bardo history --json
 exit 0
-{"ok":true,"command":"history","revision":6,"data":{"view":"party","events":[{"seq":2,"id":"ev-2","ts":"<ts>","command":"record","summary":"The bell rings.","undone":false,"rolls":[],"rerollOf":null},{"seq":4,"id":"ev-4","ts":"<ts>","command":"roll","summary":"wren rolled 1d6+HP = ? (a secret stat) (Grit)","undone":false,"rolls":["r-4"],"rerollOf":null},{"seq":5,"id":"ev-5","ts":"<ts>","command":"learn","summary":"Wren learned something.","undone":false,"rolls":[],"rerollOf":null}],"total":3},"warnings":[]}
+{"ok":true,"command":"history","revision":6,"data":{"view":"party","events":[{"seq":1,"id":"ev-1","ts":"<ts>","command":"record","summary":"The bell rings.","undone":false,"rolls":[],"rerollOf":null},{"seq":2,"id":"ev-2","ts":"<ts>","command":"roll","summary":"wren rolled 1d6+HP = ? (a secret stat) (Grit)","undone":false,"rolls":["r-4"],"rerollOf":null},{"seq":3,"id":"ev-3","ts":"<ts>","command":"learn","summary":"Wren learned something.","undone":false,"rolls":[],"rerollOf":null}],"total":3},"warnings":[]}
 
 $ bardo history --rolls
 exit 0
@@ -75,17 +75,17 @@ r-4 wren 1d6+HP = [hidden] (Grit)
 
 $ bardo history --rolls --json
 exit 0
-{"ok":true,"command":"history","revision":6,"data":{"view":"party","rolls":[{"id":"r-4","seq":4,"ts":"<ts>","expr":"1d6+HP","total":"[hidden]","who":"wren","reason":"Grit","check":null,"voided":false,"rerollOf":null}],"total":1},"warnings":[]}
+{"ok":true,"command":"history","revision":6,"data":{"view":"party","rolls":[{"id":"r-4","seq":2,"ts":"<ts>","expr":"1d6+HP","total":"[hidden]","who":"wren","reason":"Grit","check":null,"voided":false,"rerollOf":null}],"total":1},"warnings":[]}
 
 $ bardo history --as wren
 exit 0
-2 record: The bell rings.
-4 roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)
-5 learn: wren learned: A secret.
+1 record: The bell rings.
+2 roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)
+3 learn: wren learned: A secret.
 
 $ bardo history --as wren --json
 exit 0
-{"ok":true,"command":"history","revision":6,"data":{"view":"character","events":[{"seq":2,"id":"ev-2","ts":"<ts>","command":"record","summary":"The bell rings.","undone":false,"rolls":[],"rerollOf":null},{"seq":4,"id":"ev-4","ts":"<ts>","command":"roll","summary":"wren rolled 1d6+HP = ? (a secret stat) (Grit)","undone":false,"rolls":["r-4"],"rerollOf":null},{"seq":5,"id":"ev-5","ts":"<ts>","command":"learn","summary":"wren learned: A secret.","undone":false,"rolls":[],"rerollOf":null}],"total":3},"warnings":[]}
+{"ok":true,"command":"history","revision":6,"data":{"view":"character","events":[{"seq":1,"id":"ev-1","ts":"<ts>","command":"record","summary":"The bell rings.","undone":false,"rolls":[],"rerollOf":null},{"seq":2,"id":"ev-2","ts":"<ts>","command":"roll","summary":"wren rolled 1d6+HP = ? (a secret stat) (Grit)","undone":false,"rolls":["r-4"],"rerollOf":null},{"seq":3,"id":"ev-3","ts":"<ts>","command":"learn","summary":"wren learned: A secret.","undone":false,"rolls":[],"rerollOf":null}],"total":3},"warnings":[]}
 
 $ bardo history --gm
 exit 0
@@ -178,11 +178,11 @@ exit 0
 
 $ bardo history -n 3
 exit 0
-8 undo: Undid event 5: Wren learned something.
-9 undo: Undid event 4: wren rolled 1d6+HP = ? (a secret stat) (Grit)
-12 undo: Undid event 2: The bell rings.
+4 undo: Undid event 5: Wren learned something.
+5 undo: Undid event 4: wren rolled 1d6+HP = ? (a secret stat) (Grit)
+6 undo: Undid event 2: The bell rings.
 
 $ bardo history -n 3 --json
 exit 0
-{"ok":true,"command":"history","revision":17,"data":{"view":"party","events":[{"seq":8,"id":"ev-8","ts":"<ts>","command":"undo","summary":"Undid event 5: Wren learned something.","undone":false,"rolls":[],"rerollOf":null},{"seq":9,"id":"ev-9","ts":"<ts>","command":"undo","summary":"Undid event 4: wren rolled 1d6+HP = ? (a secret stat) (Grit)","undone":false,"rolls":[],"rerollOf":null},{"seq":12,"id":"ev-12","ts":"<ts>","command":"undo","summary":"Undid event 2: The bell rings.","undone":false,"rolls":[],"rerollOf":null}],"total":6},"warnings":[]}
+{"ok":true,"command":"history","revision":17,"data":{"view":"party","events":[{"seq":4,"id":"ev-4","ts":"<ts>","command":"undo","summary":"Undid event 5: Wren learned something.","undone":false,"rolls":[],"rerollOf":null},{"seq":5,"id":"ev-5","ts":"<ts>","command":"undo","summary":"Undid event 4: wren rolled 1d6+HP = ? (a secret stat) (Grit)","undone":false,"rolls":[],"rerollOf":null},{"seq":6,"id":"ev-6","ts":"<ts>","command":"undo","summary":"Undid event 2: The bell rings.","undone":false,"rolls":[],"rerollOf":null}],"total":6},"warnings":[]}
 

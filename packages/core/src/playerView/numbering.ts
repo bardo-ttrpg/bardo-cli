@@ -1,9 +1,9 @@
 import type { SeenEvent } from "../sight/sight.ts";
 
 /**
- * A player view numbers the events it perceives 1, 2, 3... in log order (their place in its
- * sight log), so an event hidden from it never shifts a number (#96); the GM view keeps the
- * global numbers.
+ * A player view numbers the events it lists 1, 2, 3... in log order (their place in `log`: the
+ * part of its sight log it saw a line of), so an event hidden from it never shifts a number
+ * (#96); the GM view keeps the global numbers.
  */
 export function viewNumbers(log: readonly SeenEvent[]): {
   readonly toView: (seq: number) => number | null;
