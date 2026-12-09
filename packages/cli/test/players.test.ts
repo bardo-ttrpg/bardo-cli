@@ -270,6 +270,35 @@ describe("the spotlight", () => {
     });
     expect(spotlightOf(log, players, 0).spotlightLeast).toEqual(["B"]);
   });
+
+  it("names the event it counts after by the view's own numbering (#96)", () => {
+    const seen = (seq: number, line: string | null) => ({
+      seq,
+      id: `ev-${seq}`,
+      ts: "",
+      minute: 0,
+      sight: {
+        command: "roll",
+        line,
+        names: [],
+        rolls: [],
+        actors: ["wren"],
+      },
+    });
+    // events 1, 2 and 4 are GM-only (no line): the view saw 3, 5 and 6 as its 1st, 2nd and 3rd
+    const log = [
+      seen(1, null),
+      seen(2, null),
+      seen(3, "x"),
+      seen(4, null),
+      seen(5, "x"),
+      seen(6, "x"),
+    ];
+    const players = [{ name: "A", plays: ["wren"] }];
+    expect(spotlightOf(log, players, 5).sinceEvent).toBe(2);
+    expect(spotlightOf(log, players, 4).sinceEvent).toBe(1);
+    expect(spotlightOf(log, players, 2).sinceEvent).toBe(0);
+  });
 });
 
 describe("handouts", () => {

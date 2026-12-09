@@ -783,39 +783,42 @@ export class Run {
     expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
   }
 
-  /** The output with what must differ between the runs made alike. */
+  /**
+   * A player view's output with only what differs between twins by design: timestamps and the
+   * ids Bardo makes, which are a hash of their event's number under the campaign's secret (#96)
+   * and so carry no count. Event, roll and revision numbers are not masked: a view numbers only
+   * what it saw, so twins must print the same ones.
+   */
   norm(text: string) {
+    return text
+      .replace(/"ts":"[^"]*"/g, '"ts":"#"')
+      .replace(/\b(th|cl|q)[0-9a-f]{12}\b/g, "$1#")
+      .replace(/-e[0-9a-f]{12}\b/g, "-e#")
+      .replace(/\bk_[0-9a-f]+/g, "k_#")
+      .replace(/\btold\.[a-z0-9_-]+\.[0-9a-f]{16}\b/g, "told.#");
+  }
+
+  /** A raw stored sight log, whose events carry real seqs, relabelled by what each event was. */
+  normRaw(text: string) {
     const name = (n: string) => this.labels.get(Number(n)) ?? `?${n}`;
-    return (
-      text
-        .replace(/"revision":\d+/g, '"revision":#')
-        .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-        .replace(/\b(ev|r)-(\d+)/g, (_, p, n) => `${p}-${name(n)}`)
-        // an id Bardo made is a hash of its event's number under the campaign's secret (#96),
-        // which differs as event numbers do; ids made before the hash carry the number
-        .replace(/\b(th|cl|q)[0-9a-f]{12}\b/g, "$1#")
-        .replace(/-e[0-9a-f]{12}\b/g, "-e#")
-        .replace(/([a-z0-9])-e(\d+)\b/g, (_, c, n) => `${c}-e${name(n)}`)
-        .replace(/\bev:(\d+)/g, (_, n) => `ev:${name(n)}`)
-        .replace(
-          /"(seq|undid|undoes|sinceEvent)":(\d+)/g,
-          (_, k, n) => `"${k}":"${name(n)}"`,
-        )
-        .replace(/\bevent (\d+)/g, (_, n) => `event ${name(n)}`)
-        .replace(/^(\d+) /gm, (_, n) => `${name(n)} `)
-        .replace(/^- (\d+) /gm, (_, n) => `- ${name(n)} `)
-        .replace(/\b(th|cl)(\d+)/g, (_, p, n) => `${p}-${name(n)}`)
-        .replace(/\bk_[0-9a-f]+/g, "k_#")
-        .replace(/\btold\.[a-z0-9_-]+\.[0-9a-f]{16}\b/g, "told.#")
-        .replace(
-          /"events":\d+,"rolls":\d+,"voided":\d+/g,
-          '"events":#,"rolls":#,"voided":#',
-        )
-        .replace(
-          /\bevents \d+, rolls \d+, voided \d+/g,
-          "events #, rolls #, voided #",
-        )
-    );
+    // hashed ids first: one that starts with digits is no event number
+    return this.norm(text)
+      .replace(/"revision":\d+/g, '"revision":#')
+      .replace(/\b(ev|r)-(\d+)/g, (_, p, n) => `${p}-${name(n)}`)
+      .replace(/([a-z0-9])-e(\d+)\b/g, (_, c, n) => `${c}-e${name(n)}`)
+      .replace(/\bev:(\d+)/g, (_, n) => `ev:${name(n)}`)
+      .replace(
+        /"(seq|undid|undoes|sinceEvent)":(\d+)/g,
+        (_, k, n) => `"${k}":"${name(n)}"`,
+      )
+      .replace(/\bevent (\d+)/g, (_, n) => `event ${name(n)}`)
+      .replace(/^(\d+) /gm, (_, n) => `${name(n)} `)
+      .replace(/^- (\d+) /gm, (_, n) => `- ${name(n)} `)
+      .replace(/\b(th|cl)(\d+)/g, (_, p, n) => `${p}-${name(n)}`)
+      .replace(
+        /"events":\d+,"rolls":\d+,"voided":\d+/g,
+        '"events":#,"rolls":#,"voided":#',
+      );
   }
 
   /**
@@ -916,7 +919,7 @@ export class Run {
             ];
       });
       sights.read += log.length;
-      out.push(`${viewer}\n${this.norm(JSON.stringify(log))}`);
+      out.push(`${viewer}\n${this.normRaw(JSON.stringify(log))}`);
     }
     this.namesChecked = all.at(-1)?.seq ?? 0;
     return out;
