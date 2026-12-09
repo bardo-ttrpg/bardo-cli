@@ -5,16 +5,16 @@ import {
   parseCounterAssignments,
   parseExits,
 } from "../src/commands/add.ts";
+import { decideUndo } from "../src/commands/undo.ts";
+import { isRefusal, refuse } from "../src/errors.ts";
+import { sha256Hex } from "../src/hash.ts";
+import type { EventLine } from "../src/log/events.ts";
 import {
   contentOf,
   type FileRemoval,
   type FileWrite,
   isRemoval,
-} from "../src/commands/plan.ts";
-import { decideUndo } from "../src/commands/undo.ts";
-import { isRefusal, refuse } from "../src/errors.ts";
-import { sha256Hex } from "../src/hash.ts";
-import type { EventLine } from "../src/log/events.ts";
+} from "../src/plan.ts";
 import { planRoute, type Route } from "../src/travel/route.ts";
 
 const message = (r: unknown) => (isRefusal(r) ? `${r.code}: ${r.message}` : r);

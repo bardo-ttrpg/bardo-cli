@@ -4,8 +4,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SLOW } from "../../cli/test/slow.ts";
 import { validateName } from "../src/campaign/path.ts";
-import { validLine, validProse } from "../src/commands/plan.ts";
 import { validSentence } from "../src/knowledge/knowledge.ts";
+import { validLine, validProse } from "../src/plan.ts";
 import {
   C0_OR_DEL,
   COMMENT_MARK,

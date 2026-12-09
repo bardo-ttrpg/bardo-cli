@@ -2,7 +2,7 @@
 // HTML comment marker), where it said only "must be one line of up to N characters".
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { badLine, validLine } from "../src/commands/plan.ts";
+import { badLine, validLine } from "../src/plan.ts";
 
 const text = fc
   .array(

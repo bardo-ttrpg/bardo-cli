@@ -41,6 +41,7 @@ import {
 } from "../log/events.ts";
 import { isModuleOn, unknownModules } from "../modules/enabled.ts";
 import { NEWLY_RESERVED } from "../modules/modules.ts";
+import { type Plan, plan } from "../plan.ts";
 import { seenRerolls } from "../playerView/rerolls.ts";
 import { ACTIVITY_ISSUE_TEXT, parseActivity } from "../rules/activity.ts";
 import {
@@ -104,7 +105,6 @@ import {
   TWIST_TABLES,
   twistTooManyRolls,
 } from "./oracle.ts";
-import { type Plan, plan } from "./plan.ts";
 import { recordedApprovals } from "./rules.ts";
 import {
   countLimitedWarning,

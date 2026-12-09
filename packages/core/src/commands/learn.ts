@@ -15,6 +15,14 @@ import {
   serializeKnowledge,
 } from "../knowledge/knowledge.ts";
 import { toldClaimId } from "../knowledge/telling.ts";
+import {
+  badLine,
+  engineOf,
+  type Noop,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import { PARTY_KEY, parseBondKey } from "../playerView/bonds.ts";
 import {
   type EngineState,
@@ -40,14 +48,6 @@ import {
 } from "../world.ts";
 import { headerFieldRefusal } from "./add.ts";
 import { PARTY_WORD } from "./bond.ts";
-import {
-  badLine,
-  engineOf,
-  type Noop,
-  type Plan,
-  plan,
-  validLine,
-} from "./plan.ts";
 import { knowledgeWrite } from "./record.ts";
 
 /** The command that sets a fact's truth unseen: a bond's is bardo bond, any other bardo set. */

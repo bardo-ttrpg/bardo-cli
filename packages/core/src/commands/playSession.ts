@@ -8,6 +8,7 @@ import {
   voidedRolls,
 } from "../log/events.ts";
 import { eventSpecOf } from "../log/registry.ts";
+import { engineOf, type Plan, plan } from "../plan.ts";
 import { playerDraft } from "../playerView/draft.ts";
 import { seesEvent } from "../playerView/undo.ts";
 import {
@@ -34,7 +35,6 @@ import {
   shownEvent,
 } from "./history.ts";
 import { lineNames, wentOn } from "./named.ts";
-import { engineOf, type Plan, plan } from "./plan.ts";
 import type { RecapLeak } from "./recap.ts";
 
 export interface SessionOutput {

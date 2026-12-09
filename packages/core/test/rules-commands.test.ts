@@ -1,7 +1,6 @@
 // rules add|approve and roll --check, decided in core (no files).
 import { describe, expect, it } from "vitest";
 import { validateWrite } from "../src/campaign/fileKinds.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import { decideRoll, type RuleLookup } from "../src/commands/roll.ts";
 import {
   decideRulesAdd,
@@ -13,6 +12,7 @@ import {
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
 import type { EventLine } from "../src/log/events.ts";
+import type { Plan } from "../src/plan.ts";
 import { scriptedRng } from "../src/rng.ts";
 import { approveRuleText, parseRuleFile, ruleHash } from "../src/rules/rule.ts";
 import type { CommitContext, Entity } from "../src/world.ts";

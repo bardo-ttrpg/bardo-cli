@@ -1,8 +1,8 @@
 import type { CampaignConfig } from "../src/campaign/config.ts";
-import { type FileWrite, isRemoval } from "../src/commands/plan.ts";
 import { sceneView } from "../src/commands/scene.ts";
 import { isRefusal } from "../src/errors.ts";
 import type { Claim } from "../src/knowledge/knowledge.ts";
+import { type FileWrite, isRemoval } from "../src/plan.ts";
 import type { Rng } from "../src/rng.ts";
 import type { Protected, ViewSpec } from "../src/views/lens.ts";
 import { lensFor } from "../src/views/viewLens.ts";

@@ -14,6 +14,13 @@ import {
   type Ref,
 } from "../knowledge/knowledge.ts";
 import { isModuleOn, moduleOffRefusal } from "../modules/enabled.ts";
+import {
+  badLine,
+  type FileWrite,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { peopleAt } from "../world/perception.ts";
 import { exitWords, hiddenWrite, wayId, wayKnowledge } from "../world/ways.ts";
@@ -24,7 +31,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import { badLine, type FileWrite, type Plan, plan, validLine } from "./plan.ts";
 import { knowledgeWrite } from "./record.ts";
 
 export const EXPLORATION = "exploration";

@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { validateWrite } from "../src/campaign/fileKinds.ts";
 import { eventContext, eventFor } from "../src/commands/history.ts";
-import type { Noop, Plan } from "../src/commands/plan.ts";
 import {
   decideQuestAdd,
   decideQuestClose,
@@ -25,6 +24,7 @@ import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
 import type { Claim } from "../src/knowledge/knowledge.ts";
 import type { EventLine } from "../src/log/events.ts";
+import type { Noop, Plan } from "../src/plan.ts";
 import { defaultEngine, type EngineState } from "../src/state.ts";
 import {
   parseQuests,

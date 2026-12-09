@@ -8,12 +8,12 @@ import {
 import { type Refusal, refuse } from "../errors.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import { isModuleOn, moduleOffRefusal } from "../modules/enabled.ts";
+import { type Noop, type Plan, plan } from "../plan.ts";
 import { bondKey, MAX_BOND_NOTE, memberLine } from "../playerView/bonds.ts";
 import { hasControl, utf8Length } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import { type Noop, type Plan, plan } from "./plan.ts";
 import { type Beliefs, beliefOf, believedAt, type Seen } from "./set.ts";
 
 export const FACTIONS = "factions";

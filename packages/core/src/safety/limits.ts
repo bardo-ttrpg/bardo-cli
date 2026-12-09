@@ -5,9 +5,9 @@
  */
 
 import { isForeignFile, notBardosFileText } from "../campaign/path.ts";
-import { type Plan, plan } from "../commands/plan.ts";
 import { STOP } from "../commands/recap.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
+import { type Plan, plan } from "../plan.ts";
 import { readAs } from "../skeleton.ts";
 import {
   type Answer,

@@ -31,6 +31,14 @@ import {
   openSummary,
 } from "../log/factChanges.ts";
 import { eventSpecOf } from "../log/registry.ts";
+import {
+  badLine,
+  type FileWrite,
+  type Noop,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import { PROGRESS_KEY, tickChange, tickedOf } from "../story/clocks.ts";
 import { utf8Length } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
@@ -43,14 +51,6 @@ import {
   saltOf,
 } from "../world.ts";
 import { parseAssignments } from "./add.ts";
-import {
-  badLine,
-  type FileWrite,
-  type Noop,
-  type Plan,
-  plan,
-  validLine,
-} from "./plan.ts";
 import { puzzlesMetOf } from "./puzzleMet.ts";
 import { knowledgeWrite } from "./record.ts";
 

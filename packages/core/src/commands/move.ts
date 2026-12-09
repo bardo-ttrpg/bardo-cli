@@ -9,6 +9,14 @@ import {
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { dueOutOfFight } from "../fight/roundsHolder.ts";
 import { isModuleOn } from "../modules/enabled.ts";
+import {
+  badLine,
+  engineOf,
+  type FileWrite,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import type { SuppliesRule } from "../rules/supplies.ts";
 import type { PresentMap } from "../sight/sight.ts";
 import { simData, simRecord, simStateOf, type WithSim } from "../sim/output.ts";
@@ -53,14 +61,6 @@ import {
   standingAt,
 } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import {
-  badLine,
-  engineOf,
-  type FileWrite,
-  type Plan,
-  plan,
-  validLine,
-} from "./plan.ts";
 import { firedData, firedView, passedData } from "./time.ts";
 
 interface Moved {

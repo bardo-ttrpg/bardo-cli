@@ -1,7 +1,7 @@
-import type { Plan } from "../commands/plan.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
 import { type HeldChange, metOf } from "../log/heldChanges.ts";
 import { eventSpecOf } from "../log/registry.ts";
+import type { Plan } from "../plan.ts";
 import type { EngineState, Mask } from "../state.ts";
 import { shownConditions } from "../time/masks.ts";
 import { carrierOf } from "../world/perception.ts";

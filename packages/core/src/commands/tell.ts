@@ -25,6 +25,14 @@ import {
   speaksOf,
   type Tongues,
 } from "../languages/speakers.ts";
+import {
+  badLine,
+  type FileWrite,
+  type Noop,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import { hasWord } from "../views/lens.ts";
 import { perceivers, together } from "../world/perception.ts";
 import { wayEnds } from "../world/ways.ts";
@@ -34,14 +42,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import {
-  badLine,
-  type FileWrite,
-  type Noop,
-  type Plan,
-  plan,
-  validLine,
-} from "./plan.ts";
 import { knowledgeWrite } from "./record.ts";
 import type { Seen } from "./set.ts";
 

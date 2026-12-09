@@ -1,4 +1,3 @@
-import type { FileWrite, RollDraft } from "../commands/plan.ts";
 import {
   type EncounterCheck,
   type EncounterResult,
@@ -7,6 +6,7 @@ import {
 } from "../encounters/encounter.ts";
 import type { Exit } from "../entity/entityFile.ts";
 import { serializeEntityFile } from "../entity/entityFile.ts";
+import type { FileWrite, RollDraft } from "../plan.ts";
 import type { Attitude } from "../playerView/bonds.ts";
 import type { EngineState } from "../state.ts";
 import type { ProgressClock } from "../story/clocks.ts";

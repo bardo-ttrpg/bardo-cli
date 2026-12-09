@@ -7,7 +7,6 @@ import { defaultConfig } from "../src/campaign/config.ts";
 import { madeId } from "../src/campaign/path.ts";
 import { decideAdd } from "../src/commands/add.ts";
 import { decideGive } from "../src/commands/give.ts";
-import type { Noop, Plan } from "../src/commands/plan.ts";
 import {
   believedAt,
   believedBefore,
@@ -28,6 +27,7 @@ import {
 import { isRefusal, type Refusal } from "../src/errors.ts";
 import { nameStamp } from "../src/knowledge/knowledge.ts";
 import type { EventLine } from "../src/log/events.ts";
+import type { Noop, Plan } from "../src/plan.ts";
 import {
   newSessionZero,
   serializeSessionZero,
