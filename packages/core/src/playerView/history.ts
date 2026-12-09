@@ -53,9 +53,11 @@ export function playerHistory(
 ) {
   const read = (t: string) => readLine(t, namer);
   const undone = undoneIn(log);
-  // a player view numbers the events it saw by itself (#96): a hidden event moves no number. The
-  // GM's look at one character's view (--gm --as) keeps the campaign's, as the GM's history does.
-  const nums = viewNumbers(log);
+  // a player view numbers the events it saw by itself (#96): a hidden event moves no number. Only
+  // those it saw a line of count, so every number is one the view lists (an open roll's dice, the
+  // news an event brought, or an old event that parts rolls have none). The GM's look at one
+  // character's view (--gm --as) keeps the campaign's, as the GM's history does.
+  const nums = viewNumbers(log.filter((s) => s.sight.line !== null));
   const num = (seq: number) =>
     opts.view === "gm" ? seq : (nums.toView(seq) ?? 0);
   const found = seenRerolls(log, (t) => readLine(t, namer));

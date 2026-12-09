@@ -343,8 +343,8 @@ const knownCounts = (store: Store) =>
       },
       party.lens,
     );
-    // the party's event count: only the events its sight log holds (#96), with all of its claims
-    // read for old events, as partySightLog does (commands/shared.ts)
+    // the party's event count: only the events it saw a line of (#96), as its history numbers
+    // them, with all of its claims read for old events, as partySightLog does (commands/shared.ts)
     const thatLog = sightLogOf(party.lens, {
       events,
       dice: logs.success.dice.lines,
@@ -353,7 +353,7 @@ const knownCounts = (store: Store) =>
     return {
       entities: known.size,
       claims: claims.length,
-      events: thatLog.length,
+      events: thatLog.filter((e) => e.sight.line !== null).length,
     };
   });
 

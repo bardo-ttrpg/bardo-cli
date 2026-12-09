@@ -85,6 +85,22 @@ describe("history numbers the events a player view saw (issue #96)", () => {
     30_000 * SLOW,
   );
   it(
+    "an open GM roll, which the party sees as dice and no line, leaves no gap either",
+    async () => {
+      const a = await played("Oda checks the mule.", "Pell counts coins.");
+      const b = await played("Oda checks the mule.");
+      expect((await bardoIn(b, "roll", "1d6", "--reason", "open")).code).toBe(
+        0,
+      );
+      expect((await bardoIn(b, "record", "Pell counts coins.")).code).toBe(0);
+      const ea = eventsOf((await bardoIn(a, "history", "--json")).json);
+      const eb = eventsOf((await bardoIn(b, "history", "--json")).json);
+      expect(ea).not.toBeNull();
+      expect(eb).toEqual(ea);
+    },
+    30_000 * SLOW,
+  );
+  it(
     "party rolls keep their own numbers, a hidden roll between them moving none",
     async () => {
       // campaign A: the two party rolls, nothing hidden between them
