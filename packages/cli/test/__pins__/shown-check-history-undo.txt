@@ -117,7 +117,7 @@ Undid the latest event.
 
 $ bardo undo --json
 exit 0
-{"ok":true,"command":"undo","revision":8,"data":{"undid":3,"command":"learn","summary":"Wren learned something.","files":[{"name":"knowledge of Wren","id":"wren","path":"knowledge/wren.md"}],"voided":[],"seq":8,"hidden":false},"warnings":[]}
+{"ok":true,"command":"undo","revision":8,"data":{"undid":3,"command":"learn","summary":"Wren learned something.","files":[{"name":"knowledge of Wren","id":"wren","path":"knowledge/wren.md"}],"voided":[],"hidden":false},"warnings":[]}
 
 $ bardo undo
 exit 0
@@ -125,7 +125,7 @@ Undid event 2 (roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)). Voided: r-4
 
 $ bardo undo --json
 exit 0
-{"ok":true,"command":"undo","revision":10,"data":{"undid":null,"command":null,"summary":null,"files":[],"voided":[],"seq":10,"hidden":true},"warnings":[]}
+{"ok":true,"command":"undo","revision":10,"data":{"undid":null,"command":null,"summary":null,"files":[],"voided":[],"hidden":true},"warnings":[]}
 
 $ bardo check
 exit 0
@@ -174,7 +174,7 @@ Added npc spirit (npcs/spirit.md) at lantern-inn, shown as “a pale shape”.
 
 $ bardo undo --json
 exit 0
-{"ok":true,"command":"undo","revision":17,"data":{"undid":null,"command":null,"summary":null,"files":[],"voided":[],"seq":17,"hidden":true},"warnings":[]}
+{"ok":true,"command":"undo","revision":17,"data":{"undid":null,"command":null,"summary":null,"files":[],"voided":[],"hidden":true},"warnings":[]}
 
 $ bardo history -n 3
 exit 0

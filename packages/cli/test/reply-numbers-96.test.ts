@@ -42,6 +42,10 @@ describe("replies name events by the view's count (issue #96)", () => {
         (r.json as unknown as { data: { undid: number } }).data.undid;
       expect(undid(ub)).toBe(undid(ua));
       expect(undid(ub)).toBe(2);
+      // the whole reply but its revision (a later step of #96) reads alike: no campaign number
+      const data = (r: typeof ua) =>
+        (r.json as unknown as { data: unknown }).data;
+      expect(data(ub)).toEqual(data(ua));
       for (const args of [["history"], ["search", "coins"]]) {
         const ra = await bardoIn(a, ...args);
         const rb = await bardoIn(b, ...args);

@@ -119,7 +119,7 @@ export function undoView(
     log === null || view === null
       ? () => true
       : fileInSight(seen, target, view);
-  const { before, ...rest } = o;
+  const { before, seq, ...rest } = o;
   // a player view names the undone event by its own count, and none it saw no line of (#96)
   const undid =
     log === null
@@ -129,6 +129,8 @@ export function undoView(
         : printedNumber(log, "party")(o.undid);
   return {
     ...rest,
+    // the undo's own event number is the campaign's: a player's reply carries none (#96)
+    ...(log === null ? { seq } : {}),
     undid,
     // a line that stands in for an event names the command it reads as, never the event's own
     command: gmOnly ? null : (line?.command ?? o.command),
