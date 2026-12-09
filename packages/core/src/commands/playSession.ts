@@ -1,5 +1,4 @@
 import { type Refusal, refuse } from "../errors.ts";
-import { eventId } from "../knowledge/knowledge.ts";
 import {
   type DiceLine,
   type EventLine,
@@ -42,7 +41,6 @@ export interface SessionOutput {
   readonly action: "start" | "end";
   readonly sessionNo: number;
   readonly sessionTitle: string | null;
-  readonly event: string;
   readonly sessionRecap?: string;
   readonly gmRecapKept?: boolean;
 }
@@ -144,7 +142,6 @@ export function decideSessionStart(
       action: "start",
       sessionNo: no,
       sessionTitle: input.title,
-      event: eventId(ctx.seq),
     },
   });
 }
@@ -196,7 +193,6 @@ export function decideSessionEnd(
       action: "end",
       sessionNo: s.no,
       sessionTitle: s.title,
-      event: eventId(ctx.seq),
       sessionRecap: s.recap ?? "",
       gmRecapKept: s.gmRecap !== null,
     },
