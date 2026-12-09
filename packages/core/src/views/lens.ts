@@ -464,6 +464,16 @@ function* matchesIn(
     if (left === true)
       re.lastIndex =
         m.index + ((f.text.codePointAt(m.index) ?? 0) > 0xffff ? 2 : 1);
+    else if (f.from !== null) {
+      // a match that holds part of what one character reads as (`c/o` of `℅`) leaves the rest of
+      // it to the names that begin there (`oak` in `c/oak`): the search goes on from inside it, so
+      // the replacer covers the whole character for each
+      for (let i = m.index + 1; i < end; i++)
+        if (f.from[i] === f.from[i - 1]) {
+          re.lastIndex = i;
+          break;
+        }
+    }
   }
 }
 interface FoldMatch {
