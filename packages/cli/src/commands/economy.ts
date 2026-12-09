@@ -250,33 +250,38 @@ export const pay = Command.make(
         const { calendar } = yield* calendarOf(store);
         const { party } = yield* store.config;
         const pack = yield* packOf(store);
-        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
-          store.commit((ctx) =>
-            veil(
-              (entities) =>
-                decidePay(
-                  {
-                    from: input.from,
-                    to: input.to,
-                    amount: input.amount,
-                    currency: input.currency,
-                    force: input.force,
-                    reason: opt(input.reason),
-                  },
-                  {
-                    entities,
-                    calendar,
-                    party,
-                    pack,
-                    gm: lens.kind === "gm",
-                    display: (id) => lens.display(id),
-                  },
-                  ctx,
-                ),
-              map,
-              unmet,
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commit((ctx) =>
+              veil(
+                (entities) =>
+                  decidePay(
+                    {
+                      from: input.from,
+                      to: input.to,
+                      amount: input.amount,
+                      currency: input.currency,
+                      force: input.force,
+                      reason: opt(input.reason),
+                    },
+                    {
+                      entities,
+                      calendar,
+                      party,
+                      pack,
+                      gm: lens.kind === "gm",
+                      display: (id) => lens.display(id),
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+                ["USAGE"],
+              ),
             ),
-          ),
+          ["USAGE"],
         );
         return yield* sightReply(store, lens, r, "pay", "payLine");
       }),

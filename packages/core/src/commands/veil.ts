@@ -6,7 +6,7 @@ import type { Entity } from "../world.ts";
  * hidden thing from a miss. Any other (a full container, a taken slot) is the GM's to read as it
  * is, and `--gm-reply` shows the rest.
  */
-const KIND_OR_PLACE: ReadonlySet<ErrorCode> = new Set([
+export const KIND_OR_PLACE: ReadonlySet<ErrorCode> = new Set([
   "NOT_TOGETHER",
   "NOT_CARRIED",
   "NOT_INSIDE",
@@ -14,13 +14,6 @@ const KIND_OR_PLACE: ReadonlySet<ErrorCode> = new Set([
   "NOT_A_PLACE",
   "NOT_A_CHARACTER",
   "BAD_LOCATION",
-]);
-
-/** The refusals a party reply may swap for a miss's: those above, `USAGE` and a file grown too large. */
-export const VEILABLE: ReadonlySet<ErrorCode> = new Set([
-  ...KIND_OR_PLACE,
-  "USAGE",
-  "TOO_LARGE",
 ]);
 
 /**

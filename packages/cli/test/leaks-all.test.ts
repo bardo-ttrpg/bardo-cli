@@ -1990,7 +1990,8 @@ describe("M3: the world keeps every planted secret out of player views", () => {
           "--slot",
           "08:00-30:00 silverbriar",
         ],
-        { fails: "BAD_ROUTINE" },
+        // the NPC is one the party has not met: its id reads as one nothing has (issue #137)
+        { fails: "UNKNOWN_ENTITY" },
       );
       await both(["world", "routine", "wren", "--resume"], {
         fails: "NOT_A_CHARACTER",

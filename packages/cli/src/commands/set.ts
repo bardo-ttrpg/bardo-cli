@@ -295,40 +295,44 @@ export const give = Command.make(
           giveGateData(input.thing, giveTarget(where, map), input.force, map),
         );
         const { party } = yield* store.config;
-        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
-          store.commitWitnessed(
-            ({ ctx, knowledge, events }) =>
-              veil(
-                (entities) =>
-                  decideGive(
-                    {
-                      ...where,
-                      count,
-                      force: input.force,
-                      reason: opt(input.reason),
-                    },
-                    {
-                      entities,
-                      paths,
-                      calendar,
-                      knowledge,
-                      facts: factHistory(events),
-                      party,
-                      display: (id) => lens.display(id),
-                      knowsPlace: viewKnowsPlace(
-                        map,
-                        lens.kind === "gm" ? null : lens.viewers,
-                        (id) => knowledge(id).claims,
-                      ),
-                    },
-                    ctx,
-                  ),
-                map,
-                unmet,
-                ["USAGE"],
-              ),
-            { events: true },
-          ),
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commitWitnessed(
+              ({ ctx, knowledge, events }) =>
+                veil(
+                  (entities) =>
+                    decideGive(
+                      {
+                        ...where,
+                        count,
+                        force: input.force,
+                        reason: opt(input.reason),
+                      },
+                      {
+                        entities,
+                        paths,
+                        calendar,
+                        knowledge,
+                        facts: factHistory(events),
+                        party,
+                        display: (id) => lens.display(id),
+                        knowsPlace: viewKnowsPlace(
+                          map,
+                          lens.kind === "gm" ? null : lens.viewers,
+                          (id) => knowledge(id).claims,
+                        ),
+                      },
+                      ctx,
+                    ),
+                  map,
+                  unmet,
+                  ["USAGE"],
+                ),
+              { events: true },
+            ),
+          ["USAGE"],
         );
         // into or out of a container (M13), the party's reply is its stored line, the one path
         // every M13 command replies by (review m13 fixes 1 P2-A): a container the party did not

@@ -60,6 +60,7 @@ const campaign = async (pad = 0) => {
       "--entry",
       "a coin",
     ],
+    ["table", "add", "loot", "--from", "starter:items-gear"],
     ["add", "thing", "Lamp", "--id", "lamp", "--at", "lantern-inn"],
     ["learn", "wren", "the bell is cracked", "--from", "hooded-pilgrim"],
   ]) {
@@ -96,9 +97,29 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "equip @ lamp",
     "equip wren @",
     "distrust wren @",
+    "world routine @ --resume",
+    "world routine @ --home square --slot garbage",
+    "world routine @ --resume --home square",
   ],
-  vault: ["give @ --to tamsin", "learn @ x", "profile @", "bond @"],
-  idol: ["give @ --to tamsin", "learn @ x", "equip wren @"],
+  vault: [
+    "give @ --to tamsin",
+    "learn @ x",
+    "profile @",
+    "bond @",
+    "pay wren @ 1 mark",
+    "pay @ wren 1 mark",
+    "equip @ lamp",
+  ],
+  idol: [
+    "give @ --to tamsin",
+    "learn @ x",
+    "equip wren @",
+    "equip @ lamp",
+    "pay wren @ 1 mark",
+    "pay @ wren 1 mark",
+    "item roll loot --to @",
+    "record x --at @",
+  ],
   "secret-loot": [
     "table roll @ --who wren --reason x",
     "table roll @",
@@ -155,6 +176,22 @@ describe("an id of a hidden thing is refused as an id that names nothing (issue 
   );
 
   it(
+    "a bond read toward a hidden thing names what was typed, as a read toward an id nothing has does",
+    async () => {
+      // a read that succeeds echoes the id typed (a documented limit): the twins agree once it is
+      // written as X, and the hidden thing's own name is nowhere
+      for (const hidden of ["hooded-pilgrim", "vault", "idol"]) {
+        const as = (r: string, id: string) => r.replaceAll(id, "X");
+        const m = as(await reply(dir, ["bond", "wren", MISS]), MISS);
+        const h = as(await reply(dir, ["bond", "wren", hidden]), hidden);
+        expect(h, hidden).toBe(m);
+        expect(h).not.toMatch(/Vault|Idol|Sister Ide|hooded pilgrim/i);
+      }
+    },
+    120_000 * SLOW,
+  );
+
+  it(
     "the GM's reply keeps the specific refusal",
     async () => {
       const code = async (...args: string[]) => {
@@ -189,6 +226,12 @@ describe("an id of a hidden thing is refused as an id that names nothing (issue 
         await code("distrust", "wren", "hooded-pilgrim", "--gm-reply"),
       ).toBe("ok");
       expect(await code("table", "show", "secret-loot", "--gm")).toBe("ok");
+      expect(
+        await code("pay", "wren", "vault", "1", "mark", "--gm-reply"),
+      ).toBe("USAGE");
+      expect(await code("bond", "wren", "vault", "--gm")).toBe("ok");
+      const gmBond = await bardoIn(dir, "bond", "wren", "vault", "--gm");
+      expect(gmBond.stdout).toContain("Vault");
     },
     120_000 * SLOW,
   );

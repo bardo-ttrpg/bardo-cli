@@ -3,9 +3,11 @@ import {
   bondsIn,
   type Claim,
   defaultEngine,
+  type ErrorCode,
   eventContext,
   factHistory,
   hiddenFactions,
+  KIND_OR_PLACE,
   knownSets,
   membershipsIn,
   PARTY_KEY,
@@ -13,7 +15,6 @@ import {
   seenBondFacts,
   sightLogOf,
   standingAt,
-  VEILABLE,
   type ViewSpec,
 } from "@bardo/core";
 import { Effect } from "effect";
@@ -125,10 +126,16 @@ export const veiled = <A, R>(
   store: Store,
   gm: boolean,
   attempt: (unmet: ReadonlySet<string>) => Effect.Effect<A, BardoError, R>,
+  /** The command's own refusals that tell a hidden id too (core's `veil` takes the same). */
+  also: readonly ErrorCode[] = [],
 ) =>
   attempt(new Set()).pipe(
     Effect.catchIf(
-      (e) => !gm && VEILABLE.has(e.code),
+      (e) =>
+        !gm &&
+        (KIND_OR_PLACE.has(e.code) ||
+          e.code === "TOO_LARGE" ||
+          also.includes(e.code)),
       (e) =>
         Effect.flatMap(unmetOf(store, gm), (unmet) =>
           unmet.size === 0 ? Effect.fail(e) : attempt(unmet),

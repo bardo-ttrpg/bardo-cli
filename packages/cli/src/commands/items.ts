@@ -140,25 +140,30 @@ const equipping = (op: "equip" | "unequip") =>
             "slot" in input && input.slot !== undefined
               ? opt(input.slot)
               : null;
-          const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
-            store.commit((ctx) =>
-              veil(
-                (entities) =>
-                  decideEquip(
-                    { who: input.who, thing: input.thing, slot, op },
-                    {
-                      entities,
-                      calendar,
-                      party,
-                      gm: lens.kind === "gm",
-                      display: (id) => lens.display(id),
-                    },
-                    ctx,
-                  ),
-                map,
-                unmet,
+          const r = yield* veiled(
+            store,
+            lens.kind === "gm",
+            (unmet) =>
+              store.commit((ctx) =>
+                veil(
+                  (entities) =>
+                    decideEquip(
+                      { who: input.who, thing: input.thing, slot, op },
+                      {
+                        entities,
+                        calendar,
+                        party,
+                        gm: lens.kind === "gm",
+                        display: (id) => lens.display(id),
+                      },
+                      ctx,
+                    ),
+                  map,
+                  unmet,
+                  ["USAGE"],
+                ),
               ),
-            ),
+            ["USAGE"],
           );
           return yield* sightReply(store, lens, r, "equip", "equipLine");
         }),
@@ -327,18 +332,25 @@ const itemRoll = Command.make(
         const { party } = yield* store.config;
         const base = baseCurrencyOf(yield* packOf(store));
         const files = yield* tableFiles(store);
-        const r = yield* store.commit((ctx) =>
-          decideItemRoll(
-            {
-              table: input.table,
-              to: opt(input.to),
-              at: opt(input.at),
-              reason: opt(input.reason),
-              gm: input.gm,
-            },
-            { files, entities: map, paths, calendar, party, base },
-            ctx,
-            cryptoRng,
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commit((ctx) =>
+            veil(
+              (entities) =>
+                decideItemRoll(
+                  {
+                    table: input.table,
+                    to: opt(input.to),
+                    at: opt(input.at),
+                    reason: opt(input.reason),
+                    gm: input.gm,
+                  },
+                  { files, entities, paths, calendar, party, base },
+                  ctx,
+                  cryptoRng,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         return yield* sightReply(store, lens, r, "item", "itemLine");

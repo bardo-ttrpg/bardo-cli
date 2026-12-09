@@ -56,10 +56,17 @@ const show = (input: {
       if (v.hide.has(input.holder))
         return yield* fromRefusal(moduleOffRefusal(FACTIONS));
       const toward = input.toward === PARTY_WORD ? PARTY_KEY : input.toward;
-      const bonds = v
-        .bondsOf(input.holder)
-        .filter((b) => toward === null || b.toward === toward);
-      const name = v.name;
+      // a bond toward what the party has not met or found reads as one toward an id nothing has:
+      // none, and named as typed (issue #137)
+      const hiddenToward =
+        toward !== null && v.entities.has(toward) && !v.meets(toward);
+      const bonds = hiddenToward
+        ? []
+        : v
+            .bondsOf(input.holder)
+            .filter((b) => toward === null || b.toward === toward);
+      const name = (id: string) =>
+        hiddenToward && id === toward ? id : v.name(id);
       const who = lens.display(input.holder);
       const data = {
         id: who.id ?? null,
