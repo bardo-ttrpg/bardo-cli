@@ -27,6 +27,14 @@ import {
   type Ref,
   secretFact,
 } from "../knowledge/knowledge.ts";
+import {
+  badLine,
+  engineOf,
+  type FileWrite,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import {
   type EndedSeen,
@@ -52,14 +60,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import {
-  badLine,
-  engineOf,
-  type FileWrite,
-  type Plan,
-  plan,
-  validLine,
-} from "./plan.ts";
 import { knowledgeWrite } from "./record.ts";
 import { believedFacts, type Seen } from "./set.ts";
 

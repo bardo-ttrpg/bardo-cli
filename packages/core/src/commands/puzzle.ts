@@ -2,6 +2,7 @@ import { isValidId } from "../campaign/path.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import { MADE_TAIL } from "../hash.ts";
 import type { FactChange } from "../log/factChanges.ts";
+import { engineOf, type FileWrite, type Plan, plan } from "../plan.ts";
 import type { EngineState } from "../state.ts";
 import {
   MAX_HINTS,
@@ -16,7 +17,6 @@ import {
 } from "../story/puzzles.ts";
 import type { Quest } from "../story/quests.ts";
 import type { CommitContext } from "../world.ts";
-import { engineOf, type FileWrite, type Plan, plan } from "./plan.ts";
 import { decideQuestStep } from "./quest.ts";
 
 /** What a puzzle command reads besides the engine state: the party, and the quests a solve may move on. */

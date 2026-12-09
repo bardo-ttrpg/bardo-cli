@@ -5,15 +5,10 @@
  * it is never undone (undo while paused rewinds the game, and the pause stays), and resume ends
  * it. Its reason is the GM's alone.
  */
-import {
-  badLine,
-  type Noop,
-  type Plan,
-  plan,
-  validLine,
-} from "../commands/plan.ts";
+
 import { type Refusal, refuse } from "../errors.ts";
 import type { EventLine } from "../log/events.ts";
+import { badLine, type Noop, type Plan, plan, validLine } from "../plan.ts";
 
 export interface Pause {
   /** The event that paused the game. */

@@ -1,9 +1,9 @@
-import { type FileWrite, isRemoval } from "../commands/plan.ts";
 import {
   type EntityHeader,
   parseEntityFile,
   serializeEntityFile,
 } from "../entity/entityFile.ts";
+import { type FileWrite, isRemoval } from "../plan.ts";
 import type { EngineState, Fight, Mask, Timer, Told } from "../state.ts";
 import type { Lens } from "../views/lens.ts";
 import { perceivers, presentAt } from "../world/perception.ts";

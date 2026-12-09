@@ -14,13 +14,13 @@ import {
   decideUpgrade,
   upgradedConfigText,
 } from "../src/commands/module.ts";
-import type { Noop, Plan } from "../src/commands/plan.ts";
 import {
   decideModulesAnswer,
   decideSetupAnswer,
   setupView,
 } from "../src/commands/setup.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
+import type { Noop, Plan } from "../src/plan.ts";
 
 const NO_FIGHT = { fighting: false, tables: new Map() } as const;
 

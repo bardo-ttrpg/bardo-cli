@@ -21,6 +21,7 @@ import {
   inFight,
   oneSideLeft,
 } from "../fight/tracker.ts";
+import type { FileWrite, RollDraft } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import {
   COST,
@@ -59,7 +60,6 @@ import { partyHolder } from "../views/held.ts";
 import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
 import type { Entity } from "../world.ts";
 import { MAX_COUNTER } from "./counter.ts";
-import type { FileWrite, RollDraft } from "./plan.ts";
 import { addsSecretStat, rollIdFor, statsOf } from "./stats.ts";
 
 /** What a check's effects may read and change besides the two sides. */

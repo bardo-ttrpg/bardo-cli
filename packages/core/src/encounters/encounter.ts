@@ -1,5 +1,3 @@
-import type { Plan, RollDraft } from "../commands/plan.ts";
-import { engineOf } from "../commands/plan.ts";
 import { believedFacts, type Seen } from "../commands/set.ts";
 import { rollIdFor } from "../commands/stats.ts";
 import {
@@ -13,6 +11,8 @@ import {
 import { parseExpr, rollExpr } from "../dice/expr.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
+import type { Plan, RollDraft } from "../plan.ts";
+import { engineOf } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { rollTable, tableRollIssue } from "../tables/roll.ts";
 import type { Table } from "../tables/table.ts";

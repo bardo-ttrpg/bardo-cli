@@ -8,6 +8,7 @@ import {
   modulesOn,
   withModules,
 } from "../modules/enabled.ts";
+import { type Noop, type Plan, plan } from "../plan.ts";
 import { PLAYERS } from "../players/players.ts";
 import {
   LIMITS_PATH,
@@ -45,7 +46,6 @@ import {
   type SwitchWorld,
   switchedOnFiles,
 } from "./module.ts";
-import { type Noop, type Plan, plan } from "./plan.ts";
 
 /**
  * The commands (as an event names them) that may run while a campaign is in setup: those with a

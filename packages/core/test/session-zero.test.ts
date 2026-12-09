@@ -4,7 +4,6 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { validateWrite } from "../src/campaign/fileKinds.ts";
-import type { Noop, Plan } from "../src/commands/plan.ts";
 import {
   decideModulesAnswer,
   decideSetupAnswer,
@@ -25,6 +24,7 @@ import { isWritablePath } from "../src/commands/undo.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
 import type { EventLine } from "../src/log/events.ts";
 import { EVENT_SPECS } from "../src/log/registry.ts";
+import type { Noop, Plan } from "../src/plan.ts";
 import {
   MAX_ANSWER,
   newSessionZero,

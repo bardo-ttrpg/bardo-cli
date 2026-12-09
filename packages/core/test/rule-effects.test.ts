@@ -4,7 +4,6 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import type { EffectWorld } from "../src/commands/effects.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import {
   decideRoll,
   effectsView,
@@ -16,6 +15,7 @@ import {
 import { decideRulesAdd, ruleShow } from "../src/commands/rules.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
+import type { Plan } from "../src/plan.ts";
 import type { Rng } from "../src/rng.ts";
 import {
   actionText,

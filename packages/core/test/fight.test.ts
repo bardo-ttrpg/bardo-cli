@@ -12,10 +12,10 @@ import {
   decideFightStart,
   decideFightTurn,
 } from "../src/commands/fight.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
 import { tally, tallyText } from "../src/fight/tally.ts";
+import type { Plan } from "../src/plan.ts";
 import { scriptedRng } from "../src/rng.ts";
 import { defaultEngine, type EngineState, type Fight } from "../src/state.ts";
 import type { CommitContext, Entity } from "../src/world.ts";

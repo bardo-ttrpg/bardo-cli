@@ -35,6 +35,16 @@ import type { ViewCount } from "../fight/viewCount.ts";
 import { elementAt, isRecord } from "../guards.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
 import { rollPerceives } from "../log/perceived.ts";
+import {
+  badLine,
+  engineOf,
+  type FileWrite,
+  type Noop,
+  type Plan,
+  plan,
+  type RollDraft,
+  validLine,
+} from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { simData, simRecord, simStateOf } from "../sim/output.ts";
 import type { SimRun, SimWorld } from "../sim/tick.ts";
@@ -64,16 +74,6 @@ import { fightPerceivers, placeOf } from "../world/perception.ts";
 import { routineWhere, standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import type { AppliedEffect } from "./effects.ts";
-import {
-  badLine,
-  engineOf,
-  type FileWrite,
-  type Noop,
-  type Plan,
-  plan,
-  type RollDraft,
-  validLine,
-} from "./plan.ts";
 import { partyPlace } from "./record.ts";
 import { addsSecretStat, rollIdFor, statsOf } from "./stats.ts";
 import { type FiredView, firedData, firedView, passedData } from "./time.ts";

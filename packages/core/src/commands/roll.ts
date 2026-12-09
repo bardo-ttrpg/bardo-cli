@@ -8,6 +8,13 @@ import {
 } from "../dice/expr.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { SOMEONE } from "../log/perceived.ts";
+import {
+  badLine,
+  type Plan,
+  plan,
+  type RollDraft,
+  validLine,
+} from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { parseModifier } from "../rules/effects.ts";
 import { resolveCheck, resolveOpposed, type Winner } from "../rules/resolve.ts";
@@ -42,7 +49,6 @@ import {
   namesTarget,
   type Sides,
 } from "./effects.ts";
-import { badLine, type Plan, plan, type RollDraft, validLine } from "./plan.ts";
 import { leakRefusal } from "./playSession.ts";
 import type { RecapLeak } from "./recap.ts";
 import { addsSecretStat, rollIdFor, statsOf } from "./stats.ts";

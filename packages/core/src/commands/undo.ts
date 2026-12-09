@@ -11,6 +11,7 @@ import { isSha256, type Sha256, sha256Hex } from "../hash.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import type { DiceLine, EventLine } from "../log/events.ts";
 import { isSeq, undoTarget } from "../log/events.ts";
+import { engineOf, type FileWrite, type Plan, plan } from "../plan.ts";
 import { printedNumber } from "../playerView/numbering.ts";
 import { firedKey } from "../playerView/reply.ts";
 import { undoneAsSeen } from "../playerView/undo.ts";
@@ -23,7 +24,6 @@ import type { Lens, Shown } from "../views/lens.ts";
 import { perceivedBy } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
 import { eventContext, shownEvent } from "./history.ts";
-import { engineOf, type FileWrite, type Plan, plan } from "./plan.ts";
 
 export interface UndoOutput {
   readonly undid: number;

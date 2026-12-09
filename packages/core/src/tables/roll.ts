@@ -1,5 +1,5 @@
-import type { RollDraft } from "../commands/plan.ts";
 import { type ExprResult, parseExpr, rollExpr } from "../dice/expr.ts";
+import type { RollDraft } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import {
   diceNotation,

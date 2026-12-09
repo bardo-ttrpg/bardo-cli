@@ -1,9 +1,9 @@
-import type { RolledTerm } from "../dice/expr.ts";
-import type { Warning } from "../errors.ts";
-import type { Sha256 } from "../hash.ts";
-import { defaultEngine, type EngineState } from "../state.ts";
-import { COMMENT_MARK, LINE_CONTROL, PROSE_CONTROL } from "../text.ts";
-import type { CommitContext } from "../world.ts";
+import type { RolledTerm } from "./dice/expr.ts";
+import type { Warning } from "./errors.ts";
+import type { Sha256 } from "./hash.ts";
+import { defaultEngine, type EngineState } from "./state.ts";
+import { COMMENT_MARK, LINE_CONTROL, PROSE_CONTROL } from "./text.ts";
+import type { CommitContext } from "./world.ts";
 
 export interface RollDraft {
   readonly id: string;

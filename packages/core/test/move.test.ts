@@ -2,10 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { decideMove, decideRoute, decideTravel } from "../src/commands/move.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import { decideSchedule } from "../src/commands/time.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
+import type { Plan } from "../src/plan.ts";
 import { defaultEngine, type EngineState } from "../src/state.ts";
 import type { CommitContext, Entity, Knowledge } from "../src/world.ts";
 import { written } from "./helpers.ts";

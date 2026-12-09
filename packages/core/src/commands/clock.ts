@@ -4,6 +4,14 @@ import { mayBeUnread, type Unread } from "../entity/entityFile.ts";
 import { type Refusal, refuse, type Warning } from "../errors.ts";
 import type { EventLine } from "../log/events.ts";
 import type { FactChange } from "../log/factChanges.ts";
+import {
+  badLine,
+  engineOf,
+  type Noop,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import type { EngineState } from "../state.ts";
 import {
   clockLine,
@@ -25,14 +33,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import {
-  badLine,
-  engineOf,
-  type Noop,
-  type Plan,
-  plan,
-  validLine,
-} from "./plan.ts";
 import { type Beliefs, believedAt, type Seen } from "./set.ts";
 
 export interface ClockWorld {

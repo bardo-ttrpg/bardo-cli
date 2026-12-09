@@ -1,6 +1,13 @@
 import { canonicalExpr, statNames } from "../dice/expr.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import { takesPart } from "../fight/roundsHolder.ts";
+import {
+  engineOf,
+  type FileWrite,
+  type Plan,
+  plan,
+  type RollDraft,
+} from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import {
   ACTIVITY_ISSUE_TEXT,
@@ -30,13 +37,6 @@ import {
   type EffectWorld,
   effectsRefusal,
 } from "./effects.ts";
-import {
-  engineOf,
-  type FileWrite,
-  type Plan,
-  plan,
-  type RollDraft,
-} from "./plan.ts";
 import { checkRule, type RollWorld } from "./roll.ts";
 import { rollIdFor, statsOf } from "./stats.ts";
 import {

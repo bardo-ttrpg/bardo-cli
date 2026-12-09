@@ -5,6 +5,14 @@ import {
 } from "../encounters/conditions.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import type { EventLine } from "../log/events.ts";
+import {
+  badLine,
+  engineOf,
+  type Plan,
+  plan,
+  validLine,
+  validProse,
+} from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import {
   rollTable,
@@ -33,14 +41,6 @@ import {
 import type { CalendarDef } from "../time/calendar.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import {
-  badLine,
-  engineOf,
-  type Plan,
-  plan,
-  validLine,
-  validProse,
-} from "./plan.ts";
 import { rollIdFor } from "./stats.ts";
 
 /** tables/<id>.md as the CLI read it: its text and parse, or null when there is none. */

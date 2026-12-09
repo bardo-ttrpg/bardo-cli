@@ -2,9 +2,9 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { decideAdd } from "../src/commands/add.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import { isRefusal } from "../src/errors.ts";
 import { parseKnowledge, visibleClaims } from "../src/knowledge/knowledge.ts";
+import type { Plan } from "../src/plan.ts";
 import { gmOnlyText, stripForPlayer, stripGmOnly } from "../src/secrets.ts";
 import { written } from "./helpers.ts";
 

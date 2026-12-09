@@ -31,6 +31,14 @@ import {
 } from "../entity/inventory.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { isModuleOn, moduleOffRefusal } from "../modules/enabled.ts";
+import {
+  badLine,
+  engineOf,
+  type Plan,
+  plan,
+  validLine,
+  validProse,
+} from "../plan.ts";
 import { gmSection } from "../secrets.ts";
 import { hasControl, utf8Length } from "../text.ts";
 import {
@@ -43,14 +51,6 @@ import {
   shownAsHoldsOtherName,
 } from "../views/lens.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import {
-  badLine,
-  engineOf,
-  type Plan,
-  plan,
-  validLine,
-  validProse,
-} from "./plan.ts";
 
 export interface AddInput {
   readonly kind: EntityKind;

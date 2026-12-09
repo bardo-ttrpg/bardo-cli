@@ -9,7 +9,6 @@ import { validateWrite } from "../src/campaign/fileKinds.ts";
 import { isValidId } from "../src/campaign/path.ts";
 import { decideAdd } from "../src/commands/add.ts";
 import { decideLearn } from "../src/commands/learn.ts";
-import { isRemoval, type Plan } from "../src/commands/plan.ts";
 import { decideRecord } from "../src/commands/record.ts";
 import { decideRoll } from "../src/commands/roll.ts";
 import { appendSessionLine } from "../src/commands/session.ts";
@@ -27,6 +26,7 @@ import {
   rerollOf,
   undoTarget,
 } from "../src/log/events.ts";
+import { isRemoval, type Plan } from "../src/plan.ts";
 import { seenRerollOf, seenRerolls } from "../src/playerView/rerolls.ts";
 import { scriptedRng } from "../src/rng.ts";
 import { parseRuleFile } from "../src/rules/rule.ts";

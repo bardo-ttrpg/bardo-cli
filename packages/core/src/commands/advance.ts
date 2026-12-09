@@ -15,6 +15,7 @@ import { type Refusal, refuse } from "../errors.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import { changeText } from "../log/factChanges.ts";
 import { counterChangeWords, isSecretCounter } from "../log/heldText.ts";
+import { badLine, type Plan, plan, validLine } from "../plan.ts";
 import {
   ABILITY_PREFIX,
   type AdvancementRule,
@@ -26,7 +27,6 @@ import type { CalendarDef } from "../time/calendar.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
 import { type CounterOutput, decideCounter, MAX_COUNTER } from "./counter.ts";
-import { badLine, type Plan, plan, validLine } from "./plan.ts";
 import { type Beliefs, believedAt } from "./set.ts";
 
 export const MAX_XP_STEP = 1_000_000;

@@ -3,6 +3,7 @@ import { mayBeUnread, type Unread } from "../entity/entityFile.ts";
 import { isRefusal, madeIdTaken, type Refusal, refuse } from "../errors.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import { undoneSeqs } from "../log/events.ts";
+import { engineOf, type Plan, plan } from "../plan.ts";
 import type { EngineState } from "../state.ts";
 import {
   type Clue,
@@ -27,7 +28,6 @@ import { type ClockView, clockView } from "../time/clock.ts";
 import { formatDuration } from "../time/duration.ts";
 import { type Lens, redactStrings, type Shown } from "../views/lens.ts";
 import { type CommitContext, type Entity, saltOf } from "../world.ts";
-import { engineOf, type Plan, plan } from "./plan.ts";
 import { decideSchedule } from "./time.ts";
 
 /** What every quest event stores: enough for history to tell who may see it, never its text. */

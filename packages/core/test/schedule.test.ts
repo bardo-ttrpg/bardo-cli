@@ -2,7 +2,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import {
   decideCancel,
   decideSchedule,
@@ -11,6 +10,7 @@ import {
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal, type Refusal, warningsSeen } from "../src/errors.ts";
 import { parseKnowledge } from "../src/knowledge/knowledge.ts";
+import type { Plan } from "../src/plan.ts";
 import {
   type Consequence,
   defaultEngine,

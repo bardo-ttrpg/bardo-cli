@@ -4,7 +4,6 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { decideLearn, type LearnInput } from "../src/commands/learn.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
 import {
@@ -13,6 +12,7 @@ import {
   parseKnowledge,
   serializeKnowledge,
 } from "../src/knowledge/knowledge.ts";
+import type { Plan } from "../src/plan.ts";
 import { HIDDEN, makeLens, protectedOf } from "../src/views/lens.ts";
 import type { CommitContext, Entity, Knowledge } from "../src/world.ts";
 import { written } from "./helpers.ts";

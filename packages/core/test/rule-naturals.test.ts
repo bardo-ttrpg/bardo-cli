@@ -2,11 +2,11 @@
 // bottom band, whatever the total. They are part of the rule, so its approval covers them.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { Plan } from "../src/commands/plan.ts";
 import { decideRoll, type RuleLookup } from "../src/commands/roll.ts";
 import { decideRulesAdd, ruleShow } from "../src/commands/rules.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
+import type { Plan } from "../src/plan.ts";
 import { scriptedRng } from "../src/rng.ts";
 import { approveRuleText, parseRuleFile, ruleHash } from "../src/rules/rule.ts";
 import type { CommitContext, Entity } from "../src/world.ts";

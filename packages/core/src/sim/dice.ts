@@ -1,4 +1,4 @@
-import type { RollDraft } from "../commands/plan.ts";
+import type { RollDraft } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { rngFrom, subSeed, type WorldDna } from "../world/dna.ts";
 

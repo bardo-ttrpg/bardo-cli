@@ -2,7 +2,6 @@
 // the starter tables, and the table commands decided in core.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { Plan } from "../src/commands/plan.ts";
 import {
   crossIssueText,
   decideTableAdd,
@@ -15,6 +14,7 @@ import {
   tableShow,
 } from "../src/commands/table.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
+import type { Plan } from "../src/plan.ts";
 import { scriptedRng } from "../src/rng.ts";
 import { entryFor, MAX_TABLE_ROLLS, rollTable } from "../src/tables/roll.ts";
 import { STARTER_NAMES, starterTableText } from "../src/tables/starter.ts";

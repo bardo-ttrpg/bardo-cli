@@ -18,6 +18,13 @@ import {
   knownLanguage,
   type Tongues,
 } from "../languages/speakers.ts";
+import {
+  badLine,
+  type FileWrite,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import { utf8Length } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import type { Lens } from "../views/lens.ts";
@@ -29,7 +36,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import { badLine, type FileWrite, type Plan, plan, validLine } from "./plan.ts";
 import { appendSessionLine, sessionPath } from "./session.ts";
 
 export interface RecordInput {
