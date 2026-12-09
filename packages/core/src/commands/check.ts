@@ -1109,10 +1109,11 @@ export function checkCampaign(input: CheckInput): CheckReport {
         : [];
     });
     const one = gaps.length === 1 && !gaps[0]?.includes("-");
+    // a player's report names no number: the campaign's would be one it may not know (#96)
     if (gaps.length)
       warn(
         "EVENTS_MISSING",
-        `${one ? "Event" : "Events"} ${gaps.join(", ")} ${one ? "is" : "are"} not in the event log: lines were deleted from it, or a command stopped and its .bardo/pending.json was removed by hand. If lines were deleted, put the log back from a copy or version control; history skips the missing events.`,
+        `${input.gm !== true ? (one ? "An event is" : "Events are") : `${one ? "Event" : "Events"} ${gaps.join(", ")} ${one ? "is" : "are"}`} not in the event log: lines were deleted from it, or a command stopped and its .bardo/pending.json was removed by hand. If lines were deleted, put the log back from a copy or version control; history skips the missing events.`,
         ".bardo/events.jsonl",
       );
   }
@@ -1126,7 +1127,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
       if (!rollLines.has(id))
         err(
           "ROLL_NOT_LOGGED",
-          `Event ${e.seq} made roll ${id}, which is not in the dice log.`,
+          input.gm === true
+            ? `Event ${e.seq} made roll ${id}, which is not in the dice log.`
+            : "An event made a roll that is not in the dice log.",
           ".bardo/dice.jsonl",
         );
     }
@@ -1134,7 +1137,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
     if (madeBy.get(d.id) !== d.seq)
       err(
         "ROLL_WITHOUT_EVENT",
-        `Roll ${d.id} is in the dice log, but event ${d.seq} did not make it.`,
+        input.gm === true
+          ? `Roll ${d.id} is in the dice log, but event ${d.seq} did not make it.`
+          : "A roll in the dice log was not made by the event it names.",
         ".bardo/dice.jsonl",
       );
   const voided = voidedRolls(input.dice.lines);

@@ -4,6 +4,7 @@ import {
   type Lens,
   markData,
   printedNumber,
+  printedRoll,
   redactDeep,
   redactStrings,
   sightLogOf,
@@ -490,11 +491,23 @@ const rendered = (
 };
 
 /**
- * The count a player's reply carries as its `revision` (#96): how many events the party view saw a
- * line of, up to the latest one, as its own history numbers them (printedNumber), or 0. The
- * campaign's count would move when a hidden event was logged.
+ * What a player's reply counts by its view (#96): its `revision` (how many events the party view
+ * saw a line of, up to the latest one, as its own history numbers them, or 0), and `ids`, which
+ * prints the ids it names by the view's numbers: `ev-N` and `r-N` carry the campaign's own
+ * counter, so a hidden event or roll would move them.
  */
-const viewRevision = (
+interface ViewCount {
+  readonly revision: number;
+  readonly ids: (value: unknown) => unknown;
+  /** A text a command wrote itself, which names the events its own data does (`Recorded ev-9`). */
+  readonly textIds: (text: string, data: unknown) => string;
+}
+const noIds: ViewCount = { revision: 0, ids: (v) => v, textIds: (t) => t };
+
+const ROLL_ID = /\br-\d+(?:-\d+|-w\d+)?\b/g;
+const EVENT_ID = /^ev-(\d+)$/;
+
+const viewCount = (
   store: Store,
   party: { readonly lens: Lens; readonly claims: readonly Claim[] },
   as: string | undefined,
@@ -505,18 +518,54 @@ const viewRevision = (
       as === undefined
         ? party
         : yield* viewLens(store, { kind: "character", id: as }, "optional");
-    if (built === null) return 0;
+    if (built === null) return noIds;
     const logs = yield* Effect.result(store.logs);
-    if (logs._tag === "Failure") return 0;
+    if (logs._tag === "Failure") return noIds;
     const log = sightLogOf(built.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
       claims: built.claims,
     });
+    const view = as === undefined ? "party" : "character";
+    const num = printedNumber(log, view);
+    const roll = printedRoll(log, view);
     const seen = log.filter((s) => s.sight.line !== null).at(-1);
-    return seen === undefined
-      ? 0
-      : printedNumber(log, as === undefined ? "party" : "character")(seen.seq);
+    // a roll id is read anywhere in a string, an event id only in a field that holds nothing
+    // else: history, brief and search print the view's number in theirs already
+    const event = (id: string) => `ev-${num(Number(id.slice(3)))}`;
+    const eventsOf = (value: unknown): string[] =>
+      Array.isArray(value)
+        ? value.flatMap(eventsOf)
+        : typeof value === "object" && value !== null
+          ? Object.entries(value).flatMap(([k, v]) =>
+              (k === "event" || k === "eventId") &&
+              typeof v === "string" &&
+              EVENT_ID.test(v)
+                ? [v]
+                : eventsOf(v),
+            )
+          : [];
+    const ids = (value: unknown): unknown => {
+      if (typeof value === "string") return value.replace(ROLL_ID, roll);
+      if (Array.isArray(value)) return value.map(ids);
+      if (typeof value !== "object" || value === null) return value;
+      return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => {
+          const own =
+            (k === "event" || k === "eventId") &&
+            typeof v === "string" &&
+            EVENT_ID.test(v);
+          return [k, own ? event(v as string) : ids(v)];
+        }),
+      );
+    };
+    const textIds = (text: string, data: unknown) => {
+      const own = new Set(eventsOf(data));
+      return (ids(text) as string).replace(/\bev-\d+\b/g, (m) =>
+        own.has(m) ? event(m) : m,
+      );
+    };
+    return { revision: seen === undefined ? 0 : num(seen.seq), ids, textIds };
   });
 
 export const protect = (outcome: Outcome) =>
@@ -593,39 +642,52 @@ export const protect = (outcome: Outcome) =>
           (t) => lens.redact(t) !== t,
         ),
       };
-    const r = rendered(
-      sanitizeOutcome(o, (k) => lens.redact(k)),
-      (d) => redactStrings(lens, d),
-      recorded,
-      false,
-      true,
-    );
-    const p = r.outcome;
-    if (!p.ok)
-      return failed(new BardoError(errorShown(p.error, (t) => lens.redact(t))));
-    const s = p.success;
     // a player's reply counts the events its view saw (a GM's reply, --gm or --gm-reply, returned
     // above with the campaign's count). --as names a character everywhere; --for only in brief
     // (elsewhere it is a duration: 10m, 7d)
     const typed = lensing.invocation().typed;
     const as =
       typed.find((t) => t.label === "--as")?.value ??
-      (s.command === "brief"
+      (o.ok && o.success.command === "brief"
         ? typed.find((t) => t.label === "--for")?.value
         : undefined);
-    const revision = yield* viewRevision(lensing.store, viewing, as);
+    const counted = yield* viewCount(lensing.store, viewing, as);
+    // the guide's examples hold ids of their own (`r-5`): they name no roll of the campaign
+    const { revision, ids, textIds } =
+      o.ok && o.success.command === "guide"
+        ? { ...noIds, revision: counted.revision }
+        : counted;
+    const r = rendered(
+      sanitizeOutcome(o, (k) => lens.redact(k)),
+      (d) => ids(redactStrings(lens, d)),
+      recorded,
+      false,
+      true,
+    );
+    const p = r.outcome;
+    if (!p.ok)
+      return failed(
+        new BardoError(
+          errorShown(p.error, (t) => ids(lens.redact(t)) as string),
+        ),
+      );
+    const s = p.success;
     const pathsHidden = hidesPath(lens, s.data) || hidesPath(lens, s.warnings);
     return printed({
       ...s,
       revision,
       ...(s.error === undefined
         ? {}
-        : { error: errorShown(s.error, (t) => lens.redact(t)) }),
-      data: redactDeep(lens, s.data),
+        : {
+            error: errorShown(s.error, (t) => ids(lens.redact(t)) as string),
+          }),
+      data: ids(redactDeep(lens, s.data)),
       warnings: [
-        ...redactWarnings(lens, s.warnings),
+        ...(ids(redactWarnings(lens, s.warnings)) as typeof s.warnings),
         ...(pathsHidden ? [PATHS_HIDDEN] : []),
       ],
-      text: r.fromData ? lastNet(lens, s.text, r.marked) : lens.redact(s.text),
+      text: r.fromData
+        ? lastNet(lens, s.text, r.marked)
+        : textIds(lens.redact(s.text), s.data),
     });
   });

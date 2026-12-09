@@ -101,7 +101,9 @@ describe("bardo roll --gm", () => {
       "--json",
     );
     expect(mine.json?.warnings).toEqual([]);
-    expect(mine.stdout).not.toContain("r-1");
+    // its id is the view's own number (the first roll it saw), never the campaign's r-2 (#96)
+    expect(mine.json?.data).toMatchObject({ id: "r-1" });
+    expect(mine.stdout).not.toContain("r-2");
     const all = views.join("\n");
     expect(all).not.toMatch(/zqvault|\br-1\b|\b(98[89]|99[01])\b/);
     const told = await bardoIn(dir, "history", "--gm", "--rolls", "--json");
@@ -168,7 +170,8 @@ describe("bardo roll --gm", () => {
                 outs.push((await bardoIn(dir, ...args)).stdout);
               const all = outs.join("\n");
               expect(all).not.toMatch(new RegExp(`\\b${total}\\b`));
-              for (const o of outs) expect(o).not.toMatch(/\br-1\b|REROLL/);
+              // the player's own roll is the first the view saw: r-1, never the campaign's r-2 (#96)
+              for (const o of outs) expect(o).not.toMatch(/\br-2\b|REROLL/);
             } finally {
               cleanup(join(dir, ".."));
             }

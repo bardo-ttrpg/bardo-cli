@@ -37,7 +37,7 @@ const rerolls = async (dir: string, ...flags: string[]) => {
   const r = await bardoIn(dir, "history", "--rolls", "--json", ...flags);
   return (
     r.json as unknown as { data: { rolls: { rerollOf: string | null }[] } }
-  ).data.rolls.map((x) => x.rerollOf);
+  ).data.rolls.map((x) => (x.rerollOf === null ? null : "r-N")); // a player's roll ids are its own numbers (#96), the GM's the campaign's: only whether a roll repeats is compared
 };
 
 describe("hidden names written as words, in stored sights (issue #66)", () => {

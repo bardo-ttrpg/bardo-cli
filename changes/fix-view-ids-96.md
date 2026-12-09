@@ -1,0 +1,3 @@
+### Fixed
+
+- A player's reply names events and rolls by the view's own numbers, not the campaign's counter: `ev-N` in `record`'s reply (`data.event`, "Recorded ev-N") and the other replies that name their event, and `r-N` roll ids in `roll`, `history --rolls`, the session draft, REROLL warnings and `check` are the place among the events or rolls the view saw (an id of one it never saw reads `ev-0` or `r-0`), so a GM-only roll or event no longer shifts them (#96). A party's `bardo check` on a damaged campaign says "an event" and "a roll" instead of naming numbers. The GM's replies keep the campaign's ids; ids of things made (threads, clues, claims) follow later.

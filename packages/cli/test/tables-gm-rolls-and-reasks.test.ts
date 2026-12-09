@@ -156,7 +156,8 @@ describe("P1-1: a GM roll and a party roll of the same thing", () => {
           (w) => w.code === "REROLL",
         ),
       ).toMatchObject([
-        { message: expect.stringMatching(new RegExp(`\\b${first.id}\\b`)) },
+        // the party's first roll, by the view's own number (#96)
+        { message: expect.stringMatching(/\br-1\b/) },
       ]);
       expect(mentions(JSON.stringify(third.json), peek.id)).toBe(false);
     });

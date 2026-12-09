@@ -991,7 +991,7 @@ describe("undo", () => {
       data: {
         rolls: [
           { id: "r-1", voided: true, rerollOf: null },
-          { id: "r-3", voided: false, rerollOf: "r-1" },
+          { id: "r-2", voided: false, rerollOf: "r-1" }, // the view's own numbers (#96)
         ],
       },
     });

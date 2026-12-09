@@ -49,12 +49,9 @@ const twins = async () => {
 const reply = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args, "--json");
   expect(r.json, args.join(" ")).not.toBeNull();
-  // the two campaigns are played at different moments, and ids made from the campaign's own
-  // counter are step 4 of #96 (ids): `ev-N`, `k_` and `clN` ids are masked, so only `revision`
-  // and the rest of the reply are under test here
+  // ids made from the campaign's own counter (`k_`, `clN`) are step 4b of #96: `k_` ids are masked
   return r.stdout
     .replace(/"ts":"[^"]*"/g, '"ts":""')
-    .replace(/\bev-\d+\b/g, "ev-N")
     .replace(/\bk_[0-9a-f]+\b/g, "k_ID");
 };
 const revisionOf = (stdout: string) =>
@@ -155,9 +152,8 @@ describe("a player's revision is the view's own count (issue #96)", () => {
     },
     120_000 * SLOW,
   );
-  // step 4 of #96: a record's reply names its event by the campaign's id (ev-3, ev-8), which
-  // moves with a hidden event. This test passes (it.fails) until step 4 fixes that, then flips.
-  it.fails(
+  // step 4a of #96: a record's reply names its event by the view's number, not the campaign's
+  it(
     "a record's event id is the same in both",
     async () => {
       const [a, b] = await twins();

@@ -19,11 +19,11 @@ Order: Wren ([hidden]), Hollis (14), a hooded pilgrim ([hidden])
 
 $ bardo undo
 exit 0
-Undid event 2 (fight: Fight started: Wren, Hollis (14), a hooded pilgrim (10). Round 1: Wren's turn). Voided: r-3, r-3-2, r-3-3.
+Undid event 2 (fight: Fight started: Wren, Hollis (14), a hooded pilgrim (10). Round 1: Wren's turn). Voided: r-1, r-2, r-3.
 
 $ bardo fight start wren hooded-pilgrim hollis --initiative 2d6+HP --json
 exit 0
-{"ok":true,"command":"fight","revision":4,"data":{"action":"start","round":1,"turns":0,"current":{"id":"wren","name":"Wren"},"order":[{"id":"wren","init":"[hidden]","in":true,"name":"Wren"},{"init":"[hidden]","in":true,"name":"a hooded pilgrim"},{"id":"hollis","init":14,"in":true,"name":"Hollis"}],"rolls":[{"id":"r-5","who":{"id":"wren","name":"Wren"},"expr":"2d6+HP","total":"[hidden]"},{"id":"r-5-2","who":{"name":"a hooded pilgrim"},"expr":"2d6+HP","total":"[hidden]"},{"id":"r-5-3","who":{"id":"hollis","name":"Hollis"},"expr":"2d6+HP","total":14}]},"warnings":[]}
+{"ok":true,"command":"fight","revision":4,"data":{"action":"start","round":1,"turns":0,"current":{"id":"wren","name":"Wren"},"order":[{"id":"wren","init":"[hidden]","in":true,"name":"Wren"},{"init":"[hidden]","in":true,"name":"a hooded pilgrim"},{"id":"hollis","init":14,"in":true,"name":"Hollis"}],"rolls":[{"id":"r-4","who":{"id":"wren","name":"Wren"},"expr":"2d6+HP","total":"[hidden]"},{"id":"r-5","who":{"name":"a hooded pilgrim"},"expr":"2d6+HP","total":"[hidden]"},{"id":"r-6","who":{"id":"hollis","name":"Hollis"},"expr":"2d6+HP","total":14}]},"warnings":[]}
 
 $ bardo fight
 exit 0
@@ -36,15 +36,15 @@ exit 0
 
 $ bardo roll --check struggle --who wren --reason Hit
 exit 0
-struggle: r-6: wren rolls 2d6[4,4] +GRIT(0) = 8 (trade) (Hit)
+struggle: r-7: wren rolls 2d6[4,4] +GRIT(0) = 8 (trade) (Hit)
 
 $ bardo roll --check struggle --who hooded-pilgrim
 exit 0
-struggle: r-7: hooded-pilgrim rolls 2d6[4,4] +GRIT(1) = 9 (trade)
+struggle: r-8: hooded-pilgrim rolls 2d6[4,4] +GRIT(1) = 9 (trade)
 
 $ bardo roll 2d6 --reason Plain
 exit 0
-r-8: GM rolls 2d6[6,3] = 9 (Plain)
+r-0: GM rolls 2d6[6,3] = 9 (Plain)
 
 $ bardo fight turn --note Steel rings
 exit 0

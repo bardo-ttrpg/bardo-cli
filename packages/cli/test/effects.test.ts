@@ -195,7 +195,8 @@ describe("rolling a check with effects", () => {
       if (data.band === "hit") {
         const dmg = fx.find((a) => a.counter === "hp");
         const roll = data.effects.rolls.find((x) => x.id === dmg?.roll);
-        expect(roll?.id).toBe(`r-${ev.seq}-2`);
+        // a player's reply numbers the rolls by the view (#96): the damage follows the check's
+        expect(roll?.id).toBe(`r-${Number(data.id.slice(2)) + 1}`);
         expect(dmg?.amount).toBe(-(roll?.total ?? 0));
         // an NPC's counter is the GM's: the party view shows how much it changed, not its values
         expect(dmg?.before).toBe("[hidden]");

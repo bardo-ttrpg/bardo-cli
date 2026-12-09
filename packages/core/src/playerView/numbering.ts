@@ -60,3 +60,31 @@ export const printedLine = (
         : line;
   };
 };
+
+/**
+ * A player view numbers the rolls it saw (those its sights list, or show the dice of) by their place among them (#96), as it numbers events: a
+ * roll id counts every roll the campaign made, GM-only ones included, so it would move when a
+ * hidden roll was logged. The id a view prints for a roll is `r-<place>`, or `r-0` for a roll it
+ * never saw; the GM's views, and `--gm --as`, keep the campaign's ids.
+ */
+export const rollNumbers = (
+  log: readonly SeenEvent[],
+): { readonly toView: (id: string) => number | null } => {
+  const byId = new Map<string, number>();
+  for (const s of log)
+    for (const id of [
+      ...s.sight.rolls,
+      ...(s.sight.dice ?? []).map((d) => d.id),
+    ])
+      if (!byId.has(id)) byId.set(id, byId.size + 1);
+  return { toView: (id) => byId.get(id) ?? null };
+};
+
+export const printedRoll = (
+  log: readonly SeenEvent[],
+  view: "party" | "character" | "gm",
+): ((id: string) => string) => {
+  if (view === "gm") return (id) => id;
+  const nums = rollNumbers(log);
+  return (id) => `r-${nums.toView(id) ?? 0}`;
+};
