@@ -91,15 +91,19 @@ const partyViews = async (dir: string) => {
   return out.join("\n");
 };
 /**
- * A player view numbers the rolls it lists 1, 2, 3... (#96): a GM-only roll takes no number, so
- * none of its place shows (the campaign's own id would; mentions of it are not told apart by
- * text, since the view's numbers reuse the same words).
+ * The roll id a party reply names, by the view's own numbers (#96): a GM-only roll takes no
+ * number, so the party's rolls count 1, 2, ... whatever the GM rolled between them. (The
+ * campaign's id of the GM roll cannot be looked for in the text: the view's numbers reuse the
+ * same words.)
  */
-const rollNumbersShown = async (dir: string) => {
-  const r = await bardoIn(dir, "history", "--rolls", "--json");
-  return dataOf<{ rolls: { id: string }[] }>(r).rolls.map((x) => x.id);
+const replyRoll = (r: Ran) => {
+  const d = dataOf<{
+    id?: string;
+    oracleRoll?: string;
+    tablePicks?: { pickRoll: string }[];
+  }>(r);
+  return d.oracleRoll ?? d.tablePicks?.[0]?.pickRoll ?? d.id;
 };
-const consecutive = (ids: string[]) => ids.map((_, i) => `r-${i + 1}`);
 
 describe("P1-1: a GM roll and a party roll of the same thing", () => {
   for (const [kind, args] of Object.entries(KINDS)) {
@@ -135,12 +139,13 @@ describe("P1-1: a GM roll and a party roll of the same thing", () => {
       const views = await partyViews(dir);
       expect(views).not.toContain("REROLL");
       expect(views).not.toMatch(/re-roll of/);
-      const shown = await rollNumbersShown(dir);
-      expect(shown).toEqual(consecutive(shown));
+      expect(replyRoll(party)).toBe("r-1");
     });
     it(`${kind}: the party first, then the GM — the GM's own output and views flag it, the party's do not`, async () => {
       const dir = await fresh();
-      expect((await bardoIn(dir, ...args)).code).toBe(0);
+      const own = await bardoIn(dir, ...args, "--json");
+      expect(own.code, own.stdout).toBe(0);
+      expect(replyRoll(own)).toBe("r-1");
       const first = await latest(dir);
       const gm = await bardoIn(dir, ...args, "--gm", "--json");
       expect(gm.code, gm.stdout).toBe(0);
@@ -157,8 +162,6 @@ describe("P1-1: a GM roll and a party roll of the same thing", () => {
       );
       const views = await partyViews(dir);
       expect(views).not.toContain("REROLL");
-      const shown = await rollNumbersShown(dir);
-      expect(shown).toEqual(consecutive(shown));
       // the party's own next roll repeats the party's first, as the party saw it
       const third = await bardoIn(dir, ...args, "--json");
       expect(
@@ -169,8 +172,12 @@ describe("P1-1: a GM roll and a party roll of the same thing", () => {
         // the party's first roll, by the view's own number (#96)
         { message: expect.stringMatching(/\br-1\b/) },
       ]);
-      const after = await rollNumbersShown(dir);
-      expect(after).toEqual(consecutive(after));
+      // as in a campaign where the GM never rolled (an oracle's twist die takes a number too)
+      const twin = await fresh();
+      expect((await bardoIn(twin, ...args)).code).toBe(0);
+      expect(replyRoll(third)).toBe(
+        replyRoll(await bardoIn(twin, ...args, "--json")),
+      );
     });
   }
 });
