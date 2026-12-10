@@ -5,6 +5,7 @@ import {
 } from "../entity/entityFile.ts";
 import { isRefusal, madeIdTaken, type Refusal, refuse } from "../errors.ts";
 import { type Claim, claimId, eventId } from "../knowledge/knowledge.ts";
+import { knowledgeWrite } from "../knowledge/write.ts";
 import {
   engineOf,
   type FileWrite,
@@ -42,7 +43,6 @@ import {
   saltOf,
 } from "../world.ts";
 import { questVisible, type Touch } from "./quest.ts";
-import { knowledgeWrite } from "./record.ts";
 
 const textRefusal = (what: string) =>
   refuse(

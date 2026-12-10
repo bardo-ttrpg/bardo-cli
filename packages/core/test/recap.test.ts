@@ -4,7 +4,8 @@
 // see, and no function word, ever counts.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { RUN_WORDS, recapChecker, STOP } from "../src/commands/recap.ts";
+import { RUN_WORDS, recapChecker } from "../src/commands/recap.ts";
+import { STOP } from "../src/safety/recapLeak.ts";
 
 // GM notes in ordinary GM style (review m10-fixes P2-1), and the shipped example's
 const NOTES = [

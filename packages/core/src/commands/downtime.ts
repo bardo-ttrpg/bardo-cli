@@ -7,6 +7,7 @@ import {
   type Plan,
   plan,
   type RollDraft,
+  rollIdFor,
 } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import {
@@ -38,7 +39,7 @@ import {
   effectsRefusal,
 } from "./effects.ts";
 import { checkRule, type RollWorld } from "./roll.ts";
-import { rollIdFor, statsOf } from "./stats.ts";
+import { statsOf } from "./stats.ts";
 import {
   decideTimeAdvance,
   firedView,

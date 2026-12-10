@@ -1,13 +1,13 @@
 import type { Claim } from "../knowledge/knowledge.ts";
 import type { DiceLine, EventLine } from "../log/events.ts";
 import { namedInLog } from "../playerView/known.ts";
+import type { EventContext } from "../sight/history.ts";
 import { sightLogOf } from "../sight/perceive.ts";
 import type { SeenEvent } from "../sight/sight.ts";
 import type { Lens } from "../views/lens.ts";
 import { perceivedBy, placeOf } from "../world/perception.ts";
 import { exitsSeen, wayKnowledge } from "../world/ways.ts";
 import type { Entity } from "../world.ts";
-import type { EventContext } from "./history.ts";
 
 /**
  * The entities a player view knows of, by the rule scene and the sheets follow: the viewers

@@ -3,6 +3,7 @@ import { isRecord } from "../guards.ts";
 import { MADE_TAIL } from "../hash.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import { LINE_CONTROL } from "../text.ts";
+import type { CommitContext } from "../world.ts";
 
 // the shapes of a quest's and a thread's id (story/quests.ts, story/threads.ts), here so that
 // the engine state, which holds clocks, reads them without the story modules
@@ -187,3 +188,53 @@ export const tickChange = (t: Ticked): FactChange => ({
   after: t.after,
   secret: false,
 });
+
+/**
+ * The clocks that tick as the clock runs to `to`, of those `pick` lets through (the caps of the
+ * schedule they go through): each one segment for every span of its --every that ends by then,
+ * up to full. Returns what ticked and the clocks after.
+ */
+export function tickClocks(
+  clocks: readonly ProgressClock[],
+  pick: ReadonlySet<string>,
+  to: number,
+  party: readonly string[],
+  ctx: CommitContext,
+): { ticked: Ticked[]; clocks: ProgressClock[] } {
+  const ticked: Ticked[] = [];
+  const after = clocks.map((c) => {
+    if (
+      !pick.has(c.id) ||
+      c.every === undefined ||
+      c.next === undefined ||
+      c.next > to ||
+      c.value >= c.segments
+    )
+      return c;
+    const spans = Math.floor((to - c.next) / c.every) + 1;
+    const value = Math.min(c.segments, c.value + spans);
+    const filled = value === c.segments;
+    ticked.push({
+      id: c.id,
+      name: c.name,
+      segments: c.segments,
+      gm: c.gm === true,
+      before: c.value,
+      after: value,
+      ...(filled ? { filled: true as const } : {}),
+      witnesses: c.gm ? [] : [...party],
+    });
+    return {
+      ...c,
+      value,
+      next: c.next + spans * c.every,
+      ...(filled
+        ? {
+            filled: ctx.seq,
+            filledAt: Math.min(to, c.next + (value - c.value - 1) * c.every),
+          }
+        : {}),
+    };
+  });
+  return { ticked, clocks: after };
+}

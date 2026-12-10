@@ -4,9 +4,9 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
-import { eventContext, shownEvent } from "../src/commands/history.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { type EventLine, parseEventLine } from "../src/log/events.ts";
+import { eventContext, shownEvent } from "../src/sight/history.ts";
 import {
   type PerceiveWorld,
   perceive,

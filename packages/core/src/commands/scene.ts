@@ -7,6 +7,7 @@ import {
   VALUE_KEY,
 } from "../entity/inventory.ts";
 import { profileLine } from "../entity/profile.ts";
+import { believedFacts, type factHistory } from "../knowledge/beliefs.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import {
   knowsSecret,
@@ -22,24 +23,17 @@ import {
 } from "../playerView/bonds.ts";
 import { PRESENT_BONDS } from "../playerView/scene.ts";
 import { gmOnlyProse, stripGmOnly } from "../secrets.ts";
-import type { EngineState, Timer } from "../state.ts";
-import { shownTimer } from "../time/masks.ts";
 import { timeLeft, timerOf } from "../time/timers.ts";
+import { believedHeld, type SceneTiming } from "../views/believedHeld.ts";
+import { believedCounters, type HeldHistory, NO_HELD } from "../views/held.ts";
 import {
-  believedConditions,
-  believedCounters,
-  type HeldHistory,
-  NO_HELD,
-} from "../views/held.ts";
-import {
-  HIDDEN,
   type Lens,
   redactKeys,
   redactStrings,
-  secretFit,
   shownAsOf,
   type ViewSpec,
 } from "../views/lens.ts";
+import { playerSheetValues } from "../views/sheetValues.ts";
 import { perceivedBy } from "../world/perception.ts";
 import {
   exitsSeen,
@@ -49,18 +43,11 @@ import {
 } from "../world/ways.ts";
 import type { Entity } from "../world.ts";
 import { hiddenFactions } from "./faction.ts";
-import { believedFacts, type factHistory } from "./set.ts";
 import {
   beliefsWithoutTruth,
   type Misconception,
   misconceptionsOf,
 } from "./tell.ts";
-
-/** What a scene needs to say how long a timed condition has left. */
-export interface SceneTiming {
-  readonly engine: EngineState;
-  readonly minutesPerDay: number;
-}
 
 /** A person's conditions, and how long each timed one has left; nothing when they have none. */
 export interface Held {
@@ -80,66 +67,6 @@ export interface Held {
     readonly left?: string;
   }[];
 }
-
-/**
- * The end learn --condition told `learners` of a condition (state.ts Told): the soonest of those
- * that are the view's latest news of it (ConditionBelief.told). Their belief ends then, so the
- * view shows the time it has left, as one they saw does.
- */
-const toldTimer = (
-  engine: EngineState,
-  holder: string,
-  condition: string,
-  learners: readonly string[],
-): Timer | null => {
-  const told = (engine.told ?? []).filter(
-    (t) =>
-      t.holder === holder &&
-      t.condition === condition &&
-      t.learners.some((l) => learners.includes(l)),
-  );
-  const rounds = told.flatMap((t) => (t.round === undefined ? [] : [t.round]));
-  if (rounds.length) return { holder, condition, round: Math.min(...rounds) };
-  const minutes = told.flatMap((t) =>
-    t.minute === undefined ? [] : [t.minute],
-  );
-  return minutes.length
-    ? { holder, condition, minute: Math.min(...minutes) }
-    : null;
-};
-
-/**
- * The conditions `viewers` believe `e` has (believedConditions), each with the time it has left in
- * their scene: the time learn --condition told one of them while that is their latest news of it,
- * else the party's world's (time/masks.ts) where they saw the latest change.
- */
-export const believedHeld = (
-  e: Entity,
-  viewers: readonly string[],
-  timing: SceneTiming | undefined,
-  history: HeldHistory,
-): {
-  readonly conditions: readonly string[];
-  readonly left: Map<string, string>;
-} => {
-  const belief = believedConditions(e, viewers, history, timing?.engine.masks);
-  const left = new Map<string, string>();
-  if (timing)
-    for (const c of belief.conditions) {
-      const learners = belief.told.get(c) ?? [];
-      if (!learners.length && !belief.current.has(c)) continue;
-      const t = timeLeft(
-        learners.length
-          ? toldTimer(timing.engine, e.header.id, c, learners)
-          : shownTimer(timing.engine, e.header.conditions, e.header.id, c),
-        timing.engine.clock,
-        timing.engine.fight,
-        timing.minutesPerDay,
-      );
-      if (t !== null) left.set(c, t);
-    }
-  return { conditions: belief.conditions, left };
-};
 
 /**
  * Someone's conditions as the view may see them: the GM's are the file's, with the time left on
@@ -488,38 +415,6 @@ function placeScene(
       .map((e) => thingRefOf(lens, entities, party)(e)),
   };
 }
-
-/**
- * A sheet's facts or counters as a player view reads them: none of the character's own secret
- * keys, a value too short to hide anywhere it stands hidden, the rest redacted.
- */
-export const playerSheetValues = (
-  me: Entity,
-  entities: ReadonlyMap<string, Entity>,
-  lens: Lens,
-) => {
-  const norm = (v: Scalar) => String(v).trim().normalize("NFC").toLowerCase();
-  const short = new Set(
-    [...entities.values()]
-      .flatMap((e) => Object.values(e.header.secret))
-      .filter((v) => secretFit(v) === "short")
-      .map(norm),
-  );
-  return (o: Readonly<Record<string, Scalar>>) =>
-    redactKeys(
-      lens,
-      Object.fromEntries(
-        Object.entries(o)
-          .filter(([k]) => !Object.hasOwn(me.header.secret, k))
-          .map(([k, v]) => [
-            k,
-            typeof v !== "boolean" && short.has(norm(v))
-              ? HIDDEN
-              : lens.redactValue(v),
-          ]),
-      ),
-    );
-};
 
 /**
  * Claims in the order a view lists them: a player view's by when, then by their words, then by

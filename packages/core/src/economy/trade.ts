@@ -1,8 +1,7 @@
-import { madeId, slugify } from "../campaign/path.ts";
-import { MAX_COUNTER } from "../commands/counter.ts";
-import { splitId } from "../commands/give.ts";
+import { madeId, slugify, splitId } from "../campaign/path.ts";
 import {
   type EntityHeader,
+  MAX_COUNTER,
   MAX_ENTITIES,
   MAX_QUANTITY,
   quantityOf,

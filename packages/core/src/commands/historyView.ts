@@ -10,9 +10,9 @@ import {
   voidedRolls,
 } from "../log/events.ts";
 import { playerHistory } from "../playerView/history.ts";
+import { aboutOf, eventContext, shownEvent } from "../sight/history.ts";
 import { sightLogOf } from "../sight/perceive.ts";
 import type { Lens } from "../views/lens.ts";
-import { aboutOf, eventContext, shownEvent } from "./history.ts";
 
 export function historyView(
   events: readonly EventLine[],

@@ -1,6 +1,7 @@
 import type { CampaignConfig } from "../campaign/config.ts";
 import type { Scalar } from "../entity/entityFile.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
+import type { Seen } from "../knowledge/beliefs.ts";
 import {
   believedStamp,
   type Claim,
@@ -18,6 +19,7 @@ import {
   type VoicedClaim,
 } from "../knowledge/telling.ts";
 import { MAX_RECORD_WITNESSES } from "../knowledge/witnesses.ts";
+import { knowledgeWrite } from "../knowledge/write.ts";
 import {
   type Hearing,
   hearingOf,
@@ -42,8 +44,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import { knowledgeWrite } from "./record.ts";
-import type { Seen } from "./set.ts";
 
 const isPerson = (e: Entity | undefined) =>
   e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");

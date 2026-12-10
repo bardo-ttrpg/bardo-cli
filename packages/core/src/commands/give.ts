@@ -1,4 +1,4 @@
-import { madeId } from "../campaign/path.ts";
+import { madeId, splitId } from "../campaign/path.ts";
 import {
   type EntityHeader,
   MAX_ENTITIES,
@@ -18,6 +18,7 @@ import {
 } from "../entity/inventory.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import { dueOutOfFight } from "../fight/roundsHolder.ts";
+import { believedFacts, type Seen } from "../knowledge/beliefs.ts";
 import {
   type Claim,
   claimId,
@@ -27,6 +28,7 @@ import {
   type Ref,
   secretFact,
 } from "../knowledge/knowledge.ts";
+import { knowledgeWrite } from "../knowledge/write.ts";
 import {
   badLine,
   engineOf,
@@ -60,8 +62,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import { knowledgeWrite } from "./record.ts";
-import { believedFacts, type Seen } from "./set.ts";
 
 export interface GiveInput {
   readonly thing: string;
@@ -140,18 +140,6 @@ const believedAlike = (
       JSON.stringify(secrets(a)) === JSON.stringify(secrets(b))
     );
   });
-
-/** The id a split stack gets: the thing's own id and the event that split it (madeId). */
-export function splitId(
-  id: string,
-  seq: number,
-  salt: string,
-  entities: ReadonlyMap<string, Entity>,
-  paths: ReadonlySet<string>,
-): string | null {
-  const next = madeId(id, seq, salt);
-  return entities.has(next) || paths.has(`things/${next}.md`) ? null : next;
-}
 
 /**
  * What the setup gate reads of a give (registry: give's creation test): who receives it, whether

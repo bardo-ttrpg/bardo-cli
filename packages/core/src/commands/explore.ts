@@ -13,6 +13,7 @@ import {
   eventId,
   type Ref,
 } from "../knowledge/knowledge.ts";
+import { knowledgeWrite } from "../knowledge/write.ts";
 import { isModuleOn, moduleOffRefusal } from "../modules/enabled.ts";
 import {
   badLine,
@@ -31,7 +32,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import { knowledgeWrite } from "./record.ts";
 
 export const EXPLORATION = "exploration";
 const MAX_EXIT_MINUTES = 100_000;

@@ -11,6 +11,14 @@ import { eventSpecOf } from "../log/registry.ts";
 import { engineOf, type Plan, plan } from "../plan.ts";
 import { playerDraft } from "../playerView/draft.ts";
 import { seesEvent } from "../playerView/undo.ts";
+import type { RecapLeak } from "../safety/recapLeak.ts";
+import {
+  aboutOf,
+  type EventContext,
+  type ShownEvent,
+  shownEvent,
+} from "../sight/history.ts";
+import { lineNames, wentOn } from "../sight/named.ts";
 import {
   legacyPerceiver,
   sightLog,
@@ -28,14 +36,6 @@ import {
 import { validStoryText } from "../story/threads.ts";
 import { HIDDEN, type Lens, redactStrings, type Shown } from "../views/lens.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import {
-  aboutOf,
-  type EventContext,
-  type ShownEvent,
-  shownEvent,
-} from "./history.ts";
-import { lineNames, wentOn } from "./named.ts";
-import type { RecapLeak } from "./recap.ts";
 
 export interface SessionOutput {
   readonly action: "start" | "end";

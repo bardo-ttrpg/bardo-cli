@@ -3,7 +3,6 @@
 // session file's GM-only section.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { appendSessionLine } from "../src/commands/session.ts";
 import { type DiceSpec, roll } from "../src/dice/dice.ts";
 import { EntityFileError, parseEntityFile } from "../src/entity/entityFile.ts";
 import type { Rng } from "../src/rng.ts";
@@ -14,6 +13,7 @@ import {
   parseEngine,
   stateText,
 } from "../src/state.ts";
+import { appendSessionLine } from "../src/story/sessionLog.ts";
 
 describe("entity file errors quote nothing the file holds", () => {
   const SENT = "SENT0001";

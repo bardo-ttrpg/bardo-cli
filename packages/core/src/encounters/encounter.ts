@@ -1,5 +1,11 @@
-import { believedFacts, type Seen } from "../commands/set.ts";
-import { rollIdFor } from "../commands/stats.ts";
+import { parseExpr, rollExpr } from "../dice/expr.ts";
+import { isRefusal, type Refusal, refuse } from "../errors.ts";
+import { believedFacts, type Seen } from "../knowledge/beliefs.ts";
+import type { Claim } from "../knowledge/knowledge.ts";
+import type { Plan, RollDraft } from "../plan.ts";
+import { engineOf, rollIdFor } from "../plan.ts";
+import type { Rng } from "../rng.ts";
+import { rollTable, tableRollIssue } from "../tables/roll.ts";
 import {
   decideTableRoll,
   type PickView,
@@ -7,14 +13,7 @@ import {
   readTables,
   type TableFiles,
   type TableRollOutput,
-} from "../commands/table.ts";
-import { parseExpr, rollExpr } from "../dice/expr.ts";
-import { isRefusal, type Refusal, refuse } from "../errors.ts";
-import type { Claim } from "../knowledge/knowledge.ts";
-import type { Plan, RollDraft } from "../plan.ts";
-import { engineOf } from "../plan.ts";
-import type { Rng } from "../rng.ts";
-import { rollTable, tableRollIssue } from "../tables/roll.ts";
+} from "../tables/rolling.ts";
 import type { Table } from "../tables/table.ts";
 import {
   type CalendarDef,
@@ -87,7 +86,7 @@ export function situationAt(
 }
 
 /**
- * The places as a view believes their open facts (commands/set.ts believedFacts): what a public
+ * The places as a view believes their open facts (knowledge/beliefs.ts believedFacts): what a public
  * encounter roll reads, so a terrain or region set with --gm decides no player-visible roll and is
  * in no refusal a player view reads. The GM's roll reads the truth.
  */

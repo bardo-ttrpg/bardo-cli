@@ -5,11 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   crossIssueText,
   decideTableAdd,
-  decideTableRoll,
-  gmLoggedTables,
-  MAX_TABLE_COUNT,
-  type TableFiles,
-  tableCountLimit,
   tableList,
   tableShow,
 } from "../src/commands/table.ts";
@@ -17,6 +12,13 @@ import { isRefusal, type Refusal } from "../src/errors.ts";
 import type { Plan } from "../src/plan.ts";
 import { scriptedRng } from "../src/rng.ts";
 import { entryFor, MAX_TABLE_ROLLS, rollTable } from "../src/tables/roll.ts";
+import {
+  decideTableRoll,
+  gmLoggedTables,
+  MAX_TABLE_COUNT,
+  type TableFiles,
+  tableCountLimit,
+} from "../src/tables/rolling.ts";
 import { STARTER_NAMES, starterTableText } from "../src/tables/starter.ts";
 import {
   crossTableIssues,

@@ -1,3 +1,4 @@
+import { type RecapLeak, STOP } from "../safety/recapLeak.ts";
 /**
  * The recap leak check: a safety net, never a guarantee, against a player-facing recap (or a
  * session's title) that gives away what only the GM knows. It judges a word by where it comes
@@ -19,11 +20,14 @@
  *
  * The refusal names what counted, so the agent can rewrite: it is the GM's, never the player's.
  */
+
+import { believedFacts, type Seen } from "../knowledge/beliefs.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
 import { seenHistory } from "../playerView/known.ts";
 import { seenPuzzles } from "../playerView/puzzles.ts";
 import { gmOnlyProse, stripGmOnly } from "../secrets.ts";
+import { type EventContext, eventFor } from "../sight/history.ts";
 import { sightLogOf } from "../sight/perceive.ts";
 import { readAs } from "../skeleton.ts";
 import type { Puzzle } from "../story/puzzles.ts";
@@ -32,36 +36,12 @@ import type { PlaySession } from "../story/sessions.ts";
 import type { StoryClue, Thread } from "../story/threads.ts";
 import type { Lens } from "../views/lens.ts";
 import type { Entity } from "../world.ts";
-import { type EventContext, eventFor } from "./history.ts";
 import { questVisible } from "./quest.ts";
-import { believedFacts, type Seen } from "./set.ts";
 
 /** How many words in a row a recap must copy from GM prose for the run to count. */
 export const RUN_WORDS = 4;
 
 const WORD = /\p{L}[\p{L}\p{N}]*|\p{N}+/gu;
-/**
- * English function words: articles, pronouns, prepositions, conjunctions, auxiliaries and the
- * like, which carry no content whatever the GM's notes say, and the pieces contractions and
- * possessives leave (bell's: bell, s). Every other word is a content word. A short list, not a
- * dictionary: where a word comes from does the rest.
- */
-export const STOP: ReadonlySet<string> = new Set(
-  `a an the this that these those some any each every no not nor none all both either neither
-  and or but so yet if then than because though although while whereas unless until as
-  of in on at by for with from to into onto upon over under above below about against
-  among between through during before after since without within along across around
-  behind beyond near off out up down via per
-  i me my mine myself we us our ours ourselves you your yours yourself yourselves
-  he him his himself she her hers herself it its itself they them their theirs themselves
-  who whom whose which what whatever whoever where when why how there here
-  is are was were be been being am do does did doing done have has had having
-  will would shall should can could may might must ought
-  yes also too very just only even such own same other another
-  s t d ll re ve m o`
-    .split(/\s+/)
-    .filter(Boolean),
-);
 
 /** The sentences of `text`, each as its words, read through look-alikes and lower-cased. */
 const sentences = (text: string): string[][] =>
@@ -91,16 +71,6 @@ export interface RecapSources {
   readonly prose: readonly string[];
   /** What the party may see: no word these hold is a GM word. */
   readonly party: readonly string[];
-}
-
-/** What a player-facing text gives away. */
-export interface RecapLeak {
-  /** The runs and values only the GM's texts hold, as the check read them. */
-  readonly words: readonly string[];
-  /** The names it gives of entities the party has not met. */
-  readonly unmet: readonly string[];
-  /** Whether it names a secret value or a name the party has not learned. */
-  readonly hidden: boolean;
 }
 
 /**

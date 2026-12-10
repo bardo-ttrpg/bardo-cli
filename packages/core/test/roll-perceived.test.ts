@@ -5,15 +5,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
-import {
-  eventContext,
-  rollShows,
-  shownEvent,
-} from "../src/commands/history.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import type { EventLine } from "../src/log/events.ts";
 import { rollEventChanges } from "../src/log/heldChanges.ts";
 import { rollPerceives } from "../src/log/perceived.ts";
+import { eventContext, rollShows, shownEvent } from "../src/sight/history.ts";
 import { makeLens } from "../src/views/lens.ts";
 import type { Entity } from "../src/world.ts";
 
