@@ -1,4 +1,4 @@
-// Writes skills/bardo-gm/SKILL.md and the example campaign's AGENTS.md and GEMINI.md from the
+// Writes skills/bardo-gm/SKILL.md, plugins/bardo/skills/bardo-gm/SKILL.md and the example campaign's AGENTS.md and GEMINI.md from the
 // campaign guide source (`pnpm gen:skill`). Tests fail when either differs from what this writes.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -7,6 +7,7 @@ import { LEGACY_MODULE_IDS } from "@bardo/core";
 import {
   agentsGuide,
   geminiGuide,
+  INSTALL_POINTER,
   skillGuide,
 } from "../src/templates/guide.ts";
 
@@ -17,6 +18,11 @@ const write = (rel: string, text: string) => {
   console.log(`wrote ${out}`);
 };
 write("../../../skills/bardo-gm/SKILL.md", skillGuide());
+// The Claude directory's plugin folder: the same skill, pointing at the README for the install.
+write(
+  "../../../plugins/bardo/skills/bardo-gm/SKILL.md",
+  skillGuide(INSTALL_POINTER),
+);
 const example = "../../../examples/test-campaign/";
 const { name } = JSON.parse(
   readFileSync(new URL(`${example}bardo.json`, import.meta.url), "utf8"),

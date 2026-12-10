@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "bardo",
-      "source": "./",
+      "source": "./plugins/bardo",
       "description": "Be a tabletop RPG Game Master with the Bardo CLI.",
       "category": "games"
     }

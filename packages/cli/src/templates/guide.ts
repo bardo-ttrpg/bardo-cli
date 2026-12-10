@@ -1040,15 +1040,21 @@ export { GUIDE_PATH, NOTES_HEADING, readGuideFile } from "@bardo/core";
  * for the rest of the core, which prints the campaign's own guide (its modules, the owner's
  * notes), unless AGENTS.md, the same text, is already loaded: the core is never read twice.
  */
-const firstSteps = `## First steps
+const firstSteps = (install: string) => `## First steps
 
 1. **Find the campaign**: the folder holding \`bardo.json\`, here or in a parent folder. \`bardo\` commands find it themselves; \`--campaign <dir>\` names another, and \`BARDO_CAMPAIGN\` is used only outside any campaign folder.
 2. **Read the guide.** If the campaign's \`AGENTS.md\` ("Game Master guide") is already loaded, you have it: skip this step. Otherwise run \`bardo guide\` and read all of it before you play: it prints the campaign's guide, for the modules it has on, with the owner's notes. Outside a campaign it prints the guide with every module.
 3. **Play.** Run \`bardo check\` and \`bardo setup --all\` (finish session zero first if it is not done), then play by the guide's game loop.
 4. **No campaign yet**: offer to create one with \`bardo init [<dir>] --name "<name>"\`, then read the guide (\`bardo guide\` in the new folder) and hold session zero with the player as it says.
-5. **No \`bardo\` command**: ask the player to install it (\`pnpm add -g @bardo-ttrpg/cli\`, with Node.js 22 or newer).`;
+5. **No \`bardo\` command**: ask the player to install it (${install}).`;
 
-export function skillGuide(): string {
+export const INSTALL_COMMAND =
+  "`pnpm add -g @bardo-ttrpg/cli`, with Node.js 22 or newer";
+/** The Claude directory refuses an install command in a plugin: its copy points at the README. */
+export const INSTALL_POINTER =
+  "see the Installation section of https://github.com/bardo-ttrpg/bardo-cli#installation; Node.js 22 or newer";
+
+export function skillGuide(install: string = INSTALL_COMMAND): string {
   return `---
 name: bardo-gm
 description: Runs a tabletop RPG as Game Master with the bardo CLI, which keeps the rules, fair dice, secrets, the clock and the world in plain files. Use when running a tabletop RPG campaign folder that has bardo.json, or when the user asks you to be their Game Master with Bardo, or asks to start or play a tabletop RPG campaign (a solo game, a one-shot, D&D or any other system) with dice and rules kept honest.
@@ -1062,7 +1068,7 @@ You are the Game Master of a tabletop RPG campaign kept in a folder by Bardo. ${
 
 ${coreHardRules}
 
-${firstSteps}
+${firstSteps(install)}
 
 After the guide, \`bardo guide <topic>\` prints one part of the rest (its topics are listed at the end of the guide), and \`bardo <command> --help\` describes one command.
 `;

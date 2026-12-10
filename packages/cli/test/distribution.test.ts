@@ -1,12 +1,91 @@
 // The manifests that let each agent install the bardo-gm skill from this repository
 // (docs/distribution.md): they agree with each other and with the CLI's version.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import {
+  INSTALL_COMMAND,
+  INSTALL_POINTER,
+  skillGuide,
+} from "../src/templates/guide.ts";
 
 const ROOT = new URL("../../../", import.meta.url);
 const json = (p: string) =>
   JSON.parse(readFileSync(new URL(p, ROOT), "utf8")) as Record<string, unknown>;
 const VERSION = json("packages/cli/package.json").version;
+// The Claude directory validates the folder it is given, and refuses scripts, lockfiles, a
+// CLAUDE.md and the like from an unverified org: the plugin lives in a folder of its own.
+const PLUGIN = "plugins/bardo";
+const files = (dir: URL, base = ""): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? files(new URL(`${e.name}/`, dir), `${base}${e.name}/`)
+      : [`${base}${e.name}`],
+  );
+
+describe("the Claude directory plugin folder", () => {
+  const dir = new URL(`${PLUGIN}/`, ROOT);
+  it("holds only the files the directory takes from an unverified org", () => {
+    expect(files(dir).sort()).toEqual([
+      ".claude-plugin/icon.png",
+      ".claude-plugin/plugin.json",
+      "LICENSE",
+      "README.md",
+      "skills/bardo-gm/SKILL.md",
+    ]);
+    for (const f of files(dir).filter((f) => /\.(md|json)$|^LICENSE$/.test(f)))
+      expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(/^#!/);
+  });
+  it("has the generated skill, the root's but for the install command", () => {
+    const own = readFileSync(new URL("skills/bardo-gm/SKILL.md", dir), "utf8");
+    expect(own).toBe(skillGuide(INSTALL_POINTER));
+    const root = readFileSync(
+      new URL("skills/bardo-gm/SKILL.md", ROOT),
+      "utf8",
+    );
+    expect(root).toContain(INSTALL_COMMAND);
+    expect(own.replace(INSTALL_POINTER, INSTALL_COMMAND)).toBe(root);
+    for (const f of [
+      "skills/bardo-gm/SKILL.md",
+      ".claude-plugin/plugin.json",
+      "README.md",
+    ])
+      expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(
+        /(?:npm i|pnpm add|npm install|npx|pnpx)\b.*@bardo-ttrpg|curl .*\|/,
+      );
+  });
+  it("shows the icon and the licence unchanged", () => {
+    expect(
+      readFileSync(new URL(".claude-plugin/icon.png", dir)).equals(
+        readFileSync(new URL("assets/icon.png", ROOT)),
+      ),
+    ).toBe(true);
+    expect(readFileSync(new URL("LICENSE", dir), "utf8")).toBe(
+      readFileSync(new URL("LICENSE", ROOT), "utf8"),
+    );
+  });
+  it("has a plugin.json of Claude Code's fields only, at the CLI's version", () => {
+    const plugin = json(`${PLUGIN}/.claude-plugin/plugin.json`);
+    for (const k of Object.keys(plugin))
+      expect([
+        "name",
+        "description",
+        "version",
+        "author",
+        "homepage",
+        "repository",
+        "license",
+        "keywords",
+      ]).toContain(k);
+    expect(plugin).toMatchObject({
+      name: "bardo",
+      version: VERSION,
+      license: "MIT",
+    });
+    // the directory's name check reads "Bardo" as close to "bard": the author is the org's name
+    expect(plugin.author).toMatchObject({ name: "Bardo TTRPG" });
+    expect(existsSync(new URL(".claude-plugin/plugin.json", ROOT))).toBe(false);
+  });
+});
 
 describe("the agent plugin manifests", () => {
   it("Agent Plugins plugin.json (Codex, Copilot, Cursor, Antigravity) keeps to its schema and the CLI's version", () => {
@@ -37,7 +116,7 @@ describe("the agent plugin manifests", () => {
     for (const p of [".claude-plugin/marketplace.json"]) {
       const m = json(p) as { plugins: { name: string; source: unknown }[] };
       expect(m.plugins).toEqual([
-        expect.objectContaining({ name: "bardo", source: "./" }),
+        expect.objectContaining({ name: "bardo", source: "./plugins/bardo" }),
       ]);
     }
     const codex = json(".agents/plugins/marketplace.json") as {
@@ -55,7 +134,7 @@ describe("the agent plugin manifests", () => {
     ]);
   });
   it("Claude Code's plugin keeps the CLI's version, and every manifest shows the same icon", () => {
-    expect(json(".claude-plugin/plugin.json").version).toBe(VERSION);
+    expect(json(`${PLUGIN}/.claude-plugin/plugin.json`).version).toBe(VERSION);
     expect(existsSync(new URL("assets/icon.png", ROOT))).toBe(true);
     expect(json("plugin.json")).toMatchObject({
       extensions: {
