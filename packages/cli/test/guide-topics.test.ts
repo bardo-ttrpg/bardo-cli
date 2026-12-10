@@ -63,6 +63,8 @@ describe("the guide's core and topics", () => {
       // they narrated a hidden NPC's real name read in a --gm view (issue #168)
       "say the words before the bracket, never the name in it",
       "`a hooded pilgrim (GM only, real name: Sister Ide)`",
+      // Haiku narrated a hidden name in the NPC's own speech (round 2 of #168)
+      "the real name is yours alone, even in its own words",
     ])
       expect(core, s).toContain(s);
     // the skill holds the hard rules too
