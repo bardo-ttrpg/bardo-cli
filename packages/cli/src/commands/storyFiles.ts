@@ -1,5 +1,6 @@
 import {
   CLUES_DIR,
+  openMainQuest,
   parseClue,
   parseQuests,
   parseThread,
@@ -62,3 +63,6 @@ export const questsOf = (store: Store) =>
       ),
     );
   });
+
+export const hasOpenMainQuest = (store: Store) =>
+  Effect.map(questsOf(store), (qs) => openMainQuest(qs) !== null);

@@ -1,14 +1,10 @@
 import {
   decideTableAdd,
   decideTableRoll,
-  gmLoggedTables,
   isRefusal,
   isTableId,
-  type PickView,
-  parseTableFile,
   rerollBetween,
   type TableAddOutput,
-  type TableFiles,
   type TableRollOutput,
   type TableShow,
   tableList,
@@ -19,7 +15,7 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError, fromRefusal } from "../errors.ts";
-import type { Store } from "../store.ts";
+
 import {
   anyShown,
   calendarOf,
@@ -36,31 +32,7 @@ import {
   unseenText,
   waitsForSetup,
 } from "./shared.ts";
-
-/** Every file under tables/, read and parsed, by the id its name gives, marked when the log made it with --gm. */
-export const tableFiles = (store: Store) =>
-  Effect.gen(function* () {
-    const gm = gmLoggedTables((yield* store.logs).events.lines);
-    const files = new Map<
-      string,
-      {
-        text: string;
-        parse: ReturnType<typeof parseTableFile>;
-        gmLogged: boolean;
-      }
-    >();
-    for (const name of yield* store.listMarkdown("tables")) {
-      const id = name.slice(0, -".md".length);
-      const text = yield* store.read(`tables/${name}`);
-      if (text !== null)
-        files.set(id, {
-          text,
-          parse: parseTableFile(text),
-          gmLogged: gm.has(id),
-        });
-    }
-    return files satisfies TableFiles;
-  });
+import { pickLines, tableFiles } from "./tableLines.ts";
 
 /** The body without the `# <name>` heading a table file starts with. */
 const withoutTitle = (text: string, name: string) =>
@@ -220,11 +192,6 @@ const tableAdd = Command.make(
     "Write a table into the campaign, or copy a starter table with --from starter:<name>",
   ),
 );
-
-export const pickLines = (p: PickView, depth = 0): string[] => [
-  `${"  ".repeat(depth)}${p.pickRoll}: ${p.tableId} ${p.pickTotal} → ${p.pickText}`,
-  ...p.pickNested.flatMap((n) => pickLines(n, depth + 1)),
-];
 
 const tableRoll = Command.make(
   "roll",

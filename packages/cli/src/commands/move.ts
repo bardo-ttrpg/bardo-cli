@@ -1,6 +1,7 @@
 import {
   decideMove,
   decideTravel,
+  digestLines,
   type EncounterView,
   isModuleOn,
   type Lens,
@@ -31,7 +32,7 @@ import {
   encounterLines,
   encountersShown,
   encounterWorld,
-} from "./encounter.ts";
+} from "./encounterLines.ts";
 import {
   beliefsBefore,
   calendarOf,
@@ -50,9 +51,9 @@ import {
   waitsForSetup,
   withTicks,
 } from "./shared.ts";
-import { digestLines, simShown, simWorldOf } from "./simulation.ts";
-import { travelWorld } from "./supplies.ts";
-import { clockGmReplyFlag, endedLines, firedLines } from "./time.ts";
+import { simShown, simWorldOf } from "./simLines.ts";
+import { legWords, travelWorld } from "./supplies.ts";
+import { clockGmReplyFlag, endedLines, firedLines } from "./timeLines.ts";
 
 const moversArg = Argument.String("ids").pipe(
   Argument.withDescription("Who moves: character or NPC ids"),
@@ -226,24 +227,6 @@ export const move = Command.make(
     "Move characters or NPCs along an exit to a place; the clock runs for the leg",
   ),
 );
-
-/** A leg's way and weather as the travel reply and route read them: `, trail, ford, in rain (travel 75%)`. */
-export const legWords = (l: {
-  readonly waykind?: string;
-  readonly waycrossing?: string;
-  readonly weather?: { readonly name: string; readonly travelPercent: number };
-  readonly weatherUnknown?: true;
-}) =>
-  [
-    ...(l.waykind ? [l.waykind] : []),
-    ...(l.waycrossing ? [l.waycrossing] : []),
-    ...(l.weather
-      ? [`in ${l.weather.name} (travel ${l.weather.travelPercent}%)`]
-      : []),
-    ...(l.weatherUnknown ? ["weather ahead unknown"] : []),
-  ]
-    .map((w) => `, ${w}`)
-    .join("");
 
 export const travel = Command.make(
   "travel",

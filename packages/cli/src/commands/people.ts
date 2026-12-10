@@ -1,6 +1,7 @@
 import {
   believedFacts,
   bondsIn,
+  bondText,
   type Claim,
   defaultEngine,
   type ErrorCode,
@@ -12,6 +13,7 @@ import {
   membershipsIn,
   PARTY_KEY,
   parseEngine,
+  type SceneBond,
   seenBondFacts,
   sightLogOf,
   standingAt,
@@ -142,3 +144,18 @@ export const veiled = <A, R>(
         ),
     ),
   );
+
+/** Bonds as one line: `wary of Hollis (owes him 30 coins); friendly to the party`. */
+export const bondsLine = (bonds: readonly SceneBond[]) =>
+  bonds
+    .map((b) =>
+      bondText(
+        {
+          toward: b.toward,
+          attitude: b.attitude,
+          ...(b.note === undefined ? {} : { note: b.note }),
+        },
+        () => b.towardName,
+      ),
+    )
+    .join("; ");

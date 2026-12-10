@@ -2,6 +2,7 @@ import {
   type ActivityLookup,
   type DowntimeView,
   decideDowntime,
+  digestLines,
   downtimeView,
   isModuleOn,
   isValidId,
@@ -31,8 +32,8 @@ import {
   unseenText,
   waitsForSetup,
 } from "./shared.ts";
-import { digestLines, simShown, simWorldOf } from "./simulation.ts";
-import { clockGmReplyFlag, firedLines } from "./time.ts";
+import { simShown, simWorldOf } from "./simLines.ts";
+import { clockGmReplyFlag, firedLines } from "./timeLines.ts";
 
 const DOWNTIME = "downtime";
 

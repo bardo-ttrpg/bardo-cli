@@ -19,7 +19,7 @@ import { type BardoError, bardoError } from "../errors.ts";
 import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
-import { clocksSeen, clockText } from "./clock.ts";
+import { clocksSeen, clockText } from "./clockLines.ts";
 import {
   asFlag,
   gmFlag,

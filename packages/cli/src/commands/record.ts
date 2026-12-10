@@ -2,7 +2,7 @@ import { decideRecord, recordView, veil } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { viewLens } from "../lens.ts";
-import { inFlag, tonguesFor } from "./lang.ts";
+import { inFlag, tonguesFor } from "./langLines.ts";
 import { veiled } from "./people.ts";
 import {
   calendarOf,

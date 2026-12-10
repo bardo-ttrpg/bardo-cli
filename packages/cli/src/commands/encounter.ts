@@ -1,24 +1,17 @@
 import {
-  type CalendarDef,
   type Claim,
   decideEncounterRoll,
   decideTableAdd,
-  defaultEngine,
   ENCOUNTER_STARTERS,
   type EncounterConditions,
   type EncounterRollOutput,
-  type EncounterView,
-  type EncounterWorld,
   encounterChance,
   encounterList,
   encounterView,
   encounterWords,
   factHistory,
-  isModuleOn,
   isTableId,
-  type Lens,
   NO_CONDITIONS,
-  parseEngine,
   placesAsBelieved,
   rerollBetween,
   type TableAddOutput,
@@ -31,7 +24,11 @@ import { Effect, type Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import { viewLens } from "../lens.ts";
-import type { Store } from "../store.ts";
+import {
+  ENCOUNTERS,
+  encounterLines,
+  encounterWorld,
+} from "./encounterLines.ts";
 import {
   calendarOf,
   cryptoRng,
@@ -45,10 +42,7 @@ import {
   type Shown,
   waitsForSetup,
 } from "./shared.ts";
-import { pickLines, tableFiles } from "./table.ts";
-import { loadWorld } from "./worldLines.ts";
-
-const ENCOUNTERS = "encounters";
+import { pickLines, tableFiles } from "./tableLines.ts";
 
 /** The events no undo has taken back, and no undo itself. */
 const liveEvents = <
@@ -59,43 +53,6 @@ const liveEvents = <
   const undone = undoneSeqs(events as never);
   return events.filter((e) => e.undoes === null && !undone.has(e.seq));
 };
-
-/** What an encounter check reads: the tables, the world (with its module on), the people and the calendar. */
-export const encounterWorld = (store: Store) =>
-  Effect.gen(function* () {
-    const config = yield* store.config;
-    const { map } = yield* store.entities;
-    const { calendar } = yield* calendarOf(store);
-    const w = isModuleOn(config, "world")
-      ? yield* loadWorld(store, store.read, { history: false })
-      : null;
-    const engine = parseEngine(yield* store.state) ?? defaultEngine;
-    return {
-      files: yield* tableFiles(store),
-      world: w && !w.broken ? w.world : null,
-      entities: map,
-      calendar,
-      ...(engine.weather ? { weather: engine.weather } : {}),
-    } satisfies EncounterWorld;
-  });
-
-/** Whether time passing checks for encounters: the module is on. */
-export const checksEncounters = (store: Store) =>
-  Effect.map(store.config, (c) => isModuleOn(c, ENCOUNTERS));
-
-/** The GM reply's lines for the checks an event made. */
-export const encounterLines = (d: { readonly encounters?: EncounterView }) =>
-  (d.encounters ?? []).map(
-    (e) =>
-      `Encounter check at ${e.place.name}, ${e.at.text}${e.offscreen ? " (off screen)" : ""}: ${e.table} ${e.total} against ${e.chance}%${e.hit ? `: an encounter: ${e.entry ?? "(the table gave nothing)"}` : ", nothing"}.`,
-  );
-
-/** The checks of an event in the view's reply: the GM's alone. */
-export const encountersShown = (
-  o: { readonly encounters?: Parameters<typeof encounterView>[0] },
-  lens: Lens,
-  calendar: CalendarDef | null,
-) => encounterView(o.encounters, lens, calendar);
 
 const words = (name: string, what: string) =>
   Flag.String(name).pipe(Flag.withDescription(what), Flag.optional);

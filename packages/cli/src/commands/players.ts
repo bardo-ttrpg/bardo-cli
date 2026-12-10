@@ -1,42 +1,20 @@
 import { readFileSync } from "node:fs";
 import {
-  bardoWrote,
   decideHandout,
   decidePlayerAdd,
   decidePlayerRemove,
-  isRefusal,
   PLAYERS,
-  PLAYERS_PATH,
   type Player,
-  playersNow,
   type RecapLeak,
-  spotlightOf,
   spotlightText,
 } from "@bardo/core";
 import { Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
-import { bardoError, fromRefusal } from "../errors.ts";
+import { bardoError } from "../errors.ts";
 import type { Success } from "../output.ts";
 import type { Store } from "../store.ts";
-import { leakCheck, sessionsOf } from "./session.ts";
-import {
-  committed,
-  many,
-  open,
-  partySightLog,
-  requireModule,
-  run,
-} from "./shared.ts";
-
-/** The players at the table, from their file (none without one). */
-const playersOf = (store: Store) =>
-  Effect.gen(function* () {
-    const text = yield* store.read(PLAYERS_PATH);
-    const { events } = yield* store.logs;
-    const now = playersNow(text, bardoWrote(events.lines, PLAYERS_PATH));
-    if (isRefusal(now)) return yield* fromRefusal(now);
-    return now;
-  });
+import { leakCheck, playersOf, spotlightNow } from "./sessionLines.ts";
+import { committed, many, open, requireModule, run } from "./shared.ts";
 
 const playerLines = (
   players: readonly Player[],
@@ -141,16 +119,6 @@ export const player = Command.make("player", {}, () =>
   ),
   Command.withSubcommands([add, remove]),
 );
-
-/** The spotlight this session, from the party's sight log alone. */
-export const spotlightNow = (store: Store) =>
-  Effect.gen(function* () {
-    const players = yield* playersOf(store);
-    const sessions = yield* sessionsOf(store);
-    const running = sessions.find((s) => s.end === null);
-    const since = running?.start ?? sessions.at(-1)?.start ?? 0;
-    return spotlightOf(yield* partySightLog(store), players, since);
-  });
 
 export const spotlight = Command.make("spotlight", {}, () =>
   run(

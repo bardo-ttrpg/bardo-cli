@@ -13,7 +13,6 @@ import {
   PARTY_VIEWER,
   parseAdvancement,
   parseCreation,
-  ruleKindOf,
   seenBondReply,
   storedSight,
 } from "@bardo/core";
@@ -21,8 +20,8 @@ import { Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import type { Store } from "../store.ts";
-import { counterReply } from "./counter.ts";
-import { unchangedForParty } from "./set.ts";
+import { growthRules } from "./growthLines.ts";
+import { counterReply, unchangedForParty } from "./replies.ts";
 import {
   anyShown,
   calendarOf,
@@ -39,27 +38,6 @@ import {
   type UnseenReply,
   unseenText,
 } from "./shared.ts";
-
-/** The campaign's rules of one growth kind that read, by id. */
-const growthRules = <R>(
-  store: Store,
-  kind: "advancement" | "creation",
-  parse: (text: string) => { ok: true; rule: R } | { ok: false; issue: string },
-) =>
-  Effect.gen(function* () {
-    const out: { id: string; rule: R | null; issue: string | null }[] = [];
-    for (const name of yield* store.listMarkdown("rules")) {
-      const text = yield* store.read(`rules/${name}`);
-      if (text === null || ruleKindOf(text) !== kind) continue;
-      const p = parse(text);
-      out.push({
-        id: name.slice(0, -".md".length),
-        rule: p.ok ? p.rule : null,
-        issue: p.ok ? null : p.issue,
-      });
-    }
-    return out;
-  });
 
 /** The campaign's one advancement rule; null when it has none. A broken one is BAD_FILE. */
 const advancementRule = (store: Store) =>
@@ -404,15 +382,3 @@ export const create = Command.make(
     "Make a party character by the campaign's creation rule: Bardo rolls or checks the point buy",
   ),
 );
-
-/** The ids of the campaign's creation rules, for session zero's characters question. */
-export const creationRuleIds = (store: Store) =>
-  growthRules<CreationRule>(store, "creation", parseCreation).pipe(
-    Effect.map((all) => all.map((r) => r.id)),
-  );
-
-/** What session zero's characters question adds when the campaign has a creation rule. */
-export const creationHintOf = (ids: readonly string[]) =>
-  ids.length === 0
-    ? null
-    : `This campaign has a creation rule (${ids.join(", ")}): make each character by it with bardo create <id> "<name>"${ids.length > 1 ? " --by-rule <rule>" : ""}, show the player the rolls, and let them place rolled values where the rule allows.`;

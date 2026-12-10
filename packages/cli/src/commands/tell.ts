@@ -16,7 +16,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
-import { inFlag, tonguesFor } from "./lang.ts";
+import { inFlag, tonguesFor } from "./langLines.ts";
 import { unmetOf, veiled } from "./people.ts";
 import {
   calendarOf,

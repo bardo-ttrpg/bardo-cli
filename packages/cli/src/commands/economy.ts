@@ -35,8 +35,9 @@ import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
-import { sightReply } from "./items.ts";
+
 import { veiled } from "./people.ts";
+import { sightReply } from "./replies.ts";
 import {
   asFlag,
   calendarOf,

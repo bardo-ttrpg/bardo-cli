@@ -17,9 +17,9 @@ import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import type { Success } from "../output.ts";
 import type { Store } from "../store.ts";
-import { clocksSeen, clockText } from "./clock.ts";
-import { type PeopleView, peopleView } from "./people.ts";
-import { bondsLine } from "./scene.ts";
+import { clocksSeen, clockText } from "./clockLines.ts";
+import { bondsLine, type PeopleView, peopleView } from "./people.ts";
+
 import {
   asFlag,
   calendarOf,
