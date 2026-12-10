@@ -24,10 +24,13 @@ import {
   type IndexEntry,
   knowledgePath,
   MAX_ENTITIES,
+  modulesOn,
   type Plan,
+  parseConfig,
   parseShard,
   plan,
   type RollDraft,
+  renderGuide,
   sessionPartPath,
   sessionPath,
   shardPath,
@@ -50,6 +53,7 @@ import {
   type StoreOptions,
   secretInvalid,
 } from "../src/store.ts";
+import { guideBody } from "../src/templates/guide.ts";
 import {
   bardoIn,
   cleanup,
@@ -3939,5 +3943,275 @@ describe("second pass: removing what is not there", () => {
     );
     expect(c.seq).toBe(1);
     expect(existsSync(at("npcs/ghost.md"))).toBe(false);
+  });
+});
+
+describe("second pass: AGENTS.md behind its modules", () => {
+  const guidePlan = (data: Record<string, unknown> = {}) =>
+    plan({
+      command: "guide",
+      summary: "guide",
+      output: null,
+      data: { action: "write", ...data },
+    });
+  const modulesPlan = () =>
+    plan({
+      command: "module",
+      summary: "module",
+      output: null,
+      data: { action: "on" },
+      changes: [{ path: "bardo.json", content: text("bardo.json") }],
+    });
+  const expected = (notes: string) => {
+    const c = parseConfig(text("bardo.json"));
+    if (!c.ok) throw new Error("bad config");
+    const on = modulesOn(c.config);
+    return renderGuide(guideBody(c.config.name, on), on, notes);
+  };
+  /** A guide Bardo wrote for the modules that are on, then given notes with Windows line ends. */
+  const currentWithCrlfNotes = async () => {
+    rmSync(at("AGENTS.md"));
+    await run((await open({ now: () => NOON })).commit(() => guidePlan()));
+    const written = text("AGENTS.md");
+    expect(written).toBe(expected(""));
+    const odd = `${written.replace(/\n/g, "\r\n")}\r\nmine\r\n`;
+    writeFileSync(at("AGENTS.md"), odd);
+    return odd;
+  };
+  const readConfigFirst = async () => {
+    const s = await open({ now: () => NOON });
+    await run(s.read("bardo.json"));
+    return s;
+  };
+
+  it("bardo guide --write writes the guide again even when it is current, normalising it", async () => {
+    await currentWithCrlfNotes();
+    const c = await run(
+      (await open({ now: () => NOON })).commit(() => guidePlan()),
+    );
+    expect(c.guide).toEqual({ kept: null, notesKept: true });
+    expect(text("AGENTS.md")).toBe(expected("mine"));
+  });
+
+  it("a module event whose guide is already current leaves the file as it is", async () => {
+    const s0 = await readConfigFirst();
+    await run(s0.commit(() => modulesPlan()));
+    const odd = await currentWithCrlfNotes();
+    const s = await readConfigFirst();
+    const c = await run(s.commit(() => modulesPlan()));
+    expect(c).not.toHaveProperty("guide");
+    expect(text("AGENTS.md")).toBe(odd);
+  });
+
+  it("leaves a guide that is behind its modules alone after an event that writes no file", async () => {
+    await run((await open({ now: () => NOON })).commit(() => guidePlan()));
+    const behind = text("AGENTS.md");
+    const cfg = JSON.parse(text("bardo.json"));
+    put(
+      "bardo.json",
+      `${JSON.stringify({ ...cfg, modules: ["world"] }, null, 2)}\n`,
+    );
+    expect(expected("")).not.toBe(behind);
+    const c = await run(
+      (await open({ now: () => NOON })).commit(() =>
+        plan({
+          command: "pause",
+          summary: "pause",
+          output: null,
+          data: { action: "pause" },
+        }),
+      ),
+    );
+    expect(c).not.toHaveProperty("guide");
+    expect(text("AGENTS.md")).toBe(behind);
+  });
+
+  it("an event that writes bardo.json but is no module switch never forces a hand-edited guide", async () => {
+    put("AGENTS.md", "# edited\n");
+    for (const data of [{}, { force: true }]) {
+      const s = await readConfigFirst();
+      const cfg = JSON.parse(text("bardo.json"));
+      const c = await run(
+        s.commit(() =>
+          addPlan(
+            [
+              {
+                path: "bardo.json",
+                content: `${JSON.stringify({ ...cfg, name: `Renamed${JSON.stringify(data).length}` }, null, 2)}\n`,
+              },
+            ],
+            { data: data as never },
+          ),
+        ),
+      );
+      expect(c.plan.warnings.map((w) => w.code)).toEqual(["GUIDE_EDITED"]);
+      expect(text("AGENTS.md")).toBe("# edited\n");
+    }
+  });
+
+  it("check --fix writes a guide that is behind its modules, keeping the notes, and says nothing was kept", async () => {
+    await run((await open({ now: () => NOON })).commit(() => guidePlan()));
+    const cfg = JSON.parse(text("bardo.json"));
+    put(
+      "bardo.json",
+      `${JSON.stringify({ ...cfg, modules: ["world"] }, null, 2)}\n`,
+    );
+    writeFileSync(at("AGENTS.md"), `${text("AGENTS.md")}\nmine\n`);
+    const r = await run((await open({ now: () => NOON })).repairGuide);
+    expect(r).toEqual({ kept: null, notesKept: true });
+    expect(text("AGENTS.md")).toBe(expected("mine"));
+  });
+
+  it("check --fix leaves a current guide as it is", async () => {
+    const odd = await currentWithCrlfNotes();
+    const r = await run((await open({ now: () => NOON })).repairGuide);
+    expect(r).toBeNull();
+    expect(text("AGENTS.md")).toBe(odd);
+  });
+
+  it("check --fix leaves a hand-edited guide as it is and warns", async () => {
+    put("AGENTS.md", "# edited\n");
+    const r = await run((await open({ now: () => NOON })).repairGuide);
+    expect(r).toMatchObject({ code: "GUIDE_EDITED", path: "AGENTS.md" });
+    expect(text("AGENTS.md")).toBe("# edited\n");
+  });
+});
+
+describe("second pass: what an event's sights are decided from", () => {
+  const lastEvent = () => events().at(-1);
+  const partyLine = () => lastEvent().sights.by[":party"].line as string;
+
+  it("shows a name the party has learned and tokenises one it has not", async () => {
+    expect((await bardoIn(dir, "record", "Sister Ide waits.")).code).toBe(0);
+    expect(partyLine()).toMatch(
+      /^\uE000hooded-pilgrim~[0-9a-f]{16}\uE001 waits\.$/,
+    );
+    expect(
+      (
+        await bardoIn(
+          dir,
+          "learn",
+          "wren",
+          "her name is Ide",
+          "--name",
+          "hooded-pilgrim",
+        )
+      ).code,
+    ).toBe(0);
+    expect((await bardoIn(dir, "record", "Sister Ide nods.")).code).toBe(0);
+    expect(partyLine()).toBe("Sister Ide nods.");
+    expect(lastEvent().sights.by.tamsin.line).toMatch(
+      /^\uE000hooded-pilgrim~[0-9a-f]{16}\uE001 nods\.$/,
+    );
+  });
+
+  it("sees an undo as the event it undid, which is in the events it is decided among", async () => {
+    expect((await bardoIn(dir, "record", "A beat.")).code).toBe(0);
+    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect(lastEvent().command).toBe("undo");
+    expect(lastEvent().sights.by[":party"]).toEqual({
+      command: "undo",
+      line: "Undid event 1: A beat.",
+      names: [],
+      rolls: [],
+      undoes: 1,
+      bookkeeping: true,
+    });
+  });
+
+  it("puts people where their routine, read through the campaign's own calendar, has them", async () => {
+    put(
+      "rules/world/calendar.md",
+      text("rules/world/calendar.md").replace(
+        /## Weekdays\n(- .+\n)+/,
+        "## Weekdays\n- Aday\n- Bday\n- Cday\n- Dday\n",
+      ),
+    );
+    expect(
+      (
+        await bardoIn(
+          dir,
+          "world",
+          "routine",
+          "hollis",
+          "--home",
+          "lantern-inn",
+          "--slot",
+          "00:00-23:00 ford Aday, Bday, Cday, Dday",
+        )
+      ).code,
+    ).toBe(0);
+    // named a witness, but where the routine puts him he is not with the party
+    expect(
+      (await bardoIn(dir, "record", "Hollis nods.", "--who", "wren,hollis"))
+        .code,
+    ).toBe(0);
+    expect(
+      lastEvent().sights.by[":party"].names.map((n: { id: string }) => n.id),
+    ).toEqual(["wren"]);
+  });
+});
+
+describe("second pass: a stopped commit and a torn log", () => {
+  const stoppedAfterEvents = async () => {
+    await commitRecord("One.");
+    const s = await open({ now: () => NOON, fault: dieAt("events") });
+    const crashed = await Effect.runPromise(
+      Effect.exit(
+        Effect.gen(function* () {
+          return yield* s.commit(() =>
+            recordReading(s, "Two.").pipe(
+              Effect.map((p) => ({ ...p, voids: ["r1"] })),
+            ),
+          );
+        }),
+      ).pipe(Effect.provide(NodeServices.layer)),
+    );
+    expect(crashed._tag).toBe("Failure");
+    return JSON.parse(text(".bardo/pending.json"));
+  };
+
+  it("finishes over a torn start of the journal's dice line", async () => {
+    const journal = await stoppedAfterEvents();
+    expect(journal.dice).toHaveLength(1);
+    const line = journal.dice[0] as string;
+    put(".bardo/dice.jsonl", line.slice(0, 20));
+    const c = await run(recording(await open({ now: () => NOON }), "Three."));
+    expect(c.seq).toBe(3);
+    expect(text(".bardo/dice.jsonl").split("\n")[0]).toBe(line);
+    expect(existsSync(at(".bardo/pending.json"))).toBe(false);
+  });
+
+  it("check --fix archives a torn start of the journal's line, then finishes the journal", async () => {
+    await commitRecord("One.");
+    await Effect.runPromise(
+      Effect.exit(
+        recording(
+          await open({ now: () => NOON, fault: dieAt("state") }),
+          "Two.",
+        ),
+      ).pipe(Effect.provide(NodeServices.layer)),
+    );
+    const journal = JSON.parse(text(".bardo/pending.json"));
+    const torn = journal.event.slice(0, 25);
+    put(".bardo/events.jsonl", `${text(".bardo/events.jsonl")}${torn}`);
+    const stamp = NOON.toISOString().replace(/[:.]/g, "-");
+    const r = await run(
+      (await open({ now: () => NOON })).commitRepairing(repairPlan),
+    );
+    expect(r.repaired).toEqual([
+      {
+        path: ".bardo/events.jsonl",
+        line: 2,
+        archive: `.bardo/damaged/${stamp}-events.jsonl`,
+      },
+    ]);
+    expect(text(`.bardo/damaged/${stamp}-events.jsonl`)).toBe(torn);
+    expect(existsSync(at(".bardo/pending.json"))).toBe(false);
+    expect(events().map((e) => [e.seq, e.command])).toEqual([
+      [1, "record"],
+      [2, "record"],
+      [3, "repair"],
+    ]);
   });
 });
