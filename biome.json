@@ -15,6 +15,7 @@
       "!examples/**/*.md",
       "!examples/the-salt-road",
       "!skills/**/*.md",
+      "!plugins/*/skills/**/*.md",
       "!packages/cli/skills",
       "!.claude/skills",
       "!.claude/agents",

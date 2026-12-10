@@ -3,10 +3,17 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { agentsGuide, skillGuide } from "../src/templates/guide.ts";
+import {
+  agentsGuide,
+  INSTALL_POINTER,
+  skillGuide,
+} from "../src/templates/guide.ts";
 
 const SKILL = fileURLToPath(
   new URL("../../../skills/bardo-gm/SKILL.md", import.meta.url),
+);
+const PLUGIN_SKILL = fileURLToPath(
+  new URL("../../../plugins/bardo/skills/bardo-gm/SKILL.md", import.meta.url),
 );
 const skill = skillGuide();
 const frontMatter = /^---\n([\s\S]*?)\n---\n/.exec(skill)?.[1] ?? "";
@@ -16,6 +23,11 @@ const headings = (s: string) => s.split("\n").filter((l) => /^## /.test(l));
 describe("skills/bardo-gm/SKILL.md", () => {
   it("is the committed file, byte for byte (run `pnpm gen:skill` after editing the guide)", () => {
     expect(readFileSync(SKILL, "utf8")).toBe(skill);
+  });
+  it("has a second committed copy in the Claude plugin folder, without the install command", () => {
+    expect(readFileSync(PLUGIN_SKILL, "utf8")).toBe(
+      skillGuide(INSTALL_POINTER),
+    );
   });
   it("has Agent Skills front matter: name bardo-gm and a description that says when to use it", () => {
     expect(frontMatter).toMatch(/^name: bardo-gm$/m);

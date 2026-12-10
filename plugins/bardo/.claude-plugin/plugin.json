@@ -1,9 +1,9 @@
 {
   "name": "bardo",
-  "description": "Be a tabletop RPG Game Master with the Bardo CLI: rules, fair dice, secrets, knowledge and a living world. Needs the bardo command (npm i -g @bardo-ttrpg/cli).",
+  "description": "Be a tabletop RPG Game Master with the Bardo CLI: rules, fair dice, secrets, knowledge and a living world. Needs the bardo command: see the install section at https://github.com/bardo-ttrpg/bardo-cli#installation.",
   "version": "1.1.0",
   "author": {
-    "name": "Bardo",
+    "name": "Bardo TTRPG",
     "email": "hello@bardo.gg",
     "url": "https://bardo.gg"
   },
