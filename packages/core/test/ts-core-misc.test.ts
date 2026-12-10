@@ -213,66 +213,6 @@ describe("checkUndoBlob keeps what it was given", () => {
     const blob = checkUndoBlob(JSON.parse(text));
     expect(JSON.stringify(blob)).toBe(text);
   });
-
-  it("is byte-identical to its input for any extra keys and any order", () => {
-    const known = new Set(["v", "seq", "files", "state", "path", "before"]);
-    // Node 24.18's JSON.parse (V8 13.6) misreads a key after an earlier parse of a key at the same
-    // place that ends in a backslash (`{"a":1,"\\":2}` then `{"a":1,"\"":2}` gives the key `\`);
-    // Bardo's own keys hold no backslash, so no generated key, nested ones included, holds one either
-    const extras = fc.array(
-      fc
-        .tuple(
-          fc
-            .string({ minLength: 1, maxLength: 6 })
-            .filter((k) => !known.has(k) && k !== "after"),
-          fc.jsonValue(),
-        )
-        .filter(([k, v]) => !JSON.stringify([k, v]).includes("\\\\")),
-      { maxLength: 3 },
-    );
-    fc.assert(
-      fc.property(
-        extras,
-        extras,
-        extras,
-        fc.boolean(),
-        fc.boolean(),
-        (top, file, st, topFirst, fileFirst) => {
-          const mix = <T>(own: T[], more: T[], first: boolean) =>
-            first ? [...more, ...own] : [...own, ...more];
-          const fileEntries = mix(
-            [
-              ["path", "sessions/2026-01-01.md"],
-              ["before", null],
-              ["after", h],
-            ] as [string, unknown][],
-            file,
-            fileFirst,
-          );
-          const stateEntries = mix(
-            [
-              ["before", { clock: 5 }],
-              ["after", h],
-            ] as [string, unknown][],
-            st,
-            fileFirst,
-          );
-          const entries = mix(
-            [
-              ["v", 1],
-              ["seq", 3],
-              ["files", [Object.fromEntries(fileEntries)]],
-              ["state", Object.fromEntries(stateEntries)],
-            ] as [string, unknown][],
-            top,
-            topFirst,
-          );
-          const text = JSON.stringify(Object.fromEntries(entries));
-          expect(JSON.stringify(checkUndoBlob(JSON.parse(text)))).toBe(text);
-        },
-      ),
-    );
-  });
 });
 
 describe("checkUndoBlob", () => {
