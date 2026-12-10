@@ -54,9 +54,7 @@ const views = async (dir: string) => {
     out.push((await bardoIn(dir, ...v)).stdout);
     out.push((await bardoIn(dir, ...v, "--json")).stdout);
   }
-  return out.map((s) =>
-    s.replace(/"ts":"[^"]*"/g, "").replace(/"revision":\d+/g, ""),
-  );
+  return out.map((s) => s.replace(/"ts":"[^"]*"/g, ""));
 };
 
 describe("P2-1: a far bystander, giver or teller is known to no one", () => {

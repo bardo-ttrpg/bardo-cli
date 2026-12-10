@@ -189,15 +189,8 @@ describe("where someone stands is where their routine has them (P2-5)", () => {
   });
 });
 
-/** What must differ between two runs that differ only by hidden events: revision and event numbers, and when. */
-const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"(seq|undid)":\d+/g, '"$1":#')
-    .replace(/\b(ev|r)-\d+(-\d+)?/g, "$1-#")
-    .replace(/\bevent \d+/g, "event #")
-    .replace(/^\d+ /gm, "# ")
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"');
+/** What must differ between two runs that differ only by hidden events: when. */
+const norm = (s: string) => s.replace(/"ts":"[^"]*"/g, '"ts":"#"');
 
 /** Every player view, in text and --json. */
 const partyViews = async (dir: string) => {

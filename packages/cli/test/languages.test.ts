@@ -400,15 +400,8 @@ const twins = async (setup: string[][], extra: string[][]) => {
 };
 const norm = (t: string) =>
   t
-    .replace(/"revision":\d+/g, '"revision":N')
-    .replace(/ev-\d+/g, "ev-N")
-    .replace(/\b(seq|event|revision)\b[": ]+\d+/g, "$1 N")
-    .replace(/^\d+ /gm, "N ")
-    .replace(/"seq":\d+/g, '"seq":N')
     .replace(/"ts":"[^"]*"/g, '"ts":T')
-    .replace(/"undid":\d+/g, '"undid":N')
-    .replace(/\b(k_)?[0-9a-f]{16,24}\b/g, "H")
-    .replace(/[Ee]vent \d+/g, "event N");
+    .replace(/\b(k_)?[0-9a-f]{16,24}\b/g, "H");
 const PARTY_VIEWS = [
   ["history"],
   ["history", "--json"],

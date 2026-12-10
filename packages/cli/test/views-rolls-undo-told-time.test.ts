@@ -31,15 +31,7 @@ const text = async (dir: string, ...args: string[]) => {
   return r.stdout + r.stderr;
 };
 const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/"(undid|seq)":\d+/g, '"$1":#')
-    .replace(/\bev-\d+/g, "ev-#")
-    .replace(/\bevent \d+/g, "event #")
-    .replace(/^\d+ /gm, "# ")
-    .replace(/\br-\d+/g, "r-#")
-    .replace(/= \d+/g, "= #");
+  s.replace(/"ts":"[^"]*"/g, '"ts":"#"').replace(/= \d+/g, "= #");
 
 /** Commands the party's view does not show: none of them is something happening to the party. */
 const HIDDEN: Record<string, string[]> = {

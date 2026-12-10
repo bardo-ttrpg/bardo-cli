@@ -27,11 +27,7 @@ const text = async (dir: string, ...args: string[]) => {
   expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
   return r.stdout + r.stderr;
 };
-const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/\bev-\d+/g, "ev-#");
+const norm = (s: string) => s.replace(/"ts":"[^"]*"/g, '"ts":"#"');
 
 describe("P1-1: a GM-only consequence that fires", () => {
   // each clock-moving step, the party's way and the GM's way
@@ -99,9 +95,7 @@ describe("P1-1: a GM-only consequence that fires", () => {
       await ok(dir, "time", "advance", "40m");
       const r = await bardoIn(dir, "undo", ...(json ? ["--json"] : []));
       expect(r.code).toBe(0);
-      return norm(r.stdout + r.stderr)
-        .replace(/"(undid|seq)":\d+/g, '"$1":#')
-        .replace(/event \d+/g, "event #");
+      return norm(r.stdout + r.stderr);
     };
     for (const json of [false, true])
       expect(await undo(true, json)).toBe(await undo(false, json));

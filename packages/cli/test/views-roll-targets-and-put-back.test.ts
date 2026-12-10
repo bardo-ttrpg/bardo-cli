@@ -44,18 +44,11 @@ const text = async (dir: string, ...args: string[]) => {
   expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
   return r.stdout + r.stderr;
 };
-/** Only what must differ between twins: event and roll numbers, and the dice. */
+/** Only what differs between twins by design: time stamps and the hashed ids Bardo makes, and the dice. */
 const norm = (s: string) =>
   s
-    .replace(/"revision":\d+/g, '"revision":#')
     .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/"(undid|seq|undoes|sinceEvent|started)":\d+/g, '"$1":#')
-    .replace(/\b(ev|r)-\d+/g, "$1-#")
-    .replace(/\b(event|Undid event) \d+/g, "$1 #")
-    .replace(/^(- )?\d+ /gm, "$1# ")
     .replace(/\bk_[0-9a-f]+/g, "k_#")
-    .replace(/"events":\d+,"rolls":\d+,"voided":\d+/g, '"events":#')
-    .replace(/\bevents \d+, rolls \d+, voided \d+/g, "events #")
     .replace(/= \d+/g, "= #")
     .replace(/"total":\d+/g, '"total":#');
 

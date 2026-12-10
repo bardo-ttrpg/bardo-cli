@@ -20,17 +20,11 @@ const campaign = () => {
   made.push(join(dir, ".."));
   return dir;
 };
-/** The party's undo reply, without what differs between any two campaigns. */
+/** The party's undo reply, as printed. */
 const undone = async (dir: string) => {
   const out: string[] = [];
   for (const j of [[], ["--json"]])
-    out.push(
-      (await ok(dir, "undo", ...j)).stdout
-        .replace(/"revision":\d+/g, "")
-        .replace(/\b(ev|r)-\d+/g, "$1-#")
-        .replace(/"(seq|undid)":\d+/g, '"$1":#')
-        .replace(/event \d+/g, "event #"),
-    );
+    out.push((await ok(dir, "undo", ...j)).stdout);
   return out;
 };
 

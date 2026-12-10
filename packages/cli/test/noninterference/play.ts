@@ -6,10 +6,12 @@
 // - the step's text or --json;
 // - scene and history, for the party and for each character, and fight and check, each in text
 //   and --json.
-// Only what must differ is normalized: revision and event numbers (seq, ev-, r-, ev: and the
-// numbers history and undo print), the knowledge ids made from them, the time stamps, and the
-// counts of events and rolls that check prints. The dice are a fixed sequence that the inserted
-// --gm checks do not use up, so the two runs roll alike.
+// Only what differs by design is normalized in a player view (norm): the time stamps and the
+// hashed ids Bardo makes (th/cl/q, -e, k_, told.). Revision, event and roll numbers (seq, ev-,
+// r-, ev:, the numbers history and undo print, check's counts) are compared as printed: a view
+// numbers only what it saw (#96). Only the raw stored sight logs, which hold real event seqs,
+// are relabelled by what each event was (normRaw). The dice are a fixed sequence that the
+// inserted --gm checks do not use up, so the two runs roll alike.
 //
 // Undo takes back the latest event: before a step's undo, the second run first undoes the --gm
 // changes put in after the event it takes back, so both runs undo the same step.

@@ -87,17 +87,14 @@ describe("P2-2: a clue's GM-only link", () => {
         "wren",
         "--json",
       );
-      const out = [found.stdout.replace(/"(revision|seq)":\d+/g, "")];
+      const out = [found.stdout];
       for (const v of [
         ["clue"],
         ["clue", "--as", "wren"],
         ["quest", "show", "q0"],
         ["search", "flour"],
       ])
-        for (const j of [[], ["--json"]])
-          out.push(
-            (await text(dir, ...v, ...j)).replace(/"revision":\d+/g, ""),
-          );
+        for (const j of [[], ["--json"]]) out.push(await text(dir, ...v, ...j));
       return out;
     };
     const [plain, secret] = [await views(false), await views(true)];

@@ -83,16 +83,7 @@ const views = async (dir: string) => {
   for (const v of PLAYER_VIEWS)
     for (const json of [[], ["--json"]])
       out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout
-          .replace(/"revision":\d+/g, "")
-          .replace(/"ts":"[^"]*"/g, "")
-          // a GM-only event moves the numbers of the events after it, as any does (the
-          // noninterference test names each event by its step instead)
-          .replace(/\b(ev|r)-\d+/g, "$1-#")
-          .replace(/"(seq|sinceEvent)":\d+/g, '"$1":#')
-          .replace(/^(- )?\d+ /gm, "$1# ")
-          .replace(/(events|rolls) \d+/g, "$1 #")
-          .replace(/"(events|rolls)":\d+/g, '"$1":#'),
+        (await bardoIn(dir, ...v, ...json)).stdout.replace(/"ts":"[^"]*"/g, ""),
       );
   return out;
 };

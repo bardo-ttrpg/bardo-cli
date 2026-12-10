@@ -75,9 +75,10 @@ const partyViews = async (dir: string) => {
     for (const j of [[], ["--json"]]) {
       const r = await bardoIn(dir, ...v, ...j);
       out.push(
-        `$ ${[...v, ...j].join(" ")}\n${(r.stdout + r.stderr)
-          .replace(/"revision":\d+/g, "")
-          .replace(/"ts":"[^"]*"/g, "")}`,
+        `$ ${[...v, ...j].join(" ")}\n${(r.stdout + r.stderr).replace(
+          /"ts":"[^"]*"/g,
+          "",
+        )}`,
       );
     }
   return out;
