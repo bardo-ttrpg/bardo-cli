@@ -142,6 +142,18 @@ describe("the players module", () => {
 });
 
 describe("players", () => {
+  it("a character added in play says it has no player until it is seated", async () => {
+    const dir = await seated();
+    const added = await bardoIn(dir, "add", "character", "Ivo", "--id", "ivo");
+    expect(added.stdout).toContain("No player plays ivo yet");
+    expect(added.stdout).toContain('bardo player remove "<name>"');
+    await bardoIn(dir, "player", "add", "Cy", "--plays", "ivo");
+    const second = await bardoIn(dir, "add", "character", "Zed", "--id", "zed");
+    expect(second.stdout).toContain("No player plays zed yet");
+    const npc = await bardoIn(dir, "add", "npc", "Bit", "--id", "bit");
+    expect(npc.stdout).not.toContain("No player plays");
+  });
+
   it("seats players with their characters; a player's name never shows in the story's views", async () => {
     const dir = await seated();
     const list = await bardoIn(dir, "player");
@@ -157,6 +169,17 @@ describe("players", () => {
       "--json",
     );
     expect(taken.stdout).toContain("PLAYER_EXISTS");
+    const again = await bardoIn(
+      dir,
+      "player",
+      "add",
+      "Ana Lima",
+      "--plays",
+      "hollis",
+      "--json",
+    );
+    expect(again.stdout).toContain("PLAYER_EXISTS");
+    expect(again.stdout).toContain("remove them and add them again");
     const npc = await bardoIn(
       dir,
       "player",

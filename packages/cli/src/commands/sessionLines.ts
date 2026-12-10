@@ -126,3 +126,14 @@ export const playersOf = (store: Store) =>
     if (isRefusal(now)) return yield* fromRefusal(now);
     return now;
   });
+
+/** A line telling the GM to seat a character made in play, when players are seated and none plays it. */
+export const unseatedLines = (store: Store, id: string) =>
+  Effect.gen(function* () {
+    const players = yield* playersOf(store);
+    return players.length === 0 || players.some((p) => p.plays.includes(id))
+      ? []
+      : [
+          `No player plays ${id} yet: bardo player add "<name>" --plays ${id} for a new player; for one already seated, bardo player remove "<name>", then bardo player add "<name>" --plays <all their characters>.`,
+        ];
+  });

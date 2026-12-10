@@ -214,7 +214,7 @@ export function decidePlayerAdd(
     return refuse(
       "PLAYER_EXISTS",
       `A player is already named “${name}” (or a name that reads the same).`,
-      "bardo player lists them.",
+      'bardo player lists them. To seat another character with this player, remove them and add them again with every character: bardo player remove "<name>", then bardo player add "<name>" --plays <character>....',
     );
   if (world.players.length >= MAX_PLAYERS)
     return refuse("TOO_LARGE", `A table seats at most ${MAX_PLAYERS} players.`);

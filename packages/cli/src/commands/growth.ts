@@ -22,6 +22,7 @@ import { bardoError } from "../errors.ts";
 import type { Store } from "../store.ts";
 import { growthRules } from "./growthLines.ts";
 import { counterReply, unchangedForParty } from "./replies.ts";
+import { unseatedLines } from "./sessionLines.ts";
 import {
   anyShown,
   calendarOf,
@@ -359,6 +360,7 @@ export const create = Command.make(
               ),
             );
             const o = r.plan.output;
+            const unseated = yield* unseatedLines(store, o.id);
             return committed(
               r,
               [
@@ -373,6 +375,7 @@ export const create = Command.make(
                       `The rule lets the player place the rolled values: ask where each goes, then bardo create ${o.id} --assign <stat>=<value> ...`,
                     ]
                   : []),
+                ...unseated,
               ].join("\n"),
             );
           }),
