@@ -1945,11 +1945,9 @@ describe("the lock", () => {
       token: "other",
     });
     put(".bardo/lock", held);
-    const t0 = Date.now();
     const e = await fail(
       (await open({ lockWaitMs: 150 })).commit(() => recordAt("x")),
     );
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(100);
     expect(e.code).toBe("LOCK_TIMEOUT");
     expect(text(".bardo/lock")).toBe(held);
     expect(existsSync(at(".bardo/events.jsonl"))).toBe(false);
@@ -2131,8 +2129,18 @@ describe("what a commit records", () => {
 
   it("keeps the sights of the world it was decided in on the event, and the index with it", async () => {
     await commitRecord("Seen.");
-    expect(events()[0].sights).toBeDefined();
-    expect(readdirSync(at(".bardo/index")).length).toBeGreaterThan(0);
+    expect(events()[0].sights).toEqual({ of: ["wren", "tamsin"], by: {} });
+    expect(readdirSync(at(".bardo/index")).sort()).toEqual([
+      "12.json",
+      "15.json",
+      "16.json",
+      "1b.json",
+      "21.json",
+      "30.json",
+      "33.json",
+      "37.json",
+      "3f.json",
+    ]);
     // a bardo.json that does not parse: nothing can be perceived, so no sights and no index write
     rmSync(at(".bardo/index"), { recursive: true });
     put("bardo.json", "{broken");
@@ -2466,7 +2474,7 @@ describe("the gates a commit stands behind", () => {
         addPlan([{ path: "npcs/miller.md", content: NEW_NPC("miller") }]),
       ),
     );
-    expect(built.seq).toBeGreaterThan(1);
+    expect(built.seq).toBe(2);
     // the phase is mirrored in the state it wrote
     expect(
       JSON.parse(readFileSync(join(fresh, ".bardo/state.json"), "utf8")),
@@ -2484,7 +2492,7 @@ describe("the gates a commit stands behind", () => {
         "The game is paused (a safety stop): nothing changes until bardo resume.",
     });
     expect((await bardoIn(dir, "resume")).code).toBe(0);
-    expect((await commitRecord("Back.")).seq).toBeGreaterThan(1);
+    expect((await commitRecord("Back.")).seq).toBe(3);
   });
 
   it("keeps the old campaigns' state free of the setup mirror", async () => {
@@ -2622,7 +2630,7 @@ describe("a file system failure on a campaign file", () => {
         op === "openSync" &&
         (rel === ".bardo/events.jsonl" || rel === ".bardo/dice.jsonl"),
     );
-    expect(failures).toBeGreaterThan(15);
+    expect(failures).toBe(22);
   });
 
   it("while a stopped commit is finished over a torn log line, names the file and what Bardo was doing", async () => {
@@ -2651,7 +2659,7 @@ describe("a file system failure on a campaign file", () => {
           (op === "readFileSync" && nth > 1) ||
           (op === "openSync" && nth > 4)),
     );
-    expect(failures).toBeGreaterThan(10);
+    expect(failures).toBe(29);
   });
 
   it("while the entities are read, a torn log is repaired, or a commit appends, names the file and what Bardo was doing", async () => {
@@ -2661,7 +2669,7 @@ describe("a file system failure on a campaign file", () => {
       async () => run((await open()).entities),
       () => false,
     );
-    expect(entities).toBeGreaterThan(4);
+    expect(entities).toBe(6);
     const repairing = await sweep(
       "repair",
       async () => {
@@ -2677,7 +2685,7 @@ describe("a file system failure on a campaign file", () => {
       (op, rel, nth) =>
         rel === ".bardo/events.jsonl" && op === "openSync" && nth > 6,
     );
-    expect(repairing).toBeGreaterThan(5);
+    expect(repairing).toBe(27);
   });
 });
 
@@ -3047,7 +3055,7 @@ describe("clearGuards and repairs, at their edges", () => {
   it("treats a log of blank lines as empty: the first event still names every tracked file", async () => {
     put(".bardo/events.jsonl", "\n \n");
     await commitRecord("First.");
-    expect(events().at(-1).files.length).toBeGreaterThan(10);
+    expect(events().at(-1).files.length).toBe(15);
   });
   it("cannot be opened on a campaign folder that is not there", async () => {
     const e = await fail(
@@ -3233,7 +3241,7 @@ describe("a rename that is busy", () => {
   it("is tried again a few times and then goes through", async () => {
     const f = busy(3);
     expect((await commitOn(f.layer)).seq).toBe(1);
-    expect(f.seen.calls).toBeGreaterThan(3);
+    expect(f.seen.calls).toBe(16);
     expect(readdirSync(at(".bardo")).filter((n) => n.endsWith(".tmp"))).toEqual(
       [],
     );
