@@ -156,15 +156,21 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       ["brief", "--gm", "--long"],
     ]) {
       const t = await text(dir, ...args);
-      expect(t).toContain(`- Here: ${gmName("Sister Ide", "a hooded pilgrim")}\n`);
+      expect(t).toContain(
+        `- Here: ${gmName("Sister Ide", "a hooded pilgrim")}\n`,
+      );
       expect(t).toContain("- Here: Brother Cole\n");
       expect(t).toContain("- Here: Hollis\n");
       // every line that names her: the cap may leave any one of them out
-      expect(t).toContain(`- ${gmName("Sister Ide", "a hooded pilgrim")}: grit 1`);
+      expect(t).toContain(
+        `- ${gmName("Sister Ide", "a hooded pilgrim")}: grit 1`,
+      );
       const lines = (await data(dir, ...args)).briefSections.flatMap(
         (s: { briefLines: string[] }) => s.briefLines,
       );
-      expect(lines).toContain(`Here: ${gmName("Sister Ide", "a hooded pilgrim")}`);
+      expect(lines).toContain(
+        `Here: ${gmName("Sister Ide", "a hooded pilgrim")}`,
+      );
       expect(lines).toContain("Here: Brother Cole");
     }
   });
@@ -227,7 +233,9 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       "hooded-pilgrim,wren,scarred-monk",
     );
     const t = await text(dir, "fight", "--gm");
-    expect(t).toContain(`Round 1, turn: ${gmName("Sister Ide", "a hooded pilgrim")}.`);
+    expect(t).toContain(
+      `Round 1, turn: ${gmName("Sister Ide", "a hooded pilgrim")}.`,
+    );
     expect(t).toContain(
       `Sides: pilgrims: ${gmName("Sister Ide", "a hooded pilgrim")}, Brother Cole; heroes: Wren`,
     );
