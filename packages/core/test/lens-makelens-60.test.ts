@@ -155,13 +155,13 @@ describe("a party lens hides what the GM hides", () => {
     ]);
   });
   it("hides a secret that is a word of Bardo's, written otherwise, only as written", () => {
-    const lens = party([WREN, npc("x", "Ide", "a pilgrim", sec("Tô"))]);
-    expect(lens.redact("Tô and TÔ")).toBe("[hidden] and [hidden]");
+    const lens = party([WREN, npc("x", "Ide", "a pilgrim", sec("T\u00f4"))]);
+    expect(lens.redact("T\u00f4 and T\u00d4")).toBe("[hidden] and [hidden]");
     expect(lens.redact("to and TO")).toBe("to and TO");
   });
   it("hides a name that is one of Bardo's words, written otherwise, only as written", () => {
-    const lens = party([WREN, npc("x", "Tô", "a pilgrim")]);
-    expect(lens.redact("Tô and to")).toBe("a pilgrim and to");
+    const lens = party([WREN, npc("x", "T\u00f4", "a pilgrim")]);
+    expect(lens.redact("T\u00f4 and to")).toBe("a pilgrim and to");
   });
 });
 
@@ -196,18 +196,24 @@ describe("a name two hidden entities share, or a word of one", () => {
     const lens = party([WREN, KAI, npc("sir", "Sir Kai")]);
     expect(lens.redact("Sir Kai and Kai")).toBe("Sir Kai and [hidden]");
   });
-  it("keeps a known name that only folds onto a hidden one (a known Idé beside a hidden Ide)", () => {
-    const lens = party([WREN, npc("x", "Ide", "a pilgrim"), npc("kn", "Idé")]);
-    expect(lens.redact("Idé and Ide")).toBe("Idé and a pilgrim");
-    expect(lens.redact("Idéx")).toBe("Idéx");
+  it("keeps a known name that only folds onto a hidden one (a known Id\u00e9 beside a hidden Ide)", () => {
+    const lens = party([
+      WREN,
+      npc("x", "Ide", "a pilgrim"),
+      npc("kn", "Id\u00e9"),
+    ]);
+    expect(lens.redact("Id\u00e9 and Ide")).toBe("Id\u00e9 and a pilgrim");
+    expect(lens.redact("Id\u00e9x")).toBe("Id\u00e9x");
   });
   it("keeps a known word of a longer name that a hidden name folds onto", () => {
     const lens = party([
       WREN,
       npc("x", "Rose", "a sprite"),
-      npc("kn", "Rosé Marin"),
+      npc("kn", "Ros\u00e9 Marin"),
     ]);
-    expect(lens.redact("Rosé Marin, Rosé")).toBe("Rosé Marin, Rosé");
+    expect(lens.redact("Ros\u00e9 Marin, Ros\u00e9")).toBe(
+      "Ros\u00e9 Marin, Ros\u00e9",
+    );
     expect(lens.redact("Rose")).toBe("a sprite");
     expect(lens.redact("rose")).toBe("[hidden]");
   });
@@ -494,8 +500,8 @@ describe("variant spellings of hidden names read as the lens decides (full-width
     );
   });
   it("hides a secret value written with another mark or full-width", () => {
-    const lens = party([WREN, npc("x", "Ide", "a pilgrim", sec("Tést"))]);
-    expect(lens.redact(`${wide("Tést")}, Test, T́est`)).toBe(
+    const lens = party([WREN, npc("x", "Ide", "a pilgrim", sec("T\u00e9st"))]);
+    expect(lens.redact(`${wide("T\u00e9st")}, Test, T\u0301est`)).toBe(
       "[hidden], [hidden], [hidden]",
     );
   });
