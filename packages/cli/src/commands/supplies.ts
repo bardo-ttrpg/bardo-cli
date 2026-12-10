@@ -47,3 +47,21 @@ export const travelWorld = (store: Store) =>
       supplies: yield* suppliesRule(store),
     };
   });
+
+/** A leg's way and weather as the travel reply and route read them: `, trail, ford, in rain (travel 75%)`. */
+export const legWords = (l: {
+  readonly waykind?: string;
+  readonly waycrossing?: string;
+  readonly weather?: { readonly name: string; readonly travelPercent: number };
+  readonly weatherUnknown?: true;
+}) =>
+  [
+    ...(l.waykind ? [l.waykind] : []),
+    ...(l.waycrossing ? [l.waycrossing] : []),
+    ...(l.weather
+      ? [`in ${l.weather.name} (travel ${l.weather.travelPercent}%)`]
+      : []),
+    ...(l.weatherUnknown ? ["weather ahead unknown"] : []),
+  ]
+    .map((w) => `, ${w}`)
+    .join("");

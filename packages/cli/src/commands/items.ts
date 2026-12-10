@@ -7,16 +7,11 @@ import {
   eventContext,
   itemEntryIssue,
   knownSets,
-  type Lens,
   namedIn,
-  PARTY_VIEWER,
-  type Plan,
   parseEngine,
   perceivedBy,
   placeOf,
-  seenBondReply,
   standingAt,
-  storedSight,
   TWIST_TABLES,
   thingHistoryLines,
   veil,
@@ -24,15 +19,14 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
-import { lensOf, lensSource, viewLens } from "../lens.ts";
+import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
-import type { Store } from "../store.ts";
+
 import { veiled } from "./people.ts";
+import { sightReply } from "./replies.ts";
 import {
-  anyShown,
   asFlag,
   calendarOf,
-  clockNow,
   cryptoRng,
   gmFlag,
   gmMark,
@@ -42,66 +36,12 @@ import {
   opt,
   requireModule,
   run,
-  type Shown,
   sightLogFor,
-  type UnseenReply,
-  unseenText,
   viewSpec,
   waitsForSetup,
 } from "./shared.ts";
-import { tableFiles } from "./table.ts";
+import { tableFiles } from "./tableLines.ts";
 import { packOf } from "./worldLines.ts";
-
-/**
- * The reply of event `seq`, made under `command`: the GM's view its whole summary and output; a
- * player view the line its party's stored sight read of it, or, when the party read no line of it,
- * the unseen reply (the clock alone).
- */
-export const sightReply = <O>(
-  store: Store,
-  lens: Lens,
-  r: { readonly seq: number; readonly plan: Plan<O> },
-  command: string,
-  key: string,
-) =>
-  Effect.gen(function* () {
-    const { events } = yield* store.logs;
-    const config = yield* store.config;
-    const e = events.lines.find((x) => x.seq === r.seq);
-    // the party's lens as the event left the campaign: a thing it made is known by its name
-    const after =
-      lens.kind === "gm"
-        ? lens
-        : (yield* viewLens(store, { kind: "party" }, "fail-closed")).lens;
-    const line =
-      lens.kind === "gm"
-        ? (e?.summary ?? null)
-        : seenBondReply(
-            e === undefined
-              ? null
-              : (storedSight(e, PARTY_VIEWER, config.party) ?? null),
-            after,
-            command,
-          );
-    if (line === null)
-      return anyShown({
-        command,
-        revision: r.seq,
-        data: { seen: false, line: null, clock: yield* clockNow(store) },
-        warnings: [],
-        text: (d) => unseenText(d),
-      } satisfies Shown<UnseenReply>);
-    return anyShown({
-      command,
-      revision: r.seq,
-      data:
-        lens.kind === "gm"
-          ? { [key]: line, ...(r.plan.output as object) }
-          : { [key]: line },
-      warnings: lens.kind === "gm" ? r.plan.warnings : [],
-      text: (d: Record<string, unknown>) => `${String(d[key])}.`,
-    });
-  });
 
 const who = Argument.String("character").pipe(
   Argument.withDescription("The character or NPC who carries it"),

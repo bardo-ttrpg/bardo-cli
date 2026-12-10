@@ -18,18 +18,18 @@ import { Argument, Command, Flag } from "effect/cli";
 import { bardoError, fromRefusal } from "../errors.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
-import { creationHintOf, creationRuleIds } from "./growth.ts";
+import { creationHintOf, creationRuleIds } from "./growthLines.ts";
 import {
   guideForce,
   guideKeptBy,
   guideKeptLine,
   moduleLinesText,
   tablesCopiedLine,
-} from "./module.ts";
-import { hasOpenMainQuest } from "./quest.ts";
-import { limitsRead, limitsShown } from "./safety.ts";
+} from "./moduleLines.ts";
+import { limitsRead, limitsShown } from "./safetyLines.ts";
 import { open, run } from "./shared.ts";
-import { tableFiles } from "./table.ts";
+import { hasOpenMainQuest } from "./storyFiles.ts";
+import { tableFiles } from "./tableLines.ts";
 
 /** Session zero as the commands see it: its status from the log, its answers from the file (read for the stale check). */
 const sessionZero = (store: Store) =>

@@ -3,124 +3,22 @@ import {
   type Claim,
   decideSessionEnd,
   decideSessionStart,
-  defaultEngine,
-  EMPTY_ATLAS,
   eventContext,
-  factHistory,
-  knownSets,
   type Lens,
-  PLAY_SESSIONS_DIR,
   type PlaySession,
-  parseEngine,
-  parsePlaySession,
-  realmNames,
-  recapChecker,
-  recapSources,
-  refuse,
   runningSession,
   type SessionDraft,
   type SessionOutput,
   sessionDraft,
   sessionSummary,
-  standingAt,
-  type ViewSpec,
 } from "@bardo/core";
 import { Effect, type Option } from "effect";
 import { Command, Flag } from "effect/cli";
-import { bardoError, fromRefusal } from "../errors.ts";
+import { bardoError } from "../errors.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
-import type { Store } from "../store.ts";
-import {
-  calendarOf,
-  gmFlag,
-  gmMark,
-  open,
-  opt,
-  run,
-  waitsForSetup,
-} from "./shared.ts";
-import { cluesOf, questsOf, threadsOf } from "./storyFiles.ts";
-import { loadWorld } from "./worldLines.ts";
-
-/** The campaign's play sessions, by number. */
-export const sessionsOf = (store: Store) =>
-  Effect.gen(function* () {
-    const out: PlaySession[] = [];
-    for (const name of yield* store.listMarkdown(PLAY_SESSIONS_DIR)) {
-      const path = `${PLAY_SESSIONS_DIR}/${name}`;
-      const text = yield* store.read(path);
-      if (text === null) continue;
-      const p = parsePlaySession(text);
-      if (!p.ok)
-        return yield* fromRefusal(
-          refuse(
-            "BAD_FILE",
-            `${path} cannot be read (${p.issues.join(", ")}).`,
-            "Fix it by hand, then run bardo check.",
-          ),
-        );
-      out.push(p.value);
-    }
-    return out.sort((a, b) => a.no - b.no);
-  });
-
-/**
- * The recap leak check (core recapChecker): the GM's texts, what the party may see, and the party
- * lens, all from the files and the log.
- */
-export const leakCheck = (store: Store, spec: ViewSpec = { kind: "party" }) =>
-  Effect.gen(function* () {
-    const { lens, claims, entities } = yield* viewLens(
-      store,
-      spec,
-      "fail-closed",
-    );
-    const { events } = yield* store.logs;
-    const { calendar } = yield* calendarOf(store);
-    const engine = parseEngine(yield* store.state) ?? defaultEngine;
-    const party = claims as readonly Claim[];
-    const context = eventContext(events.lines, party);
-    const { known, nameOnly } = knownSets(
-      {
-        entities: standingAt(entities, calendar, engine.clock),
-        events: events.lines,
-        context,
-        claims: party,
-      },
-      lens,
-    );
-    const sources = recapSources(
-      {
-        threads: yield* threadsOf(store),
-        clues: yield* cluesOf(store),
-        quests: yield* questsOf(store),
-        entities,
-        known,
-        nameOnly,
-        events: events.lines,
-        context,
-        claims: party,
-        facts: factHistory(events.lines),
-        // a clock's name is the party's when the clock is public, the GM's when it is a GM clock
-        schedule: [
-          ...engine.schedule.pending,
-          ...(engine.clocks ?? []).map((c) => ({
-            gm: c.gm === true,
-            text: c.name,
-          })),
-        ],
-        sessions: yield* sessionsOf(store),
-        puzzles: engine.puzzles ?? [],
-        realm: realmNames(
-          (yield* loadWorld(store, store.readRaw, { history: false })).world
-            .atlas ?? EMPTY_ATLAS,
-        ),
-      },
-      lens,
-    );
-    return recapChecker(sources, lens);
-  });
+import { leakCheck, sessionsOf } from "./sessionLines.ts";
+import { gmFlag, gmMark, open, opt, run, waitsForSetup } from "./shared.ts";
 
 /** The replies word themselves with reserved words alone, so no secret can show in them. */
 const sessionText = (o: SessionOutput) =>

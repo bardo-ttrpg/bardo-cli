@@ -4,25 +4,17 @@ import {
   moduleListView,
 } from "@bardo/core";
 import { Effect } from "effect";
-import { Argument, Command, Flag } from "effect/cli";
+import { Argument, Command } from "effect/cli";
 import { erased, type Success } from "../output.ts";
-import type { Committed, Unchanged } from "../store.ts";
+import {
+  guideForce,
+  guideKeptBy,
+  guideKeptLine,
+  moduleLinesText,
+  tablesCopiedLine,
+} from "./moduleLines.ts";
 import { open, run } from "./shared.ts";
-import { tableFiles } from "./table.ts";
-
-/** The line naming the starter tables a module switched on brought in; none when it brought none. */
-export const tablesCopiedLine = (ids: readonly string[]) =>
-  ids.length === 0
-    ? []
-    : [
-        `Copied Bardo's starter ${ids.join(" and ")} into tables/ for the oracle's twist: edit ${ids.length > 1 ? "them" : "it"} to fit the setting, then run bardo check --accept.`,
-      ];
-
-export const moduleLinesText = (lines: readonly ModuleLine[]) =>
-  lines.map(
-    (m) =>
-      `  [${m.isOn ? "on" : "off"}] ${m.moduleId} (${m.moduleName}): ${m.goodFor}`,
-  );
+import { tableFiles } from "./tableLines.ts";
 
 const listText = (d: { moduleList: readonly ModuleLine[] }) =>
   [
@@ -35,21 +27,6 @@ const ids = Argument.String("ids").pipe(
   Argument.withDescription("Module ids, as bardo module lists them"),
   Argument.atLeast(1),
 );
-
-/** For a command that switches modules: write AGENTS.md again over hand edits, keeping a copy. */
-export const guideForce = Flag.Boolean("force").pipe(
-  Flag.withDescription(
-    "Write AGENTS.md again even with hand edits outside ## Your notes (a copy of the old file is kept)",
-  ),
-  Flag.withDefault(false),
-);
-
-/** Where a forced switch kept the hand-edited AGENTS.md it replaced (Committed.guide); null when it replaced none. */
-export const guideKeptBy = (r: Committed<unknown> | Unchanged<unknown>) =>
-  "noop" in r ? null : (r.guide?.kept ?? null);
-
-export const guideKeptLine = (kept: string | null) =>
-  kept === null ? [] : [`The hand-edited AGENTS.md is kept in ${kept}.`];
 
 const switchCommand = (on: boolean) =>
   Command.make(on ? "on" : "off", { ids, force: guideForce }, (input) =>

@@ -87,7 +87,7 @@ import {
   secretInvalid,
 } from "../store.ts";
 import { GUIDE_PATH, guideBody, readGuideFile } from "../templates/guide.ts";
-import { limitsOfCampaign } from "./safety.ts";
+import { limitsOfCampaign } from "./safetyLines.ts";
 import {
   calendarOf,
   gmMark,

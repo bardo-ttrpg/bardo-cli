@@ -23,7 +23,7 @@ import { type BardoError, bardoError } from "../errors.ts";
 import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Committed, Store } from "../store.ts";
-import { clocksSeen, clockText } from "./clock.ts";
+import { clocksSeen, clockText } from "./clockLines.ts";
 import {
   asFlag,
   calendarOf,
@@ -36,9 +36,6 @@ import {
   viewSpec,
 } from "./shared.ts";
 import { cluesOf, questsOf } from "./storyFiles.ts";
-
-export const hasOpenMainQuest = (store: Store) =>
-  Effect.map(questsOf(store), (qs) => openMainQuest(qs) !== null);
 
 /** The claims the party holds, for tying a clue to one of them. */
 const partyClaims = (store: Store) =>

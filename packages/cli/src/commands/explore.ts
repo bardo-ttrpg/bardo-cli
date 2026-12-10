@@ -23,8 +23,7 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { fromRefusal } from "../errors.ts";
-import { viewMap } from "./map.ts";
-import { legWords } from "./move.ts";
+
 import {
   calendarOf,
   clockNow,
@@ -44,8 +43,8 @@ import {
   unseenText,
   waitsForSetup,
 } from "./shared.ts";
-import { travelWorld } from "./supplies.ts";
-import { loadWorld, placesOf } from "./worldLines.ts";
+import { legWords, travelWorld } from "./supplies.ts";
+import { loadWorld, placesOf, viewMap } from "./worldLines.ts";
 
 const reasonFlag = Flag.String("reason").pipe(
   Flag.withDescription("Why (the GM's note)"),

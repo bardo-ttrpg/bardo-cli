@@ -15,7 +15,7 @@ import {
   type Shown,
   waitsForSetup,
 } from "./shared.ts";
-import { tableFiles } from "./table.ts";
+import { tableFiles } from "./tableLines.ts";
 
 export const oracle = Command.make(
   "oracle",

@@ -71,12 +71,11 @@ import { bardoError } from "../errors.ts";
 import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
-import { clocksSeen, clockText } from "./clock.ts";
-import { fightLines } from "./fight.ts";
+import { clocksSeen, clockText } from "./clockLines.ts";
+import { fightLines } from "./fightLines.ts";
 import { peopleView } from "./people.ts";
-import { spotlightNow } from "./players.ts";
-import { limitsShown, PAUSED_LINE, pausedNow } from "./safety.ts";
-import { sessionsOf } from "./session.ts";
+import { limitsShown, PAUSED_LINE, pausedNow } from "./safetyLines.ts";
+import { sessionsOf, spotlightNow } from "./sessionLines.ts";
 import {
   calendarOf,
   gmFlag,
@@ -87,7 +86,7 @@ import {
   viewSpec,
 } from "./shared.ts";
 import { cluesOf, questsOf, threadsOf } from "./storyFiles.ts";
-import { tableFiles } from "./table.ts";
+import { tableFiles } from "./tableLines.ts";
 
 const forFlag = Flag.String("for").pipe(
   Flag.withDescription(

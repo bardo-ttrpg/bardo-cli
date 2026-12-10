@@ -1,7 +1,6 @@
 import {
   amountText,
   baseCurrencyOf,
-  bondText,
   type Currency,
   currenciesOf,
   currencyOfKey,
@@ -31,7 +30,6 @@ import {
   questList,
   readSessionZero,
   redactStrings,
-  type SceneBond,
   type SceneRef,
   type SceneView,
   SESSION_ZERO_PATH,
@@ -46,9 +44,9 @@ import { Command, Flag } from "effect/cli";
 import { fromRefusal } from "../errors.ts";
 import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
-import { tonguesFor } from "./lang.ts";
-import { peopleView } from "./people.ts";
-import { limitsShown, PAUSED_LINE, pausedNow } from "./safety.ts";
+import { tonguesFor } from "./langLines.ts";
+import { bondsLine, peopleView } from "./people.ts";
+import { limitsShown, PAUSED_LINE, pausedNow } from "./safetyLines.ts";
 import {
   asFlag,
   gmFlag,
@@ -112,21 +110,6 @@ const partySeesText = (h: Held) =>
         )
         .join(", ")})`
     : "";
-
-/** Bonds as one line: `wary of Hollis (owes him 30 coins); friendly to the party`. */
-export const bondsLine = (bonds: readonly SceneBond[]) =>
-  bonds
-    .map((b) =>
-      bondText(
-        {
-          toward: b.toward,
-          attitude: b.attitude,
-          ...(b.note === undefined ? {} : { note: b.note }),
-        },
-        () => b.towardName,
-      ),
-    )
-    .join("; ");
 
 /** A thing as a scene or sheet line shows it: worn, its value and conditions, and what lies in it. */
 const thingLine = (

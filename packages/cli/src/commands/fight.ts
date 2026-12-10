@@ -7,6 +7,7 @@ import {
   decideFightStart,
   decideFightTurn,
   defaultEngine,
+  digestLines,
   type EventLine,
   eventContext,
   type FightOutput,
@@ -32,12 +33,12 @@ import {
   voidedRolls,
   type WithSim,
   withoutSim,
-  withShownAs,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import type { Committed, Store } from "../store.ts";
+import { type FightStatusView, fightLines } from "./fightLines.ts";
 import {
   beliefsBefore,
   calendarOf,
@@ -61,55 +62,9 @@ import {
   waitsForSetup,
   withTicks,
 } from "./shared.ts";
-import { digestLines, simShown, simWorldOf } from "./simulation.ts";
-import { clockGmReplyFlag, endedLines, firedLines } from "./time.ts";
+import { simShown, simWorldOf } from "./simLines.ts";
+import { clockGmReplyFlag, endedLines, firedLines } from "./timeLines.ts";
 
-/** What fightLines reads of a fight: the GM's FightView, or a player view's (playerFight). */
-type FightStatusView = Pick<FightView, "round" | "current" | "standing"> & {
-  readonly order: readonly {
-    readonly id?: string | undefined;
-    readonly name: string;
-    readonly shownAs?: string;
-    readonly init: number | string | null;
-    readonly in: boolean;
-    readonly reason?: string | null;
-    readonly side?: string;
-  }[];
-};
-
-export const fightLines = (v: FightStatusView) => {
-  const sides = [...new Set(v.order.flatMap((c) => (c.side ? [c.side] : [])))];
-  return [
-    `Round ${v.round}${!v.current ? ": whoever had the turn has left; bardo fight turn passes it on" : v.current.shownAs === undefined ? `: ${v.current.name}'s turn` : `, turn: ${withShownAs(v.current.name, v.current.shownAs)}`}.`,
-    `Order: ${v.order
-      .map(
-        (c) =>
-          `${withShownAs(c.name, c.shownAs)}${c.init === null ? "" : ` (${c.init})`}${c.in ? "" : ` [out${"reason" in c && c.reason ? `: ${c.reason}` : ""}]`}`,
-      )
-      .join(", ")}`,
-    ...(sides.length
-      ? [
-          `Sides: ${sides
-            .map(
-              (side) =>
-                `${side}: ${v.order
-                  .filter((c) => c.side === side)
-                  .map(
-                    (c) =>
-                      `${withShownAs(c.name, c.shownAs)}${c.in ? "" : " [out]"}`,
-                  )
-                  .join(", ")}`,
-            )
-            .join("; ")}`,
-        ]
-      : []),
-    ...(v.standing
-      ? [
-          `Only ${v.standing} is still standing: end the fight with bardo fight end when the story agrees.`,
-        ]
-      : []),
-  ];
-};
 /**
  * Whether a player view saw each combatant go out of the fight that began at `started`, from its
  * sights (core sawGoOut): one it did not see go reads, in the fight's order, as it last saw them.

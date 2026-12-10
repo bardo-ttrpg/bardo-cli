@@ -8,44 +8,29 @@ import {
 } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import {
-  type Claim,
-  defaultEngine,
-  eventContext,
-  factHistory,
-  gmMap,
-  heldHistory,
-  knownSets,
-  mapSeen,
   mapSvg,
   mapText,
   mapView,
-  minutesPerDay,
-  parseEngine,
-  perceivePresent,
-  playerMap,
   redactStrings,
   refuse,
-  standingAt,
-  type ViewSpec,
   validatePath,
 } from "@bardo/core";
 import { Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 import { fromRefusal } from "../errors.ts";
-import { lensOf, lensSource } from "../lens.ts";
+
 import { erased, type Success } from "../output.ts";
-import type { Store } from "../store.ts";
+
 import {
   asFlag,
-  calendarOf,
   gmFlag,
   gmMark,
   open,
   requireModule,
   run,
-  sightLogFor,
   viewSpec,
 } from "./shared.ts";
+import { viewMap } from "./worldLines.ts";
 
 /**
  * Where --svg may write: a .svg file inside the campaign folder, never in .bardo/, never through
@@ -99,59 +84,6 @@ const isLink = (path: string) => {
     return false;
   }
 };
-
-/**
- * The map a view knows, from its sight log and the sight of the present (playerView/map.ts
- * playerMap), or the GM's whole map: what `bardo map` shows, and what the PARTY_KNOWS refusals
- * of `hide` and `exit --gm` read for the party (review m14 P2-1, P2-2).
- */
-export const viewMap = (store: Store, spec: ViewSpec) =>
-  Effect.gen(function* () {
-    const read = yield* lensSource(store, spec, { gm: "log" });
-    const { lens, config, entities, claims } = yield* lensOf(read);
-    const engine = parseEngine(yield* store.state) ?? defaultEngine;
-    const { calendar } = yield* calendarOf(store);
-    const standing = standingAt(entities, calendar, engine.clock);
-    if (lens.kind === "gm")
-      return { lens, config, map: gmMap({ config, entities: standing }) };
-    const { events } = yield* store.logs;
-    const log = yield* sightLogFor(store, lens, claims);
-    const known = knownSets(
-      {
-        entities: standing,
-        events: events.lines,
-        log,
-        context: eventContext(events.lines, claims as readonly Claim[]),
-        claims: claims as readonly Claim[],
-      },
-      lens,
-    ).known;
-    const present = perceivePresent(
-      {
-        config,
-        entities: standing,
-        claims,
-        facts: factHistory(events.lines),
-        held: heldHistory(events.lines),
-        timing: { engine, minutesPerDay: minutesPerDay(calendar) },
-      },
-      lens,
-    );
-    return {
-      lens,
-      config,
-      // folded from its sights, as its live claims see the hidden ways and places today
-      map: mapSeen(
-        playerMap(
-          log,
-          present,
-          [...known].filter((id) => standing.get(id)?.header.kind === "place"),
-        ),
-        { entities: standing, claims },
-        lens,
-      ),
-    };
-  });
 
 export const map = Command.make(
   "map",

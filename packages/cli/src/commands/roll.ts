@@ -21,7 +21,7 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
-import { leakCheck } from "./session.ts";
+import { leakCheck } from "./sessionLines.ts";
 import {
   beliefsBefore,
   calendarOf,
@@ -34,7 +34,7 @@ import {
   type Shown,
   waitsForSetup,
 } from "./shared.ts";
-import { endedWhy } from "./time.ts";
+import { endedWhy } from "./timeLines.ts";
 
 /** A die's faces: a face a reroll replaced shows as ~1, a face that explodedAt as 6!. */
 const facesText = (t: Extract<ShownTerm, { kind: "dice" }>) => {

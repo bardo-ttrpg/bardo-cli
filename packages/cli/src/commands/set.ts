@@ -20,9 +20,9 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
-import { sightReply } from "./items.ts";
-import { worldTongues } from "./lang.ts";
+import { worldTongues } from "./langLines.ts";
 import { veiled } from "./people.ts";
+import { sightReply, unchangedForParty } from "./replies.ts";
 import {
   anyShown,
   beliefsBefore,
@@ -40,7 +40,7 @@ import {
   unseenText,
   waitsForSetup,
 } from "./shared.ts";
-import { endedLines } from "./time.ts";
+import { endedLines } from "./timeLines.ts";
 
 const setText = (d: SetView) => {
   const open = d.factChanges.filter((c) => !c.secret);
@@ -60,15 +60,6 @@ const setText = (d: SetView) => {
         : "Nobody was there to see it.",
   ].join("\n");
 };
-
-/**
- * A set the party was there for that shows them no change: one that changes nothing, a change
- * only the truth or a secret had, an unset of a fact none of them knows. All read alike, so the
- * reply never shows that the truth was otherwise (review m7-fixes P3-A, m7-fixes-2 P3-3); it
- * points the GM to where a change of the truth shows (review m7-fixes-2 P3-5).
- */
-export const unchangedForParty = (name: string) =>
-  `Unchanged as far as the party knows: nothing they see of ${name} changed. It may still have changed the truth: bardo history --gm shows it (never to the player).`;
 
 export const set = Command.make(
   "set",
