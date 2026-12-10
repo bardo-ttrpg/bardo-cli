@@ -5,6 +5,7 @@ import {
   EMPTY_ATLAS,
   eventContext,
   factHistory,
+  isModuleOn,
   isRefusal,
   knownSets,
   PLAY_SESSIONS_DIR,
@@ -126,3 +127,18 @@ export const playersOf = (store: Store) =>
     if (isRefusal(now)) return yield* fromRefusal(now);
     return now;
   });
+
+/**
+ * A line telling the GM to seat a character made in play, when the players module is on, players are
+ * seated and none plays it. A hint only: a players file that cannot be read gives no line.
+ */
+export const unseatedLines = (store: Store, id: string) =>
+  Effect.gen(function* () {
+    if (!isModuleOn(yield* store.config, "players")) return [];
+    const players = yield* playersOf(store);
+    return players.length === 0 || players.some((p) => p.plays.includes(id))
+      ? []
+      : [
+          `No player plays ${id} yet: bardo player add "<name>" --plays ${id} for a new player; for one already seated, bardo player remove "<name>", then bardo player add "<name>" --plays <all their characters>.`,
+        ];
+  }).pipe(Effect.catchCause(() => Effect.succeed([] as string[])));

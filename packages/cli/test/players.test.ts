@@ -142,6 +142,94 @@ describe("the players module", () => {
 });
 
 describe("players", () => {
+  describe("a character made in play", () => {
+    const LINE = "No player plays";
+    const RULE =
+      "---\nbardo: creation\nid: making\nstats:\n  - grit: 2d6\ncounters:\n  - hp: 10\n---\n\nRoll 2d6 for grit.\n";
+
+    it("is told to be seated, by add character and by create, until a player plays it", async () => {
+      const dir = await seated();
+      const added = await bardoIn(
+        dir,
+        "add",
+        "character",
+        "Ivo",
+        "--id",
+        "ivo",
+      );
+      expect(added.stdout).toContain(`${LINE} ivo yet`);
+      expect(added.stdout).toContain('bardo player remove "<name>"');
+      expect(added.stdout).not.toContain("....");
+      writeFileSync(join(dir, "rules/making.md"), RULE);
+      const made = await bardoIn(
+        dir,
+        "create",
+        "ana",
+        "Ana",
+        "--by-rule",
+        "making",
+      );
+      expect(made.code).toBe(0);
+      expect(made.stdout).toContain(`${LINE} ana yet`);
+      await bardoIn(dir, "player", "add", "Cy", "--plays", "ivo");
+      const second = await bardoIn(
+        dir,
+        "add",
+        "character",
+        "Zed",
+        "--id",
+        "zed",
+      );
+      expect(second.stdout).toContain(`${LINE} zed yet`);
+      const npc = await bardoIn(dir, "add", "npc", "Bit", "--id", "bit");
+      expect(npc.stdout).not.toContain(LINE);
+    });
+
+    it("hears nothing when no player is seated, or the module is off", async () => {
+      const none = copyExample();
+      made.push(join(none, ".."));
+      await bardoIn(none, "module", "on", "players");
+      expect(
+        (await bardoIn(none, "add", "character", "Ivo", "--id", "ivo")).stdout,
+      ).not.toContain(LINE);
+      const dir = await seated();
+      expect((await bardoIn(dir, "module", "off", "players")).code).toBe(0);
+      const off = await bardoIn(dir, "add", "character", "Ian", "--id", "ian");
+      expect(off.code).toBe(0);
+      expect(off.stdout).not.toContain(LINE);
+    });
+
+    it("is not told for a character a player plays already", async () => {
+      const dir = await seated();
+      const on = await bardoIn(dir, "add", "character", "Ivo", "--id", "ivo");
+      expect(on.stdout).toContain(LINE);
+      // wren is played by Ana Lima: no line for a character that has a player
+      const r = await bardoIn(dir, "player", "remove", "Ana Lima");
+      expect(r.code).toBe(0);
+      await bardoIn(dir, "player", "add", "Ana Lima", "--plays", "wren,ivo");
+      const again = await bardoIn(
+        dir,
+        "add",
+        "character",
+        "Kit",
+        "--id",
+        "kit",
+      );
+      expect(again.stdout).toContain(`${LINE} kit yet`);
+      expect(again.stdout).not.toContain(`${LINE} ivo`);
+    });
+
+    it("still succeeds, with no line, when story/players.md cannot be read", async () => {
+      const dir = await seated();
+      writeFileSync(join(dir, "story/players.md"), "not bardo's file\n");
+      const r = await bardoIn(dir, "add", "character", "Ivo", "--id", "ivo");
+      expect(r.code).toBe(0);
+      expect(r.stdout).toContain("Added character ivo");
+      expect(r.stdout).not.toContain(LINE);
+      expect(r.stdout).not.toContain("OUTPUT_FAILED");
+    });
+  });
+
   it("seats players with their characters; a player's name never shows in the story's views", async () => {
     const dir = await seated();
     const list = await bardoIn(dir, "player");
@@ -157,6 +245,17 @@ describe("players", () => {
       "--json",
     );
     expect(taken.stdout).toContain("PLAYER_EXISTS");
+    const again = await bardoIn(
+      dir,
+      "player",
+      "add",
+      "Ana Lima",
+      "--plays",
+      "hollis",
+      "--json",
+    );
+    expect(again.stdout).toContain("PLAYER_EXISTS");
+    expect(again.stdout).toContain("remove them and add them again");
     const npc = await bardoIn(
       dir,
       "player",

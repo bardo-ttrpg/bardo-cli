@@ -1,6 +1,7 @@
 import { decideAdd, ENTITY_KINDS } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+import { unseatedLines } from "./sessionLines.ts";
 import { committed, many, open, opt, run } from "./shared.ts";
 
 export const add = Command.make(
@@ -93,9 +94,11 @@ export const add = Command.make(
           ...(o.secrets ? [`${o.secrets} secret(s)`] : []),
           ...(o.gmText ? ["GM-only text"] : []),
         ];
+        const unseated =
+          o.kind === "character" ? yield* unseatedLines(store, o.id) : [];
         return committed(
           r,
-          `Added ${o.kind} ${o.id} (${o.path})${o.at ? ` at ${o.at}` : ""}${o.shownAs ? `, shown as “${o.shownAs}”` : ""}.${kept.length ? ` Stored ${kept.join(" and ")} for the GM.` : ""}`,
+          `Added ${o.kind} ${o.id} (${o.path})${o.at ? ` at ${o.at}` : ""}${o.shownAs ? `, shown as “${o.shownAs}”` : ""}.${kept.length ? ` Stored ${kept.join(" and ")} for the GM.` : ""}${unseated.map((l) => `\n${l}`).join("")}`,
         );
       }),
     ),
