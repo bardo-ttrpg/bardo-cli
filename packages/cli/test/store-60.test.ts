@@ -23,6 +23,7 @@ import {
   INDEX_SHARDS,
   type IndexEntry,
   knowledgePath,
+  MAX_ENTITIES,
   type Plan,
   parseShard,
   plan,
@@ -3275,5 +3276,668 @@ describe("a rename that is busy", () => {
     expect(readdirSync(at(".bardo")).filter((n) => n.endsWith(".tmp"))).toEqual(
       [],
     );
+  });
+});
+
+// --- second pass (#60): what the first left -------------------------------------------------
+
+describe("second pass: the undo prune path's reach", () => {
+  const atRevision = (revision: number) => {
+    const st = JSON.parse(text(".bardo/state.json"));
+    put(".bardo/state.json", `${JSON.stringify({ ...st, revision })}\n`);
+  };
+  const firstCommit = async () => {
+    await run((await open({ now: () => NOON })).commit(() => recordAt("one")));
+  };
+
+  it("looks for no pruned image at the commit that keeps exactly UNDO_KEEP", async () => {
+    await firstCommit();
+    atRevision(UNDO_KEEP - 1);
+    // a folder where a pruned image 0 would be: only a commit that wrongly prunes it refuses
+    mkdirSync(at(undoBlobPath(0)));
+    const s = await open({ now: () => NOON });
+    expect(
+      (await run(s.commit(() => recordPlan("two", "2031-06-08")))).seq,
+    ).toBe(UNDO_KEEP);
+    expect(existsSync(at(undoBlobPath(1)))).toBe(true);
+  });
+
+  it("looks for no pruned image at the first commit", async () => {
+    mkdirSync(at(undoBlobPath(1 - UNDO_KEEP)), { recursive: true });
+    mkdirSync(at(undoBlobPath(1 + UNDO_KEEP)), { recursive: true });
+    const s = await open({ now: () => NOON });
+    expect((await run(s.commit(() => recordAt("one")))).seq).toBe(1);
+  });
+
+  it("looks for the pruned image UNDO_KEEP back, and for no other", async () => {
+    await firstCommit();
+    atRevision(UNDO_KEEP);
+    mkdirSync(at(undoBlobPath(UNDO_KEEP + 1 + UNDO_KEEP)), { recursive: true });
+    mkdirSync(at(undoBlobPath(UNDO_KEEP + 1 - 1)), { recursive: true });
+    mkdirSync(at(undoBlobPath(UNDO_KEEP + 1)), { recursive: true });
+    rmSync(at(undoBlobPath(UNDO_KEEP + 1)), { recursive: true });
+    const s = await open({ now: () => NOON });
+    expect(
+      (await run(s.commit(() => recordPlan("two", "2031-06-08")))).seq,
+    ).toBe(UNDO_KEEP + 1);
+    expect(existsSync(at(undoBlobPath(1)))).toBe(false);
+  });
+
+  it.skipIf(!canLink)(
+    "refuses a pruned image that is a link out of the campaign",
+    async () => {
+      await firstCommit();
+      atRevision(UNDO_KEEP);
+      rmSync(at(undoBlobPath(1)));
+      writeFileSync(join(outside, "keep.json"), "{}");
+      symlinkSync(join(outside, "keep.json"), at(undoBlobPath(1)));
+      const e = await fail(
+        (await open({ now: () => NOON })).commit(() =>
+          recordPlan("two", "2031-06-08"),
+        ),
+      );
+      expect(e).toMatchObject({
+        code: "BAD_FILE",
+        message:
+          ".bardo/undo/1.json leads outside the campaign through a symbolic link.",
+      });
+      expect(readFileSync(join(outside, "keep.json"), "utf8")).toBe("{}");
+    },
+  );
+});
+
+describe("second pass: an entity found on a case-insensitive file system", () => {
+  // npcs/hollis.md opens npcs/Hollis.md there, and the listing names only Hollis.md: a link
+  // for the open and a listing without the link's name stand in for that on Linux
+  it.skipIf(!canLink)(
+    "is not taken for a file named after the id: the scan finds it by its own name",
+    async () => {
+      const own = text("npcs/hollis.md");
+      rmSync(at("npcs/hollis.md"));
+      put("npcs/Hollis.md", own);
+      symlinkSync("Hollis.md", at("npcs/hollis.md"));
+      const layer = Layer.effect(FileSystem.FileSystem)(
+        Effect.gen(function* () {
+          const real = yield* FileSystem.FileSystem;
+          return {
+            ...real,
+            readDirectory: (p: string, o?: { readonly recursive?: boolean }) =>
+              real
+                .readDirectory(p, o)
+                .pipe(
+                  Effect.map((names) => names.filter((n) => n !== "hollis.md")),
+                ),
+          } as FileSystem.FileSystem;
+        }),
+      ).pipe(Layer.provide(NodeServices.layer));
+      const found = await Effect.runPromise(
+        openStore(dir).pipe(
+          Effect.flatMap((s) =>
+            Effect.all([s.read("npcs/hollis.md"), s.entity("hollis")]),
+          ),
+          Effect.provide(layer),
+          Effect.provide(Path.layer),
+        ) as Effect.Effect<[string | null, { path: string } | null], unknown>,
+      );
+      expect(found[0]).toBe(own);
+      expect(found[1]?.path).toBe("npcs/Hollis.md");
+    },
+  );
+});
+
+const one = (text: string) => () => ({ text });
+describe("second pass: keeper's eviction stops at the limit", () => {
+  const held = (keep: ReturnType<typeof keeper>, names: string[]) =>
+    names.filter((n) => {
+      let prev: unknown;
+      keep(n, (p) => {
+        prev = p;
+        return p ?? { text: "" };
+      });
+      return prev !== undefined;
+    });
+
+  it("keeps the newest files up to the file limit when one more arrives", () => {
+    const keep = keeper({ files: 2, chars: 100 });
+    keep("a", one("1"));
+    keep("b", one("2"));
+    keep("c", one("3"));
+    expect(held(keep, ["c"])).toEqual(["c"]);
+    expect(held(keep, ["b"])).toEqual(["b"]);
+    expect(held(keep, ["a"])).toEqual([]);
+  });
+
+  it("keeps the newest entries whose texts fit the character limit, the last one sitting exactly on it", () => {
+    const keep = keeper({ files: 10, chars: 6 });
+    keep("a", one("aa"));
+    keep("b", one("bb"));
+    keep("c", one("cc"));
+    keep("d", one("dd"));
+    expect(held(keep, ["d"])).toEqual(["d"]);
+    expect(held(keep, ["c"])).toEqual(["c"]);
+    expect(held(keep, ["b"])).toEqual(["b"]);
+    expect(held(keep, ["a"])).toEqual([]);
+  });
+});
+
+describe("second pass: paths and entity scans", () => {
+  it.skipIf(!canLink)(
+    "resolves a dot-dot segment before any link, never through it",
+    async () => {
+      mkdirSync(join(outside, "deep"));
+      writeFileSync(join(outside, "hollis.md"), "outside\n");
+      symlinkSync(join(outside, "deep"), at("npcs/via"), "dir");
+      const s = await open();
+      // npcs/via/../hollis.md is npcs/hollis.md; through the link it would be outside/hollis.md
+      expect(await run(s.readRaw("npcs/via/../hollis.md"))).toBe(
+        text("npcs/hollis.md"),
+      );
+      expect((await fail(s.readRaw("npcs/via/.."))).message).toBe(
+        "npcs/via/.. is not a regular file.",
+      );
+      symlinkSync(join(outside, "deep"), at("hop"), "dir");
+      expect((await fail(s.readRaw("hop/.."))).message).toBe(
+        "hop/.. is not a regular file.",
+      );
+    },
+  );
+
+  it("refuses a campaign secret that only reads as one", () => {
+    const hex = "c0ffeec0ffeec0ffeec0ffeec0ffee42";
+    expect(secretInvalid({ [SECRET_STATE_KEY]: hex } as never)).toBe(false);
+    expect(secretInvalid({ [SECRET_STATE_KEY]: [hex] } as never)).toBe(true);
+    expect(
+      secretInvalid({ [SECRET_STATE_KEY]: { toString: () => hex } } as never),
+    ).toBe(true);
+  });
+
+  it("adopts a hand-broken entity file without protecting anything for it", async () => {
+    put("npcs/broken.md", "---\nbardo: npc\nid: [\n---\n");
+    await commitRecord("First.");
+    const hash = sha256Hex(text("npcs/broken.md"));
+    const s = await open({ now: () => NOON });
+    await run(
+      s.commit(() =>
+        recordReading(s, "Adopt.").pipe(
+          Effect.map((p) => ({
+            ...p,
+            adopt: [{ path: "npcs/broken.md", hash }],
+          })),
+        ),
+      ),
+    );
+    const last = events().at(-1);
+    expect(last.files).toContainEqual({
+      path: "npcs/broken.md",
+      before: hash,
+      after: hash,
+    });
+    expect(last.protect).toBeUndefined();
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "refuses an entity folder holding a file whose name is not a safe path",
+    async () => {
+      put(
+        "npcs/con.md",
+        text("npcs/hollis.md").replace("id: hollis", "id: con"),
+      );
+      const e = await fail((await open()).entities);
+      expect(e).toMatchObject({
+        code: "INTERNAL",
+        message: "Unsafe path npcs/con.md.",
+      });
+    },
+  );
+
+  it("reads a new entity a command's plan writes with its kind in the event's sights", async () => {
+    expect(
+      (
+        await bardoIn(
+          dir,
+          "add",
+          "thing",
+          "Coins",
+          "--at",
+          "wren",
+          "--quantity",
+          "10",
+        )
+      ).code,
+    ).toBe(0);
+    expect(
+      (await bardoIn(dir, "give", "coins", "--to", "tamsin", "--count", "3"))
+        .code,
+    ).toBe(0);
+    const give = events().at(-1);
+    const split = give.files
+      .map((f: { path: string }) => f.path)
+      .find((p: string) => /^things\/coins-[0-9a-f]+\.md$/.test(p));
+    const id = String(split).slice("things/".length, -".md".length);
+    expect(give.sights.by[":party"].names).toContainEqual({
+      id,
+      kind: "thing",
+    });
+  });
+});
+
+describe("second pass: refusals before anything is written", () => {
+  it.skipIf(!posix)(
+    "a log with another name is refused at the start, with no journal and no event written, and check reports it",
+    async () => {
+      await commitRecord("One.");
+      const before = text(".bardo/events.jsonl");
+      linkSync(at(".bardo/events.jsonl"), at("story/copy-of-events.md"));
+      const s = await open({ now: () => NOON });
+      const e = await fail(s.commit(() => recordAt("x")));
+      expect(e.message).toBe(
+        ".bardo/events.jsonl has another name (a hard link), so Bardo will not append to it.",
+      );
+      expect(existsSync(at(".bardo/pending.json"))).toBe(false);
+      expect(text(".bardo/events.jsonl")).toBe(before);
+      expect((await run(s.ownFileProblems)).map((p) => p.message)).toEqual([
+        e.message,
+      ]);
+    },
+  );
+
+  it.skipIf(!posix)(
+    "a dice log with another name is refused even when the command rolls nothing to append",
+    async () => {
+      await commitRecord("One.");
+      put(".bardo/dice.jsonl", "");
+      linkSync(at(".bardo/dice.jsonl"), at("story/copy-of-dice.md"));
+      const e = await fail(
+        (await open({ now: () => NOON })).commit(() => recordAt("x")),
+      );
+      expect(e.message).toBe(
+        ".bardo/dice.jsonl has another name (a hard link), so Bardo will not append to it.",
+      );
+      expect(existsSync(at(".bardo/pending.json"))).toBe(false);
+    },
+  );
+
+  it.skipIf(!canLink)(
+    "an undo image that would be written through a link out of the campaign is refused with no journal written",
+    async () => {
+      mkdirSync(join(outside, "undo"));
+      symlinkSync(join(outside, "undo"), at(".bardo/undo"), "dir");
+      const e = await fail(
+        (await open({ now: () => NOON })).commit(() => recordAt("x")),
+      );
+      expect(e.message).toBe(
+        ".bardo/undo/1.json leads outside the campaign through a symbolic link.",
+      );
+      expect(existsSync(at(".bardo/pending.json"))).toBe(false);
+      expect(existsSync(at(".bardo/events.jsonl"))).toBe(false);
+      expect(existsSync(at(sessionPath(todayOf(NOON))))).toBe(false);
+    },
+  );
+
+  it.skipIf(!canLink)(
+    "writeAtomic refuses a folder that is a link out of the campaign",
+    async () => {
+      mkdirSync(join(outside, "places"));
+      rmSync(at("places"), { recursive: true });
+      symlinkSync(join(outside, "places"), at("places"), "dir");
+      const e = await fail((await open()).writeAtomic("places/new.md", "x"));
+      expect(e).toMatchObject({
+        code: "BAD_FILE",
+        message:
+          "places/new.md leads outside the campaign through a symbolic link.",
+        hint: "Replace the link with a real file or folder.",
+      });
+      expect(readdirSync(join(outside, "places"))).toEqual([]);
+    },
+  );
+});
+
+describe("second pass: the entity index after a commit", () => {
+  const indexed = () => indexOnDisk().entries;
+
+  it("holds no entry for a file that is not an entity file", async () => {
+    await commitRecord("Plain.");
+    const paths = [...indexed().keys()];
+    expect(paths.length).toBeGreaterThan(0);
+    for (const p of paths)
+      expect(p, p).toMatch(
+        /^(characters|npcs|places|things|factions)\/[^/]+\.md$/,
+      );
+    expect(paths).not.toContain(sessionPath(todayOf(NOON)));
+  });
+
+  it("drops the entry of an entity file a plan removes", async () => {
+    await commitRecord("First.");
+    expect(indexed().has("npcs/hollis.md")).toBe(true);
+    const s = await open({ now: () => NOON });
+    await run(s.entities);
+    await run(
+      s.commit(() =>
+        addPlan([{ path: "npcs/hollis.md", remove: true } as never]),
+      ),
+    );
+    expect(indexed().has("npcs/hollis.md")).toBe(false);
+  });
+
+  it("records the header of a faction in factions/ and of an entity written beside it", async () => {
+    const s = await open({ now: () => NOON });
+    await run(
+      s.commit(() =>
+        addPlan([
+          {
+            path: "factions/guild.md",
+            content: '---\nbardo: faction\nid: guild\nname: "Guild"\n---\n',
+          },
+          { path: "npcs/miller.md", content: NEW_NPC("miller") },
+        ]),
+      ),
+    );
+    const e = indexed();
+    expect(e.get("factions/guild.md")?.header).toMatchObject({
+      kind: "faction",
+      id: "guild",
+    });
+    expect(e.get("npcs/miller.md")?.header).toMatchObject({
+      kind: "npc",
+      id: "miller",
+    });
+  });
+});
+
+describe("second pass: the day's session parts", () => {
+  it("takes only a file named exactly for a numbered part, ending in .md", async () => {
+    const today = todayOf(NOON);
+    put(`sessions/${today}-9.md.md`, "# stray\n");
+    let seen: string | null = "unset";
+    await run(
+      (await open({ now: () => NOON })).commitWitnessed((w) => {
+        seen = w.session;
+        return recordAt("w");
+      }),
+    );
+    expect(seen).toBeNull();
+    expect(existsSync(at(sessionPath(today)))).toBe(true);
+    expect(existsSync(at(`sessions/${today}-9.md`))).toBe(false);
+  });
+});
+
+describe("second pass: limits and unresolvable roots", () => {
+  it.skipIf(process.platform === "win32")(
+    "reads exactly MAX_ENTITIES entity files, and no more than that",
+    async () => {
+      const total = (await run((await open()).entities)).paths.size;
+      mkdirSync(at("things"), { recursive: true });
+      const body = '---\nbardo: thing\nid: x\nname: "X"\n---\n';
+      for (let i = 0; i < MAX_ENTITIES - total; i++)
+        writeFileSync(
+          at(`things/pad${i}.md`),
+          body.replace("id: x", `id: pad${i}`),
+        );
+      expect((await run((await open()).entities)).paths.size).toBe(
+        MAX_ENTITIES,
+      );
+      writeFileSync(at("things/padx.md"), body.replace("id: x", "id: padx"));
+      expect((await fail((await open()).entities)).code).toBe(
+        "TOO_MANY_ENTITIES",
+      );
+    },
+    60_000 * SLOW,
+  );
+
+  it("leaves a file at the shard number past the last alone", async () => {
+    put(`.bardo/index/${INDEX_SHARDS.toString(16)}.json`, "not a shard\n");
+    await commitRecord("One.");
+    expect(text(`.bardo/index/${INDEX_SHARDS.toString(16)}.json`)).toBe(
+      "not a shard\n",
+    );
+  });
+
+  it("says the campaign folder cannot be resolved once it is gone", async () => {
+    const s = await open();
+    rmSync(dir, { recursive: true });
+    const e = await fail(s.writeAtomic("story/x.md", "x"));
+    expect(e).toMatchObject({
+      code: "INTERNAL",
+      message: "File system error: The campaign folder cannot be resolved.",
+    });
+  });
+});
+
+describe("second pass: the setup mirror", () => {
+  it("is read from the state when the state reads", async () => {
+    await commitRecord("One.");
+    const st = JSON.parse(text(".bardo/state.json"));
+    put(".bardo/state.json", `${JSON.stringify({ ...st, setup: "done" })}\n`);
+    const w = await run((await open()).setupWorld);
+    expect(w.mirror).toBe("done");
+    expect(w.logPhase).toBe("legacy");
+  });
+});
+
+describe("second pass: state and own files that cannot be read", () => {
+  it("is not started over by a missing state while a journal waits to restore it", async () => {
+    await commitRecord("One.");
+    rmSync(at(".bardo/state.json"));
+    put(".bardo/pending.json", "{}");
+    expect(await run((await open()).state)).toEqual({
+      bardo: 1,
+      revision: 0,
+      clock: 0,
+    });
+  });
+
+  it.skipIf(!posix)(
+    "leaves a file system failure out of check's own-file problems, which are the refusals only",
+    async () => {
+      await commitRecord("One.");
+      const s = await open();
+      const f = failNth("lstatSync", dir, ".bardo/state.json", 1);
+      let problems: unknown;
+      try {
+        problems = await run(s.ownFileProblems);
+      } finally {
+        f.undo();
+      }
+      expect(f.state.reached).toBe(true);
+      expect(problems).toEqual([]);
+    },
+  );
+});
+
+describe("second pass: reading entities and knowledge exactly", () => {
+  it("names every issue of a knowledge file that does not parse, set apart by a comma and a space", async () => {
+    put(knowledgePath("wren"), "not a knowledge file\n");
+    const e = await fail((await open()).knowledge("wren"));
+    expect(e.message).toBe(
+      `${knowledgePath("wren")} does not parse (BAD_HEADER, UNKNOWN_LINE).`,
+    );
+  });
+
+  it("does not read a file of factions/ that is another kind's as the entity named after it", async () => {
+    put(
+      "factions/mistake.md",
+      '---\nbardo: npc\nid: mistake\nname: "M"\nat: square\n---\n',
+    );
+    expect(await run((await open()).entity("mistake"))).toBeNull();
+  });
+});
+
+describe("second pass: a torn line a newline closes", () => {
+  const stopped = async () => {
+    await commitRecord("One.");
+    await Effect.runPromise(
+      Effect.exit(
+        recording(
+          await open({ now: () => NOON, fault: dieAt("state") }),
+          "Two.",
+        ),
+      ).pipe(Effect.provide(NodeServices.layer)),
+    );
+    return {
+      journal: JSON.parse(text(".bardo/pending.json")),
+      whole: text(".bardo/events.jsonl"),
+    };
+  };
+
+  it("is not the journal's line cut off: nothing is cut, and the log is refused as torn", async () => {
+    const { journal, whole } = await stopped();
+    const damaged = `${whole}${journal.event.slice(0, 25)}\n`;
+    writeFileSync(at(".bardo/events.jsonl"), damaged);
+    const e = await fail((await open()).commit(() => recordAt("x")));
+    expect(e).toMatchObject({
+      code: "BAD_CAMPAIGN",
+      message:
+        ".bardo/events.jsonl ends with a torn line (line 2): a command stopped while writing it. Nothing was changed.",
+      hint: "Run bardo check --fix to repair it, then run the command again.",
+    });
+    expect(text(".bardo/events.jsonl")).toBe(damaged);
+  });
+  it("is no reason to go on with a journal whose event line the log already holds whole", async () => {
+    await commitRecord("One.");
+    await Effect.runPromise(
+      Effect.exit(
+        recording(
+          await open({ now: () => NOON, fault: dieAt("events") }),
+          "Two.",
+        ),
+      ).pipe(Effect.provide(NodeServices.layer)),
+    );
+    const journal = JSON.parse(text(".bardo/pending.json"));
+    writeFileSync(
+      at(".bardo/events.jsonl"),
+      `${text(".bardo/events.jsonl")}{"v":1,"nonsense`,
+    );
+    expect(text(".bardo/events.jsonl")).toContain(journal.event);
+    const e = await fail((await open()).commit(() => recordAt("x")));
+    expect(e.message).toBe(
+      ".bardo/events.jsonl ends with a torn line (line 3): a command stopped while writing it. Nothing was changed.",
+    );
+    expect(existsSync(at(".bardo/pending.json"))).toBe(true);
+  });
+});
+
+describe("second pass: clearing guards", () => {
+  it("takes the lock only when there is a guard to look at", async () => {
+    const steps: string[] = [];
+    const s = await open({
+      fault: (step) => Effect.sync(() => void steps.push(step)),
+    });
+    expect(await run(s.clearGuards)).toEqual([]);
+    expect(steps).toEqual([]);
+  });
+});
+
+describe("second pass: what a write makes the store read again", () => {
+  it("lists a folder, and reads the entities, anew after a file is written in it", async () => {
+    const s = await open();
+    expect(await run(s.listMarkdown("npcs"))).toEqual([
+      "hollis.md",
+      "hooded-pilgrim.md",
+    ]);
+    expect((await run(s.entities)).map.has("miller")).toBe(false);
+    await run(s.writeAtomic("npcs/miller.md", NEW_NPC("miller")));
+    expect(await run(s.listMarkdown("npcs"))).toEqual([
+      "hollis.md",
+      "hooded-pilgrim.md",
+      "miller.md",
+    ]);
+    expect((await run(s.entities)).map.get("miller")?.path).toBe(
+      "npcs/miller.md",
+    );
+    await run(s.writeAtomic("story/after.md", "x"));
+    expect(await run(s.listMarkdown("npcs"))).toHaveLength(3);
+  });
+
+  it("lists a folder anew after a file in it is removed", async () => {
+    const s = await open();
+    expect(await run(s.listMarkdown("npcs"))).toHaveLength(2);
+    await run(s.locked(Effect.void));
+    rmSync(at("npcs/hollis.md"));
+    expect(await run(s.listMarkdown("npcs"))).toHaveLength(1);
+  });
+});
+
+describe("second pass: error codes and folders that cannot be made", () => {
+  it("names a path it refuses to read as INTERNAL", async () => {
+    expect(await fail((await open()).read("../x.md"))).toMatchObject({
+      code: "INTERNAL",
+      message: "Unsafe path ../x.md.",
+    });
+  });
+
+  it.skipIf(!mayChmod)(
+    "names the folder a write could not make, with the permission hint for a folder",
+    async () => {
+      chmodSync(dir, 0o555);
+      try {
+        const e = await fail((await open()).writeAtomic("newfolder/x.md", "x"));
+        expect(e).toMatchObject({
+          code: "INTERNAL",
+          message:
+            "newfolder/ cannot be written: Bardo may not write there (permission denied).",
+          path: "newfolder/",
+        });
+      } finally {
+        chmodSync(dir, 0o755);
+      }
+    },
+  );
+});
+
+describe("second pass: a write or a removal the folder does not allow", () => {
+  const WHY = "Bardo may not write there (permission denied)";
+  it.skipIf(!mayChmod)(
+    "names the file whose temporary copy could not be made, with the file hint",
+    async () => {
+      chmodSync(at("npcs"), 0o555);
+      try {
+        const e = await fail((await open()).writeAtomic("npcs/new.md", "x"));
+        expect(e).toMatchObject({
+          code: "INTERNAL",
+          message: `npcs/new.md cannot be written: ${WHY}.`,
+          path: "npcs/new.md",
+        });
+        expect(e.hint).toMatch(/^Give the folder it is in write and search/);
+      } finally {
+        chmodSync(at("npcs"), 0o755);
+      }
+    },
+  );
+
+  it.skipIf(!mayChmod)(
+    "names the file a removal could not take away",
+    async () => {
+      await commitRecord("One.");
+      chmodSync(at("npcs"), 0o555);
+      try {
+        const s = await open({ now: () => NOON });
+        await run(s.entities);
+        const e = await fail(
+          s.commit(() =>
+            addPlan([{ path: "npcs/hollis.md", remove: true } as never]),
+          ),
+        );
+        expect(e).toMatchObject({
+          code: "INTERNAL",
+          message: `npcs/hollis.md cannot be written: ${WHY}.`,
+        });
+      } finally {
+        chmodSync(at("npcs"), 0o755);
+      }
+    },
+  );
+});
+
+describe("second pass: removing what is not there", () => {
+  it("is no failure: a removal of a file already gone goes through", async () => {
+    const s = await open({ now: () => NOON });
+    await run(s.entities);
+    const c = await run(
+      s.commit(() =>
+        addPlan([{ path: "npcs/ghost.md", remove: true } as never]),
+      ),
+    );
+    expect(c.seq).toBe(1);
+    expect(existsSync(at("npcs/ghost.md"))).toBe(false);
   });
 });
