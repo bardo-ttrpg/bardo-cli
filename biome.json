@@ -83,7 +83,11 @@
                 },
                 "patterns": [
                   {
-                    "group": ["../commands/**", "../../commands/**"],
+                    "group": [
+                      "../commands/**",
+                      "../../commands/**",
+                      "../../../commands/**"
+                    ],
                     "message": "packages/core/src/commands/ is a leaf: only index.ts imports from it. Put what a command and another module share in that module's own folder (story/, knowledge/, sight/, ...), and have the command import it from there."
                   },
                   {

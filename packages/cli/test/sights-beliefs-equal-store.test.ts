@@ -2,7 +2,7 @@
 // facts (Sight.facts) and the names it taught it (Sight.learned, Sight.forgets). On random plays
 // of sets, reveals, secrets and names learned and forgotten, moves away and back, and undos, the
 // fold of each viewer's sight log must equal what the old store says it believes: the open facts
-// of every entity (commands/set.ts believedFacts over beliefsOf) and the hidden names it knows
+// of every entity (knowledge/beliefs.ts believedFacts over beliefsOf) and the hidden names it knows
 // (views/lens.ts, from the knowledge store).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

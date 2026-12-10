@@ -89,7 +89,7 @@ describe("the player views read sights alone", () => {
       "../log/events.ts",
       "../log/registry.ts",
       "../views/lens.ts",
-      "../commands/history.ts",
+      "../sight/history.ts",
       "../sight/perceive.ts",
       "@bardo/core",
       "node:fs",
