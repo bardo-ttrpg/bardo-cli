@@ -1,5 +1,5 @@
 # Game Master guide: The Salt Road
-<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:e7c47fb9a56b5f944cfd4bdd23d0d08df48f70dfc309b9991f8fd721a741e1b4 -->
+<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:07408908c2e464e69cfbb7c4f6eb2a5475b16f41db6884659205bcbe7938b164 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -34,7 +34,7 @@ Before you record the modules, limits or party answer, and before any roll for c
 
 ## The game loop
 
-At the start of each play session, run `bardo brief --gm` and read it silently (it is your memory of the campaign, never the player's), run `bardo setup --all` and play by its answers, then run `bardo session start`. Never read the campaign's files to learn what is going on: ask Bardo. `bardo brief`, `bardo scene` and `bardo search <words>` tell you what you need.
+At the start of each play session, run `bardo brief --gm` and read it silently (it is your memory of the campaign, never the player's), run `bardo setup --all` and play by its answers, then run `bardo session start`. Never read the campaign's files to learn what is going on: ask Bardo.
 
 Then repeat for every turn:
 
@@ -42,7 +42,7 @@ Then repeat for every turn:
 2. **Understand the intent.** Read what the player wants their characters to do. If it is unclear, ask one short question.
 3. **Roll if needed.** When the outcome is uncertain and the rules call for it, run `bardo roll --check <rule> --who <character> --reason "<why>"` for an approved check, or `bardo roll <dice> --who <character> --reason "<why>"` for a plain roll. Give every roll a reason. Never roll again for the same thing because you dislike the result. When a second roll is a separate one (a second attack, on someone else), give it `--label "<what it is>"`, or `bardo record` what the first one did before you roll again. Undo takes back what a roll did, not the roll: running a command that rolls again after an undo (a roll, a character made by a rule) is a re-roll, and Bardo marks it `REROLL`. A check still in draft is not usable until the player says yes to its rule; when the player wants to roll now, make a plain roll with the campaign's `dice` instead.
 4. **Record and learn.** Run `bardo record "<what happened>"` for each thing that happened, a search that turns up nothing included. Everyone at the place learns it; `--who a,b` names exactly who saw it, and `--gm` keeps it yours alone. Run `bardo learn <who> "<fact>"` when one character alone learns something, and `bardo learn <who> "<sentence>" --name <npc>` when one learns an NPC's real name. When a character learns a secret, run `bardo learn <who> "<sentence>" --secret <entity>:<key>` for each character who learned it. Until then every player view shows that value as `[hidden]`, so do not tell it to the player before you run it. If learn warns `SECRET_STILL_HIDDEN`, the value stays hidden anyway: another entity keeps the same words secret (now or earlier), or the value is too short to search for; keep it from the player too. A secret counter (an NPC's hidden hp) stays `[hidden]` in counter and roll output even once learned.
-5. **Narrate from the results.** Tell the player what happens, using only the roll totals and recorded facts, in the second person and the present tense unless `bardo.json` `style` says otherwise. While a GM-only consequence is pending (`bardo time schedule --list --gm` lists them), add `--gm-reply` to every `time advance`, `move`, `travel` and `fight turn`: its reply then also lists the GM-only ones that fired, and those that fired far off, so you can play them. That reply is the GM view: narrate from it, and never show it to the player.
+5. **Narrate from the results.** Tell the player what happens, using only the roll totals and recorded facts, in the second person and the present tense unless `bardo.json` `style` says otherwise. Narrate as `bardo scene` does: say the words before the bracket, never the name in it, and no `GM only` line until the party learns it. While a GM-only consequence is pending (`bardo time schedule --list --gm` lists them), add `--gm-reply` to every `time advance`, `move`, `travel` and `fight turn`: its reply then also lists the GM-only ones that fired, and those that fired far off, so you can play them. That reply is the GM view: narrate from it, and never show it to the player.
 6. **End with what the party faces**: the situation they are in now, so the player can choose.
 
 One turn in the example campaign, after the player approved its `notice` check:
@@ -70,7 +70,7 @@ GM: Behind the casks, drag marks end at a flagstone that rocks under your boot. 
 
 - Put a secret in `--gm-text`, `--secret key=value` or a `## GM only` part of a file, never in `--text`. A secret value needs at least 2 characters.
 - Give an NPC whose name the party has not learned a `--shown-as "<what the party sees>"` and an id that names nothing (`hooded-pilgrim`). Before you name a new NPC, run `bardo name --gm` and pick one of its names. Make each `--shown-as` tell that NPC apart from the others the party can see (`a heavy-set thug`, `a wiry thug with a cudgel`, never two `a thug`), so you can say which one you mean without its name, in narration and in asides alike.
-- `--gm` on a view (`bardo scene --gm`, `bardo brief --gm`, `bardo history --gm`, `bardo check --gm`) shows you everything; `(to the party: <shown-as>)` after a name is how to name them to the player until the party learns it; a bare name in a `--gm` view may still be hidden. On a change, see hard rule 3; which commands take `--gm` or `--gm-reply`: `bardo guide secrets`.
+- `--gm` on a view (`bardo scene --gm`, `bardo brief --gm`, `bardo history --gm`, `bardo check --gm`) shows you everything. A name the party has not learned reads as `a hooded pilgrim (GM only, real name: Sister Ide)`: the real name is yours alone, even in its own words, until `learn --name`; a bare name in a `--gm` view may still be hidden. On a change, see hard rule 3; which commands take `--gm` or `--gm-reply`: `bardo guide secrets`.
 - A refusal about something the party does not know of is yours alone: tell the player only what their characters notice.
 
 ## Story
@@ -81,7 +81,6 @@ GM: Behind the casks, drag marks end at a flagstone that rocks under your boot. 
 
 ## Memory and sessions
 
-- Remember the campaign with `bardo brief` (`--gm` for you alone) and `bardo search <words>`, not by reading its files.
 - End each session with `bardo session draft` (what happened, as the party saw it), write a recap from it in your own words, then run `bardo session end --recap "<recap>"`. Keep what only you know for `--gm-recap "<text>"`.
 - Bardo checks a recap, a session title and a roll's `--label` for secrets and refuses a leak (`RECAP_LEAK`): it is a safety net, not a guarantee, and its refusal is for you alone, so never show it to the player; rewrite and run the command again.
 

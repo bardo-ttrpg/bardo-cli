@@ -783,7 +783,7 @@ describe("the GM view of scene", () => {
     const here = t.stdout.split("\n").filter((l) => l.includes("Sister Ide"));
     expect(here).toHaveLength(1);
     expect(here[0]).toContain("staff across her knees.");
-    expect(here[0]).not.toMatch(/GM only|She took/);
+    expect(here[0]).not.toMatch(/GM only:|She took/);
     const gm = t.stdout.split("\n").filter((l) => l.includes("She took"));
     expect(gm).toHaveLength(1);
     expect(gm[0]).toMatch(/^ {2}GM only: She took the bell's clapper/);
