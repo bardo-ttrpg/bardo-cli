@@ -48,9 +48,7 @@ const views = async (dir: string) => {
   for (const v of PLAYER_VIEWS)
     for (const json of [[], ["--json"]])
       out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout
-          .replace(/"revision":\d+/g, "")
-          .replace(/"ts":"[^"]*"/g, ""),
+        (await bardoIn(dir, ...v, ...json)).stdout.replace(/"ts":"[^"]*"/g, ""),
       );
   return out;
 };

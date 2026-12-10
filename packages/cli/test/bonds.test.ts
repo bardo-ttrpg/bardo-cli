@@ -41,12 +41,7 @@ const views = async (dir: string) => {
   const out: string[] = [];
   for (const v of PLAYER_VIEWS)
     for (const json of [[], ["--json"]])
-      out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout.replace(
-          /"revision":\d+/g,
-          "",
-        ),
-      );
+      out.push((await bardoIn(dir, ...v, ...json)).stdout);
   return out;
 };
 
@@ -135,19 +130,10 @@ describe("bardo bond", () => {
           ["bond", "red-hand", "party", "neutral"],
         ]) {
           const r = await bardoIn(dir, ...args, "--json");
-          out.push(
-            `$ ${args.join(" ")}\n${r.code}\n${r.stdout.replace(/"revision":\d+/g, "")}`,
-          );
+          out.push(`$ ${args.join(" ")}\n${r.code}\n${r.stdout}`);
         }
         return [...out, ...(await views(dir))].map((x) =>
-          x
-            .replace(/ev-\d+/g, "ev-#")
-            .replace(/"seq":\d+/g, "")
-            .replace(/"ts":"[^"]*"/g, "")
-            // check counts every event, as the noninterference test's normalization reads it
-            .replace(/"events":\d+/g, "")
-            .replace(/events \d+/g, "events #")
-            .replace(/^\d+ /gm, "# "),
+          x.replace(/"ts":"[^"]*"/g, ""),
         );
       };
       const [a, b] = [await twin(true), await twin(false)];

@@ -26,9 +26,7 @@ const ok = async (dir: string, ...args: string[]) => {
 };
 const out = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args);
-  return (r.stdout + r.stderr)
-    .replace(/"ts":"[^"]*"/g, "")
-    .replace(/"revision":\d+/g, "");
+  return (r.stdout + r.stderr).replace(/"ts":"[^"]*"/g, "");
 };
 
 describe("F-1: a day's session log goes on in a new part before its readers would refuse it", () => {

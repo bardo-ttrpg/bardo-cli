@@ -33,7 +33,7 @@ const campaign = async () => {
   await ok(dir, "setup", "done");
   return dir;
 };
-/** Every party view, normalized for event and revision numbers. */
+/** Every party view, with the time stamps removed. */
 const VIEWS = [
   ["scene"],
   ["history", "-n", "100"],
@@ -50,12 +50,7 @@ const views = async (dir: string) => {
   for (const v of VIEWS)
     for (const json of [[], ["--json"]])
       out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout
-          .replace(/"revision":\d+/g, "")
-          .replace(/"ts":"[^"]*"/g, "")
-          .replace(/"(seq|sinceEvent|undoes)":\d+/g, '"$1":N')
-          .replace(/\bev-\d+/g, "ev-N")
-          .replace(/^(\s*)\d+ (?=[a-z])/gm, "$1N "),
+        (await bardoIn(dir, ...v, ...json)).stdout.replace(/"ts":"[^"]*"/g, ""),
       );
   out.push(readFileSync(join(dir, "twin.svg"), "utf8"));
   return out;

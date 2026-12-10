@@ -51,12 +51,7 @@ const views = async (dir: string) => {
   const out: string[] = [];
   for (const v of PLAYER_VIEWS)
     for (const json of [[], ["--json"]])
-      out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout.replace(
-          /"revision":\d+/g,
-          "",
-        ),
-      );
+      out.push((await bardoIn(dir, ...v, ...json)).stdout);
   return out;
 };
 
@@ -161,7 +156,7 @@ describe("factions", () => {
           for (const json of [[], ["--json"]]) {
             const r = await bardoIn(dir, ...v, ...json);
             out.push(
-              `$ ${v.join(" ")} ${json.join("")}\n${r.code}\n${(r.stdout + r.stderr).replace(/"revision":\d+/g, "")}`,
+              `$ ${v.join(" ")} ${json.join("")}\n${r.code}\n${r.stdout + r.stderr}`,
             );
           }
         await ok(dir, "module", "off", "factions");
@@ -170,9 +165,7 @@ describe("factions", () => {
           ["bond", "wren", "pale"],
         ]) {
           const r = await bardoIn(dir, ...v, "--json");
-          out.push(
-            `$ off ${v.join(" ")}\n${r.code}\n${r.stdout.replace(/"revision":\d+/g, "")}`,
-          );
+          out.push(`$ off ${v.join(" ")}\n${r.code}\n${r.stdout}`);
         }
         return out;
       };

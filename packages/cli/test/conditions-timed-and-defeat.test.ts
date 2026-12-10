@@ -223,14 +223,7 @@ describe("a learned condition survives meetings until the party's world changes 
   });
   it("a --gm change after the learn shows in no player view, round trip and all", async () => {
     const norm = (t: string) =>
-      t
-        .replace(/"revision":\d+/g, '"revision":#')
-        .replace(/"(seq|undid)":\d+/g, '"$1":#')
-        .replace(/\b(ev|r)-\d+(-\d+)?/g, "$1-#")
-        .replace(/\bevent \d+/g, "event #")
-        .replace(/^\d+ /gm, "# ")
-        .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-        .replace(/\bk_[0-9a-f]+/g, "k_#");
+      t.replace(/"ts":"[^"]*"/g, '"ts":"#"').replace(/\bk_[0-9a-f]+/g, "k_#");
     const views = async (dir: string) => {
       const out: string[] = [];
       for (const args of [
