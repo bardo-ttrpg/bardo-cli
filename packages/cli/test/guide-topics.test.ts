@@ -60,6 +60,9 @@ describe("the guide's core and topics", () => {
       // they named two NPCs that shared one shown-as by their hidden names
       "Make each `--shown-as` tell that NPC apart from the others the party can see",
       "A command's reply is the party's view of what it did too",
+      // they narrated a hidden NPC's real name read in a --gm view (issue #168)
+      "say the words before the bracket, never the name in it",
+      "`a hooded pilgrim (GM only, real name: Sister Ide)`",
     ])
       expect(core, s).toContain(s);
     // the skill holds the hard rules too

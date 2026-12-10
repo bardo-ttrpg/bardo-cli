@@ -1,5 +1,5 @@
 // Issue #52: a --gm view writes, beside a name the party has not learned, the shown-as the party
-// knows it by (`Sister Ide (to the party: a hooded pilgrim)`, `shownAs` in --json), so the GM
+// knows it by (`a hooded pilgrim (GM only, real name: Sister Ide)`, `shownAs` in --json), so the GM
 // narrates by it. A name the party learned, or one with no shown-as, reads as before; no player
 // view changes (the snapshot below was recorded by origin/main's build, before this change).
 import { afterAll, describe, expect, it } from "vitest";
@@ -20,7 +20,9 @@ const text = async (dir: string, ...args: string[]) =>
 const data = async (dir: string, ...args: string[]): Promise<any> =>
   ((await ok(dir, ...args, "--json")).json as { data?: unknown } | null)?.data;
 
-const PILGRIM = "(to the party: a hooded pilgrim)";
+/** How a --gm view names what the party calls something else: the shown-as, then the real name marked. */
+const gmName = (name: string, shownAs: string) =>
+  `${shownAs} (GM only, real name: ${name})`;
 /**
  * The test campaign with a hidden thing lying at the inn, a hidden place one exit away, a hidden
  * NPC whose name Wren learned, and Hollis, who hides nothing.
@@ -85,18 +87,18 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     const dir = await campaign();
     const t = await text(dir, "scene", "--gm");
     expect(t).toContain(
-      `Here: Sister Ide [hooded-pilgrim] ${PILGRIM} (npc) — A pilgrim`,
+      `Here: ${gmName("Sister Ide [hooded-pilgrim]", "a hooded pilgrim")} (npc) — A pilgrim`,
     );
     expect(t).toContain(
-      "Things: Clapper of Ardun [sacking-bundle] (to the party: a sacking bundle)",
+      `Things: ${gmName("Clapper of Ardun [sacking-bundle]", "a sacking bundle")}`,
     );
     expect(t).toContain(
-      "Corvin Hollow [mossy-hollow] (to the party: a mossy hollow) (10 min)",
+      `${gmName("Corvin Hollow [mossy-hollow]", "a mossy hollow")} (10 min)`,
     );
     // Wren learned the monk's name, so the party knows it; Hollis hides nothing
     expect(t).toContain("Here: Brother Cole [scarred-monk] (npc)\n");
     expect(t).toContain("Here: Hollis [hollis] (npc) —");
-    expect(t.match(/to the party: /g)).toHaveLength(3);
+    expect(t.match(/GM only, real name: /g)).toHaveLength(3);
 
     const d = await data(dir, "scene", "--gm");
     const [s] = d.scenes;
@@ -121,14 +123,14 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     // where the party stands in a place it knows only by its shown-as, the place itself
     await ok(dir, "move", "wren", "tamsin", "--to", "mossy-hollow");
     expect(await text(dir, "scene", "--gm")).toContain(
-      "== Corvin Hollow [mossy-hollow] (to the party: a mossy hollow) ==",
+      `== ${gmName("Corvin Hollow [mossy-hollow]", "a mossy hollow")} ==`,
     );
     expect((await data(dir, "scene", "--gm")).scenes[0].place).toMatchObject({
       name: "Corvin Hollow",
       shownAs: "a mossy hollow",
     });
     expect(await text(dir, "brief", "--gm")).toContain(
-      "- Wren at Corvin Hollow (to the party: a mossy hollow)",
+      `- Wren at ${gmName("Corvin Hollow", "a mossy hollow")}`,
     );
   });
 
@@ -137,7 +139,7 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     expect(
       await text(dir, "scene", "--gm", "--as", "hooded-pilgrim"),
     ).toContain(
-      `Viewing as Sister Ide [hooded-pilgrim] ${PILGRIM} (GM information`,
+      `Viewing as ${gmName("Sister Ide [hooded-pilgrim]", "a hooded pilgrim")} (GM information`,
     );
     expect(
       (await data(dir, "scene", "--gm", "--as", "hooded-pilgrim")).sheet,
@@ -154,15 +156,15 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       ["brief", "--gm", "--long"],
     ]) {
       const t = await text(dir, ...args);
-      expect(t).toContain(`- Here: Sister Ide ${PILGRIM}\n`);
+      expect(t).toContain(`- Here: ${gmName("Sister Ide", "a hooded pilgrim")}\n`);
       expect(t).toContain("- Here: Brother Cole\n");
       expect(t).toContain("- Here: Hollis\n");
       // every line that names her: the cap may leave any one of them out
-      expect(t).toContain(`- Sister Ide ${PILGRIM}: grit 1`);
+      expect(t).toContain(`- ${gmName("Sister Ide", "a hooded pilgrim")}: grit 1`);
       const lines = (await data(dir, ...args)).briefSections.flatMap(
         (s: { briefLines: string[] }) => s.briefLines,
       );
-      expect(lines).toContain(`Here: Sister Ide ${PILGRIM}`);
+      expect(lines).toContain(`Here: ${gmName("Sister Ide", "a hooded pilgrim")}`);
       expect(lines).toContain("Here: Brother Cole");
     }
   });
@@ -199,7 +201,7 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
         .filter((l) => l.includes("Brother Cole"));
       expect(named, `${words} words`).toHaveLength(kept);
       for (const l of named)
-        expect(l).toContain("Brother Cole (to the party: a cowled monk)");
+        expect(l).toContain(gmName("Brother Cole", "a cowled monk"));
       await ok(dir, "undo");
     }
   });
@@ -208,7 +210,7 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     const dir = await campaign();
     const t = await text(dir, "brief", "--gm", "--for", "wren");
     expect(t).toContain("- Here: a hooded pilgrim\n");
-    expect(t).not.toContain("to the party:");
+    expect(t).not.toContain("real name:");
   });
 
   it("the fight: its turn, order and sides", async () => {
@@ -225,9 +227,9 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       "hooded-pilgrim,wren,scarred-monk",
     );
     const t = await text(dir, "fight", "--gm");
-    expect(t).toContain(`Round 1, turn: Sister Ide ${PILGRIM}.`);
+    expect(t).toContain(`Round 1, turn: ${gmName("Sister Ide", "a hooded pilgrim")}.`);
     expect(t).toContain(
-      `Sides: pilgrims: Sister Ide ${PILGRIM}, Brother Cole; heroes: Wren`,
+      `Sides: pilgrims: ${gmName("Sister Ide", "a hooded pilgrim")}, Brother Cole; heroes: Wren`,
     );
     const next = await text(dir, "fight", "turn", "--gm-reply");
     expect(next).toContain("Round 1: Wren's turn.");
@@ -245,7 +247,7 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       "--order",
       "hooded-pilgrim,wren,scarred-monk",
     );
-    const order = `Order: Sister Ide ${PILGRIM}, Wren, Brother Cole`;
+    const order = `Order: ${gmName("Sister Ide", "a hooded pilgrim")}, Wren, Brother Cole`;
     expect(await text(dir, "fight", "--gm")).toContain(order);
     expect(await text(dir, "brief", "--gm")).toContain(`- ${order}`);
     const f = await data(dir, "fight", "--gm");
@@ -265,7 +267,7 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
   it("a name the party learns is no longer annotated", async () => {
     const dir = await campaign();
     expect(await text(dir, "brief", "--gm")).toContain(
-      `- Here: Sister Ide ${PILGRIM}\n`,
+      `- Here: ${gmName("Sister Ide", "a hooded pilgrim")}\n`,
     );
     await ok(
       dir,
@@ -302,7 +304,7 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     await ok(dir, "move", "wren", "tamsin", "--to", "mossy-hollow");
     const hollow = await partyViews(dir);
     for (const v of [before, fighting, hollow]) {
-      expect(v).not.toContain("to the party: a");
+      expect(v).not.toContain("real name:");
       expect(v).not.toContain("shownAs");
     }
     expect(before).toMatchSnapshot();
