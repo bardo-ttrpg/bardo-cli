@@ -3270,7 +3270,7 @@ describe("a rename that is busy", () => {
     expect(e.message).toMatch(
       posix
         ? /^[^ ]+ cannot be written: Bardo may not write there \(operation not permitted\)\.$/
-        : /^[^ ]+ could not be written: file system error EPERM \(rename\)\.$/,
+        : /^[^ ]+ could not be written: file system error EPERM \(FileSystem\.rename\)\.$/,
     );
     expect(readdirSync(at(".bardo")).filter((n) => n.endsWith(".tmp"))).toEqual(
       [],
