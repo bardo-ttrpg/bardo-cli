@@ -8,6 +8,14 @@ import {
 } from "../dice/expr.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { SOMEONE } from "../log/perceived.ts";
+import {
+  badLine,
+  type Plan,
+  plan,
+  type RollDraft,
+  rollIdFor,
+  validLine,
+} from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { parseModifier } from "../rules/effects.ts";
 import { resolveCheck, resolveOpposed, type Winner } from "../rules/resolve.ts";
@@ -17,6 +25,7 @@ import {
   ruleApproval,
   type TieRule,
 } from "../rules/rule.ts";
+import type { RecapLeak } from "../safety/recapLeak.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import {
   type EndedSeen,
@@ -42,12 +51,11 @@ import {
   namesTarget,
   type Sides,
 } from "./effects.ts";
-import { badLine, type Plan, plan, type RollDraft, validLine } from "./plan.ts";
 import { leakRefusal } from "./playSession.ts";
-import type { RecapLeak } from "./recap.ts";
-import { addsSecretStat, rollIdFor, statsOf } from "./stats.ts";
+import { addsSecretStat, statsOf } from "./stats.ts";
 
-export { addsSecretStat, MAX_STAT, rollIdFor, statsOf } from "./stats.ts";
+export { rollIdFor } from "../plan.ts";
+export { addsSecretStat, MAX_STAT, statsOf } from "./stats.ts";
 
 /** What a check's effects did: the band whose effects applied (null: none did), each effect, who was defeated. */
 export interface EffectsOutput {

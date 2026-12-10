@@ -3,12 +3,12 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateWrite } from "../src/campaign/fileKinds.ts";
 import { decideCondition, decideCounter } from "../src/commands/counter.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import {
   parseEntityFile,
   serializeEntityFile,
 } from "../src/entity/entityFile.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
+import type { Plan } from "../src/plan.ts";
 import type { CommitContext, Entity } from "../src/world.ts";
 import { written } from "./helpers.ts";
 

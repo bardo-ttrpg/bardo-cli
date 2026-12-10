@@ -1,10 +1,10 @@
 import { CONDITION, serializeEntityFile } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
+import { type Plan, plan } from "../plan.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import type { Shown } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import { type Plan, plan } from "./plan.ts";
 
 export interface EquipInput {
   readonly who: string;

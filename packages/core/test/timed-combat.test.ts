@@ -19,11 +19,11 @@ import {
   fightEffectsOf,
 } from "../src/commands/fight.ts";
 import { decideMove } from "../src/commands/move.ts";
-import type { FileWrite, Plan } from "../src/commands/plan.ts";
 import { decideTimeAdvance } from "../src/commands/time.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
 import type { EventLine } from "../src/log/events.ts";
+import type { FileWrite, Plan } from "../src/plan.ts";
 import {
   defaultEngine,
   type EngineState,

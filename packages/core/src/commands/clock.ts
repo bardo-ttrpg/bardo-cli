@@ -2,8 +2,17 @@ import type { CampaignConfig } from "../campaign/config.ts";
 import { isValidId, MADE_ID, madeId, slugify } from "../campaign/path.ts";
 import { mayBeUnread, type Unread } from "../entity/entityFile.ts";
 import { type Refusal, refuse, type Warning } from "../errors.ts";
+import { type Beliefs, believedAt, type Seen } from "../knowledge/beliefs.ts";
 import type { EventLine } from "../log/events.ts";
 import type { FactChange } from "../log/factChanges.ts";
+import {
+  badLine,
+  engineOf,
+  type Noop,
+  type Plan,
+  plan,
+  validLine,
+} from "../plan.ts";
 import type { EngineState } from "../state.ts";
 import {
   clockLine,
@@ -13,7 +22,6 @@ import {
   MIN_SEGMENTS,
   PROGRESS_KEY,
   type ProgressClock,
-  type Ticked,
   validClockName,
 } from "../story/clocks.ts";
 import type { CalendarDef } from "../time/calendar.ts";
@@ -25,15 +33,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import {
-  badLine,
-  engineOf,
-  type Noop,
-  type Plan,
-  plan,
-  validLine,
-} from "./plan.ts";
-import { type Beliefs, believedAt, type Seen } from "./set.ts";
 
 export interface ClockWorld {
   readonly config: CampaignConfig;
@@ -344,56 +343,6 @@ export function decideClockRemove(
     state: { ...engine, clocks: clocks.filter((x) => x.id !== c.id) },
     output: shown(c),
   });
-}
-
-/**
- * The clocks that tick as the clock runs to `to`, of those `pick` lets through (the caps of the
- * schedule they go through): each one segment for every span of its --every that ends by then,
- * up to full. Returns what ticked and the clocks after.
- */
-export function tickClocks(
-  clocks: readonly ProgressClock[],
-  pick: ReadonlySet<string>,
-  to: number,
-  party: readonly string[],
-  ctx: CommitContext,
-): { ticked: Ticked[]; clocks: ProgressClock[] } {
-  const ticked: Ticked[] = [];
-  const after = clocks.map((c) => {
-    if (
-      !pick.has(c.id) ||
-      c.every === undefined ||
-      c.next === undefined ||
-      c.next > to ||
-      c.value >= c.segments
-    )
-      return c;
-    const spans = Math.floor((to - c.next) / c.every) + 1;
-    const value = Math.min(c.segments, c.value + spans);
-    const filled = value === c.segments;
-    ticked.push({
-      id: c.id,
-      name: c.name,
-      segments: c.segments,
-      gm: c.gm === true,
-      before: c.value,
-      after: value,
-      ...(filled ? { filled: true as const } : {}),
-      witnesses: c.gm ? [] : [...party],
-    });
-    return {
-      ...c,
-      value,
-      next: c.next + spans * c.every,
-      ...(filled
-        ? {
-            filled: ctx.seq,
-            filledAt: Math.min(to, c.next + (value - c.value - 1) * c.every),
-          }
-        : {}),
-    };
-  });
-  return { ticked, clocks: after };
 }
 
 /** How long a clock may stand full, with nothing done about it, before check asks (CLOCK_STALE): days. */

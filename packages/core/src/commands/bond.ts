@@ -5,8 +5,15 @@ import {
   serializeEntityFile,
 } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
+import {
+  type Beliefs,
+  beliefOf,
+  believedAt,
+  type Seen,
+} from "../knowledge/beliefs.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import { moduleOffRefusal } from "../modules/enabled.ts";
+import { badLine, type Noop, type Plan, plan, validLine } from "../plan.ts";
 import {
   ATTITUDES,
   type Attitude,
@@ -22,8 +29,6 @@ import { hasControl, utf8Length } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import { badLine, type Noop, type Plan, plan, validLine } from "./plan.ts";
-import { type Beliefs, beliefOf, believedAt, type Seen } from "./set.ts";
 
 /** What `<toward>` names the whole party with. */
 export const PARTY_WORD = "party";

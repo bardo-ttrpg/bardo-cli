@@ -47,7 +47,3 @@ export const addsSecretStat = (
 ): boolean =>
   roller !== null &&
   names.some((n) => Object.hasOwn(roller.header.secret, n.toLowerCase()));
-
-/** The id of the n-th roll (0-based) an event makes: r-<seq>, then r-<seq>-2, ... */
-export const rollIdFor = (seq: number, n: number) =>
-  n === 0 ? `r-${seq}` : `r-${seq}-${n + 1}`;

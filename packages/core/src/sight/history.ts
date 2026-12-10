@@ -1,4 +1,9 @@
 import { type FightLog, fightLog, viewCount } from "../fight/viewCount.ts";
+import {
+  type Beliefs,
+  beliefsOf,
+  believedBefore,
+} from "../knowledge/beliefs.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import type { EventLine, RollLine, ShownSides } from "../log/events.ts";
 import { rollPerceives, SOMEONE } from "../log/perceived.ts";
@@ -11,7 +16,6 @@ import {
   knewBefore,
 } from "../views/held.ts";
 import type { Lens } from "../views/lens.ts";
-import { type Beliefs, beliefsOf, believedBefore } from "./set.ts";
 
 /** The log a view reads one event against: every event by number, and the view's beliefs. */
 export interface EventContext {

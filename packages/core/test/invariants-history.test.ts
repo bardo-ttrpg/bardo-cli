@@ -1,11 +1,11 @@
-// What a player view of history shows, kind by kind (the old header of commands/history.ts),
+// What a player view of history shows, kind by kind (the old header of sight/history.ts),
 // and what a roll's total gives away (m5 no-comments).
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
-import { eventContext, eventFor } from "../src/commands/history.ts";
 import { historyView } from "../src/commands/historyView.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import type { DiceLine, EventLine } from "../src/log/events.ts";
+import { eventContext, eventFor } from "../src/sight/history.ts";
 import { HIDDEN, makeLens, type ViewSpec } from "../src/views/lens.ts";
 import type { Entity } from "../src/world.ts";
 

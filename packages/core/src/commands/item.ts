@@ -1,4 +1,4 @@
-import { madeId, slugify } from "../campaign/path.ts";
+import { madeId, slugify, splitId } from "../campaign/path.ts";
 import { type Currency, moneyText } from "../economy/currency.ts";
 import {
   type EntityHeader,
@@ -13,15 +13,9 @@ import {
 } from "../entity/inventory.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import type { FactChange } from "../log/factChanges.ts";
+import { badLine, type Plan, plan, rollIdFor, validLine } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { rollTable } from "../tables/roll.ts";
-import { diceNotation, GM_TABLE } from "../tables/table.ts";
-import type { CalendarDef } from "../time/calendar.ts";
-import { presentAt } from "../world/perception.ts";
-import { type CommitContext, type Entity, saltOf } from "../world.ts";
-import { splitId } from "./give.ts";
-import { badLine, type Plan, plan, validLine } from "./plan.ts";
-import { rollIdFor } from "./stats.ts";
 import {
   reachable,
   reachedName,
@@ -29,7 +23,11 @@ import {
   type TableFiles,
   tableOf,
   tableRollRefusal,
-} from "./table.ts";
+} from "../tables/rolling.ts";
+import { diceNotation, GM_TABLE } from "../tables/table.ts";
+import type { CalendarDef } from "../time/calendar.ts";
+import { presentAt } from "../world/perception.ts";
+import { type CommitContext, type Entity, saltOf } from "../world.ts";
 
 /** The rarity scale of the items module, commonest first. Its words are reserved (NEWLY_RESERVED). */
 export const RARITIES = [

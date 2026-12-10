@@ -4,6 +4,7 @@ import { canonicalExpr, parseExpr } from "../dice/expr.ts";
 import { type Refusal, refuse, type Warning } from "../errors.ts";
 import { isMember } from "../guards.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
+import { type Noop, type Plan, plan, validProse } from "../plan.ts";
 import { type Band, bandIssues, bandText, parseBand } from "../rules/bands.ts";
 import {
   EFFECT_ISSUE_TEXT,
@@ -29,7 +30,6 @@ import {
 } from "../rules/rule.ts";
 import { gmOnlyProse, stripGmOnly } from "../secrets.ts";
 import type { CommitContext } from "../world.ts";
-import { type Noop, type Plan, plan, validProse } from "./plan.ts";
 import type { RuleLookup } from "./roll.ts";
 
 export const rulePath = (id: string) => `rules/${id}.md`;

@@ -1,9 +1,9 @@
-import type { RolledTerm } from "../dice/expr.ts";
-import type { Warning } from "../errors.ts";
-import type { Sha256 } from "../hash.ts";
-import { defaultEngine, type EngineState } from "../state.ts";
-import { COMMENT_MARK, LINE_CONTROL, PROSE_CONTROL } from "../text.ts";
-import type { CommitContext } from "../world.ts";
+import type { RolledTerm } from "./dice/expr.ts";
+import type { Warning } from "./errors.ts";
+import type { Sha256 } from "./hash.ts";
+import { defaultEngine, type EngineState } from "./state.ts";
+import { COMMENT_MARK, LINE_CONTROL, PROSE_CONTROL } from "./text.ts";
+import type { CommitContext } from "./world.ts";
 
 export interface RollDraft {
   readonly id: string;
@@ -131,3 +131,7 @@ export const badLine = (what: string, s: string, max = 500) =>
 
 export const validProse = (s: string, max = 8000) =>
   s.trim().length > 0 && s.length <= max && !PROSE_CONTROL.test(s);
+
+/** The id of the n-th roll (0-based) an event makes: r-<seq>, then r-<seq>-2, ... */
+export const rollIdFor = (seq: number, n: number) =>
+  n === 0 ? `r-${seq}` : `r-${seq}-${n + 1}`;

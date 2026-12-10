@@ -1,6 +1,7 @@
 import type { CampaignConfig } from "../campaign/config.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { isModuleOn, moduleOffRefusal } from "../modules/enabled.ts";
+import { engineOf, type Plan, plan } from "../plan.ts";
 import { type CalendarDef, minutesPerDay } from "../time/calendar.ts";
 import { MAX_SET_WEATHER } from "../travel/skies.ts";
 import type { WorldPack } from "../world/pack.ts";
@@ -8,7 +9,6 @@ import { peopleAt } from "../world/perception.ts";
 import { MAX_FORECAST_DAYS } from "../world/weather.ts";
 import { standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import { engineOf, type Plan, plan } from "./plan.ts";
 
 export interface WeatherSetOutput {
   readonly kind: string;

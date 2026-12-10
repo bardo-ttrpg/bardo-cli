@@ -2,7 +2,6 @@
 // time and travel make: GM-only dice, at most a few, and none where no table fits.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { TableFiles } from "../src/commands/table.ts";
 import {
   conditionsFit,
   type EncounterConditions,
@@ -23,6 +22,7 @@ import {
   timeChecks,
 } from "../src/encounters/encounter.ts";
 import { scriptedRng } from "../src/rng.ts";
+import type { TableFiles } from "../src/tables/rolling.ts";
 import { parseTableFile, serializeTable } from "../src/tables/table.ts";
 import { validatePack } from "../src/world/pack.ts";
 import { DEFAULT_PACK as BUILTIN_PACK } from "../src/world/packs.ts";

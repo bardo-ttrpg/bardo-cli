@@ -18,10 +18,8 @@ import {
   decideFightTurn,
   type FightOutput,
   fightView,
-  secretStats,
 } from "../src/commands/fight.ts";
 import { moveView, travelView } from "../src/commands/move.ts";
-import type { RollDraft } from "../src/commands/plan.ts";
 import { recordView } from "../src/commands/record.ts";
 import { decideRoll, rollView, shownRoll } from "../src/commands/roll.ts";
 import {
@@ -33,7 +31,9 @@ import { restoredFile, undoView } from "../src/commands/undo.ts";
 import { routineView } from "../src/commands/world.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
+import { secretStats } from "../src/fight/status.ts";
 import type { EventLine } from "../src/log/events.ts";
+import type { RollDraft } from "../src/plan.ts";
 import type { EngineState } from "../src/state.ts";
 import { clockView } from "../src/time/clock.ts";
 import type { Fired } from "../src/time/schedule.ts";

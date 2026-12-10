@@ -1,8 +1,8 @@
-// What a player view knows of (commands/named.ts, known.ts): a move's `from` names the places the viewers
+// What a player view knows of (sight/named.ts, commands/known.ts): a move's `from` names the places the viewers
 // left, and no one else's (review m10-fixes P3-3).
 import { describe, expect, it } from "vitest";
-import { namedIn } from "../src/commands/named.ts";
 import type { EventLine } from "../src/log/events.ts";
+import { namedIn } from "../src/sight/named.ts";
 
 const move = (from: unknown): EventLine => ({
   v: 1,

@@ -12,11 +12,11 @@ import {
   withModules,
 } from "../modules/enabled.ts";
 import { MODULES } from "../modules/modules.ts";
+import { type FileWrite, type Noop, type Plan, plan } from "../plan.ts";
+import type { TableFiles } from "../tables/rolling.ts";
 import { starterTableText } from "../tables/starter.ts";
 import { tablePath } from "../tables/table.ts";
 import { TWIST_TABLES } from "./oracle.ts";
-import { type FileWrite, type Noop, type Plan, plan } from "./plan.ts";
-import type { TableFiles } from "./table.ts";
 
 /** What switching modules reads besides bardo.json: whether a fight runs, and the table files. */
 export interface SwitchWorld {

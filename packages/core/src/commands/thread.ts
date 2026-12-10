@@ -5,6 +5,14 @@ import {
 } from "../entity/entityFile.ts";
 import { isRefusal, madeIdTaken, type Refusal, refuse } from "../errors.ts";
 import { type Claim, claimId, eventId } from "../knowledge/knowledge.ts";
+import { knowledgeWrite } from "../knowledge/write.ts";
+import {
+  engineOf,
+  type FileWrite,
+  type Noop,
+  type Plan,
+  plan,
+} from "../plan.ts";
 import type { EngineState } from "../state.ts";
 import type { Quest } from "../story/quests.ts";
 import {
@@ -34,15 +42,7 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-import {
-  engineOf,
-  type FileWrite,
-  type Noop,
-  type Plan,
-  plan,
-} from "./plan.ts";
 import { questVisible, type Touch } from "./quest.ts";
-import { knowledgeWrite } from "./record.ts";
 
 const textRefusal = (what: string) =>
   refuse(

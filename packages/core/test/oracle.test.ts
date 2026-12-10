@@ -2,8 +2,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { decideOracle, questionWorstRolls } from "../src/commands/oracle.ts";
-import type { Plan } from "../src/commands/plan.ts";
-import { readTables, type TableFiles } from "../src/commands/table.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
 import {
   findRerolls,
@@ -18,7 +16,9 @@ import {
   ODDS,
   YES_CHANCE,
 } from "../src/oracle/oracle.ts";
+import type { Plan } from "../src/plan.ts";
 import { type Rng, scriptedRng } from "../src/rng.ts";
+import { readTables, type TableFiles } from "../src/tables/rolling.ts";
 import { starterTableText } from "../src/tables/starter.ts";
 import { MAX_TABLE_ROLLS, parseTableFile } from "../src/tables/table.ts";
 import type { CommitContext } from "../src/world.ts";

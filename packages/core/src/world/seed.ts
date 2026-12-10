@@ -1,5 +1,4 @@
 import { type CampaignConfig, serializeConfig } from "../campaign/config.ts";
-import { type FileWrite, type Plan, plan } from "../commands/plan.ts";
 import {
   type EntityHeader,
   MAX_ENTITIES,
@@ -7,6 +6,7 @@ import {
 } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { isMember } from "../guards.ts";
+import { type FileWrite, type Plan, plan } from "../plan.ts";
 import { type CalendarDef, minutesPerDay } from "../time/calendar.ts";
 import { CALENDAR_PATH, serializeCalendar } from "../time/calendarFile.ts";
 import type { Entity } from "../world.ts";

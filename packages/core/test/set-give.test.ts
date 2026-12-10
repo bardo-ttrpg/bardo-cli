@@ -7,16 +7,10 @@ import { defaultConfig } from "../src/campaign/config.ts";
 import { madeId } from "../src/campaign/path.ts";
 import { decideAdd } from "../src/commands/add.ts";
 import { decideGive } from "../src/commands/give.ts";
-import type { Noop, Plan } from "../src/commands/plan.ts";
 import {
-  believedAt,
-  believedBefore,
-  believedFacts,
   changeText,
   decideSet,
   factChangesOf,
-  factHistory,
-  keptBefore,
   type SetInput,
 } from "../src/commands/set.ts";
 import { setupGate } from "../src/commands/setup.ts";
@@ -26,8 +20,16 @@ import {
   serializeEntityFile,
 } from "../src/entity/entityFile.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";
+import {
+  believedAt,
+  believedBefore,
+  believedFacts,
+  factHistory,
+  keptBefore,
+} from "../src/knowledge/beliefs.ts";
 import { nameStamp } from "../src/knowledge/knowledge.ts";
 import type { EventLine } from "../src/log/events.ts";
+import type { Noop, Plan } from "../src/plan.ts";
 import {
   newSessionZero,
   serializeSessionZero,

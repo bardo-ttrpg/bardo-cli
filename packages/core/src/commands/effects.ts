@@ -6,7 +6,11 @@ import {
   rollExpr,
   statNames,
 } from "../dice/expr.ts";
-import { type EntityHeader, MAX_CONDITIONS } from "../entity/entityFile.ts";
+import {
+  type EntityHeader,
+  MAX_CONDITIONS,
+  MAX_COUNTER,
+} from "../entity/entityFile.ts";
 import {
   BROKEN,
   DURABILITY,
@@ -21,6 +25,8 @@ import {
   inFight,
   oneSideLeft,
 } from "../fight/tracker.ts";
+import type { FileWrite, RollDraft } from "../plan.ts";
+import { rollIdFor } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import {
   COST,
@@ -58,9 +64,7 @@ import { type Ended, endTimed, withHeaderEdits } from "../time/timers.ts";
 import { partyHolder } from "../views/held.ts";
 import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
 import type { Entity } from "../world.ts";
-import { MAX_COUNTER } from "./counter.ts";
-import type { FileWrite, RollDraft } from "./plan.ts";
-import { addsSecretStat, rollIdFor, statsOf } from "./stats.ts";
+import { addsSecretStat, statsOf } from "./stats.ts";
 
 /** What a check's effects may read and change besides the two sides. */
 export interface EffectWorld {

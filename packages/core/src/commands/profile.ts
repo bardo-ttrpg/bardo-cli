@@ -13,10 +13,10 @@ import {
 } from "../entity/profile.ts";
 import { type Refusal, refuse, type Warning } from "../errors.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
+import { type Noop, type Plan, plan } from "../plan.ts";
+import { namedIn } from "../sight/named.ts";
 import { utf8Length } from "../text.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import { namedIn } from "./named.ts";
-import { type Noop, type Plan, plan } from "./plan.ts";
 
 export interface ProfileInput {
   readonly id: string;

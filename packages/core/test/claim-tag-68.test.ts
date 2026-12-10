@@ -1,7 +1,6 @@
 // Issue #68: the tag a hidden teller's told claims carry is keyed by the campaign's secret.
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
-import { isRemoval } from "../src/commands/plan.ts";
 import { decideTell } from "../src/commands/tell.ts";
 import { isRefusal } from "../src/errors.ts";
 import { sha256Hex } from "../src/hash.ts";
@@ -12,6 +11,7 @@ import {
   toldClaimId,
   toldClaims,
 } from "../src/knowledge/telling.ts";
+import { isRemoval } from "../src/plan.ts";
 import type { CommitContext, Entity, Knowledge } from "../src/world.ts";
 
 const A = "a".repeat(32);

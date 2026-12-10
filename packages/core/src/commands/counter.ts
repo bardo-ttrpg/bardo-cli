@@ -4,6 +4,7 @@ import {
   CONDITION,
   isManagedKey,
   MAX_CONDITIONS,
+  MAX_COUNTER,
   serializeEntityFile,
   validKey,
 } from "../entity/entityFile.ts";
@@ -22,6 +23,7 @@ import {
   counterChangeWords,
   isSecretCounter,
 } from "../log/heldText.ts";
+import { badLine, engineOf, type Plan, plan, validLine } from "../plan.ts";
 import { durationText, parseDurationText } from "../rules/effects.ts";
 import { MAX_CLOCK_MINUTES, MAX_TIMERS, type Timer } from "../state.ts";
 import type { CalendarDef } from "../time/calendar.ts";
@@ -49,9 +51,6 @@ import { partyHolder } from "../views/held.ts";
 import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
-import { badLine, engineOf, type Plan, plan, validLine } from "./plan.ts";
-
-export const MAX_COUNTER = 1_000_000_000;
 
 const isPerson = (e: Entity) =>
   e.header.kind === "character" || e.header.kind === "npc";

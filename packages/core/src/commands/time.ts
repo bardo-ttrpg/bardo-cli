@@ -2,6 +2,7 @@ import type { CampaignConfig } from "../campaign/config.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import { dueOutOfFight } from "../fight/roundsHolder.ts";
 import { isRecord } from "../guards.ts";
+import { badLine, engineOf, type Plan, plan, validLine } from "../plan.ts";
 import {
   simData,
   simStateOf,
@@ -45,7 +46,6 @@ import {
 import type { Lens } from "../views/lens.ts";
 import { routineWhere } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
-import { badLine, engineOf, type Plan, plan, validLine } from "./plan.ts";
 
 export interface TimeAdvanceOutput {
   readonly from: ClockView;

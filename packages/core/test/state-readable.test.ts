@@ -7,10 +7,10 @@ import { describe, expect, it } from "vitest";
 import { type CampaignConfig, defaultConfig } from "../src/campaign/config.ts";
 import { decideCondition } from "../src/commands/counter.ts";
 import { decideLearn } from "../src/commands/learn.ts";
-import type { Plan } from "../src/commands/plan.ts";
 import { decideSchedule, decideTimeAdvance } from "../src/commands/time.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
+import type { Plan } from "../src/plan.ts";
 import {
   defaultEngine,
   type EngineState,

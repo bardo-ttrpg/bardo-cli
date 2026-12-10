@@ -41,6 +41,7 @@ import {
 } from "../log/events.ts";
 import { isModuleOn, unknownModules } from "../modules/enabled.ts";
 import { NEWLY_RESERVED } from "../modules/modules.ts";
+import { type Plan, plan } from "../plan.ts";
 import { seenRerolls } from "../playerView/rerolls.ts";
 import { ACTIVITY_ISSUE_TEXT, parseActivity } from "../rules/activity.ts";
 import {
@@ -63,6 +64,12 @@ import {
   parseThread,
   threadPath,
 } from "../story/threads.ts";
+import {
+  countLimitedWarning,
+  gmLoggedTables,
+  MAX_TABLE_COUNT,
+  tableCountLimit,
+} from "../tables/rolling.ts";
 import {
   crossTableIssues,
   GM_TABLE,
@@ -104,15 +111,8 @@ import {
   TWIST_TABLES,
   twistTooManyRolls,
 } from "./oracle.ts";
-import { type Plan, plan } from "./plan.ts";
 import { recordedApprovals } from "./rules.ts";
-import {
-  countLimitedWarning,
-  crossIssueText,
-  gmLoggedTables,
-  MAX_TABLE_COUNT,
-  tableCountLimit,
-} from "./table.ts";
+import { crossIssueText } from "./table.ts";
 
 const NEWLY_RESERVED_SET: ReadonlySet<string> = new Set(NEWLY_RESERVED);
 

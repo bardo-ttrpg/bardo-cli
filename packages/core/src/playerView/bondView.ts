@@ -8,7 +8,7 @@ type Value = string | number | boolean;
 /**
  * A holder's bond facts as a player view believes them, from its sight log alone (seenFacts):
  * each bond fact of `holder` it has news of, at its latest news; one it has none of, as `first`
- * has it (the holder's facts as they were before any change: commands/set.ts believedFacts with no
+ * has it (the holder's facts as they were before any change: knowledge/beliefs.ts believedFacts with no
  * viewer). The same rule as every fact, so the property that proves seenFacts equal holds here.
  */
 export function seenBondFacts(

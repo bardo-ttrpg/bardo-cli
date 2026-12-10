@@ -9,6 +9,7 @@ import {
 import { canonicalExpr, parseExpr, rollExpr, statNames } from "../dice/expr.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { dueOutOfFight } from "../fight/roundsHolder.ts";
+import { type FightStatus, fightStatus, secretStats } from "../fight/status.ts";
 import {
   aggregateDamage,
   type FightCheck,
@@ -29,12 +30,22 @@ import {
   MAX_COMBATANTS,
   nextTurn,
   oneSideLeft,
-  standingSide,
 } from "../fight/tracker.ts";
 import type { ViewCount } from "../fight/viewCount.ts";
 import { elementAt, isRecord } from "../guards.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
 import { rollPerceives } from "../log/perceived.ts";
+import {
+  badLine,
+  engineOf,
+  type FileWrite,
+  type Noop,
+  type Plan,
+  plan,
+  type RollDraft,
+  rollIdFor,
+  validLine,
+} from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { simData, simRecord, simStateOf } from "../sim/output.ts";
 import type { SimRun, SimWorld } from "../sim/tick.ts";
@@ -64,18 +75,8 @@ import { fightPerceivers, placeOf } from "../world/perception.ts";
 import { routineWhere, standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import type { AppliedEffect } from "./effects.ts";
-import {
-  badLine,
-  engineOf,
-  type FileWrite,
-  type Noop,
-  type Plan,
-  plan,
-  type RollDraft,
-  validLine,
-} from "./plan.ts";
 import { partyPlace } from "./record.ts";
-import { addsSecretStat, rollIdFor, statsOf } from "./stats.ts";
+import { addsSecretStat, statsOf } from "./stats.ts";
 import { type FiredView, firedData, firedView, passedData } from "./time.ts";
 
 /**
@@ -135,26 +136,6 @@ const noteRefusal = (note: string | null, flag = "--note") =>
   note !== null && !validLine(note, 200)
     ? refuse("BAD_TEXT", badLine(flag, note, 200))
     : null;
-
-export function fightStatus(f: Fight) {
-  const cur = currentOf(f);
-  const standing = standingSide(f);
-  return {
-    round: f.round,
-    turns: f.turns,
-    current: cur?.id ?? null,
-    order: f.order.map((c) => ({
-      id: c.id,
-      init: c.init,
-      in: c.left === null,
-      ...(c.left ? { reason: c.left.reason } : {}),
-      secretInit: c.secretInit === true,
-      ...(c.side ? { side: c.side } : {}),
-    })),
-    ...(standing === null ? {} : { standing }),
-  };
-}
-export type FightStatus = ReturnType<typeof fightStatus>;
 
 /** An initiative roll: its roller is always the combatant who rolled it. */
 export type InitiativeRoll = RollDraft & { readonly who: string };
@@ -216,14 +197,6 @@ export function damageOf(hits: readonly Hit[], lens: Lens) {
   );
 }
 export type Damage = ReturnType<typeof damageOf>;
-
-/** The fact or counter keys of an entity that are also under its secret: (secret stats). */
-export const secretStats = (e: Entity | null | undefined): string[] =>
-  e
-    ? Object.keys(e.header.secret).filter(
-        (k) => typeof (e.header.facts[k] ?? e.header.counters[k]) === "number",
-      )
-    : [];
 
 /**
  * A fight as the view may see it: combatants named as the view knows them, and the initiative

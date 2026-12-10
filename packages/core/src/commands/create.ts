@@ -9,16 +9,15 @@ import { parseExpr, rollExpr } from "../dice/expr.ts";
 import type { Scalar } from "../entity/entityFile.ts";
 import { serializeEntityFile } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
+import { type Beliefs, believedAt } from "../knowledge/beliefs.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
 import { changeText, type FactChange } from "../log/factChanges.ts";
+import { type Plan, plan, type RollDraft, rollIdFor } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { type CreationRule, costOf } from "../rules/growth.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext } from "../world.ts";
 import { type AddWorld, decideAdd } from "./add.ts";
-import { type Plan, plan, type RollDraft } from "./plan.ts";
-import { type Beliefs, believedAt } from "./set.ts";
-import { rollIdFor } from "./stats.ts";
 
 /** One stat as creation made it: its value, and the roll that made it (a rolled stat's). */
 export interface MadeStat {
