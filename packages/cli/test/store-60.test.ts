@@ -157,13 +157,13 @@ describe("fileFailure", () => {
   };
   for (const [code, why] of Object.entries(reasons)) {
     it(`a read failing with ${code} is BAD_FILE, with the file hint for a file and the folder hint for a folder`, () => {
-      const file = fileFailure("npcs/a.md", "read", errno(code));
+      const file = fileFailure("npcs/a.md", "read", errno(code), "linux");
       expect(file).toMatchObject({
         code: "BAD_FILE",
         message: `npcs/a.md cannot be read: ${why}.`,
         path: "npcs/a.md",
       });
-      const folder = fileFailure("npcs/", "read", errno(code));
+      const folder = fileFailure("npcs/", "read", errno(code), "linux");
       expect(folder).toMatchObject({
         code: "BAD_FILE",
         message: `npcs/ cannot be read: ${why}.`,
@@ -1896,7 +1896,7 @@ describe("clearGuards", () => {
     const pid = deadPid();
     guard("lock.steal-bbbbbbbbbbbbbbbb", pid);
     guard("lock.steal-aaaaaaaaaaaaaaaa", pid);
-    guard("lock.steal-AAAAAAAAAAAAAAAA", pid);
+    guard("lock.steal-ZZZZZZZZZZZZZZZZ", pid);
     guard("lock.steal-aaaaaaaaaaaaaaa", pid);
     guard("lock.steal-aaaaaaaaaaaaaaaaa", pid);
     guard("xlock.steal-cccccccccccccccc", pid);
@@ -1907,7 +1907,7 @@ describe("clearGuards", () => {
       ".bardo/lock.steal-bbbbbbbbbbbbbbbb",
     ]);
     expect(readdirSync(at(".bardo")).sort()).toEqual([
-      "lock.steal-AAAAAAAAAAAAAAAA",
+      "lock.steal-ZZZZZZZZZZZZZZZZ",
       "lock.steal-aaaaaaaaaaaaaaa",
       "lock.steal-aaaaaaaaaaaaaaaaa",
       "lock.steal-cccccccccccccccc.tmp",
@@ -2537,13 +2537,14 @@ const failNth = (
   const real = fs[op] as (...a: unknown[]) => unknown;
   let calls = 0;
   const state = { reached: false };
-  const top = root.endsWith("/") ? root : `${root}/`;
+  // the store opens the campaign by its real path (macOS's /var is /private/var), and Windows
+  // paths use backslashes: match the file by its path inside either spelling of the campaign
+  const tops = [root, fs.realpathSync(root)].map(
+    (r) => `${r.split("\\").join("/").replace(/\/$/, "")}/`,
+  );
   (fs as unknown as Record<string, unknown>)[op] = (...a: unknown[]) => {
-    if (
-      typeof a[0] === "string" &&
-      a[0].endsWith(`/${rel}`) &&
-      a[0].startsWith(top.slice(0, 8))
-    ) {
+    const given = typeof a[0] === "string" ? a[0].split("\\").join("/") : "";
+    if (tops.some((t) => given === `${t}${rel}`)) {
       calls++;
       if (calls === nth) {
         state.reached = true;
@@ -2620,73 +2621,82 @@ describe("a file system failure on a campaign file", () => {
     return failures;
   };
 
-  it("while a commit checks its files and reads the campaign, names the file and says it was read", async () => {
-    const failures = await sweep(
-      "commit",
-      async () => {},
-      async () =>
-        run((await open({ now: () => NOON })).commit(() => recordAt("x"))),
-      (op, rel, _nth) =>
-        op === "openSync" &&
-        (rel === ".bardo/events.jsonl" || rel === ".bardo/dice.jsonl"),
-    );
-    expect(failures).toBe(22);
-  });
+  it.skipIf(!posix)(
+    "while a commit checks its files and reads the campaign, names the file and says it was read",
+    async () => {
+      const failures = await sweep(
+        "commit",
+        async () => {},
+        async () =>
+          run((await open({ now: () => NOON })).commit(() => recordAt("x"))),
+        (op, rel, _nth) =>
+          op === "openSync" &&
+          (rel === ".bardo/events.jsonl" || rel === ".bardo/dice.jsonl"),
+      );
+      expect(failures).toBe(22);
+    },
+  );
 
-  it("while a stopped commit is finished over a torn log line, names the file and what Bardo was doing", async () => {
-    const failures = await sweep(
-      "recover",
-      async () => {
-        await commitRecord("One.");
-        await Effect.runPromise(
-          Effect.exit(
-            recording(
-              await open({ now: () => NOON, fault: dieAt("state") }),
-              "Two.",
-            ),
-          ).pipe(Effect.provide(NodeServices.layer)),
-        );
-        const journal = JSON.parse(text(".bardo/pending.json"));
-        writeFileSync(
-          at(".bardo/events.jsonl"),
-          `${text(".bardo/events.jsonl")}${journal.event.slice(0, 25)}`,
-        );
-      },
-      async () => run((await open({ now: () => NOON })).recover),
-      (op, rel, nth) =>
-        rel === ".bardo/events.jsonl" &&
-        (op === "truncateSync" ||
-          (op === "readFileSync" && nth > 1) ||
-          (op === "openSync" && nth > 4)),
-    );
-    expect(failures).toBe(29);
-  });
+  it.skipIf(!posix)(
+    "while a stopped commit is finished over a torn log line, names the file and what Bardo was doing",
+    async () => {
+      const failures = await sweep(
+        "recover",
+        async () => {
+          await commitRecord("One.");
+          await Effect.runPromise(
+            Effect.exit(
+              recording(
+                await open({ now: () => NOON, fault: dieAt("state") }),
+                "Two.",
+              ),
+            ).pipe(Effect.provide(NodeServices.layer)),
+          );
+          const journal = JSON.parse(text(".bardo/pending.json"));
+          writeFileSync(
+            at(".bardo/events.jsonl"),
+            `${text(".bardo/events.jsonl")}${journal.event.slice(0, 25)}`,
+          );
+        },
+        async () => run((await open({ now: () => NOON })).recover),
+        (op, rel, nth) =>
+          rel === ".bardo/events.jsonl" &&
+          (op === "truncateSync" ||
+            (op === "readFileSync" && nth > 1) ||
+            (op === "openSync" && nth > 4)),
+      );
+      expect(failures).toBe(29);
+    },
+  );
 
-  it("while the entities are read, a torn log is repaired, or a commit appends, names the file and what Bardo was doing", async () => {
-    const entities = await sweep(
-      "entities",
-      async () => {},
-      async () => run((await open()).entities),
-      () => false,
-    );
-    expect(entities).toBe(6);
-    const repairing = await sweep(
-      "repair",
-      async () => {
-        await commitRecord("One.");
-        await commitRecord("Two.");
-        writeFileSync(
-          at(".bardo/events.jsonl"),
-          text(".bardo/events.jsonl").slice(0, -20),
-        );
-      },
-      async () =>
-        run((await open({ now: () => NOON })).commitRepairing(repairPlan)),
-      (op, rel, nth) =>
-        rel === ".bardo/events.jsonl" && op === "openSync" && nth > 6,
-    );
-    expect(repairing).toBe(27);
-  });
+  it.skipIf(!posix)(
+    "while the entities are read, a torn log is repaired, or a commit appends, names the file and what Bardo was doing",
+    async () => {
+      const entities = await sweep(
+        "entities",
+        async () => {},
+        async () => run((await open()).entities),
+        () => false,
+      );
+      expect(entities).toBe(6);
+      const repairing = await sweep(
+        "repair",
+        async () => {
+          await commitRecord("One.");
+          await commitRecord("Two.");
+          writeFileSync(
+            at(".bardo/events.jsonl"),
+            text(".bardo/events.jsonl").slice(0, -20),
+          );
+        },
+        async () =>
+          run((await open({ now: () => NOON })).commitRepairing(repairPlan)),
+        (op, rel, nth) =>
+          rel === ".bardo/events.jsonl" && op === "openSync" && nth > 6,
+      );
+      expect(repairing).toBe(27);
+    },
+  );
 });
 
 describe("the plan a commit will write", () => {
@@ -3255,8 +3265,12 @@ describe("a rename that is busy", () => {
     };
     expect(f.seen.calls).toBe(10);
     expect(e.code).toBe("INTERNAL");
+    // on Windows an EPERM is not taken for a permission (a file another program is deleting
+    // gives it too), so the failure names the call instead
     expect(e.message).toMatch(
-      /^[^ ]+ cannot be written: Bardo may not write there \(operation not permitted\)\.$/,
+      posix
+        ? /^[^ ]+ cannot be written: Bardo may not write there \(operation not permitted\)\.$/
+        : /^[^ ]+ could not be written: file system error EPERM \(rename\)\.$/,
     );
     expect(readdirSync(at(".bardo")).filter((n) => n.endsWith(".tmp"))).toEqual(
       [],
