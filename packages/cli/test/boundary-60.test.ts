@@ -47,6 +47,7 @@ interface Run {
   readonly commands?: readonly string[];
   readonly recorded?: { seq: number; command: string };
   readonly notices?: readonly {
+    view?: "gm" | "player";
     code: string;
     message: string;
     path?: string;
@@ -863,13 +864,34 @@ describe("protect: warnings", () => {
       { code: "B", message: "a pale shape nearby" },
     ]);
   });
-  it("shows a warning marked for the GM to the GM alone", async () => {
-    const gmOnly = { code: "GM_ONLY", message: "gm" };
-    const asParty = success(await prot(dir, okOutcome({ warnings: [gmOnly] })));
+  it("shows a warning marked for the GM to the GM alone, and one marked for a player to players", async () => {
+    const warnings = [
+      { code: "PLAIN", message: "all" },
+      { code: "GM_ONLY", message: "gm", view: "gm" },
+      { code: "PLAYER_ONLY", message: "player", view: "player" },
+    ];
+    const codes = (p: ReturnType<typeof success>) =>
+      p.warnings.map((w) => w.code);
+    const asParty = success(await prot(dir, okOutcome({ warnings })));
     const asGm = success(
-      await prot(dir, okOutcome({ warnings: [gmOnly] }), { gm: true }),
+      await prot(dir, okOutcome({ warnings }), { gm: true }),
     );
-    expect(asParty.warnings.length + asGm.warnings.length).toBeGreaterThan(0);
+    expect(codes(asParty)).toEqual(["PLAIN", "PLAYER_ONLY"]);
+    expect(codes(asGm)).toEqual(["PLAIN", "GM_ONLY"]);
+    // the mark itself is never printed
+    expect(asParty.warnings.every((w) => !("view" in w))).toBe(true);
+    expect(asGm.warnings.every((w) => !("view" in w))).toBe(true);
+    // a notice a command gave is filtered the same way
+    const notices = [
+      { code: "N_GM", message: "gm", view: "gm" as const },
+      { code: "N_ALL", message: "all" },
+    ];
+    expect(codes(success(await prot(dir, okOutcome(), { notices })))).toEqual([
+      "N_ALL",
+    ]);
+    expect(
+      codes(success(await prot(dir, okOutcome(), { notices, gm: true }))),
+    ).toEqual(["N_GM", "N_ALL"]);
   });
 });
 
@@ -1209,7 +1231,7 @@ describe("protect: rendering", () => {
       ),
     );
     expect(seen).toEqual([
-      { who: "[hidden]".replace("[hidden]", "a pale shape") },
+      { who: "a pale shape" },
       { who: `${DATA_OPEN}a pale shape${DATA_CLOSE}` },
     ]);
     expect(p.text).toBe('n={"who":"a pale shape"}');
@@ -1763,7 +1785,16 @@ describe("protect: the view's own numbers (issue #96)", () => {
     );
     expect(failed.code).toBe("BAD_INPUT");
   });
-  it("prints a character nobody knows as the campaign has it, with no count", async () => {
+  // No command reaches this with a success. An --as (or brief's --for) that names an unknown id,
+  // an NPC or a character outside the party is refused by the command itself (USAGE, core's
+  // viewRefusal; brief checks the party itself), and --gm returns before any counting. A
+  // character file or knowledge file that cannot be read fails the command's own fail-closed view
+  // build, and protect's party view (which reads the same files and more) before this runs: the
+  // reply is BAD_FILE with no details. Checked with the built bin on a copy of the example
+  // campaign for every command that takes --as. This test only pins what viewCount does with a
+  // view it cannot build: it counts nothing (revision 0) and rewrites nothing; it is not a
+  // behaviour a player view may rely on.
+  it("counts nothing and rewrites nothing for a character view it cannot build (never reached from the CLI)", async () => {
     const p = success(
       await ids(
         { id: B, expr: "1d20", event: "ev-5" },
