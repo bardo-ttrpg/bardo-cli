@@ -3353,7 +3353,7 @@ describe("second pass: the undo prune path's reach", () => {
 describe("second pass: an entity found on a case-insensitive file system", () => {
   // npcs/hollis.md opens npcs/Hollis.md there, and the listing names only Hollis.md: a link
   // for the open and a listing without the link's name stand in for that on Linux
-  it.skipIf(!canLink)(
+  it.skipIf(!canLink || process.platform !== "linux")(
     "is not taken for a file named after the id: the scan finds it by its own name",
     async () => {
       const own = text("npcs/hollis.md");
