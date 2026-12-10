@@ -304,7 +304,6 @@ describe("misconceptions", () => {
     const truth = await falsehood("unpaid");
     const norm = (s: string) =>
       s
-        .replace(/"revision":\d+/g, "")
         .replace(/"ts":"[^"]*"/g, "")
         .replace(/told\.hollis\.[0-9a-f]{16}/g, "told.#");
     for (const v of [

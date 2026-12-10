@@ -35,11 +35,7 @@ const text = async (dir: string, ...args: string[]) => {
   expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
   return r.stdout + r.stderr;
 };
-const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/\bev-\d+/g, "ev-#");
+const norm = (s: string) => s.replace(/"ts":"[^"]*"/g, '"ts":"#"');
 /**
  * `n` consequences put in state.json by hand, as `time schedule` would keep them: since M15 the
  * caps are 100 fired and 1000 pending, too many to schedule one command at a time.
@@ -172,7 +168,7 @@ describe("P2-1: GM-only consequences have their own ids", () => {
       await text(dir, "time", "schedule", "The bell tolls", "--in", "2h"),
       await text(dir, "time", "schedule", "--list"),
       await text(dir, "time", "advance", "3h"),
-      (await text(dir, "history", "-n", "1")).replace(/^\d+ /, "# "),
+      await text(dir, "history", "-n", "1"),
       norm(await text(dir, "brief", "--long")),
     ];
     return { dir, out: out.join("\n") };

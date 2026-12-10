@@ -49,9 +49,7 @@ const undoAfter = async (
   await ok(dir, ...cmd);
   const out: string[] = [];
   for (const j of [[], ["--json"]])
-    out.push(
-      (await ok(dir, "undo", ...j)).stdout.replace(/"revision":\d+/g, ""),
-    );
+    out.push((await ok(dir, "undo", ...j)).stdout);
   return out;
 };
 

@@ -22,13 +22,7 @@ const campaign = async () => {
   return dir;
 };
 const norm = (t: string) =>
-  t
-    .replace(/"revision":\d+/g, "")
-    .replace(/"ts":"[^"]*"/g, "")
-    .replace(/"(seq|sinceEvent|undoes)":\d+/g, '"$1":N')
-    .replace(/\bev-\d+/g, "ev-N")
-    .replace(/\bk_[0-9a-f]+/g, "k_#")
-    .replace(/^(\s*)\d+ (?=[a-z])/gm, "$1N ");
+  t.replace(/"ts":"[^"]*"/g, "").replace(/\bk_[0-9a-f]+/g, "k_#");
 const VIEWS = [
   ["scene"],
   ["time"],

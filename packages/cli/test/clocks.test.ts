@@ -45,13 +45,7 @@ const views = async (dir: string) => {
   const out: string[] = [];
   for (const v of PLAYER_VIEWS)
     for (const json of [[], ["--json"]])
-      out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout
-          .replace(/"revision":\d+/g, "")
-          // check counts every event, as it does for any GM-only event
-          .replace(/events \d+/g, "events #")
-          .replace(/"events":\d+/g, '"events":#'),
-      );
+      out.push((await bardoIn(dir, ...v, ...json)).stdout);
   return out;
 };
 

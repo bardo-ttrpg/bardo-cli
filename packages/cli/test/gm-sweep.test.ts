@@ -555,17 +555,7 @@ const VIEWS: readonly (readonly string[])[] = [
 ];
 
 const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/"(undid|seq|undoes|sinceEvent|event)":\d+/g, '"$1":#')
-    .replace(/\b(ev|r)-\d+/g, "$1-#")
-    .replace(/\bev:\d+/g, "ev:#")
-    .replace(/\bevent \d+/g, "event #")
-    .replace(/^(- )?\d+ /gm, "$1# ")
-    .replace(/\bk_[0-9a-f]+/g, "k_#")
-    .replace(/"events":\d+,"rolls":\d+,"voided":\d+/g, '"events":#')
-    .replace(/\bevents \d+, rolls \d+, voided \d+/g, "events #");
+  s.replace(/"ts":"[^"]*"/g, '"ts":"#"').replace(/\bk_[0-9a-f]+/g, "k_#");
 
 const made: string[] = [];
 afterAll(() => {

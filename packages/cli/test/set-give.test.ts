@@ -343,6 +343,7 @@ describe("bardo give", () => {
       ];
       const look = async () => {
         const out: string[] = [];
+        // the same campaign before and after the gives and their undos: its revision moved on
         for (const v of views)
           for (const j of [false, true])
             out.push(
@@ -888,11 +889,7 @@ describe("a witnessed set never shows that a hidden change happened (review m7-f
         key,
         "--json",
       );
-      return [
-        text.code,
-        text.stdout,
-        json.stdout.replace(/"revision":\d+,/, ""),
-      ];
+      return [text.code, text.stdout, json.stdout];
     };
     const nothing = await reply("nothing");
     expect(nothing[0]).toBe(0);
@@ -1244,6 +1241,7 @@ describe("stacks across give, split, merge and undo (property, review m7 P3-11)"
   // what the party and each character see, which an undo gives back as it was (review m7-fixes P2-1)
   const views = async (dir: string) => {
     const out: string[] = [];
+    // the same campaign before and after an undo: its revision moved on
     for (const v of [
       ["scene"],
       ["scene", "--as", "wren"],

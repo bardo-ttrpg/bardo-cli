@@ -205,12 +205,7 @@ describe("P2-1: the recap check is the previous round's: a pair of everyday word
 });
 
 describe("P2-2: a secret quest's events part no roll in a party view", () => {
-  const norm = (s: string) =>
-    s
-      .replace(/"revision":\d+/g, '"revision":#')
-      .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-      .replace(/\bev-\d+/g, "ev-#")
-      .replace(/\bevent \d+/g, "event #");
+  const norm = (s: string) => s.replace(/"ts":"[^"]*"/g, '"ts":"#"');
   const ROLL = ["roll", "1d6", "--who", "wren", "--reason", "search"];
   /** A campaign with a secret quest q1, and what each GM-only quest command between two rolls is. */
   const secretQuest = async () => {
@@ -258,12 +253,8 @@ describe("P2-2: a secret quest's events part no roll in a party view", () => {
               ),
             );
         const r = await ok(dir, ...ROLL);
-        // the dice and the numbers events and rolls take are not what is compared
-        const plainer = (s: string) =>
-          norm(s)
-            .replace(/^\d+ /gm, "# ")
-            .replace(/\br-\d+/g, "r-#")
-            .replace(/= \d+/g, "= #");
+        // the dice are not what is compared
+        const plainer = (s: string) => norm(s).replace(/= \d+/g, "= #");
         return {
           codes: r.warnings.map((w) => w.code),
           history: plainer(await text(dir, "history", "-n", "2")),

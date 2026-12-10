@@ -30,9 +30,7 @@ const ok = async (dir: string, ...args: string[]) => {
 };
 const out = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args);
-  return (r.stdout + r.stderr)
-    .replace(/"ts":"[^"]*"/g, "")
-    .replace(/"revision":\d+/g, "");
+  return (r.stdout + r.stderr).replace(/"ts":"[^"]*"/g, "");
 };
 const json = async (dir: string, ...args: string[]) =>
   JSON.parse((await bardoIn(dir, ...args)).stdout);
@@ -325,9 +323,10 @@ describe("P3", () => {
     const before = await out(dir, "world", "--gm", "--json");
     await ok(dir, "module", "on", "simulation");
     const after = await out(dir, "world", "--gm", "--json");
-    expect(after.replace(/"modules[^\]]*\]/g, "")).toBe(
-      before.replace(/"modules[^\]]*\]/g, ""),
-    );
+    // the GM's view of one campaign before and after a command: its revision moved on by design
+    const same = (t: string) =>
+      t.replace(/"modules[^\]]*\]/g, "").replace(/"revision":\d+/, "");
+    expect(same(after)).toBe(same(before));
   });
   it("with the module off the pack's rates stand; on, the exchange line reads in lowest terms", async () => {
     const dir = copyOf(seeded);
