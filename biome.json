@@ -83,6 +83,10 @@
                 },
                 "patterns": [
                   {
+                    "group": ["../commands/**", "../../commands/**"],
+                    "message": "packages/core/src/commands/ is a leaf: only index.ts imports from it. Put what a command and another module share in that module's own folder (story/, knowledge/, sight/, ...), and have the command import it from there."
+                  },
+                  {
                     "group": ["@effect/platform-node/**", "effect/cli/**"],
                     "message": "packages/core is pure: no filesystem, clock, randomness or CLI. Do I/O in packages/cli and pass the result in."
                   }

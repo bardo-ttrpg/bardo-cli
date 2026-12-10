@@ -3,9 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { FILE_KINDS } from "../src/campaign/fileKinds.ts";
-import { eventContext, eventFor } from "../src/commands/history.ts";
 import { parseEventLine } from "../src/log/events.ts";
 import { EVENT_SPECS, eventSpecOf, specWrites } from "../src/log/registry.ts";
+import { eventContext, eventFor } from "../src/sight/history.ts";
 import { makeLens, PROTOCOL_WORDS } from "../src/views/lens.ts";
 
 // The words as they stood before the registry: moving them must not add or drop one.

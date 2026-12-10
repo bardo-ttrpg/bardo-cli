@@ -1,24 +1,4 @@
 import type { CampaignConfig } from "../campaign/config.ts";
-import { fightStatus, secretStats } from "../commands/fight.ts";
-import {
-  type EventContext,
-  eventContext,
-  firedOf,
-  type ShownEvent,
-  shownEvent,
-} from "../commands/history.ts";
-import { bystandersIn, lineNames, wentOn } from "../commands/named.ts";
-import {
-  believedHeld,
-  playerSheetValues,
-  type SceneTiming,
-} from "../commands/scene.ts";
-import {
-  beliefOf,
-  beliefsOf,
-  believedFacts,
-  type factHistory,
-} from "../commands/set.ts";
 import type { Exit } from "../entity/entityFile.ts";
 import { quantityOf } from "../entity/entityFile.ts";
 import {
@@ -29,8 +9,15 @@ import {
 } from "../entity/inventory.ts";
 import { PROFILE_FIELDS } from "../entity/profile.ts";
 import { isRefusal } from "../errors.ts";
+import { fightStatus, secretStats } from "../fight/status.ts";
 import { DEFEATED } from "../fight/tracker.ts";
 import { seenViewCount, viewCount } from "../fight/viewCount.ts";
+import {
+  beliefOf,
+  beliefsOf,
+  believedFacts,
+  type factHistory,
+} from "../knowledge/beliefs.ts";
 import {
   type Claim,
   claimedStamp,
@@ -56,6 +43,7 @@ import type { EngineState } from "../state.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { shownConditions } from "../time/masks.ts";
 import { partyHoldsStock } from "../travel/supplies.ts";
+import { believedHeld, type SceneTiming } from "../views/believedHeld.ts";
 import {
   believedCounter,
   believedCounters,
@@ -68,6 +56,7 @@ import {
   type Protected,
   type ViewSpec,
 } from "../views/lens.ts";
+import { playerSheetValues } from "../views/sheetValues.ts";
 import { lensFor, viewClaims } from "../views/viewLens.ts";
 import { fightSeenBy, perceivedBy } from "../world/perception.ts";
 import {
@@ -80,6 +69,14 @@ import {
 } from "../world/ways.ts";
 import { standingAt } from "../world/whereabouts.ts";
 import type { Entity } from "../world.ts";
+import {
+  type EventContext,
+  eventContext,
+  firedOf,
+  type ShownEvent,
+  shownEvent,
+} from "./history.ts";
+import { bystandersIn, lineNames, wentOn } from "./named.ts";
 import {
   namePart,
   nameToken,
@@ -580,7 +577,7 @@ const perceivedAt = (
 };
 
 /**
- * What event `e` told the view of open facts (Sight.facts; commands/set.ts beliefOf): each open
+ * What event `e` told the view of open facts (Sight.facts; knowledge/beliefs.ts beliefOf): each open
  * change it made that one of the view's characters witnessed, then each value learn --secret
  * told one of them in it, as the open history had that fact then.
  */
@@ -1076,7 +1073,7 @@ export function perceiveHeld(
  * is read: the places where its characters stand, with their exits, people and things; and for
  * one character's view, its sheet and what it knows. How long a condition has left is the
  * party's world's time where the view has the latest news of it, or the time learn --condition
- * told it (commands/scene.ts believedHeld).
+ * told it (views/believedHeld.ts believedHeld).
  */
 export function perceivePresent(world: PresentWorld, lens: Lens): PresentSight {
   const { config, entities } = world;

@@ -131,3 +131,7 @@ export const badLine = (what: string, s: string, max = 500) =>
 
 export const validProse = (s: string, max = 8000) =>
   s.trim().length > 0 && s.length <= max && !PROSE_CONTROL.test(s);
+
+/** The id of the n-th roll (0-based) an event makes: r-<seq>, then r-<seq>-2, ... */
+export const rollIdFor = (seq: number, n: number) =>
+  n === 0 ? `r-${seq}` : `r-${seq}-${n + 1}`;

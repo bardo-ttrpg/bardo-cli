@@ -4,12 +4,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
-import { eventContext, shownEvent } from "../src/commands/history.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import type { Claim } from "../src/knowledge/knowledge.ts";
 import { nameStamp } from "../src/knowledge/knowledge.ts";
 import type { DiceLine, EventLine } from "../src/log/events.ts";
 import { readLine, readSight } from "../src/playerView/history.ts";
+import { eventContext, shownEvent } from "../src/sight/history.ts";
 import { perceive } from "../src/sight/perceive.ts";
 import { nameToken, PARTY_VIEWER } from "../src/sight/sight.ts";
 import { makeLens } from "../src/views/lens.ts";

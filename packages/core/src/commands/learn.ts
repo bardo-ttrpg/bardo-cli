@@ -15,6 +15,7 @@ import {
   serializeKnowledge,
 } from "../knowledge/knowledge.ts";
 import { toldClaimId } from "../knowledge/telling.ts";
+import { knowledgeWrite } from "../knowledge/write.ts";
 import {
   badLine,
   engineOf,
@@ -48,7 +49,6 @@ import {
 } from "../world.ts";
 import { headerFieldRefusal } from "./add.ts";
 import { PARTY_WORD } from "./bond.ts";
-import { knowledgeWrite } from "./record.ts";
 
 /** The command that sets a fact's truth unseen: a bond's is bardo bond, any other bardo set. */
 const truthCommand = (owner: string, key: string) => {

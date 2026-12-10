@@ -7,12 +7,12 @@
  */
 
 import { isForeignFile, notBardosFileText } from "../campaign/path.ts";
-import type { RecapLeak } from "../commands/recap.ts";
-import { knowledgeWrite } from "../commands/record.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import { claimId, eventId, MAX_ASSERTS } from "../knowledge/knowledge.ts";
+import { knowledgeWrite } from "../knowledge/write.ts";
 import { type FileWrite, type Plan, plan } from "../plan.ts";
+import type { RecapLeak } from "../safety/recapLeak.ts";
 import { stripGmOnly } from "../secrets.ts";
 import {
   COMMENT_MARK,

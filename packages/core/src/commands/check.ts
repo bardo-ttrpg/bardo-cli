@@ -65,6 +65,12 @@ import {
   threadPath,
 } from "../story/threads.ts";
 import {
+  countLimitedWarning,
+  gmLoggedTables,
+  MAX_TABLE_COUNT,
+  tableCountLimit,
+} from "../tables/rolling.ts";
+import {
   crossTableIssues,
   GM_TABLE,
   isGmTableText,
@@ -106,13 +112,7 @@ import {
   twistTooManyRolls,
 } from "./oracle.ts";
 import { recordedApprovals } from "./rules.ts";
-import {
-  countLimitedWarning,
-  crossIssueText,
-  gmLoggedTables,
-  MAX_TABLE_COUNT,
-  tableCountLimit,
-} from "./table.ts";
+import { crossIssueText } from "./table.ts";
 
 const NEWLY_RESERVED_SET: ReadonlySet<string> = new Set(NEWLY_RESERVED);
 

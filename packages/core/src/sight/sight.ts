@@ -50,7 +50,7 @@ export interface Sight {
    */
   readonly conditions?: readonly SightCondition[];
   /**
-   * What it told the viewer of open facts (commands/set.ts beliefOf, the same rule): each open
+   * What it told the viewer of open facts (knowledge/beliefs.ts beliefOf, the same rule): each open
    * change of `bardo set` its viewers witnessed, and each value learn --secret told one of them
    * (`claim`: the claim it is held by).
    */

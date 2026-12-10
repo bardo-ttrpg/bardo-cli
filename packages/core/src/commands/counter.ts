@@ -4,6 +4,7 @@ import {
   CONDITION,
   isManagedKey,
   MAX_CONDITIONS,
+  MAX_COUNTER,
   serializeEntityFile,
   validKey,
 } from "../entity/entityFile.ts";
@@ -50,8 +51,6 @@ import { partyHolder } from "../views/held.ts";
 import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
-
-export const MAX_COUNTER = 1_000_000_000;
 
 const isPerson = (e: Entity) =>
   e.header.kind === "character" || e.header.kind === "npc";

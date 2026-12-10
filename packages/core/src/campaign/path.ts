@@ -1,5 +1,6 @@
 import { MADE_TAIL, madeHash } from "../hash.ts";
 import { C0_OR_DEL, PATH_FORBIDDEN } from "../text.ts";
+import type { Entity } from "../world.ts";
 
 /**
  * The one ownership rule for the table's files: one that does not read is not Bardo's only when
@@ -154,4 +155,16 @@ export function madeId(base: string, seq: number, salt: string): string {
     base.replace(MADE_ID, "").slice(0, 48).replace(/-+$/, "") || "thing";
   const id = `${stem}-e${madeHash(salt, "made", seq, stem)}`;
   return isValidId(id) ? id : `thing-e${madeHash(salt, "made", seq)}`;
+}
+
+/** The id a split stack gets: the thing's own id and the event that split it (madeId). */
+export function splitId(
+  id: string,
+  seq: number,
+  salt: string,
+  entities: ReadonlyMap<string, Entity>,
+  paths: ReadonlySet<string>,
+): string | null {
+  const next = madeId(id, seq, salt);
+  return entities.has(next) || paths.has(`things/${next}.md`) ? null : next;
 }

@@ -1,7 +1,4 @@
 import type { CampaignConfig } from "../campaign/config.ts";
-import { tickClocks } from "../commands/clock.ts";
-import { knowledgeWrite } from "../commands/record.ts";
-import { appendSessionLines, sessionPath } from "../commands/session.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import {
   type Claim,
@@ -12,6 +9,7 @@ import {
   type Ref,
 } from "../knowledge/knowledge.ts";
 import { MAX_RECORD_WITNESSES } from "../knowledge/witnesses.ts";
+import { knowledgeWrite } from "../knowledge/write.ts";
 import type { FileWrite, RollDraft } from "../plan.ts";
 import { firedKey } from "../playerView/reply.ts";
 import {
@@ -27,6 +25,8 @@ import {
   MAX_PENDING,
 } from "../state.ts";
 import type { ProgressClock, Ticked } from "../story/clocks.ts";
+import { tickClocks } from "../story/clocks.ts";
+import { appendSessionLines, sessionPath } from "../story/sessionLog.ts";
 import {
   type CommitContext,
   type Entity,

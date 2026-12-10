@@ -5,7 +5,6 @@
  */
 
 import { isForeignFile, notBardosFileText } from "../campaign/path.ts";
-import { STOP } from "../commands/recap.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { type Plan, plan } from "../plan.ts";
 import { readAs } from "../skeleton.ts";
@@ -16,6 +15,7 @@ import {
   type SessionZero,
 } from "../story/sessionZero.ts";
 import { COMMENT_MARK, LINE_CONTROL, utf8Length } from "../text.ts";
+import { STOP } from "./recapLeak.ts";
 
 export const LIMITS_PATH = "story/limits.md";
 export const MAX_LIMITS = 50;

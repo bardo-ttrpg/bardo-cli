@@ -102,7 +102,7 @@ const forgotten = (log: readonly SeenEvent[]) =>
   new Set(standing(log).flatMap((s) => s.sight.forgets ?? []));
 
 /**
- * The open facts a view believes, from its sight log alone (Sight.facts; commands/set.ts
+ * The open facts a view believes, from its sight log alone (Sight.facts; knowledge/beliefs.ts
  * beliefOf, which a property proves equal): of each fact, the value of the latest change it saw,
  * or of a later value learn --secret told it while that claim is not forgotten. Keyed
  * `<holder>#<key>`; a fact it has no news of is not in it, and reads as it was first made.

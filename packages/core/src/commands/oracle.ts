@@ -18,9 +18,6 @@ import {
 } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { rollTable, tableRollIssue } from "../tables/roll.ts";
-import { MAX_TABLE_ROLLS, type Table, worstRolls } from "../tables/table.ts";
-import type { CommitContext } from "../world.ts";
-import { rollIdFor } from "./roll.ts";
 import {
   reachable,
   reachedName,
@@ -28,7 +25,10 @@ import {
   type TableFiles,
   tableOf,
   tableRollRefusal,
-} from "./table.ts";
+} from "../tables/rolling.ts";
+import { MAX_TABLE_ROLLS, type Table, worstRolls } from "../tables/table.ts";
+import type { CommitContext } from "../world.ts";
+import { rollIdFor } from "./roll.ts";
 
 /** The refusal when a twist table is missing: switching the oracle on copied it, so it was deleted by hand. */
 export const missingTwistTable = (id: string): Refusal =>
