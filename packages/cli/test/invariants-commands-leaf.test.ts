@@ -30,8 +30,13 @@ const siblingsOf = (file: string) =>
 const COMPOSED = new Set(["world -> simulation"]);
 
 describe("commands/ imports", () => {
-  it("finds the command files", () => {
+  it("finds the command files and what they import", () => {
     expect(commandFiles.size).toBeGreaterThan(30);
+    // the scan reads real imports: brief.ts imports the helper module people.ts and the command
+    // world.ts imports simulation.ts, so a broken pattern cannot pass by finding none
+    expect(siblingsOf("brief")).toContain("people");
+    expect(siblingsOf("world")).toContain("simulation");
+    expect(commandFiles.has("simulation")).toBe(true);
   });
 
   it("no file in commands/ imports a command file, but one that composes it", () => {
