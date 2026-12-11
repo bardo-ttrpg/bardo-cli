@@ -629,6 +629,71 @@ describe("check's party view and entity files the party does not know", () => {
         },
       ],
     },
+    "a broken visible rule and a hidden NPC named for a word of its message (Line, Haggle, none)":
+      {
+        codes: ["BAD_RULE"],
+        variants: [
+          ...["Line", "Haggle", null].map((name) => (dir: string) => {
+            put(
+              dir,
+              "rules/haggle.md",
+              readFileSync(join(dir, "rules/haggle.md"), "utf8").replace(
+                "roll: 2d6+CHARM",
+                "roll 2d6+CHARM",
+              ),
+            );
+            if (name !== null)
+              put(
+                dir,
+                "npcs/shade.md",
+                `---\nbardo: npc\nid: shade\nname: "${name}"\nat: greyford-crossing\n---\n`,
+              );
+          }),
+        ],
+      },
+    "a hand-edited undo image of a hidden event (edited, not)": {
+      codes: ["UNDO_EDITED"],
+      variants: [true, false].map((edit) => (dir: string) => {
+        expect(bardoBin(dir, ["record", "Oda waits."]).code).toBe(0);
+        expect(bardoBin(dir, ["clock", "add", "Hid", "4", "--gm"]).code).toBe(
+          0,
+        );
+        if (!edit) return;
+        const dirOf = join(dir, ".bardo/undo");
+        const last = readdirSync(dirOf)
+          .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10))
+          .at(-1) as string;
+        const blob = JSON.parse(readFileSync(join(dirOf, last), "utf8"));
+        blob.state.before.clock += 9;
+        writeFileSync(join(dirOf, last), JSON.stringify(blob));
+      }),
+    },
+    "a state edit with and without a hidden event after it (neutral wording)": {
+      codes: ["STATE_EDITED"],
+      variants: [false, true].map((hiddenAfter) => (dir: string) => {
+        expect(bardoBin(dir, ["time", "advance", "10m"]).code).toBe(0);
+        const file = join(dir, ".bardo/state.json");
+        const st = JSON.parse(readFileSync(file, "utf8"));
+        writeFileSync(file, JSON.stringify({ ...st, clock: st.clock + 7 }));
+        expect(bardoBin(dir, ["record", "Oda waits."]).code).toBe(0);
+        if (hiddenAfter)
+          expect(bardoBin(dir, ["clock", "add", "Hid", "4", "--gm"]).code).toBe(
+            0,
+          );
+      }),
+    },
+    "a party character file that does not read (no warning on the visible path)":
+      {
+        codes: ["BAD_FILE"],
+        variants: [
+          (dir) =>
+            put(
+              dir,
+              "characters/oda.md",
+              "---\nbardo: character\nid: [oda\n---\n",
+            ),
+        ],
+      },
     "brannoc at ghost-town (absent, sound, broken)": {
       codes: ["UNKNOWN_REFERENCE"],
       variants: [
@@ -704,11 +769,11 @@ describe("check's party view and entity files the party does not know", () => {
         for (const [i, build] of c.variants.entries()) {
           const dir = saltRoad();
           build(dir);
+          const gm = await bardoIn(dir, "check", "--gm");
           const text = await bardoIn(dir, "check");
           const json = await bardoIn(dir, "check", "--json");
           const fix = await bardoIn(dir, "check", "--fix");
           const accept = await bardoIn(dir, "check", "--accept");
-          const gm = await bardoIn(dir, "check", "--gm");
           if (i === 0)
             expect(
               c.codes.some((x) => gm.stdout.includes(x)),
@@ -729,4 +794,15 @@ describe("check's party view and entity files the party does not know", () => {
       },
       120_000 * SLOW,
     );
+  it("a party character file that does not read is reported on its own path, and nothing else of it", async () => {
+    const dir = saltRoad();
+    put(dir, "characters/oda.md", "---\nbardo: character\nid: [oda\n---\n");
+    const party = await bardoIn(dir, "check", "--json");
+    expect(party.code).toBe(2);
+    expect(party.json).toMatchObject({
+      data: {
+        errors: [{ code: "ENTITY_FILE_ISSUE", path: "characters/oda.md" }],
+      },
+    });
+  });
 });

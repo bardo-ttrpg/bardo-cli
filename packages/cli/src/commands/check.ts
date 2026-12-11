@@ -228,7 +228,12 @@ const campaignReport = (store: Store, gm: boolean) =>
     const report =
       logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
     const story = yield* storyIssues(store, files, gm, refusedPaths);
-    const state = yield* stateIssues(store, events.lines, gm);
+    const state = yield* stateIssues(
+      store,
+      events.lines,
+      gm,
+      partyKnowledge?.ctx.seen ?? new Set(),
+    );
     const secret = gm ? yield* secretIssues(store) : [];
     const party = partyKnowledge && partyCounts(partyKnowledge, report.counts);
     const ctx = party && {
@@ -291,7 +296,12 @@ const STATE_CHECK_EVENTS = 25;
  * refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
  * (PENDING_RECOVERY), whose state the next command rewrites.
  */
-const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
+const stateIssues = (
+  store: Store,
+  events: readonly EventLine[],
+  gm: boolean,
+  seen: ReadonlySet<number>,
+) =>
   Effect.gen(function* () {
     // a stopped command's journal is not yet in the log: its state is Bardo's, not a hand edit
     if ((yield* store.journalIssue(false)) !== null) return [];
@@ -315,6 +325,8 @@ const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
       const e = bySeq.get(seq);
       return blob === null ||
         e === undefined ||
+        // a party view reports only the images of events it saw: a hidden event's is no news
+        (!gm && !seen.has(seq)) ||
         undone.has(seq) ||
         imageMatches(e, blob)
         ? []
@@ -343,7 +355,7 @@ const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
           ...edited,
           {
             code: "STATE_EDITED",
-            message: `This file was changed outside Bardo ${at.before === null ? "after the last event" : gm ? `before event ${at.before}` : "before an event"}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE. To keep the edit instead, run bardo check --accept: undo still cannot go back past it.`,
+            message: `This file was changed outside Bardo${gm ? (at.before === null ? " after the last event" : ` before event ${at.before}`) : ""}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE. To keep the edit instead, run bardo check --accept: undo still cannot go back past it.`,
             path: ".bardo/state.json",
           },
         ];
@@ -418,6 +430,8 @@ interface PartyContext {
   readonly tables: ReadonlySet<string>;
   /** What the party's events and claims name, and where its characters stand: known without any file. */
   readonly named: ReadonlySet<string>;
+  /** The numbers of the events the party saw a line of. */
+  readonly seen: ReadonlySet<number>;
 }
 const NO_PARTY: PartyContext = {
   shown: null,
@@ -426,6 +440,7 @@ const NO_PARTY: PartyContext = {
   hidden: null,
   tables: new Set(),
   named: new Set(),
+  seen: new Set(),
 };
 
 const WITHHELD_TEXT =
@@ -515,10 +530,20 @@ const partyIssue = (i: Issue, ctx: PartyContext): Issue | null => {
   if (!shown) return null;
   if (i.code === "HAND_EDIT") return i;
   const entity = i.path !== undefined && isEntityPath(i.path);
-  const tainted = Object.values(i).some(
-    (v) =>
-      typeof v === "string" && (ctx.hidden?.test(v.toLowerCase()) ?? false),
-  );
+  // a message of a template on a file that names no entity holds no campaign text: a word of
+  // a hidden name in it ("line", "rule") is no reason to withhold it; a path is never scanned
+  const template =
+    (i.path !== undefined &&
+      (PARTY_SAFE_FILE.test(i.path) || ctx.tables.has(i.path))) ||
+    safeIssue(i);
+  const tainted =
+    !template &&
+    Object.entries(i).some(
+      ([k, v]) =>
+        k !== "path" &&
+        typeof v === "string" &&
+        (ctx.hidden?.test(v.toLowerCase()) ?? false),
+    );
   if (!entity && !tainted && !WITHHELD_CODES.has(i.code)) return i;
   if (i.path === undefined && !WITHHELD_CODES.has(i.code)) return null;
   return {
@@ -532,6 +557,7 @@ const partyContext = (store: Store) =>
   Effect.gen(function* () {
     // a file the store refuses is read as absent: the party's counts are those of the rest
     const party = yield* checkPartyLens(store);
+    const config = yield* Effect.result(store.config);
     if (party === null) return NO_PARTY;
     const logs = yield* Effect.result(store.logs);
     if (logs._tag === "Failure")
@@ -575,7 +601,11 @@ const partyContext = (store: Store) =>
       ),
       hidden: hiddenTerms(party.entities, ids),
       tables: new Set<string>(),
+      seen: new Set(
+        thatLog.filter((e) => e.sight.line !== null).map((e) => e.seq),
+      ),
       named: new Set([
+        ...(config._tag === "Success" ? config.success.party : []),
         ...namedInLog(thatLog),
         ...claims.flatMap((c) =>
           c.about.kind === "place" || c.about.kind === "name"
