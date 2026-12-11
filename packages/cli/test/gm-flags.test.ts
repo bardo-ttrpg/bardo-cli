@@ -360,15 +360,40 @@ describe("known issues C and D (M10b leftovers)", () => {
     },
     60_000 * SLOW,
   );
-  it("D: the guide's command rows of every change with a secret --gm list [--gm-reply]", () => {
-    const guide = guideAll("X", MODULE_IDS);
-    for (const [name, want] of Object.entries(FLAGS)) {
-      if (want.gm !== "secret" || !want.reply) continue;
-      const rows = guide
-        .split("\n")
-        .filter((l) => l.startsWith(`| \`bardo ${name} `));
-      expect(rows.length, name).toBeGreaterThan(0);
-      for (const row of rows) expect(row, name).toContain("[--gm-reply]");
+  it("D: the guide's command table shows --gm and --gm-reply on a command exactly when it takes them", () => {
+    const commands = walked();
+    const names = new Set(commands.keys());
+    const seen = new Map<string, { gm: boolean; reply: boolean }>();
+    for (const line of guideAll("X", MODULE_IDS).split("\n")) {
+      if (!line.startsWith("| `bardo ")) continue;
+      const cell = line.slice(0, line.indexOf("` | ") + 1);
+      for (const [, span] of cell.matchAll(/`(bardo [^`]+)`/g)) {
+        let key = "";
+        let path = "";
+        for (const word of span.split(" ").slice(1)) {
+          const w = word.match(/^[a-z][a-z-]*/)?.[0];
+          if (w === undefined) break;
+          path = path ? `${path} ${w}` : w;
+          if (names.has(path)) key = path;
+          if (w !== word) break;
+        }
+        expect(key, span).not.toBe("");
+        const was = seen.get(key) ?? { gm: false, reply: false };
+        seen.set(key, {
+          gm: was.gm || /--gm(?![-\w])/.test(span),
+          reply: was.reply || span.includes("--gm-reply"),
+        });
+      }
     }
+    const wrong: string[] = [];
+    for (const [key, shown] of seen) {
+      const flags = commands.get(key) ?? new Map<string, string>();
+      if (shown.gm !== flags.has("gm")) wrong.push(`${key}: --gm`);
+      if (shown.reply !== flags.has("gm-reply"))
+        wrong.push(`${key}: --gm-reply`);
+    }
+    for (const [key, flags] of commands)
+      if (flags.has("gm-reply") && !seen.has(key)) wrong.push(`${key}: no row`);
+    expect(wrong).toEqual([]);
   });
 });
