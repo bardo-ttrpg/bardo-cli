@@ -330,6 +330,61 @@ describe("a stopped command's file edited by hand (#213)", () => {
   );
 });
 
+describe("a log near its read limit (#209)", () => {
+  const size = (dir: string, log: string) =>
+    readFileSync(join(dir, `.bardo/${log}.jsonl`)).length;
+  const cases = [
+    { log: "events", margin: 3700, pad: () => undefined },
+    {
+      log: "dice",
+      margin: 200,
+      pad: (dir: string) => {
+        const file = join(dir, ".bardo/dice.jsonl");
+        const first = readFileSync(file, "utf8").split("\n")[0];
+        writeFileSync(file, `${`${first}\n`.repeat(60)}`, { flag: "a" });
+      },
+    },
+  ];
+  it.each(cases)(
+    "refuses a command that would pass the limit of $log, before it writes, and leaves the campaign readable",
+    ({ log, margin, pad }) => {
+      const dir = campaign();
+      expect(bardoBin(dir, ["roll", "1d6", "--reason", "first"]).code).toBe(0);
+      pad(dir);
+      const seam = {
+        BARDO_TESTING: "1",
+        BARDO_LOG_CAP_BYTES: String(size(dir, log) + margin),
+      };
+      const before = snapshot(dir);
+      const bytes = [size(dir, "events"), size(dir, "dice")];
+      const r = bardoBin(
+        dir,
+        log === "events"
+          ? ["record", "x".repeat(480), "--json"]
+          : ["roll", "1d6", "--reason", "y", "--json"],
+        seam,
+      );
+      expect(r.json, r.stdout).toMatchObject({
+        ok: false,
+        error: { code: "TOO_LARGE" },
+      });
+      expect(existsSync(join(dir, ".bardo/pending.json"))).toBe(false);
+      expect([size(dir, "events"), size(dir, "dice")]).toEqual(bytes);
+      expect(snapshot(dir)).toEqual(before);
+      const checked = bardoBin(dir, ["check", "--gm", "--json"], seam);
+      expect(checked.json).toMatchObject({ data: { errors: [] } });
+      if (log === "dice")
+        expect(JSON.stringify(checked.json)).toContain("LOG_NEARLY_FULL");
+      expect(bardoBin(dir, ["history", "--json"], seam).code).toBe(0);
+      expect(bardoBin(dir, ["undo", "--json"], seam).code).toBe(0);
+      expect(bardoBin(dir, ["check", "--json"], seam).json).toMatchObject({
+        data: { errors: [] },
+      });
+    },
+    60_000 * SLOW,
+  );
+});
+
 describe("lock", () => {
   it("steals a lock whose process is gone", () => {
     const dir = campaign();

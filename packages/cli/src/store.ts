@@ -119,6 +119,7 @@ import {
   isNonFile,
   isUnder,
   linkCount,
+  MAX_LOG_BYTES,
   readBounded,
   realPathOf,
   release as releaseStaged,
@@ -165,12 +166,37 @@ export interface StoreOptions {
   readonly onCommit?: (c: { seq: number; command: string }) => void;
   /** INDEX_SETTLE_MS, shorter for the tests. */
   readonly settleMs?: number;
+  /** MAX_LOG_BYTES, lower for the tests. */
+  readonly logCapBytes?: number;
 }
 
 const JOURNAL = ".bardo/pending.json";
 const STATE = ".bardo/state.json";
 const EVENTS = ".bardo/events.jsonl";
 const DICE = ".bardo/dice.jsonl";
+/** The share of a log's limit a command other than undo or repair leaves free, so undo can still run. */
+const LOG_RESERVE = 1 / 64;
+
+/**
+ * Whether appending `added` lines to a log of `size` bytes would take it past `cap`, the limit
+ * Bardo reads: before the journal is written, because replaying a journal appends its event too.
+ */
+export const logOverflows = (
+  size: number,
+  added: readonly string[],
+  cap: number,
+  command: string,
+) => {
+  const room =
+    command === "undo" || command === "repair"
+      ? cap
+      : cap - Math.floor(cap * LOG_RESERVE);
+  return (
+    added.length > 0 &&
+    size + added.reduce((n, l) => n + Buffer.byteLength(l) + 1, 0) > room
+  );
+};
+
 const WATCHED: ReadonlySet<string> = new Set([
   ".bardo/state.json",
   ".bardo/events.jsonl",
@@ -595,7 +621,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           "Replace the link with a real file or folder.",
           rel,
         );
-      const cap = capOf(rel);
+      const cap = capOf(rel, logCap);
       const r = readBounded(real, cap.bytes, cap.parsed);
       if (r.kind === "absent") return null;
       if (r.kind === "not-file")
@@ -861,6 +887,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       { readonly hash: Sha256 | null; readonly stamp: FileStamp | null }
     >();
     const settleMs = options.settleMs ?? INDEX_SETTLE_MS;
+    const logCap = options.logCapBytes ?? MAX_LOG_BYTES;
     const stampAt = (rel: string) =>
       Effect.try({
         try: () => stampOf(abs(rel)),
@@ -1995,6 +2022,18 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             : { ...mirrored, revision: seq },
           ...(index.length ? { index } : {}),
         };
+        for (const [rel, added] of [
+          [EVENTS, [journal.event]],
+          [DICE, journal.dice],
+        ] as const) {
+          const size = Buffer.byteLength((yield* readRaw(rel)) ?? "");
+          if (logOverflows(size, added, logCap, plan.command))
+            return yield* bardoError(
+              "TOO_LARGE",
+              `${rel} would pass its ${Math.floor(logCap / (1024 * 1024))} MB limit, past which Bardo cannot open the campaign. Nothing was changed.`,
+              "Bardo keeps the whole log and does not trim it. bardo undo still works. To go on, start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.",
+            );
+        }
         yield* own(token);
         yield* writeAtomic(JOURNAL, JSON.stringify(journal));
         yield* step("journal");
@@ -2383,6 +2422,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       entity,
       knowledge,
       logs,
+      logCap,
       /** The logs for a view's lens, which a commit does not wait on: what it hides, not what a command decides from. */
       peekLogs: unwatched(logs),
       state,

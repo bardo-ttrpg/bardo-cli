@@ -47,11 +47,11 @@ const MAX_JOURNAL_BYTES = 256 * MB;
  * The largest event or dice log Bardo reads: some 250,000 events, far beyond a campaign's play,
  * and well under what a process can hold. A larger log is refused, not rotated.
  */
-const MAX_LOG_BYTES = 256 * MB;
+export const MAX_LOG_BYTES = 256 * MB;
 
-export function capOf(rel: string): Cap {
+export function capOf(rel: string, logBytes = MAX_LOG_BYTES): Cap {
   if (rel === ".bardo/events.jsonl" || rel === ".bardo/dice.jsonl")
-    return { bytes: MAX_LOG_BYTES, parsed: false };
+    return { bytes: logBytes, parsed: false };
   if (
     rel === ".bardo/pending.json" ||
     rel.startsWith(".bardo/undo/") ||

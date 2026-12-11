@@ -9,6 +9,8 @@ interface Seams {
   readonly lockWaitMs?: number;
   /** How long ago a file must have changed for the index to trust its stamp, in milliseconds. */
   readonly settleMs?: number;
+  /** The largest event or dice log, in bytes: far lower than 256 MB, so a test can reach it. */
+  readonly logCapBytes?: number;
 }
 
 export const readSeams = (
@@ -18,6 +20,7 @@ export const readSeams = (
     return {};
   const wait = Number(env.BARDO_LOCK_WAIT_MS);
   const settle = Number(env.BARDO_INDEX_SETTLE_MS);
+  const logCap = Number(env.BARDO_LOG_CAP_BYTES);
   return {
     ...(env.BARDO_INDEX_SETTLE_MS !== undefined &&
     env.BARDO_INDEX_SETTLE_MS !== "" &&
@@ -25,6 +28,7 @@ export const readSeams = (
     settle >= 0
       ? { settleMs: settle }
       : {}),
+    ...(Number.isInteger(logCap) && logCap > 0 ? { logCapBytes: logCap } : {}),
     ...(env.BARDO_TEST_FAULT ? { fault: env.BARDO_TEST_FAULT } : {}),
     ...(Number.isFinite(wait) && wait > 0 ? { lockWaitMs: wait } : {}),
   };

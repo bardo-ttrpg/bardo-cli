@@ -207,6 +207,7 @@ const campaignReport = (store: Store, gm: boolean) =>
     const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines, gm);
     const secret = gm ? yield* secretIssues(store) : [];
+    const logSize = gm ? yield* logIssues(store) : [];
     return {
       ...report,
       counts: gm ? report.counts : yield* partyCounts(store, report.counts),
@@ -216,6 +217,7 @@ const campaignReport = (store: Store, gm: boolean) =>
         ...story.warnings,
         ...state,
         ...secret,
+        ...logSize,
         ...(yield* guideIssues(store, configText)),
       ],
     };
@@ -293,6 +295,26 @@ const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
             path: ".bardo/state.json",
           },
         ];
+  });
+
+const LOG_WARN_SHARE = 0.8;
+
+/** LOG_NEARLY_FULL (GM view only: a log's size says how much happened out of sight). */
+const logIssues = (store: Store) =>
+  Effect.gen(function* () {
+    const found: { code: string; message: string; path: string }[] = [];
+    for (const path of [".bardo/events.jsonl", ".bardo/dice.jsonl"]) {
+      const text = yield* Effect.result(store.readRaw(path));
+      if (text._tag !== "Success") continue;
+      const bytes = Buffer.byteLength(text.success ?? "");
+      if (bytes > store.logCap * LOG_WARN_SHARE)
+        found.push({
+          code: "LOG_NEARLY_FULL",
+          message: `${path} holds ${Math.round(bytes / (1024 * 1024))} MB of the ${Math.floor(store.logCap / (1024 * 1024))} MB Bardo reads. Close to the limit, commands that change the campaign are refused (TOO_LARGE); bardo undo still works. Bardo does not trim a log: start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.`,
+          path,
+        });
+    }
+    return found;
   });
 
 /** SECRET_INVALID (GM view only): the campaign secret in state.json is not one, so a telling would be refused. */
