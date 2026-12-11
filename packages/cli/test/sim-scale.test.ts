@@ -1,4 +1,4 @@
-// M16 review round 3, F-1: the world's cost and size grow with time, not with the world. A deep
+// The world's cost and size grow with time, not with the world. A deep
 // world of 125 regions (about 900 places, 530 markets) is advanced 100 days twice: each advance
 // stays within a time budget, and the logs grow by about the same each time, far below their caps.
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -28,7 +28,7 @@ const sessionBytes = (dir: string) =>
     .filter((n) => n.endsWith(".md"))
     .map((n) => size(dir, `sessions/${n}`));
 
-describe("F-1: a large deep world advances in bounded time and size", () => {
+describe("a large deep world advances in bounded time and size", () => {
   it(
     "125 regions, 100 days twice: within budget, the logs growing linearly",
     async () => {

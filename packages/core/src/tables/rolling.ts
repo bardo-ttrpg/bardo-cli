@@ -253,7 +253,8 @@ export function decideTableRoll(
       reason: input.reason,
       results,
       ...(input.gm ? { gm: true } : {}),
-      // someone's roll in front of the party is theirs to see, and to weigh for re-rolls; a --gm one nobody saw
+      // someone's roll in front of the party is theirs to see, and to weigh for re-rolls; a --gm
+      // one nobody saw
       ...(world.present
         ? {
             seen: input.gm

@@ -42,7 +42,8 @@ const consumers = [
 const KEPT = new Set<string>([
   // session-zero.test.ts: the set is derived from the event registry; the test pins that it equals the build gate
   "packages/core/src/commands/setup.ts: SETUP_COMMANDS",
-  // commands.test.ts and oracle.test.ts: the log-only reference that a player view's rerolls (read from its sights) are compared with
+  // commands.test.ts and oracle.test.ts: the log-only reference that a player view's rerolls (read
+  // from its sights) are compared with
   "packages/core/src/log/events.ts: findRerolls",
   // oracle.test.ts: states the oracle's reason key as a predicate
   "packages/core/src/log/events.ts: sameReason",

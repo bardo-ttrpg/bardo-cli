@@ -818,7 +818,7 @@ describe("format #7: the entity cap (10,000 since M15) holds at load", () => {
   );
 });
 
-describe("fix round P1-1: replay, undo and commit write only the exact files Bardo writes", () => {
+describe("replay, undo and commit write only the exact files Bardo writes", () => {
   /** A real journal with `path` added to its writes and to its event's files, as forge2.mjs does. */
   const forged = (path: string, content: string) => {
     const base = baseJournal();
@@ -913,7 +913,7 @@ describe("fix round P1-1: replay, undo and commit write only the exact files Bar
   });
 });
 
-describe("fix round P2-3: a .bardo file that is a link inside the campaign is refused before any write", () => {
+describe("a .bardo file that is a link inside the campaign is refused before any write", () => {
   const cases = [
     [".bardo/events.jsonl", "real.jsonl", ["record", "hello"]],
     [".bardo/dice.jsonl", "real.jsonl", ["roll", "2d6", "--reason", "x"]],
@@ -945,7 +945,7 @@ describe("fix round P2-3: a .bardo file that is a link inside the campaign is re
 });
 
 describe.skipIf(process.platform !== "linux")(
-  "fix round P2-4: a folder swapped back and forth under the writer never gets a file outside",
+  "a folder swapped back and forth under the writer never gets a file outside",
   () => {
     // A second process flips sessions between a folder inside the campaign and one outside, as
     // the reviewer's race.mjs did, while this one writes the session log over and over.
@@ -997,7 +997,7 @@ describe.skipIf(process.platform !== "linux")(
   },
 );
 
-describe("fix round P2-5: the event and dice logs have a hard ceiling", () => {
+describe("the event and dice logs have a hard ceiling", () => {
   for (const [log, args] of [
     [".bardo/events.jsonl", ["scene"]],
     [".bardo/events.jsonl", ["record", "x"]],
@@ -1026,7 +1026,7 @@ describe("fix round P2-5: the event and dice logs have a hard ceiling", () => {
     );
 });
 
-describe("fix round P3-2: a folder linked out of the campaign is not listed", () => {
+describe("a folder linked out of the campaign is not listed", () => {
   it("check, scene and record refuse the folder and print no outside file name", async () => {
     const out = outside();
     writeFileSync(join(out, "PRIVATE-FILENAME.md"), "x\n");
@@ -1054,7 +1054,7 @@ describe("fix round P3-2: a folder linked out of the campaign is not listed", ()
   });
 });
 
-describe("fix round P3-3: files without a header count toward the entity cap", () => {
+describe("files without a header count toward the entity cap", () => {
   it(
     "header-less files in npcs/ over the cap refuse with TOO_MANY_ENTITIES before any is read",
     async () => {
@@ -1087,7 +1087,7 @@ describe("fix round P3-3: files without a header count toward the entity cap", (
   );
 });
 
-describe("fix round P3-5: a file where a folder should be is named as such, before anything is written", () => {
+describe("a file where a folder should be is named as such, before anything is written", () => {
   for (const folder of ["knowledge", ".bardo/undo"])
     it(`a regular file at ${folder}: a commit is BAD_FILE, says so, and writes nothing`, async () => {
       const dir = campaign();

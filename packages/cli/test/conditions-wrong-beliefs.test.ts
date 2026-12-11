@@ -86,7 +86,7 @@ const sceneLine = async (dir: string, who: string, ...as: string[]) =>
     .split("\n")
     .find((l) => l.startsWith(`Here: ${who} [`)) ?? "";
 
-describe("a condition the party believes wrongly can be put right (P2-A)", () => {
+describe("a condition the party believes wrongly can be put right", () => {
   it("condition in front of the party teaches what a --gm check did, worded as they see it", async () => {
     const dir = fresh();
     await rule(dir, "trap", "hit: target gains cursed");
@@ -210,7 +210,7 @@ describe("a condition the party believes wrongly can be put right (P2-A)", () =>
   });
 });
 
-describe("the party sees a holder's conditions when it arrives (P2-A)", () => {
+describe("the party sees a holder's conditions when it arrives", () => {
   it("arriving where a condition was added unseen shows it", async () => {
     const dir = fresh();
     await ok(
@@ -284,7 +284,7 @@ describe("the party sees a holder's conditions when it arrives (P2-A)", () => {
   });
 });
 
-describe("learn --condition (P2-A)", () => {
+describe("learn --condition", () => {
   it("teaches one character the truth of a condition, and no one else", async () => {
     const dir = fresh();
     await rule(dir, "poison", "hit: target gains poisoned");
@@ -373,7 +373,7 @@ describe("learn --condition (P2-A)", () => {
   });
 });
 
-describe("a check's condition lines never tell of a change the view did not see (P2-A)", () => {
+describe("a check's condition lines never tell of a change the view did not see", () => {
   it("a witnessed check adding what a --gm one added reads as news to the party", async () => {
     const dir = fresh();
     await rule(dir, "trap", "hit: target gains cursed");
@@ -414,7 +414,7 @@ describe("a check's condition lines never tell of a change the view did not see 
   });
 });
 
-describe("the guide says how to put a party's belief right (P2-A)", () => {
+describe("the guide says how to put a party's belief right", () => {
   const g = guideAll("X", MODULE_IDS);
   it("names the arrival rule, condition in front of them, and learn --condition", () => {
     // meetings are symmetric, and a condition change reads alike whatever the truth was
@@ -425,14 +425,14 @@ describe("the guide says how to put a party's belief right (P2-A)", () => {
     expect(g).toMatch(/No `--gm` change shows in any of these ways/);
     expect(g).toContain("--condition <id>:<name>");
   });
-  it("names fight join among the reverts that do not part a re-roll (P2-B)", () => {
+  it("names fight join among the reverts that do not part a re-roll", () => {
     expect(g).toMatch(
       /A `bardo fight join` that brings back someone a check took out is no new situation either/,
     );
   });
 });
 
-describe("a defeat put back by hand, then the same check, is a re-roll (P2-B)", () => {
+describe("a defeat put back by hand, then the same check, is a re-roll", () => {
   const swing = (dir: string, ...extra: string[]) =>
     ok(
       dir,

@@ -83,7 +83,7 @@ const GUARDS: Record<TallyName, (t: Tally) => string[]> = {
       ? []
       : [`both twins took only ${t.took} of ${t.tried} unseen steps`]),
     // the pinned plays begin two far fights, run rounds no party member sees, and Wren walks in
-    // on one (m10-fixes-8 P3-3)
+    // on one
     ...(t.fights >= 2 ? [] : [`only ${t.fights} far fights began, not 2`]),
     ...(t.rounds >= 4 ? [] : [`only ${t.rounds} unseen rounds ran, not 4`]),
     ...(t.walkIns >= 1 ? [] : ["Wren never walked in on a far fight"]),

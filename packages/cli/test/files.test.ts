@@ -83,7 +83,7 @@ const tooLarge: Record<string, (text: string) => boolean> = {
 };
 
 describe("capOf", () => {
-  it("gives every parsed file its parser's cap, and the logs a 256 MB ceiling (re-review P2-5)", () => {
+  it("gives every parsed file its parser's cap, and the logs a 256 MB ceiling", () => {
     for (const rel of Object.keys(tooLarge))
       expect(capOf(rel).parsed, rel).toBe(true);
     for (const log of [".bardo/events.jsonl", ".bardo/dice.jsonl"])

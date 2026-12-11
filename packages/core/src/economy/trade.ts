@@ -92,7 +92,8 @@ export function marketCurrency(
   place: Entity | undefined,
   /**
    * The place's `people` as the one who reads it knows it (believedFacts): a view, or a party
-   * character who trades there, never reads a --gm or secret change to it. Absent: the truth, the GM's.
+   * character who trades there, never reads a --gm or secret change to it. Absent: the truth, the
+   * GM's.
    */
   believed?: { readonly people: Scalar | undefined },
 ): Currency {
@@ -374,9 +375,10 @@ export interface TradeOutput {
 /**
  * What a market asks for (`buy`) or pays for (`sell`) `qty` of a good at `minute`: the first unit
  * and the whole lot, in its currency; null when it prices no such good. While the world simulates,
- * each one is priced along the stock it moves, unit by unit on the one curve (the one between
- * stock s and s-1 at the price of s-1, both ways), and a market pays less than it asks: so no
- * sequence of buying and selling, whatever the lots, makes money without time passing. The trade planner (market --to) quotes with it too (#76).
+ * each one is priced along the stock it moves, unit by unit on the one curve (the one between stock
+ * s and s-1 at the price of s-1, both ways), and a market pays less than it asks: so no sequence of
+ * buying and selling, whatever the lots, makes money without time passing. The trade planner
+ * (market --to) quotes with it too (#76).
  */
 export function marketLot(
   world: { readonly pack: WorldPack; readonly world: WorldData | null },

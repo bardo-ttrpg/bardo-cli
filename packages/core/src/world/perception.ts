@@ -7,9 +7,9 @@ import { standingAt } from "./whereabouts.ts";
 
 /**
  * Who perceives what, as people stand (`standing`: standingAt, routines included). Every path that
- * asks whether someone sees a person, a place or a thing asks here: witnesses, meetings on
- * arrival, the together rules, counters, conditions, facts, check effects, timed ends, fights and
- * the entities a player view knows. Each path that kept its own reading let a thing in an NPC's pack
+ * asks whether someone sees a person, a place or a thing asks here: witnesses, meetings on arrival,
+ * the together rules, counters, conditions, facts, check effects, timed ends, fights and the
+ * entities a player view knows. Each path that kept its own reading let a thing in an NPC's pack
  * through.
  */
 type Standing = ReadonlyMap<string, Entity>;

@@ -1,5 +1,5 @@
-// Frozen copy of the code at commit 278fe49, before #68, for the differential tests of issue #68: the old matching,
-// verbatim but for import paths. Never change it to make a test pass.
+// Frozen copy of the code at commit 278fe49, before #68, for the differential tests of issue #68:
+// the old matching, verbatim but for import paths. Never change it to make a test pass.
 import type { CampaignConfig } from "../../src/campaign/config.ts";
 import { slugify } from "../../src/campaign/path.ts";
 import type { EntityHeader, Scalar } from "../../src/entity/entityFile.ts";
@@ -116,10 +116,11 @@ export const MIN_REDACTED = 2;
 /**
  * Words Bardo's own output is made of: the keys and fixed values of its JSON, the words of its
  * fixed text, booleans, and the placeholders a player view shows. A secret value that is one of
- * them cannot be searched for without breaking the output or asserting something false, so it is not searched for at all: check reports SECRET_NOT_HIDEABLE, and the
- * player views hide the field by its key (a secret: field is never shown; a fact or counter
- * under the same key is a secret stat). The core and each module list the words of their own
- * output (ModuleSpec.words); leaks-all.test.ts checks that every JSON key Bardo prints is here.
+ * them cannot be searched for without breaking the output or asserting something false, so it is
+ * not searched for at all: check reports SECRET_NOT_HIDEABLE, and the player views hide the field
+ * by its key (a secret: field is never shown; a fact or counter under the same key is a secret
+ * stat). The core and each module list the words of their own output (ModuleSpec.words);
+ * leaks-all.test.ts checks that every JSON key Bardo prints is here.
  */
 export const PROTOCOL_WORDS: ReadonlySet<string> = new Set(
   [

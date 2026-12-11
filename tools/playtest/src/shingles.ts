@@ -61,7 +61,8 @@ class ShingleCounter {
 const CHUNK_BYTES = 1024 * 1024;
 
 /**
- * Distinct shingles of `book` in the file at `path`, read in chunks of any total size, or "binary" when it holds a NUL byte. A read failure throws.
+ * Distinct shingles of `book` in the file at `path`, read in chunks of any total size, or "binary"
+ * when it holds a NUL byte. A read failure throws.
  */
 export function countSharedInFile(
   book: ReadonlySet<string>,

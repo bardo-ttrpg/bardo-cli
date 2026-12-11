@@ -1,5 +1,6 @@
-// Who takes part in the running fight, for a duration in rounds (fight/roundsHolder.ts): a person in it, a place someone in it stands at, a thing lying at such a
-// place or carried by someone in it.
+// Who takes part in the running fight, for a duration in rounds (fight/roundsHolder.ts): a person
+// in it, a place someone in it stands at, a thing lying at such a place or carried by someone in
+// it.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

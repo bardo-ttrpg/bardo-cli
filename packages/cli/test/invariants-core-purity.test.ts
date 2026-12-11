@@ -1,4 +1,4 @@
-// packages/core has no clock, randomness, process or crypto access (m5 no-comments). Biome bans
+// packages/core has no clock, randomness, process or crypto access. Biome bans
 // the imports; this scan covers the globals Biome does not.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

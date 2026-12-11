@@ -42,7 +42,7 @@ const refused = async (dir: string, ...args: string[]) => {
   return r.json?.error as { code: string; message: string; hint?: string };
 };
 
-describe("P2-1: a party character's own telling", () => {
+describe("a party character's own telling", () => {
   it("shows in party history, in the teller's own history and in the session draft", async () => {
     const dir = example();
     await ok(dir, "move", "tamsin", "--to", "square");
@@ -66,7 +66,7 @@ describe("P2-1: a party character's own telling", () => {
   });
 });
 
-describe("P2-2: a clue's GM-only link", () => {
+describe("a clue's GM-only link", () => {
   it("leaves no trace in player views: a clue with a --gm link reads, once found, as one with no link", async () => {
     const views = async (gm: boolean) => {
       const dir = example();
@@ -103,7 +103,7 @@ describe("P2-2: a clue's GM-only link", () => {
   });
 });
 
-describe("P2-5: the words Bardo reserves are the ones player views print", () => {
+describe("the words Bardo reserves are the ones player views print", () => {
   it("a secret that is a word only GM views print stays hidden in party history", async () => {
     const dir = example();
     await ok(
@@ -244,7 +244,7 @@ describe("P2-5: the words Bardo reserves are the ones player views print", () =>
   });
 });
 
-describe("P2-4: a party search covers only what the party knows", () => {
+describe("a party search covers only what the party knows", () => {
   it("never finds an entity the party has not met, until it meets it", async () => {
     const dir = example();
     await ok(
@@ -314,7 +314,7 @@ describe("P2-4: a party search covers only what the party knows", () => {
   });
 });
 
-describe("P2-3: the recap leak check", () => {
+describe("the recap leak check", () => {
   it("lets realistic recaps through on the shipped example, whatever its GM notes say", async () => {
     const dir = copyShippedExample();
     made.push(join(dir, ".."));
@@ -492,7 +492,7 @@ describe("the OpenCode run: a lie Bardo can see", () => {
 });
 
 describe("the review's P3s", () => {
-  it("P3-2: search reads play sessions: the recap for the party, the GM recap for the GM alone", async () => {
+  it("search reads play sessions: the recap for the party, the GM recap for the GM alone", async () => {
     const dir = example();
     await ok(dir, "session", "start", "--title", "Lanterns at dusk");
     await ok(
@@ -519,7 +519,7 @@ describe("the review's P3s", () => {
     ]);
   });
 
-  it("P3-3: tell --about a quest voices claims naming its title; a shown_as matches without its article", async () => {
+  it("tell --about a quest voices claims naming its title; a shown_as matches without its article", async () => {
     const dir = example();
     await ok(dir, "learn", "hollis", "The silent bell was cracked by frost.");
     const q = await ok(dir, "tell", "hollis", "wren", "--about", "q0");
@@ -536,7 +536,7 @@ describe("the review's P3s", () => {
     expect(p.data.toldText).toEqual(["The hooded pilgrim paid in old silver."]);
   });
 
-  it("P3-5: brief --for and search --for name their own flag", async () => {
+  it("brief --for and search --for name their own flag", async () => {
     const dir = example();
     for (const c of [["brief"], ["search", "bell"]]) {
       const e = await refused(dir, ...c, "--for", "hollis");
@@ -546,7 +546,7 @@ describe("the review's P3s", () => {
     }
   });
 
-  it("P3-7: the brief in setup does not send the agent to a command setup refuses", async () => {
+  it("the brief in setup does not send the agent to a command setup refuses", async () => {
     const root = tempDir();
     made.push(root);
     const dir = join(root, "c");
@@ -556,7 +556,7 @@ describe("the review's P3s", () => {
     expect(b).not.toContain("bardo session start");
   });
 
-  it("P3-9: a broken story file stops a player view without naming its path", async () => {
+  it("a broken story file stops a player view without naming its path", async () => {
     const dir = example();
     const c = await ok(dir, "clue", "add", "Flour", "--gm");
     writeFileSync(join(dir, `story/clues/${c.data.clueId}.md`), "# broken\n");
@@ -569,7 +569,7 @@ describe("the review's P3s", () => {
     }
   });
 
-  it("P3-10: the party's view of undoing a clue it never saw names no clue file", async () => {
+  it("the party's view of undoing a clue it never saw names no clue file", async () => {
     const dir = example();
     const c = await ok(dir, "clue", "add", "Flour on the step");
     const u = await text(dir, "undo");
@@ -577,7 +577,7 @@ describe("the review's P3s", () => {
     expect(u).not.toContain("story/clues");
   });
 
-  it("P3-11: the GM brief says what the people here know about the party, the place and the quests first", async () => {
+  it("the GM brief says what the people here know about the party, the place and the quests first", async () => {
     const dir = example();
     await ok(dir, "learn", "hollis", "Wren owes the miller money.");
     for (const n of [1, 2, 3, 4])

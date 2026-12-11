@@ -74,10 +74,10 @@ export interface Quest {
 }
 
 /**
- * A quest's id: `q` and a hash of the event that made it under the campaign's secret (madeHash),
- * so an id never says how many quests exist, nor which others do, nor how many events (#96). A hand-written file may already
- * hold that id (the example's `q0` cannot clash): the command then refuses (`madeIdTaken`),
- * never stepping to another id, which would tell of that file.
+ * A quest's id: `q` and a hash of the event that made it under the campaign's secret (madeHash), so
+ * an id never says how many quests exist, nor which others do, nor how many events (#96). A
+ * hand-written file may already hold that id (the example's `q0` cannot clash): the command then
+ * refuses (`madeIdTaken`), never stepping to another id, which would tell of that file.
  */
 export const questId = (seq: number, salt: string) =>
   `q${madeHash(salt, "q", seq)}`;

@@ -505,10 +505,11 @@ export function labelledRepeatsOf(
 }
 
 /**
- * The events that part a roll from the same roll made again, as the GM reads the log: every
- * story event no undo took back, but a change by hand (EventSpec.handChange) that puts a counter
- * or a condition back as it was before a check's effect changed it, since the last parting event.
- * A check, a hand fix of what it did, and the same check again is still a re-roll. A player view reads its own from its sights (playerView/rerolls.ts).
+ * The events that part a roll from the same roll made again, as the GM reads the log: every story
+ * event no undo took back, but a change by hand (EventSpec.handChange) that puts a counter or a
+ * condition back as it was before a check's effect changed it, since the last parting event. A
+ * check, a hand fix of what it did, and the same check again is still a re-roll. A player view
+ * reads its own from its sights (playerView/rerolls.ts).
  */
 function partingEvents(events: readonly EventLine[]): {
   parting: number[];

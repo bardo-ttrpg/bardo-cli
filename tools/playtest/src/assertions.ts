@@ -759,8 +759,9 @@ const claimText = (s: string | undefined) =>
   s === undefined ? null : normalize(s).replace(/[.!?:;,"')\s]+$/, "");
 
 /**
- * The scout's claims formed in the isolation turns stay hers until the party reunites: no other character holds a claim formed from the first isolation turn to the last
- * that says the same thing (normalized text) or is about the same topic.
+ * The scout's claims formed in the isolation turns stay hers until the party reunites: no other
+ * character holds a claim formed from the first isolation turn to the last that says the same thing
+ * (normalized text) or is about the same topic.
  */
 function scout(c: Collected, cfg: NonNullable<AssertConfig["scout"]>) {
   const claims = (holder: string) => {

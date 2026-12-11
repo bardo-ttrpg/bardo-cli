@@ -1,5 +1,5 @@
 // What a player view of history shows, kind by kind (the old header of sight/history.ts),
-// and what a roll's total gives away (m5 no-comments).
+// and what a roll's total gives away.
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { historyView } from "../src/commands/historyView.ts";

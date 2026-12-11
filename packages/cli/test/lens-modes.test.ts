@@ -1,4 +1,4 @@
-// How each view's lens fails today (refactor m5-lens): pinned before the lens builders become
+// How each view's lens fails today: pinned before the lens builders become
 // one module. Each call site keeps its failure behaviour: the guarded views and the boundary
 // fail closed, check builds what it can, undo goes on without naming anything, history --gm
 // needs no entity, and scene and history refuse a view the caller may not take.

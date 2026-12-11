@@ -540,7 +540,7 @@ const storyIssues = (
           beliefs.push(
             ...beliefWithoutTruthWarnings(e.header.id, k.success.claims, map),
           );
-          // a full file learns nothing more of what it witnesses (round 3 F-2): the GM's alone
+          // a full file learns nothing more of what it witnesses: the GM's alone
           if (
             k.success.claims.length >= MAX_CLAIMS_PER_HOLDER ||
             Buffer.byteLength(k.success.text ?? "", "utf8") >=

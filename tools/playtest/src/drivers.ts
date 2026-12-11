@@ -185,11 +185,11 @@ export function opencodeInvocation(c: TurnContext): Invocation {
 }
 
 /**
- * The campaign's opencode.json: bardo and the file tools; no other shell command
- * (a "read-only" allow list let redirects, quoted find actions and `sort -o` write and run anything,
- * since OpenCode matches the raw command text). OpenCode checks each command
- * against the bash patterns (* is any text) and the last matching rule wins, so the
- * catch-all deny comes first. The bubblewrap sandbox is the boundary; this is the second layer.
+ * The campaign's opencode.json: bardo and the file tools; no other shell command (a "read-only"
+ * allow list let redirects, quoted find actions and `sort -o` write and run anything, since
+ * OpenCode matches the raw command text). OpenCode checks each command against the bash patterns (*
+ * is any text) and the last matching rule wins, so the catch-all deny comes first. The bubblewrap
+ * sandbox is the boundary; this is the second layer.
  */
 export function opencodeConfig(binDir: string) {
   const shim = join(binDir, "bardo");

@@ -1,17 +1,17 @@
-// Issue #68: reading names and secrets through their skeleton must never hide less than the matching before #68
-// did. Each property runs main's old matching (a frozen copy in ./main68, never changed) beside the
-// current code on the same input and asserts: every character main's view replaced is still
-// replaced, every recap main refused is still refused, every "GM only" line main recognised is
-// still recognised, and every lines-and-veils hit main gave is still given. The inputs put
-// invisible, control and compatibility characters before, after and inside names, look-alike
-// letters of other scripts with combining marks, pointed Arabic and Hebrew, Thai with ZWSP,
-// Korean particles after names, names and secrets that begin with a combining mark, known names
-// with a mark that composes with nothing, final sigma and long s. Since the third review: names
-// ending in a vowel sign or a tone mark glued to another name or a secret, a secret and a name with
-// a variation selector or a mark between them, known and learned names equal to a hidden name that
-// begins with a mark or differing from one by a combining grapheme joiner, and shown-as that begin
-// or end with a Latin letter, so a sight read back puts a letter right beside what follows it; a
-// sight written by either side is read back by both.
+// Issue #68: reading names and secrets through their skeleton must never hide less than the
+// matching before #68 did. Each property runs main's old matching (a frozen copy in ./main68, never
+// changed) beside the current code on the same input and asserts: every character main's view
+// replaced is still replaced, every recap main refused is still refused, every "GM only" line main
+// recognised is still recognised, and every lines-and-veils hit main gave is still given. The
+// inputs put invisible, control and compatibility characters before, after and inside names,
+// look-alike letters of other scripts with combining marks, pointed Arabic and Hebrew, Thai with
+// ZWSP, Korean particles after names, names and secrets that begin with a combining mark, known
+// names with a mark that composes with nothing, final sigma and long s. Since the third review:
+// names ending in a vowel sign or a tone mark glued to another name or a secret, a secret and a
+// name with a variation selector or a mark between them, known and learned names equal to a hidden
+// name that begins with a mark or differing from one by a combining grapheme joiner, and shown-as
+// that begin or end with a Latin letter, so a sight read back puts a letter right beside what
+// follows it; a sight written by either side is read back by both.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SLOW } from "../../cli/test/slow.ts";

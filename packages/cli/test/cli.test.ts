@@ -1831,8 +1831,8 @@ describe("hidden identities stay out of ids and paths", () => {
       data: { warnings: { code: string; path?: string; message: string }[] };
     };
     const hits = c.data.warnings.filter((x) => x.code === "ID_REVEALS_NAME");
-    // One file, named as the party may see it: its path gives the name away, so the output boundary shows
-    // the shown_as there (the GM finds the file by it).
+    // One file, named as the party may see it: its path gives the name away, so the output boundary
+    // shows the shown_as there (the GM finds the file by it).
     expect(hits.map((x) => x.path)).toEqual(["npcs/a cloaked guest.md"]);
     expect(JSON.stringify(c)).not.toMatch(/duchess|midnight/i);
   });

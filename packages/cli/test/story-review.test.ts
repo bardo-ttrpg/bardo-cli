@@ -1,4 +1,4 @@
-// The m6-story review (Fable): the setup gate cannot be opened by editing files, setup allows
+// A review of the story module: the setup gate cannot be opened by editing files, setup allows
 // character creation and nothing more, learn --quest and deadlines behave, init refuses a planted
 // story/ folder, the one-open-main-quest invariant holds under any add/close/undo, and the quest
 // and setup commands survive a crash at every commit step.

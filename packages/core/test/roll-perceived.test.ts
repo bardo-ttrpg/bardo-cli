@@ -1,6 +1,6 @@
-// A roll's or a check's line names a person (its roller, opponent, target, an effect's holder)
-// only when one of the view's characters perceived them at the roll, as its event records it. An event without the record reads as perceived by no one but
-// the person themself.
+// A roll's or a check's line names a person (its roller, opponent, target, an effect's holder) only
+// when one of the view's characters perceived them at the roll, as its event records it. An event
+// without the record reads as perceived by no one but the person themself.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";

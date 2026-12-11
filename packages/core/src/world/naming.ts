@@ -189,8 +189,9 @@ const key = (s: string) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
 /**
- * Up to `count` names for one people and status. None is a name in `used` (the campaign's names
- * and aliases), and none has a given name or nickname that is a word of one (no second "Alex"). Fewer when the forms run out.
+ * Up to `count` names for one people and status. None is a name in `used` (the campaign's names and
+ * aliases), and none has a given name or nickname that is a word of one (no second "Alex"). Fewer
+ * when the forms run out.
  */
 export function suggestNames(
   pack: WorldPack,

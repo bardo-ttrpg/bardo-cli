@@ -86,10 +86,10 @@ export interface Lens {
   /**
    * Text with every name the view has not learned written as its entity's name token
    * (sight/sight.ts nameToken), and nothing else changed: what a sight holds, so a name learned
-   * later renames it when it is read. Written as the matching before #68 wrote it (mainMatching.ts): a variant
-   * spelling of a hidden name stays as written, like a secret value, and `redact` hides it when the
-   * sight is read back. A name two hidden entities share reads as `redact` reads it. The identity
-   * for the GM.
+   * later renames it when it is read. Written as the matching before #68 wrote it
+   * (mainMatching.ts): a variant spelling of a hidden name stays as written, like a secret value,
+   * and `redact` hides it when the sight is read back. A name two hidden entities share reads as
+   * `redact` reads it. The identity for the GM.
    */
   readonly tokenize: (text: string) => string;
   /**
@@ -157,10 +157,11 @@ export const MIN_REDACTED = 2;
 /**
  * Words Bardo's own output is made of: the keys and fixed values of its JSON, the words of its
  * fixed text, booleans, and the placeholders a player view shows. A secret value that is one of
- * them cannot be searched for without breaking the output or asserting something false, so it is not searched for at all: check reports SECRET_NOT_HIDEABLE, and the
- * player views hide the field by its key (a secret: field is never shown; a fact or counter
- * under the same key is a secret stat). The core and each module list the words of their own
- * output (ModuleSpec.words); leaks-all.test.ts checks that every JSON key Bardo prints is here.
+ * them cannot be searched for without breaking the output or asserting something false, so it is
+ * not searched for at all: check reports SECRET_NOT_HIDEABLE, and the player views hide the field
+ * by its key (a secret: field is never shown; a fact or counter under the same key is a secret
+ * stat). The core and each module list the words of their own output (ModuleSpec.words);
+ * leaks-all.test.ts checks that every JSON key Bardo prints is here.
  */
 export const PROTOCOL_WORDS: ReadonlySet<string> = new Set(
   [
@@ -631,12 +632,13 @@ function replacer(
       }
       let rep = got ?? HIDDEN;
       // The marks the name is written with at its start, and at its end, are part of it: taken
-      // along where a word's edge stands beside them, as the match before #68 of the whole name did.
+      // along where a word's edge stands beside them, as the match before #68 of the whole name
+      // did.
       const leads = [...(marks.leads.get(t) ?? NONE)].filter(
         (m) => at - m.length >= last && text.startsWith(m, at - m.length),
       );
-      // ...or where one stands once the matches before are replaced (the matching before #68 read the name in
-      // its second pass)
+      // ...or where one stands once the matches before are replaced (the matching before #68 read
+      // the name in its second pass)
       const lead =
         leads.find((m) => edgeAt(EDGE_BEFORE, text, at - m.length)) ??
         leads.find((m) => {
@@ -1383,8 +1385,8 @@ export function makeLens(
     return termsIn(out, opts).length ? base(out, () => HIDDEN, opts) : out;
   };
   // the matching before #68 (mainMatching.ts), built when a text first needs it: a view runs it
-  // first and the variant matching on what it left, so it never shows what the old matching hid; a sight is
-  // written with it alone
+  // first and the variant matching on what it left, so it never shows what the old matching hid; a
+  // sight is written with it alone
   let main: MainMatching | undefined;
   const asMain = () =>
     (main ??= mainMatching({

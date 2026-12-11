@@ -65,7 +65,7 @@ const sceneLine = async (dir: string, who: string, ...as: string[]) =>
     .split("\n")
     .find((l) => l.startsWith(`Here: ${who} [`)) ?? "";
 
-describe("where someone stands is where their routine has them (P2-5)", () => {
+describe("where someone stands is where their routine has them", () => {
   /** Vask, at home at the old mill, spends 01:00 to 03:00 at the inn, where the party is. */
   const withVaskAtInn = async () => {
     const dir = fresh();
@@ -258,7 +258,7 @@ const RULES = [
   ["daze", "hit: target gains dazed for 10m"],
 ] as const;
 
-describe("a condition change in front of the party reads the same whatever the truth was (P2-1, P2-2)", () => {
+describe("a condition change in front of the party reads the same whatever the truth was", () => {
   const undoAfter = (cmd: string[]) => [
     cmd,
     ["undo"],
@@ -348,7 +348,7 @@ describe("the end of what a --gm change did is the GM's alone (found by the diff
   });
 });
 
-describe("meetings are symmetric, and show no --gm change (P2-3, P2-4)", () => {
+describe("meetings are symmetric, and show no --gm change", () => {
   it("someone who comes back to the party after their condition ended unseen shows without it", async () => {
     const dir = fresh();
     await ok(dir, "condition", "hollis", "add", "poisoned", "--for", "1h");

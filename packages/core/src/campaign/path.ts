@@ -144,10 +144,11 @@ export function slugify(name: string): string | null {
 export const MADE_ID = new RegExp(`-e${MADE_TAIL}$`);
 
 /**
- * The id Bardo gives what an event makes when the GM named none (a split stack, a bought stack,
- * a rolled item, a clock): its base and the making event, `torch-e12`. It is a function of the
- * event alone, never a probe of the ids in use, so it tells no view of any entity it cannot see. An id the GM types never ends so (add and clock add refuse it), so only a
- * file made by hand can already hold it.
+ * The id Bardo gives what an event makes when the GM named none (a split stack, a bought stack, a
+ * rolled item, a clock): its base and the making event, `torch-e12`. It is a function of the event
+ * alone, never a probe of the ids in use, so it tells no view of any entity it cannot see. An id
+ * the GM types never ends so (add and clock add refuse it), so only a file made by hand can already
+ * hold it.
  */
 export function madeId(base: string, seq: number, salt: string): string {
   const stem =

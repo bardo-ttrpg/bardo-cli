@@ -72,7 +72,7 @@ const fnv = (s: string) => {
  * of delays, no later than `rumourDays` after it started. Nothing else counts: no cap, no order,
  * so a hidden place or way changes when a public place hears it only when the rumour travels
  * through it. Where it has reached is never stored: the state
- * keeps only where and when it started (round 3 F-1).
+ * keeps only where and when it started.
  */
 export function rumourDays(
   r: Rumour,

@@ -599,7 +599,7 @@ describe("the limits answer, answered again, and an older campaign's own files",
       expect(check.stdout).not.toContain("marker line Bardo wrote");
       expect((await bardoIn(dir, "check", "--accept")).code).toBe(0);
       if (file === "story/limits.md") {
-        // the views keep the session-zero answer beside the notice (P3-2)
+        // the views keep the session-zero answer beside the notice
         const scene = (await bardoIn(dir, "scene")).stdout;
         expect(scene).toContain("no spiders");
         expect(scene).toContain("story/limits.md");
@@ -673,7 +673,7 @@ describe("whether a table file is Bardo's is Bardo's own record, never the marke
     expect(check.stdout).not.toContain("NOT_BARDOS_FILE");
   });
 
-  it("an own limits file shows the limits it reads, and an answer of none is no limit (P3-1)", async () => {
+  it("an own limits file shows the limits it reads, and an answer of none is no limit", async () => {
     const dir = example();
     await bardoIn(dir, "setup", "answer", "limits", "None");
     writeFileSync(
@@ -686,7 +686,7 @@ describe("whether a table file is Bardo's is Bardo's own record, never the marke
     expect(scene).toContain("story/limits.md cannot be read");
   });
 
-  it("the answer's reply reads cleanly after an answer that ends in a full stop (P3-2)", async () => {
+  it("the answer's reply reads cleanly after an answer that ends in a full stop", async () => {
     const dir = await fresh();
     const r = await bardoIn(
       dir,

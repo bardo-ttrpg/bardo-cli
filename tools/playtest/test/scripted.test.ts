@@ -871,8 +871,8 @@ describe("scripted runs", () => {
 });
 
 // A real-agent run with a fake bwrap that runs nothing: the command line it got shows the
-// campaign's config paths sealed after the run folder is bound (with the project source on, Claude Code would load a
-// campaign .claude/ or .mcp.json the seals did not hide).
+// campaign's config paths sealed after the run folder is bound (with the project source on, Claude
+// Code would load a campaign .claude/ or .mcp.json the seals did not hide).
 describe.skipIf(process.platform !== "linux")(
   "a claude run (fake bwrap, no agent)",
   () => {

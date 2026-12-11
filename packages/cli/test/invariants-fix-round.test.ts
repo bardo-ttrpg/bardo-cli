@@ -1,4 +1,4 @@
-// Invariants the review of m5 no-comments found unpinned in the CLI: malformed data marks in the
+// Invariants a review found unpinned in the CLI: malformed data marks in the
 // output boundary and the repair hint on an error that carries a report.
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

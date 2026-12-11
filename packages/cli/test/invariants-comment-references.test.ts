@@ -32,7 +32,11 @@ const files = ["core", "cli", "mcp"]
 
 /** What no comment may say. `origin/main` stays where a command checks that a commit is on it. */
 const FORBIDDEN: readonly [string, RegExp, RegExp?][] = [
-  ["a review round that exists nowhere", /[Rr]eview m\d/],
+  ["a review round that exists nowhere", /[Rr]eview m\d|review round \d/i],
+  [
+    "a milestone's fix round or finding label",
+    /\bm\d+[a-z]?-[a-z]|\bM\d+ fixes\b|(?<![\w-])[PF][123]?-[\dA-Z]\b/,
+  ],
   ["`origin/main` as a name for older code", /origin\/main/, /is-ancestor/],
   ["a path in the owner's private reports", /private[\\/]reports/],
 ];

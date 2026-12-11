@@ -200,9 +200,10 @@ export function damageOf(hits: readonly Hit[], lens: Lens) {
 export type Damage = ReturnType<typeof damageOf>;
 
 /**
- * A fight as the view may see it: combatants named as the view knows them, and the initiative
- * of anyone with a secret stat hidden (it may have been rolled with it). It is hidden when the
- * fight recorded that the roll used a secret stat (the provenance written at fight start), or when the combatant has a secret stat now.
+ * A fight as the view may see it: combatants named as the view knows them, and the initiative of
+ * anyone with a secret stat hidden (it may have been rolled with it). It is hidden when the fight
+ * recorded that the roll used a secret stat (the provenance written at fight start), or when the
+ * combatant has a secret stat now.
  */
 export function fightView(
   lens: Lens,

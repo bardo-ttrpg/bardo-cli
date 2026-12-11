@@ -121,9 +121,10 @@ export const worldLinesAt = (
       });
 
 /**
- * The world pack the campaign's money and goods come from: its pack file, whether the world
- * module is on or not (a pack keeps its currencies with it off), else the built-in one. A pack
- * file that does not read is BAD_FILE, never a silent fall back to other currencies; `tolerant` falls back, for a view that only formats a value.
+ * The world pack the campaign's money and goods come from: its pack file, whether the world module
+ * is on or not (a pack keeps its currencies with it off), else the built-in one. A pack file that
+ * does not read is BAD_FILE, never a silent fall back to other currencies; `tolerant` falls back,
+ * for a view that only formats a value.
  */
 export const packOf = (store: Store, tolerant = false) =>
   Effect.gen(function* () {

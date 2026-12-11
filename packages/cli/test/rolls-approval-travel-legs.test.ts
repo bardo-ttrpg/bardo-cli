@@ -1,4 +1,4 @@
-// Regression tests for the M2 review (m2-codex.md F2, F7, F8, F9) and playtest finding 11.
+// Regression tests for the second milestone's review and playtest finding 11.
 // The process tests run the real bin; every child is awaited or killed by its timeout, so none
 // is left behind.
 import { spawn } from "node:child_process";

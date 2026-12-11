@@ -1,5 +1,6 @@
-// Every command that takes --gm, found by walking the command registry, run as twins. Both runs play the same: two identical rolls, then a long wait. Between the
-// rolls the second run makes the command with --gm:
+// Every command that takes --gm, found by walking the command registry, run as twins. Both runs
+// play the same: two identical rolls, then a long wait. Between the rolls the second run makes the
+// command with --gm:
 // - `hidden`: a command whose --gm makes GM-only material; the first run makes nothing;
 // - `reply`: a command whose --gm is only the GM's view of its reply (the clock moves for all); the
 //   first run makes it without --gm;
@@ -247,7 +248,7 @@ const SWEEP: Readonly<Record<string, Case>> = {
     before: [["fight", "start", "wren", "hollis", "--order", "wren,hollis"]],
     args: ["fight", "turn"],
   },
-  // replies that are the party's view unless --gm-reply asks for the whole of them (m10b-sight-log;
+  // replies that are the party's view unless --gm-reply asks for the whole of them (
   // on a command that changes something, --gm means only that nobody sees it)
   "fight start --gm-reply": {
     kind: "reply",

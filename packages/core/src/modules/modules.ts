@@ -180,9 +180,9 @@ export const CORE: ModuleSpec = {
     "tablescopied",
     // M9: a rule's effects and modifiers, and what a check applied
     "effects effect applied amount lasts defeated target mod modreason modifiers cost ended timeleft damage self side standing dealt taken",
-    // M9 fixes: whose counter it is, and a counter set with =n
+    // whose counter it is, and a counter set with =n
     "setvalue",
-    // M9 fixes, second round: where the GM reads an NPC's counters
+    // where the GM reads an NPC's counters
     "gmview",
     // M10: threads and clues. Keys only GM views print are no protocol words (a player view never
     // shows them), and every key a player view prints is a compound.
@@ -207,7 +207,7 @@ export const CORE: ModuleSpec = {
     "advanceline madestats pointsspent pointsbudget creationhint",
     // M13: containers, equipment and a thing's history
     "intocontainer equipline thingname thingid thingnow thinglines",
-    // M10 fixes: the fixed values player text prints. History names each event's command, search
+    // the fixed values player text prints. History names each event's command, search
     // each result's kind, and quest views each quest's kind and status.
     ...NEWLY_RESERVED,
   ),

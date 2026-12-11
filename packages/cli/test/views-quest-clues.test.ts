@@ -72,7 +72,7 @@ const GM_CLUE = [
 const GM_THREAD = ["thread", "add", "The smugglers return.", "--gm"];
 const ROLL = ["roll", "1d6", "--who", "wren", "--reason", "search"];
 
-describe("P1-1: quest clue --gm on a public quest is an event no player view shows", () => {
+describe("quest clue --gm on a public quest is an event no player view shows", () => {
   const twin = async (between: string[] | null) => {
     const dir = example();
     await bardoIn(dir, "setup", "done");
@@ -150,7 +150,7 @@ describe("P1-1: quest clue --gm on a public quest is an event no player view sho
   });
 });
 
-describe("P2-2: a clue found out of the party's sight does not move its thread for the party", () => {
+describe("a clue found out of the party's sight does not move its thread for the party", () => {
   const twin = async (find: boolean) => {
     const dir = example();
     const th = String(
@@ -256,7 +256,7 @@ const UNSEEN: Record<string, string[][]> = {
   ],
 };
 
-describe("P2-1: a change the party's view shows parts two identical rolls, as on main", () => {
+describe("a change the party's view shows parts two identical rolls, as on main", () => {
   const twice = async (between: string[][]) => {
     const dir = example();
     await ok(
@@ -343,7 +343,7 @@ describe("P2-1: a change the party's view shows parts two identical rolls, as on
   });
 });
 
-describe("P3-3: undo in a player view names an event that view shows, as it shows it", () => {
+describe("undo in a player view names an event that view shows, as it shows it", () => {
   it("a public schedule is named; an NPC's counter change, which no player view shows, is not", async () => {
     const dir = example();
     await ok(dir, "time", "schedule", "The bell tolls.", "--in", "3h");
@@ -371,7 +371,7 @@ describe("P3-3: undo in a player view names an event that view shows, as it show
   });
 });
 
-describe("P2-1: the guide says what in front of the party parts two rolls", () => {
+describe("the guide says what in front of the party parts two rolls", () => {
   it("names the changes the party sees, and those it does not", async () => {
     const guide = await text(example(), "guide", "--all");
     expect(guide).toContain(
@@ -386,7 +386,7 @@ describe("P2-1: the guide says what in front of the party parts two rolls", () =
   });
 });
 
-describe("P3-1: scene --gm's (the party sees: …) follows the party scene's told-time rule", () => {
+describe("scene --gm's (the party sees: …) follows the party scene's told-time rule", () => {
   const dazing = async () => {
     const dir = example();
     await ok(dir, "set", "hollis", "pow=20");
@@ -481,7 +481,7 @@ describe("P3-1: scene --gm's (the party sees: …) follows the party scene's tol
   });
 });
 
-describe("P3-2: check finds the hand edit of state.json that INTERNAL_STATE's hint sends the agent to", () => {
+describe("check finds the hand edit of state.json that INTERNAL_STATE's hint sends the agent to", () => {
   const edit = (dir: string, change: (st: Record<string, unknown>) => void) => {
     const file = join(dir, ".bardo/state.json");
     const st = JSON.parse(readFileSync(file, "utf8"));

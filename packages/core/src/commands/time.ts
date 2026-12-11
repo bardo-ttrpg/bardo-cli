@@ -95,7 +95,7 @@ export function firedView(lens: Lens, fired: readonly Fired[]) {
         place: f.place === null ? null : lens.display(f.place),
         witnesses: f.witnesses.map((w) => lens.display(w)),
         ...(gm && f.gm ? { gm: true } : {}),
-        // who could not learn it, their file full: the GM's reply alone (round 3 F-2)
+        // who could not learn it, their file full: the GM's reply alone
         ...(gm && f.unwritten?.length
           ? { unwritten: f.unwritten.map((w) => lens.display(w)) }
           : {}),

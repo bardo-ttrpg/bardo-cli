@@ -73,7 +73,7 @@ const pendingByHand = (
 const gmSchedule = async (dir: string, n: number, minutes = 1) =>
   pendingByHand(dir, n, { gm: true, minutes, text: "Hidden" });
 
-describe("P1-1: GM-only consequences never change what the party's replies read (no cap since M15)", () => {
+describe("GM-only consequences never change what the party's replies read (no cap since M15)", () => {
   const STEPS: { name: string; args: string[] }[] = [
     { name: "time advance", args: ["time", "advance", "5m"] },
     { name: "move", args: ["move", "tamsin", "--to", "square"] },
@@ -151,7 +151,7 @@ describe("P1-1: GM-only consequences never change what the party's replies read 
   });
 });
 
-describe("P2-1: GM-only consequences have their own ids", () => {
+describe("GM-only consequences have their own ids", () => {
   const run = async (gm: boolean) => {
     const dir = example();
     if (gm)
@@ -248,7 +248,7 @@ describe("P2-1: GM-only consequences have their own ids", () => {
   });
 });
 
-describe("P3-1: TOO_MANY_PENDING counts each schedule on its own", () => {
+describe("TOO_MANY_PENDING counts each schedule on its own", () => {
   it("a full GM-only schedule leaves the public one open, and its refusal counts only its own", async () => {
     const dir = example();
     await gmSchedule(dir, MAX_PENDING, 3 * 1440);
@@ -287,7 +287,7 @@ describe("P3-1: TOO_MANY_PENDING counts each schedule on its own", () => {
   });
 });
 
-describe("P3-6: the guide says when to look for a GM-only fire mid-session", () => {
+describe("the guide says when to look for a GM-only fire mid-session", () => {
   it("adds --gm-reply to every clock-moving command while a GM-only consequence is pending, fight turn's row included", async () => {
     const guide = await text(example(), "guide", "--all");
     expect(guide).toContain(
@@ -303,7 +303,7 @@ describe("P3-6: the guide says when to look for a GM-only fire mid-session", () 
   });
 });
 
-describe("P3-2: the session commands' replies print only reserved words", () => {
+describe("the session commands' replies print only reserved words", () => {
   /** The words of a reply that are neither the agent's own text nor reserved. */
   const loose = (reply: string, own: readonly string[]) =>
     (reply.toLowerCase().match(/[a-z]+/g) ?? []).filter(
@@ -371,7 +371,7 @@ describe("P3-2: the session commands' replies print only reserved words", () => 
   });
 });
 
-describe("P3-3: a recap that names an unmet entity says so, and how to fix it", () => {
+describe("a recap that names an unmet entity says so, and how to fix it", () => {
   const recap =
     "Hollis told them about the old mill, and they plan to go there tomorrow.";
   it("names someone or somewhere the party has not met, and suggests leaving it out or recording it", async () => {
@@ -396,7 +396,7 @@ describe("P3-3: a recap that names an unmet entity says so, and how to fix it", 
   });
 });
 
-describe("P3-5: party search shows a place known only from a telling as scene does", () => {
+describe("party search shows a place known only from a telling as scene does", () => {
   const hits = async (dir: string, words: string) =>
     (
       (await ok(dir, "search", words)).data.searchHits as {

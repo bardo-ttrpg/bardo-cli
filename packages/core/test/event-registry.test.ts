@@ -234,7 +234,7 @@ describe("what consumers ask the registry instead of an event's command", () => 
   });
 });
 
-describe("M10 fixes: reserved words", () => {
+describe("reserved words", () => {
   it("reserve every fixed value player text prints: event commands, search kinds, quest kinds and statuses, thread statuses", async () => {
     const { SEARCH_KINDS } = await import("../src/commands/brief.ts");
     const { QUEST_KINDS } = await import("../src/story/quests.ts");

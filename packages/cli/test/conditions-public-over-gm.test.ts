@@ -89,7 +89,7 @@ describe("a public effect over a --gm one", () => {
   );
 
   it(
-    "bardo condition over a hidden end says so to the GM alone (P3-1)",
+    "bardo condition over a hidden end says so to the GM alone",
     () => {
       const dir = campaign();
       roll(dir, "jab", true);

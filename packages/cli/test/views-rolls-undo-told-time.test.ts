@@ -69,7 +69,7 @@ const HIDDEN: Record<string, string[]> = {
 // party's view shows both now, so they part the rolls (views-quest-clues.test.ts).
 const GM_THREAD = ["thread", "add", "The smugglers return.", "--gm"];
 
-describe("P2-1: a player view parts two rolls only on an event it shows", () => {
+describe("a player view parts two rolls only on an event it shows", () => {
   const ROLL = ["roll", "1d6", "--who", "wren", "--reason", "search"];
   const twice = async (between: string[] | null) => {
     const dir = example();
@@ -105,7 +105,7 @@ describe("P2-1: a player view parts two rolls only on an event it shows", () => 
   });
 });
 
-describe("P2-1: undo of an event the party's view does not show reads as undo of any hidden event", () => {
+describe("undo of an event the party's view does not show reads as undo of any hidden event", () => {
   const undoAfter = async (args: string[]) => {
     const dir = example();
     await ok(dir, ...args);
@@ -207,7 +207,7 @@ const hollisJson = async (dir: string, ...view: string[]) => {
   return { conditions: h?.conditions, timeLeft: h?.timeLeft };
 };
 
-describe("P2-2: a told time counts in a view only while it is that view's latest news", () => {
+describe("a told time counts in a view only while it is that view's latest news", () => {
   it("told to Tamsin, then shown to Wren with --for: the party has Wren's 30m, and no early end", async () => {
     const dir = await dazing();
     await ok(dir, "move", "tamsin", "--to", "square");
@@ -286,7 +286,7 @@ describe("P2-2: a told time counts in a view only while it is that view's latest
   });
 });
 
-describe("P2-2: the guide says how the party's view combines told times", () => {
+describe("the guide says how the party's view combines told times", () => {
   it("names the newest news any of them has", async () => {
     expect(await text(example(), "guide", "--all")).toContain(
       "A view of several characters (the party's) takes the newest news any of them has: a time told to one counts there, and its end comes there, only while nothing newer reached another",
@@ -294,7 +294,7 @@ describe("P2-2: the guide says how the party's view combines told times", () => 
   });
 });
 
-describe("P3-1: the store guard's refusal says it is Bardo's fault", () => {
+describe("the store guard's refusal says it is Bardo's fault", () => {
   it("INTERNAL_STATE, with a hint to run bardo check and report it", async () => {
     const dir = example();
     await ok(dir, "time", "advance", "1m");

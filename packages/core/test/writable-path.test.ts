@@ -43,7 +43,7 @@ describe("isWritablePath", () => {
       expect(isWritablePath(p), p).toBe(false);
   });
 
-  it("refuses any name in a tracked folder that Bardo never writes (re-review P1-1)", () => {
+  it("refuses any name in a tracked folder that Bardo never writes", () => {
     for (const p of [
       "sessions/CLAUDE.md",
       "sessions/AGENTS.md",
