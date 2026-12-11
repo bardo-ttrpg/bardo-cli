@@ -6,12 +6,10 @@ import {
   fstatSync,
   fsyncSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readlinkSync,
   readSync,
   realpathSync,
-  renameSync,
   statSync,
   unlinkSync,
   writeSync,
@@ -442,28 +440,4 @@ export function readBounded(abs: string, cap: number, prefix = true): Bounded {
   } finally {
     closeSync(fd);
   }
-}
-
-/**
- * Writes `content` over the file at `abs`, creating the folders above it: staged in the same
- * folder and renamed into place, so a crash leaves the old file or the new one. "outside" when
- * the folder resolves outside the campaign folder `root`; nothing is written then.
- */
-export function writeContained(
-  abs: string,
-  content: string,
-  root: string,
-): "outside" | null {
-  mkdirSync(dirname(abs), { recursive: true });
-  const s = stage(abs, content, root);
-  if (s === "outside") return "outside";
-  let renamed = false;
-  try {
-    renameSync(s.tmp, s.target);
-    renamed = true;
-  } finally {
-    if (!renamed) removeTemp(s.tmp);
-    release(s, renamed);
-  }
-  return null;
 }

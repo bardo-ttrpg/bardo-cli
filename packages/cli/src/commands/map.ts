@@ -16,7 +16,6 @@ import {
   isNonFile,
   readBounded,
   realPathOf,
-  writeContained,
 } from "../files.ts";
 
 import { erased, type Success } from "../output.ts";
@@ -108,18 +107,10 @@ export const map = Command.make(
           const t = svgTarget(store.root, svg);
           if ("refusal" in t && t.refusal) return yield* fromRefusal(t.refusal);
           if ("full" in t && t.full) {
-            const wrote = writeContained(
-              t.full,
+            yield* store.writeAtomic(
+              t.rel,
               mapSvg(view, config.world?.seed ?? config.name),
-              store.root,
             );
-            if (wrote === "outside")
-              return yield* fromRefusal(
-                refuse(
-                  "NOT_SVG",
-                  `“${svg}” leads out of the campaign folder through a link.`,
-                ),
-              );
             written = t.rel;
           }
         }
