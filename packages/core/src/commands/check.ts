@@ -10,6 +10,7 @@ import {
   isValidId,
 } from "../campaign/path.ts";
 import {
+  directFileIn,
   ENTITY_FOLDERS,
   EntityFileError,
   type EntityKind,
@@ -182,13 +183,7 @@ export const TRACKED_FOLDERS = [
 
 /** Files whose content is game state, so a change Bardo did not make is a hand edit. */
 export const isTrackedPath = (path: string) =>
-  path === "bardo.json" ||
-  /^(characters|npcs|places|things|knowledge|sessions)\/[^/]+\.md$/.test(
-    path,
-  ) ||
-  /^rules\/(?:world\/)?[^/]+\.md$/.test(path) ||
-  /^tables\/[^/]+\.md$/.test(path) ||
-  /^story\/(?:threads\/|clues\/|sessions\/)?[^/]+\.md$/.test(path);
+  path === "bardo.json" || directFileIn(path, TRACKED_FOLDERS);
 
 const at = (text: string, re: RegExp) => {
   const i = text

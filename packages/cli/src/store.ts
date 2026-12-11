@@ -907,7 +907,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             return yield* bardoError(
               "TOO_MANY_ENTITIES",
               `The entity folders hold ${files.toLocaleString("en-US")} Markdown files; Bardo reads at most ${MAX_ENTITIES.toLocaleString("en-US")}.`,
-              "Remove or merge files in characters/, npcs/, places/ and things/ by hand, then run bardo check.",
+              `Remove or merge files in ${ENTITY_FOLDERS.map((f) => `${f}/`).join(", ")} by hand, then run bardo check.`,
             );
         }
         const shards = yield* indexShards;

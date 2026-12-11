@@ -1,5 +1,11 @@
 // M11 part 3: factions (a module), membership, reputation and bonds between factions.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
@@ -410,6 +416,39 @@ describe("factions", () => {
       expect(readFileSync(join(dir, "npcs/hollis.md"), "utf8")).toContain(
         'mood: "calm"',
       );
+    },
+    90_000 * SLOW,
+  );
+  it(
+    "a hand edit or deletion of a faction file is reported by check, and --accept adopts the edit",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "faction", "The Red Hand", "--id", "red-hand");
+      const path = join(dir, "factions/red-hand.md");
+      writeFileSync(path, `${readFileSync(path, "utf8")}\nA scar.\n`);
+      const warned = async () =>
+        (
+          ((await bardoIn(dir, "check", "--json")).json?.data as {
+            warnings: { code: string; path: string }[];
+          }) ?? { warnings: [] }
+        ).warnings;
+      expect(await warned()).toEqual([
+        expect.objectContaining({
+          code: "HAND_EDIT",
+          path: "factions/red-hand.md",
+        }),
+      ]);
+      expect(
+        (await bardoIn(dir, "check", "--accept", "--json")).json,
+      ).toMatchObject({ data: { accepted: ["factions/red-hand.md"] } });
+      expect(await warned()).toEqual([]);
+      rmSync(path);
+      expect(await warned()).toEqual([
+        expect.objectContaining({
+          code: "HAND_EDIT",
+          path: "factions/red-hand.md",
+        }),
+      ]);
     },
     90_000 * SLOW,
   );

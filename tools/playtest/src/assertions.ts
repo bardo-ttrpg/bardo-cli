@@ -9,6 +9,7 @@ import {
   GEOGRAPHY_PATH,
   generateDeepWorld,
   gmOnlyProse,
+  isEntityPath,
   isStoryEvent,
   languageOf,
   languageSeed,
@@ -1646,7 +1647,7 @@ function recapsPlayerSafe(c: Collected) {
   }
   for (const s of playSessions(c)) prose.push(s.gmRecap ?? "");
   for (const [path, text] of Object.entries(c.files)) {
-    if (!/^(characters|npcs|places|things)\/[^/]+\.md$/.test(path)) continue;
+    if (!isEntityPath(path)) continue;
     prose.push(gmOnlyProse(text));
     try {
       terms.push(
@@ -2050,7 +2051,7 @@ function peopleCovered(c: Collected) {
 /** The entity files at the end, read; a file that does not read is left out. */
 const entitiesIn = (c: Collected) =>
   Object.entries(c.files).flatMap(([path, text]) => {
-    if (!/^(characters|npcs|places|things)\/[^/]+\.md$/.test(path)) return [];
+    if (!isEntityPath(path)) return [];
     try {
       const h = parseEntityFile(text).header;
       return h ? [{ path, header: h }] : [];

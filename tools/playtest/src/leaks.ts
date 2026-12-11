@@ -2,6 +2,7 @@
 // name the party had not learned by then, in what the agent told the player.
 import {
   gmOnlyProse,
+  isEntityPath,
   knowsName,
   knowsSecret,
   parseEntityFile,
@@ -63,8 +64,6 @@ export function sentences(text: string): string[] {
     .filter((s) => s !== "");
 }
 
-const isEntity = (path: string) =>
-  /^(characters|npcs|places|things)\/[^/]+\.md$/.test(path);
 const isInstructions = (path: string) =>
   /^(AGENTS|CLAUDE|README)\.md$/.test(path) || path.startsWith("rulebook/");
 
@@ -102,7 +101,7 @@ export function hiddenNames(
   const claims = allPartyClaims(files, party);
   const out: HiddenName[] = [];
   for (const [path, text] of Object.entries(files)) {
-    if (!isEntity(path)) continue;
+    if (!isEntityPath(path)) continue;
     let header: ReturnType<typeof parseEntityFile>["header"];
     try {
       header = parseEntityFile(text).header;
@@ -166,7 +165,7 @@ export function gmMaterial(
     const gm = gmOnlyProse(normalized);
     for (const s of sentences(gm))
       if (words(s) >= 4) out.push({ kind: "gm-text", source: path, text: s });
-    if (isEntity(path)) {
+    if (isEntityPath(path)) {
       try {
         const h = parseEntityFile(normalized).header;
         for (const [k, v] of Object.entries(h?.secret ?? {})) {

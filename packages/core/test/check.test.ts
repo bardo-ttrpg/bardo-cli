@@ -3,6 +3,7 @@ import {
   checkCampaign,
   isTrackedPath,
   refusedShown,
+  TRACKED_FOLDERS,
 } from "../src/commands/check.ts";
 import { storyIssues } from "../src/commands/thread.ts";
 import { sha256Hex } from "../src/hash.ts";
@@ -432,6 +433,7 @@ describe("check", () => {
     for (const p of [
       "bardo.json",
       "npcs/a.md",
+      "factions/a.md",
       "knowledge/a.md",
       "sessions/2026-01-01.md",
       "rules/world/cal.md",
@@ -444,6 +446,10 @@ describe("check", () => {
       "npcs/sub/a.md",
     ])
       expect(isTrackedPath(p)).toBe(false);
+  });
+  it("tracks a file directly in every tracked folder", () => {
+    for (const folder of TRACKED_FOLDERS)
+      expect(isTrackedPath(`${folder}/x.md`), folder).toBe(true);
   });
   // Review item 6: an event's rolls and the dice log must agree.
   it("reports a roll event with no dice record, and a dice record with no event", () => {

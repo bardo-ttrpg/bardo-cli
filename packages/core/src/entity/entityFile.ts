@@ -734,6 +734,14 @@ export const folderFor = (kind: EntityKind) => folders[kind];
  */
 export const SHARED_FOLDER = "factions";
 export const ENTITY_FOLDERS = Object.values(folders);
+export const directFileIn = (path: string, folders: readonly string[]) => {
+  const slash = path.lastIndexOf("/");
+  return (
+    slash > 0 && path.endsWith(".md") && folders.includes(path.slice(0, slash))
+  );
+};
+export const isEntityPath = (path: string) =>
+  directFileIn(path, ENTITY_FOLDERS);
 export const kindForFolder = (folder: string): EntityKind | undefined =>
   ENTITY_KINDS.find((k) => folders[k] === folder);
 
