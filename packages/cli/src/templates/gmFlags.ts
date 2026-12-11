@@ -1,13 +1,4 @@
-// Every command path of the real command tree, and what --gm means on it: gm-flags.test.ts checks the
-// table against the tree, and view-coverage.test.ts derives the read commands from it.
-import { command } from "../src/commands.ts";
-
-interface Node {
-  buildHelpDoc(path: string[]): {
-    flags: { name: string; description: unknown }[];
-  };
-  subcommands: { commands: (Node & { name: string })[] }[];
-}
+import { MODULES } from "@bardo/core";
 
 /** What --gm means on a command, if it takes one; and whether it takes --gm-reply. */
 export type Flags = {
@@ -20,7 +11,7 @@ const VIEW = { gm: "view", reply: false } as const;
 const REPLY = { gm: null, reply: true } as const;
 const NONE = { gm: null, reply: false } as const;
 
-export const FLAGS: Readonly<Record<string, Flags>> = {
+export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   // read-only views: --gm is the GM's view
   "": NONE,
   brief: VIEW,
@@ -185,22 +176,30 @@ export const FLAGS: Readonly<Record<string, Flags>> = {
   overrule: REPLY,
 };
 
-const described = (d: unknown) => JSON.stringify(d ?? "");
-
-export const walked = () => {
-  const out = new Map<string, Map<string, string>>();
-  const walk = (c: Node, path: string[]) => {
-    out.set(
-      path.join(" "),
-      new Map(
-        c
-          .buildHelpDoc(path)
-          .flags.map((f) => [f.name, described(f.description)] as const),
-      ),
+const moduleOf = (key: string) => {
+  const words = key.split(" ");
+  for (let n = words.length; n > 0; n--) {
+    const owner = MODULES.find((m) =>
+      m.commands.includes(words.slice(0, n).join(" ")),
     );
-    for (const g of c.subcommands)
-      for (const s of g.commands) walk(s, [...path, s.name]);
-  };
-  walk(command as unknown as Node, []);
-  return out;
+    if (owner) return owner.id;
+  }
+  return "core";
 };
+
+/** The changes that take the flag, for the modules that are on (the core's alone with none). */
+export const changesTaking = (
+  flag: "secret" | "reply",
+  on: (module: string) => boolean,
+  only?: readonly string[],
+) =>
+  Object.entries(GM_FLAGS)
+    .filter(([, f]) => (flag === "secret" ? f.gm === "secret" : f.reply))
+    .map(([key]) => key)
+    .filter((key) => only === undefined || only.includes(key))
+    .filter((key) => {
+      const owner = moduleOf(key);
+      return owner === "core" || on(owner);
+    })
+    .map((key) => `\`${key}\``)
+    .join(", ");

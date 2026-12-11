@@ -1,8 +1,10 @@
 // The twin tests (noninterference/play.ts) compare every player view between two games that differ
 // only in what is hidden. Their list of views is kept by hand, so this derives the read commands
-// from the command tree (gm-flags-table.ts) and fails when one has no view in the list (#197).
+// from GM_FLAGS (src/templates/gmFlags.ts, which gm-flags.test.ts checks against the command tree)
+// and fails when one has no view in the list (#197).
 import { describe, expect, it } from "vitest";
-import { FLAGS, walked } from "./gm-flags-table.ts";
+import { GM_FLAGS as FLAGS } from "../src/templates/gmFlags.ts";
+import { walked } from "./command-tree.ts";
 import { M13_VIEWS, VIEWS } from "./noninterference/play.ts";
 
 /** Commands with no --gm that only read or show: each needs a twin view. */

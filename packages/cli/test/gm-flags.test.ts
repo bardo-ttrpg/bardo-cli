@@ -7,18 +7,19 @@ import { join } from "node:path";
 import { EXIT_CODES, MODULE_IDS } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { command } from "../src/commands.ts";
+import { GM_FLAGS } from "../src/templates/gmFlags.ts";
 import { guideAll } from "../src/templates/guide.ts";
 import { GM_REPLY_HINT, takesGmReply, usageMessage } from "../src/usage.ts";
-import { FLAGS, walked } from "./gm-flags-table.ts";
+import { walked } from "./command-tree.ts";
 import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 describe("--gm and --gm-reply mean one thing each (review m10b P3-3)", () => {
   const commands = walked();
   it("the list names every command", () => {
-    expect([...commands.keys()].sort()).toEqual(Object.keys(FLAGS).sort());
+    expect([...commands.keys()].sort()).toEqual(Object.keys(GM_FLAGS).sort());
   });
-  for (const [name, want] of Object.entries(FLAGS))
+  for (const [name, want] of Object.entries(GM_FLAGS))
     it(`${name || "bardo"}: ${want.gm === null ? "no --gm" : `--gm (${want.gm})`}${want.reply ? ", --gm-reply" : ""}`, () => {
       const flags = commands.get(name) ?? new Map<string, string>();
       expect(flags.has("gm"), "--gm").toBe(want.gm !== null);
@@ -158,15 +159,46 @@ describe("known issues C and D (M10b leftovers)", () => {
     },
     60_000 * SLOW,
   );
-  it("D: the guide's command rows of every change with a secret --gm list [--gm-reply]", () => {
-    const guide = guideAll("X", MODULE_IDS);
-    for (const [name, want] of Object.entries(FLAGS)) {
-      if (want.gm !== "secret" || !want.reply) continue;
-      const rows = guide
-        .split("\n")
-        .filter((l) => l.startsWith(`| \`bardo ${name} `));
-      expect(rows.length, name).toBeGreaterThan(0);
-      for (const row of rows) expect(row, name).toContain("[--gm-reply]");
+  it("D: the guide's command table shows --gm and --gm-reply on a command exactly when it takes them", () => {
+    const commands = walked();
+    const names = new Set(commands.keys());
+    const seen = new Map<string, { gm: boolean; reply: boolean }>();
+    for (const line of guideAll("X", MODULE_IDS).split("\n")) {
+      if (!line.startsWith("| `bardo ")) continue;
+      const cell = line.slice(0, line.indexOf("` | ") + 1);
+      for (const [, found] of cell.matchAll(/`(bardo [^`]+)`/g)) {
+        const span = found ?? "";
+        let key = "";
+        let path = "";
+        for (const word of span.split(" ").slice(1)) {
+          const w = word.match(/^[a-z][a-z-]*/)?.[0];
+          if (w === undefined) break;
+          path = path ? `${path} ${w}` : w;
+          if (names.has(path)) key = path;
+          if (w !== word) break;
+        }
+        expect(key, span).not.toBe("");
+        const was = seen.get(key) ?? { gm: false, reply: false };
+        seen.set(key, {
+          gm: was.gm || /--gm(?![-\w])/.test(span),
+          reply: was.reply || span.includes("--gm-reply"),
+        });
+      }
     }
+    const wrong: string[] = [];
+    for (const [key, shown] of seen) {
+      const flags = commands.get(key) ?? new Map<string, string>();
+      if (shown.gm !== flags.has("gm")) wrong.push(`${key}: --gm`);
+      if (shown.reply !== flags.has("gm-reply"))
+        wrong.push(`${key}: --gm-reply`);
+    }
+    const rowFor = (key: string) =>
+      seen.has(key) ||
+      seen.has(`${key} list`) ||
+      (key.endsWith(" list") && seen.has(key.slice(0, -5)));
+    for (const [key, flags] of commands)
+      if ((flags.has("gm") || flags.has("gm-reply")) && !rowFor(key))
+        wrong.push(`${key}: no row`);
+    expect(wrong).toEqual([]);
   });
 });
