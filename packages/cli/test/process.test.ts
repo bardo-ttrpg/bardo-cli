@@ -101,6 +101,53 @@ describe("concurrency", () => {
     },
     60_000 * SLOW,
   );
+
+  const together = (dir: string, argv: string[], n: number) =>
+    Promise.all(
+      Array.from({ length: n }, () =>
+        bardoBinAsync(dir, argv, {
+          BARDO_TESTING: "1",
+          BARDO_LOCK_WAIT_MS: "30000",
+        }),
+      ),
+    );
+  const pausesOf = (dir: string, action: string) =>
+    lines(join(dir, ".bardo/events.jsonl")).filter(
+      (e) => e.command === "pause" && e.data?.action === action,
+    ).length;
+
+  it(
+    "parallel pause and resume commands each record one event (#196)",
+    async () => {
+      const dir = campaign();
+      bardoBin(dir, ["record", "One."]);
+      const paused = await together(dir, ["pause"], 4);
+      for (const r of paused) expect(r.code, r.stderr + r.stdout).toBe(0);
+      expect(pausesOf(dir, "pause")).toBe(1);
+      const resumed = await together(dir, ["resume"], 4);
+      for (const r of resumed) expect(r.code, r.stderr + r.stdout).toBe(0);
+      expect(pausesOf(dir, "resume")).toBe(1);
+    },
+    60_000 * SLOW,
+  );
+
+  it(
+    "parallel gm rolls of one expression each get the REROLL warning but the first (#216)",
+    async () => {
+      const dir = campaign();
+      const runs = await together(
+        dir,
+        ["roll", "1d20", "--gm", "--reason", "same", "--json"],
+        4,
+      );
+      for (const r of runs) expect(r.code, r.stderr + r.stdout).toBe(0);
+      const rerolls = runs.filter((r) =>
+        JSON.stringify(r.json?.warnings ?? []).includes("REROLL"),
+      );
+      expect(rerolls).toHaveLength(3);
+    },
+    60_000 * SLOW,
+  );
 });
 
 describe("crash recovery", () => {
