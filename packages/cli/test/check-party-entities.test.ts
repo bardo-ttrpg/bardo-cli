@@ -348,7 +348,7 @@ describe("check's party view and entity files the party does not know", () => {
     }
     const r = await bardoIn(dir, "check", "--json");
     const data = (
-      r.json as { data: { errors: unknown[]; warnings: unknown[] } }
+      r.json as unknown as { data: { errors: unknown[]; warnings: unknown[] } }
     ).data;
     const issues = [...data.errors, ...data.warnings] as {
       code: string;
