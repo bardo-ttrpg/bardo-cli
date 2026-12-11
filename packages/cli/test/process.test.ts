@@ -216,6 +216,64 @@ describe("crash recovery", () => {
     },
     120_000 * SLOW,
   );
+
+  // The replay is meant to be safe to repeat (#194): stop the command that recovers, too, at every
+  // step, and let a third finish. Each of the 49 pairs must end as an uninterrupted run does.
+  const first = [
+    "journal",
+    "undo",
+    "files",
+    "index",
+    "state",
+    "events",
+    "dice",
+  ];
+  const second = ["undo", "files", "index", "state", "events", "dice", "clear"];
+  it.each(first)(
+    "a command stopped at %s, then the command that recovers it stopped at any step, then a third",
+    (a) => {
+      const reference = campaign();
+      for (const argv of [
+        ["roll", "2d6", "--reason", "warm-up"],
+        turn,
+        ["roll", "1d6", "--reason", "after"],
+      ])
+        expect(bardoBin(reference, argv).code).toBe(0);
+      const want = snapshot(reference);
+      const wantLog = logOf(reference);
+      for (const b of second) {
+        const dir = campaign();
+        expect(bardoBin(dir, ["roll", "2d6", "--reason", "warm-up"]).code).toBe(
+          0,
+        );
+        const crashed = bardoBin(dir, turn, {
+          BARDO_TESTING: "1",
+          BARDO_TEST_FAULT: a,
+        });
+        expect(crashed.code, `crash at ${a}`).toBe(86);
+        const again = bardoBin(dir, ["roll", "1d6", "--reason", "after"], {
+          BARDO_TESTING: "1",
+          BARDO_TEST_FAULT: b,
+        });
+        expect(again.code, `${a} then ${b}`).toBe(86);
+        const third = bardoBin(dir, ["roll", "1d6", "--reason", "after"]);
+        expect(third.code, `${a} then ${b}: ${third.stderr}`).toBe(0);
+        expect(existsSync(join(dir, ".bardo/pending.json")), `${a} ${b}`).toBe(
+          false,
+        );
+        expect(snapshot(dir), `${a} then ${b}`).toEqual(want);
+        expect(logOf(dir), `${a} then ${b}`).toEqual({
+          events: wantLog.events,
+          dice: wantLog.dice,
+        });
+        expect(
+          bardoBin(dir, ["check", "--json"]).json,
+          `${a} ${b}`,
+        ).toMatchObject({ ok: true, data: { errors: [] } });
+      }
+    },
+    120_000 * SLOW,
+  );
 });
 
 describe("lock", () => {
