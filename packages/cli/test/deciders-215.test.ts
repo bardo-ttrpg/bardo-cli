@@ -178,3 +178,24 @@ describe("buy grows only a stack that is still as a purchase writes it", () => {
     },
   );
 });
+
+describe("creation by rule keeps the type of the rule's facts", () => {
+  it("a quoted number or boolean stays text, a number stays a number", async () => {
+    const dir = campaign();
+    writeFileSync(
+      join(dir, "rules/making.md"),
+      `---\nbardo: creation\nid: making\nstats:\n  - grit: 2d6\nfacts:\n  - badge: "007"\n  - sworn: "true"\n  - rank: 3\n  - vowed: true\n---\n\nRoll.\n`,
+    );
+    const r = await bardoIn(dir, "create", "ana", "Ana");
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    const facts = parseEntityFile(
+      readFileSync(join(dir, "characters/ana.md"), "utf8"),
+    ).header?.facts;
+    expect(facts).toMatchObject({
+      badge: "007",
+      sworn: "true",
+      rank: 3,
+      vowed: true,
+    });
+  });
+});

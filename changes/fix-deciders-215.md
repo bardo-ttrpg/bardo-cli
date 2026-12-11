@@ -3,3 +3,4 @@
 - `bardo encounter add --from` with conditions or a chance, and `bardo create --assign` with `--at`, `--text` or `--by-rule`, are refused with `USAGE` instead of dropping the flags in silence (#215).
 - A quest step completed by solving a puzzle counts as the quest moving: `bardo check` no longer warns `QUEST_STALLED` right after it, in the GM's view and the party's (#215).
 - `bardo buy` grows a carried stack of the good only while it is still exactly as a purchase wrote it; a stack with a condition, counter, fact or text of its own stays as it is and the purchase makes a new thing (#215).
+- Character creation by a rule gives the character the rule's facts with the type and spelling the rule file gives them: `badge: "007"` stays the text `007` and `sworn: "true"` stays text, no longer a number or a boolean (#215).
