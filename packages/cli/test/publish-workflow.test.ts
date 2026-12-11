@@ -315,6 +315,16 @@ describe("the CI path filter", () => {
         expect(job.replace(/#.*$/gm, ""), id).not.toMatch(/macos-latest/);
   });
 
+  it("gives check-macos the same steps as check, so the two cannot drift apart", () => {
+    const all = jobs();
+    const steps = (id: string) => {
+      const job = all.get(id) ?? "";
+      expect(job, id).toContain("\n    steps:\n");
+      return job.slice(job.indexOf("\n    steps:\n")).trimEnd();
+    };
+    expect(steps("check-macos")).toBe(steps("check"));
+  });
+
   it("fails ci-ok closed: a skipped macOS job passes on a push only, a failed or cancelled one never", () => {
     // results in needs order: changes, check, check-macos, standalone, oldest-node
     const pushed = ["success", "success", "skipped", "success", "success"];
