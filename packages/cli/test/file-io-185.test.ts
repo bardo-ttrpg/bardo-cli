@@ -37,8 +37,7 @@ const outside = () => {
 };
 // Windows has no named pipes in the file system: Git Bash's mkfifo makes a file Node does not see as one
 const fifo = (path: string) =>
-  process.platform !== "win32" &&
-  spawnBounded("mkfifo", [path]).status === 0;
+  process.platform !== "win32" && spawnBounded("mkfifo", [path]).status === 0;
 const codeOf = (r: ReturnType<typeof bardoBin>) =>
   (r.json?.error as { code?: string; message?: string } | undefined) ?? {};
 
