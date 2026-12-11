@@ -367,7 +367,8 @@ describe("known issues C and D (M10b leftovers)", () => {
     for (const line of guideAll("X", MODULE_IDS).split("\n")) {
       if (!line.startsWith("| `bardo ")) continue;
       const cell = line.slice(0, line.indexOf("` | ") + 1);
-      for (const [, span] of cell.matchAll(/`(bardo [^`]+)`/g)) {
+      for (const [, found] of cell.matchAll(/`(bardo [^`]+)`/g)) {
+        const span = found ?? "";
         let key = "";
         let path = "";
         for (const word of span.split(" ").slice(1)) {
