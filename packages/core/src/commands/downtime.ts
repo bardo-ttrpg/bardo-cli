@@ -161,7 +161,7 @@ const asRule = (check: Rule, a: ActivityRule, periods: number): Rule => ({
           ]
         : [],
     ),
-    ...a.results,
+    ...Array.from({ length: periods }, () => a.results).flat(),
   ],
 });
 
@@ -293,7 +293,7 @@ export function decideDowntime(
     const self = entities.get(d0.header.id) ?? d0;
     const stats0 = statsOf(names, self);
     if (isRefusal(stats0)) return stats0;
-    // every period's cost, paid from what there is now; every band's results, once
+    // every period's cost, paid from what there is now; every band's results, every period
     const all = effectsRefusal(
       asRule(check, a, periods),
       self,
