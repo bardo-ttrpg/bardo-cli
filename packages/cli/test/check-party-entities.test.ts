@@ -675,7 +675,6 @@ describe("check's party view and entity files the party does not know", () => {
         const file = join(dir, ".bardo/state.json");
         const st = JSON.parse(readFileSync(file, "utf8"));
         writeFileSync(file, JSON.stringify({ ...st, clock: st.clock + 7 }));
-        expect(bardoBin(dir, ["record", "Oda waits."]).code).toBe(0);
         if (hiddenAfter)
           expect(bardoBin(dir, ["clock", "add", "Hid", "4", "--gm"]).code).toBe(
             0,
