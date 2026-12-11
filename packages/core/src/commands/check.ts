@@ -162,7 +162,11 @@ export interface CheckReport {
   }[];
   /** The paths of the GM-only tables, which a party view names only as GM_TABLE. */
   readonly gmTablePaths: readonly string[];
+  /** Hand-edited entity files a party view does not know (set by the CLI): shown as GM_ENTITY. */
+  readonly withheldPaths?: readonly string[];
 }
+
+export const GM_ENTITY = "an entity file";
 
 export const TRACKED_FOLDERS = [
   "characters",

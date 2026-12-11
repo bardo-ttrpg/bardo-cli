@@ -15,9 +15,11 @@ import {
   type ErrorCode,
   type EventLine,
   eventContext,
+  GM_ENTITY,
   GM_TABLE,
   imageMatches,
   isCurrentGuide,
+  isEntityPath,
   isModuleOn,
   isRecord,
   isRefusedPath,
@@ -212,12 +214,26 @@ const campaignReport = (store: Store, gm: boolean) =>
     const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines, gm);
     const secret = gm ? yield* secretIssues(store) : [];
+    const party = gm ? null : yield* partyCounts(store, report.counts);
+    const withheld = (path: string) =>
+      party !== null &&
+      report.handEdits.some((h) => h.path === path) &&
+      !entityPathShown(path, party.known);
     return {
       ...report,
-      counts: gm ? report.counts : yield* partyCounts(store, report.counts),
+      counts: party ? party.counts : report.counts,
+      withheldPaths: report.handEdits.map((h) => h.path).filter(withheld),
       errors: [...refused, ...unwritable, ...report.errors, ...story.errors],
       warnings: [
-        ...report.warnings,
+        ...report.warnings.map((w) =>
+          w.code === "HAND_EDIT" && w.path !== undefined && withheld(w.path)
+            ? {
+                ...w,
+                message: `${w.message} (bardo check --gm names the file.)`,
+                path: GM_ENTITY,
+              }
+            : w,
+        ),
         ...story.warnings,
         ...state,
         ...secret,
@@ -326,11 +342,19 @@ const partyCounts = (store: Store, counts: CheckReport["counts"]) => {
   const { entities: _all, claims: _held, events: _logged, ...rest } = counts;
   // check reports a campaign that does not read: then none of the three is shown
   return Effect.result(knownCounts(store)).pipe(
-    Effect.map((r) =>
-      r._tag === "Success" && r.success ? { ...r.success, ...rest } : rest,
-    ),
+    Effect.map((r) => {
+      if (r._tag !== "Success" || !r.success)
+        return { counts: rest, known: null };
+      const { ids, ...shown } = r.success;
+      return { counts: { ...shown, ...rest }, known: ids };
+    }),
   );
 };
+
+/** An entity file's path, but the party's own: one it knows keeps its path, others are withheld. */
+const entityPathShown = (path: string, known: ReadonlySet<string> | null) =>
+  !isEntityPath(path) ||
+  (known?.has(path.slice(path.indexOf("/") + 1, -".md".length)) ?? false);
 
 const knownCounts = (store: Store) =>
   Effect.gen(function* () {
@@ -360,6 +384,7 @@ const knownCounts = (store: Store) =>
       claims: party.claims as readonly Claim[],
     });
     return {
+      ids: known,
       entities: known.size,
       claims: claims.length,
       events: thatLog.filter((e) => e.sight.line !== null).length,
@@ -942,7 +967,9 @@ export const check = Command.make(
               accepted: report.handEdits.map((h) =>
                 !input.gm && report.gmTablePaths.includes(h.path)
                   ? GM_TABLE
-                  : h.path,
+                  : report.withheldPaths?.includes(h.path)
+                    ? GM_ENTITY
+                    : h.path,
               ),
             },
             (d) =>

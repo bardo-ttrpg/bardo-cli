@@ -443,13 +443,69 @@ describe("factions", () => {
       ).toMatchObject({ data: { accepted: ["factions/red-hand.md"] } });
       expect(await warned()).toEqual([]);
       rmSync(path);
-      expect(await warned()).toEqual([
-        expect.objectContaining({
-          code: "HAND_EDIT",
-          path: "factions/red-hand.md",
-        }),
-      ]);
+      expect((await bardoIn(dir, "check", "--gm", "--json")).stdout).toContain(
+        "factions/red-hand.md",
+      );
     },
     90_000 * SLOW,
+  );
+  it(
+    "check's party view never names an entity file the party does not know, edited or deleted, and --gm does",
+    async () => {
+      const kinds = [
+        ["faction", "factions"],
+        ["place", "places"],
+        ["npc", "npcs"],
+      ] as const;
+      for (const [kind, folder] of kinds) {
+        for (const act of ["edit", "delete", "accept"] as const) {
+          const outs: string[][] = [];
+          for (const name of ["Hidden Cabal", "Sunken Order"]) {
+            const dir = await campaign();
+            if (kind === "place") await ok(dir, "module", "on", "exploration");
+            await ok(
+              dir,
+              "add",
+              kind,
+              name,
+              ...(kind === "npc" ? ["--at", "old-mill"] : ["--gm"]),
+            );
+            const id = name.toLowerCase().replace(" ", "-");
+            const path = join(dir, folder, `${id}.md`);
+            if (act === "delete") rmSync(path);
+            else writeFileSync(path, `${readFileSync(path, "utf8")}\nx\n`);
+            const run = (...a: string[]) =>
+              act === "accept"
+                ? bardoIn(dir, "check", "--accept", ...a)
+                : bardoIn(dir, "check", ...a);
+            const text = await run();
+            const json = act === "accept" ? text : await run("--json");
+            const gm = await bardoIn(dir, "check", "--gm");
+            if (act !== "accept")
+              expect(gm.stdout).toContain(`${folder}/${id}`);
+            const party =
+              act === "accept"
+                ? [text.stdout]
+                : [text.stdout, JSON.stringify(json.json)];
+            for (const o of party) {
+              expect(o).not.toContain(id);
+              expect(o).not.toContain(name);
+              expect(o).toContain(
+                act === "accept"
+                  ? "an entity file"
+                  : "bardo check --gm names the file",
+              );
+            }
+            if (act === "accept") {
+              const h = await bardoIn(dir, "history", "-n", "5", "--json");
+              expect(JSON.stringify(h.json)).not.toContain(id);
+            }
+            outs.push(party);
+          }
+          expect(outs[0], `${kind} ${act}`).toEqual(outs[1]);
+        }
+      }
+    },
+    300_000 * SLOW,
   );
 });
