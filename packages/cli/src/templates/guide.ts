@@ -668,7 +668,7 @@ A new campaign starts in setup: until \`bardo setup done\`, Bardo refuses the co
 5. Build the world and the characters from the answers (see "Building the world"), and add the main quest from the length-and-goal answer: \`bardo quest add "<title>" --kind main --goal "<goal>"\`.
 6. Run \`bardo setup done\`. While it refuses (\`SETUP_INCOMPLETE\`), do what it lists. Then open the game with the opening answer.
 
-Before you record the modules, limits or party answer, and before any roll for character creation, read \`bardo guide session-zero\`.`;
+Before any roll for character creation, read \`bardo guide session-zero\`.`;
 
 const coreSafety = `## Safety
 
