@@ -1,7 +1,7 @@
 // A test that compares elapsed time with a number goes through packages/core/test/timing.ts
 // (skipTiming, budget, fastest), so that Stryker, coverage and slow runners do not fail it (#200).
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -102,7 +102,7 @@ describe("wall-clock assertions go through the shared timing helpers", () => {
 
   it("no test measures elapsed time without the helpers, unless listed with a reason", () => {
     const unguarded = allTests().flatMap((f) => {
-      const rel = relative(ROOT, f);
+      const rel = relative(ROOT, f).replaceAll(sep, "/");
       if (rel === "packages/core/test/timing.ts") return [];
       return unguardedLines(readFileSync(f, "utf8")).map(
         (line) => `${rel}: ${line}`,
