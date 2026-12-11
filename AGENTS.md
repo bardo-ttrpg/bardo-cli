@@ -21,7 +21,7 @@ These four have an `AGENTS.md` of their own (`packages/core`, `packages/cli`, `p
 - Every change comes with tests, written first and seen to fail, and property tests (fast-check) where an invariant matters.
 - Test seams exist only in the test build (`packages/cli/dist-test/`, made by `pnpm build`, never published; the process tests run it) and work only when `BARDO_TESTING=1` is also set: `BARDO_TEST_FAULT=<step>` exits the process after that commit step (`lock-temp`, after a lock file's temp file is written and before it is linked into place; `lock`, `journal`, `undo`, `files`, `index`, `state`, `events`, `dice`, `clear`; `upgrade-<step>` for the same step of a format-1 campaign's upgrade), `BARDO_TEST_FAULT=render` makes a command's text output fail after its commit, `BARDO_LOCK_WAIT_MS=<ms>` sets the 5 s lock wait (shorter, or longer where a test queues many commands), and `BARDO_INDEX_SETTLE_MS=<ms>` shortens the 2 s a file must stand unchanged before the entity index trusts its stamp. They are for the process tests only and are not mentioned in the campaign guide.
 - Keep commands thin: load, decide in core, commit.
-- Never commit rulebook text, private test material (`private/`) or secrets.
+- Never commit rulebook text, private test material (`private/`) or secrets. Write rules in your own words: the playtest `no-book-text` check looks for copied rulebook text in tracked files.
 - Comments that only restate the code go. A comment that guards an invariant (secrecy, undo, locking, rulebook text) is turned into a test before it is deleted, never just deleted.
 
 ## Pull requests

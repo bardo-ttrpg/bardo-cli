@@ -3,7 +3,7 @@
 //   node scripts/mutation-floor.ts <source file> [reports/mutation/mutation.json]
 // The score is Stryker's own: killed and timed out mutants over those and the survivors and the ones
 // no test covers. Mutants Stryker ignored (static ones) and ones that did not compile are left out.
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export type Floors = Record<string, { reached: number | null; floor: number }>;
@@ -39,6 +39,10 @@ if (
 ) {
   const [file, path = "reports/mutation/mutation.json"] = process.argv.slice(2);
   if (file === undefined) throw new Error("usage: mutation-floor.ts <file>");
+  if (!existsSync(path)) {
+    console.log(`${file}: no report at ${path}: Stryker did not finish`);
+    process.exit(1);
+  }
   const { score, floor, ok } = verdict(
     JSON.parse(readFileSync(path, "utf8")),
     file,

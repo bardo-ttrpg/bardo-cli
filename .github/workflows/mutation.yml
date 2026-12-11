@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: mutation-${{ github.ref }}
-  cancel-in-progress: true
+  group: mutation
+  cancel-in-progress: false
 
 jobs:
   mutate:
@@ -23,15 +23,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        file:
-          - packages/core/src/views/lens.ts
-          - packages/core/src/secrets.ts
-          - packages/cli/src/boundary.ts
-          - packages/cli/src/store.ts
-          - packages/cli/src/journal.ts
-          - packages/cli/src/guideSync.ts
-          - packages/cli/src/lock.ts
-          - packages/cli/src/recovery.ts
+        include:
+          - file: packages/core/src/views/lens.ts
+            name: lens
+          - file: packages/core/src/secrets.ts
+            name: secrets
+          - file: packages/cli/src/boundary.ts
+            name: boundary
+          - file: packages/cli/src/store.ts
+            name: store
+          - file: packages/cli/src/journal.ts
+            name: journal
+          - file: packages/cli/src/guideSync.ts
+            name: guideSync
+          - file: packages/cli/src/lock.ts
+            name: lock
+          - file: packages/cli/src/recovery.ts
+            name: recovery
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,5 +51,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec stryker run --mutate ${{ matrix.file }} --ignoreStatic --dryRunTimeoutMinutes 30 --reporters json,clear-text
-      - run: node packages/cli/scripts/mutation-floor.ts ${{ matrix.file }}
+      - name: Stryker
+        timeout-minutes: 320
+        run: pnpm exec stryker run --mutate ${{ matrix.file }} --ignoreStatic --dryRunTimeoutMinutes 30 --reporters json,clear-text
+      - name: Floor
+        if: ${{ !cancelled() }}
+        run: node packages/cli/scripts/mutation-floor.ts ${{ matrix.file }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-${{ matrix.name }}
+          path: reports/mutation/mutation.json
+          if-no-files-found: ignore

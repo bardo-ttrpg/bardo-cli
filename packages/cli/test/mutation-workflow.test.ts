@@ -39,8 +39,26 @@ describe("the mutation workflow", () => {
     expect(WORKFLOW).not.toMatch(/\|\| *true|continue-on-error/);
   });
 
+  it("never cancels a run, keeps the report and gives Stryker less time than the job", () => {
+    expect(WORKFLOW).toMatch(
+      /concurrency:\n {2}group: mutation\n {2}cancel-in-progress: false\n/,
+    );
+    const job = Number(WORKFLOW.match(/\n {4}timeout-minutes: (\d+)/)?.[1]);
+    const stryker = Number(
+      WORKFLOW.match(/name: Stryker\n {8}timeout-minutes: (\d+)/)?.[1],
+    );
+    expect(stryker).toBeGreaterThan(0);
+    expect(stryker).toBeLessThan(job);
+    expect(WORKFLOW).toMatch(/name: Floor\n {8}if: \$\{\{ !cancelled\(\) \}\}/);
+    expect(WORKFLOW).toMatch(
+      /actions\/upload-artifact@[0-9a-f]{40} # v[\d.]+\n {8}if: always\(\)\n {8}with:\n {10}name: mutation-\$\{\{ matrix\.name \}\}\n {10}path: reports\/mutation\/mutation\.json\n/,
+    );
+  });
+
   it("has a job for each file in the floor table, and the table has each mutated file", () => {
-    const matrix = [...WORKFLOW.matchAll(/^ {10}- (\S+)$/gm)].map((m) => m[1]);
+    const matrix = [...WORKFLOW.matchAll(/^ {10}- file: (\S+)$/gm)].map(
+      (m) => m[1],
+    );
     expect(matrix.sort()).toEqual(Object.keys(FLOORS).sort());
     expect(Object.keys(FLOORS).sort()).toEqual([...STRYKER.mutate].sort());
   });

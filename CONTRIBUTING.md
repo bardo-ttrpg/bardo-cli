@@ -4,18 +4,18 @@ Bardo is an MIT-licensed, local, file-based CLI that turns coding agents into ta
 
 ## Set up
 
-You need Node.js 22.18 or newer (the scripts run TypeScript files directly) and pnpm. Use pnpm and pnpx only, never npm or npx.
+You need Node.js 22.18 or newer (the scripts run TypeScript files directly) and pnpm. [`AGENTS.md`](AGENTS.md) has the rules to work by.
 
 ```sh
 pnpm install
 pnpm check
 ```
 
-`pnpm check` runs Biome, the type check, the build and the tests. It must pass before any merge; while working, run the test files you changed.
+`pnpm check` runs Biome, the type check, the build and the tests.
 
 ## Layout and rules
 
-[`AGENTS.md`](AGENTS.md) is the one home of the layout, the working rules, the pull request rules and the hard limits (never push to `main`, never force-push, only the owner pushes a tag or publishes, no rulebook text or `private/` material in a commit). It is written for coding agents and reads the same for people. The folders `packages/core`, `packages/cli`, `packages/mcp` and `tools/playtest` each have an `AGENTS.md` of their own. Each `CLAUDE.md` imports the `AGENTS.md` beside it. Project skills are in `.claude/skills/`; `.claude/THIRD_PARTY.md` has their sources and licences.
+[`AGENTS.md`](AGENTS.md) is the one home of the layout, the working rules, the pull request rules and the hard limits. It is written for coding agents and reads the same for people. The folders `packages/core`, `packages/cli`, `packages/mcp` and `tools/playtest` each have an `AGENTS.md` of their own. Each `CLAUDE.md` imports the `AGENTS.md` beside it. Project skills are in `.claude/skills/`; `.claude/THIRD_PARTY.md` has their sources and licences.
 
 ## Test tiers
 
@@ -31,22 +31,22 @@ pnpm check
 | `pnpm playtest:quick`                  | Every agent on your PATH, one script, 3 turns.                         | After a change to the guide, the shim or the sandbox.                                                                                                                                                                                                                                                                       |
 | `pnpm playtest:full`                   | Every agent on your PATH × three scripts, two passes in a row.         | Before a release, and after a change to the guide that quick runs cannot judge.                                                                                                                                                                                                                                             |
 
-The real-agent tiers need the agents installed and logged in, and run inside bubblewrap on Linux. `tools/playtest/README.md` has the details. Real agents never run in `pnpm check`.
+The real-agent tiers need the agents installed and logged in, and run inside bubblewrap on Linux. `tools/playtest/README.md` has the details.
 
 A playtest run is `pass`, `agent-fail` or `fail`. Every assertion is either a `bardo` assertion (a failure points at Bardo's own output or files) or an `agent` assertion (it measures how well the agent played). Only a failed `bardo` assertion is a `fail` and makes `pnpm playtest:full` exit 1. A run that fails only `agent` assertions is an `agent-fail`: it prints as a warning and the exit code stays 0. Read the warnings, since a weak agent can still show that the guide is unclear. The split fails closed: a narration leak is the agent's only when it is proven absent from everything Bardo printed for the player in the run, and a Bardo leak in any run fails its matrix cell even when later runs pass.
 
 ## Commits and branches
 
-Use a branch per change and small commits that name their files (never `git add -A`); `AGENTS.md` has the pull request rules. A pull request merges when its `ci-ok` check passes: that job waits for every other CI job and passes only when each passed, or was skipped because the change touched documentation alone (`packages/cli/scripts/ci-paths.ts` says which paths run the tests). The macOS jobs run on pull requests only, not on pushes to main (the organisation has few macOS runners); ci-ok accepts them skipped on a push, never on a pull request.
+Use a branch per change and small commits that name their files (never `git add -A`); `AGENTS.md` has the pull request rules. `ci-ok`, the check a merge needs, is described in `AGENTS.md`; `packages/cli/scripts/ci-paths.ts` says which paths run the tests. The macOS jobs run on pull requests only, not on pushes to main (the organisation has few macOS runners); ci-ok accepts them skipped on a push, never on a pull request.
 
 ## Releasing
 
 `.github/workflows/publish.yml` publishes `@bardo-ttrpg/cli` when a tag `v<version>` is pushed. It refuses a tag that is not the version in `packages/cli/package.json`, or whose commit is not on `main`, runs `pnpm release --check` (the changelog has the version's section and links, and `changes/` is empty), waits for `ci-ok` to pass on the tagged commit (it does not run the tests again: the suite outgrew a 30-minute job), builds and plays the program, then runs `pnpm publish`. It holds no npm token: npm trusted publishing gives it a short-lived one, and npm adds provenance, which needs the repository to be public.
 
-1. Run `pnpm release <x.y.z>`: it sets the version in the eight places (`packages/cli/package.json`, `plugin.json`, `plugins/bardo/.claude-plugin/plugin.json`, `gemini-extension.json`, `packages/mcp/package.json`, `server.json` twice, `mcpb/manifest.json`), folds the notes in `changes/` into the CHANGELOG and removes them, and cuts `## [x.y.z] – YYYY-MM-DD` below an empty `## [Unreleased]` with its links. Read the CHANGELOG, then merge to `main` through the release's pull request.
+1. Run `pnpm release <x.y.z>`: it sets the version in the eight places (`packages/cli/package.json`, `plugin.json`, `plugins/bardo/.claude-plugin/plugin.json`, `gemini-extension.json`, `packages/mcp/package.json`, `server.json` twice, `packages/mcp/mcpb/manifest.json`), folds the notes in `changes/` into the CHANGELOG and removes them, and cuts `## [x.y.z] – YYYY-MM-DD` below an empty `## [Unreleased]` with its links. Read the CHANGELOG, then merge to `main` through the release's pull request.
 2. Tag that commit `v<version>` once its CI on `main` has passed, and push the tag. The workflow refuses a tag whose commit is not on `main`.
 
-The same tag runs `.github/workflows/standalone.yml`, which builds `bardo` as one program with Node.js inside (a Node single executable application, `packages/cli/scripts/standalone.ts`) on each system it is for, plays it there (`scripts/smoke.ts`), and attaches the five archives and `SHA256SUMS` to the tag's GitHub release, making the release if there is none yet, never as the latest. The install scripts on bardo.gg download them from the latest release when a player has no Node.js. CI builds and plays it on Linux and Windows for every change, and on macOS for every pull request. It needs Node 26, the exact version pinned in both workflows; that Node is what the programs carry, so bump it for Node security releases.
+The same tag runs `.github/workflows/standalone.yml`, which builds `bardo` as one program with Node.js inside (a Node single executable application, `packages/cli/scripts/standalone.ts`) on each system it is for, plays it there (`packages/cli/scripts/smoke.ts`), and attaches the five archives and `SHA256SUMS` to the tag's GitHub release, making the release if there is none yet, never as the latest. The install scripts on bardo.gg download them from the latest release when a player has no Node.js. CI builds and plays it on Linux and Windows for every change, and on macOS for every pull request. It needs Node 26, the exact version pinned in both workflows; that Node is what the programs carry, so bump it for Node security releases.
 
 The same tag runs `.github/workflows/publish-mcp.yml`, a workflow of its own so that it never holds back the CLI: it publishes `@bardo-ttrpg/mcp` to npm (trusted publishing, as above, with `publish-mcp.yml` as the trusted workflow), then to the official MCP Registry as `io.github.bardo-ttrpg/bardo` (GitHub OIDC, no secret), and attaches `bardo.mcpb` to the tag's GitHub release, making the release if there is none yet. Its last job marks the release the latest once the CLI is on npm and `bardo.mcpb`, the five archives and `SHA256SUMS` are attached; if anything fails, the previous release stays the latest.
 
