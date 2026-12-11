@@ -162,11 +162,7 @@ export interface CheckReport {
   }[];
   /** The paths of the GM-only tables, which a party view names only as GM_TABLE. */
   readonly gmTablePaths: readonly string[];
-  /** Hand-edited entity files a party view does not know (set by the CLI): shown as GM_ENTITY. */
-  readonly withheldPaths?: readonly string[];
 }
-
-export const GM_ENTITY = "a campaign file";
 
 export const TRACKED_FOLDERS = [
   "characters",
@@ -1078,13 +1074,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
   for (const n of input.events.bad)
     err(
       "BAD_LOG",
-      `Line ${n} of the event log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
+      `${input.gm === true ? `Line ${n}` : "A line"} of the event log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
       ".bardo/events.jsonl",
     );
   for (const n of input.dice.bad)
     err(
       "BAD_LOG",
-      `Line ${n} of the dice log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
+      `${input.gm === true ? `Line ${n}` : "A line"} of the dice log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
       ".bardo/dice.jsonl",
     );
   const seqs = input.events.lines.map((e) => e.seq);

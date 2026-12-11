@@ -449,7 +449,7 @@ describe("errors and envelopes", () => {
       error: { code: "CHECK_FAILED" },
       data: { errors: [{ code: "BAD_FILE", path: "npcs/hollis.md" }] },
     });
-    const accept = await bardoIn(dir, "check", "--accept", "--json");
+    const accept = await bardoIn(dir, "check", "--accept", "--gm", "--json");
     expect(accept.code).toBe(2);
     expect(accept.json).toMatchObject({ error: { code: "CHECK_FAILED" } });
   });
@@ -1850,8 +1850,11 @@ describe("hidden identities stay out of ids and paths", () => {
       data: { warnings: { code: string; path?: string; message: string }[] };
     };
     const hits = c.data.warnings.filter((x) => x.code === "ENTITY_FILE_ISSUE");
-    expect(hits.map((x) => x.path)).toEqual(["a campaign file"]);
+    expect(hits).toEqual([]);
     expect(JSON.stringify(c)).not.toMatch(/duchess|midnight/i);
+    expect((await bardoIn(dir, "check", "--gm")).stdout).toContain(
+      "ID_REVEALS_NAME",
+    );
   });
 });
 

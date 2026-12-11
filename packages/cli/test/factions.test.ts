@@ -450,7 +450,7 @@ describe("factions", () => {
     90_000 * SLOW,
   );
   it(
-    "check's party view never names an entity file the party does not know, edited or deleted, and --gm does",
+    "check's party view says nothing of an entity file the party does not know, edited or deleted, and --gm names it",
     async () => {
       const kinds = [
         ["faction", "factions"],
@@ -490,10 +490,10 @@ describe("factions", () => {
             for (const o of party) {
               expect(o).not.toContain(id);
               expect(o).not.toContain(name);
-              expect(o).toContain(
-                act === "accept"
-                  ? "a campaign file"
-                  : "bardo check --gm names the file",
+              expect(o).not.toContain("HAND_EDIT");
+              expect(o).not.toContain("a campaign file");
+              expect(o).toMatch(
+                act === "accept" ? /Accepted 0/ : /0 warning|"warnings":\[\]/,
               );
             }
             if (act === "accept") {

@@ -1340,7 +1340,6 @@ describe("review r3 F2: check protects the names of every header that parses", (
     const outs = await collect(dir, [["check"]]);
     expect(leaked(outs, [/vesper/i, /ravenmark/i])).toEqual([]);
     const all = outs.map((o) => o.out).join("\n");
-    expect(all).toMatch(/ENTITY_FILE_ISSUE/);
     expect(all).not.toMatch(/DUPLICATE_ID|npcs\//);
   });
 });

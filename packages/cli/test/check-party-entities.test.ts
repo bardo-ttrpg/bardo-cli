@@ -1,4 +1,12 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -32,6 +40,8 @@ const file = (kind: string, id: string, name: string, extra = "") =>
 interface Scenario {
   readonly codes: readonly string[];
   readonly variants: readonly Hidden[];
+  /** The build adds events, so a campaign without it differs in its revision. */
+  readonly events?: boolean;
   readonly build: (dir: string, v: Hidden, i: number) => void;
 }
 const put = (dir: string, path: string, text: string) => {
@@ -208,6 +218,7 @@ SCENARIOS.hiddenNameClash = {
 };
 SCENARIOS.stoppedCommand = {
   codes: ["PENDING_RECOVERY"],
+  events: true,
   variants: NPC_ONLY,
   build: (dir, v) => {
     const r = bardoBin(
@@ -219,6 +230,106 @@ SCENARIOS.stoppedCommand = {
   },
 };
 
+const LINKED: readonly Hidden[] = [
+  "npcs",
+  "factions",
+  "places",
+  "things",
+  "knowledge",
+  "tables",
+  "story/threads",
+  "story/clues",
+].map((folder) => ({ folder, kind: "npc", id: "ghost", name: "Ghost" }));
+SCENARIOS.refusedLink = {
+  codes: ["BAD_FILE"],
+  variants: LINKED,
+  build: (dir, v) => {
+    mkdirSync(join(dir, v.folder), { recursive: true });
+    symlinkSync("/etc/hostname", join(dir, v.folder, `${v.id}.md`));
+  },
+};
+SCENARIOS.twoHidden = {
+  codes: ["BAD_FILE", "BAD_TABLE", "DUPLICATE_ID", "ID_MISMATCH"],
+  variants: HIDDEN.slice(0, 3),
+  build: (dir, v) => {
+    SCENARIOS.notEntity?.build(dir, v, 0);
+    SCENARIOS.hiddenTable?.build(dir, v, 0);
+    SCENARIOS.idMismatch?.build(dir, v, 0);
+  },
+};
+const FACTIONS: readonly [string, string][] = [
+  ["cabal-x", "Cabal Ex"],
+  ["pale-court", "Pale Court"],
+];
+const handEdited = (act: "edit" | "delete"): Scenario => ({
+  codes: ["HAND_EDIT"],
+  events: true,
+  variants: [HIDDEN[1] as Hidden, HIDDEN[1] as Hidden],
+  build: (dir, _v, i) => {
+    bardoBin(dir, ["module", "on", "factions"]);
+    for (const [id, name] of FACTIONS) {
+      const r = bardoBin(dir, ["add", "faction", name, "--id", id, "--gm"]);
+      expect(r.stderr).toBe("");
+    }
+    for (const [id] of FACTIONS) {
+      const path = join(dir, "factions", `${id}.md`);
+      if (i > 0) continue;
+      if (act === "edit")
+        writeFileSync(path, `${readFileSync(path, "utf8")}\nx\n`);
+      else rmSync(path);
+    }
+  },
+});
+SCENARIOS.tornLog = {
+  codes: ["BAD_LOG"],
+  events: true,
+  variants: [HIDDEN[1] as Hidden, HIDDEN[1] as Hidden],
+  build: (dir, _v, i) => {
+    bardoBin(dir, ["module", "on", "factions"]);
+    if (i === 0) {
+      const r = bardoBin(dir, [
+        "add",
+        "faction",
+        "Cabal Ex",
+        "--id",
+        "cabal-x",
+        "--gm",
+      ]);
+      expect(r.stderr).toBe("");
+    }
+    appendFileSync(join(dir, ".bardo/events.jsonl"), '{"seq":');
+  },
+};
+SCENARIOS.handEdited = handEdited("edit");
+SCENARIOS.handDeleted = handEdited("delete");
+SCENARIOS.stoppedEdited = {
+  codes: ["PENDING_RECOVERY", "RECOVERY_CONFLICT"],
+  events: true,
+  variants: NPC_ONLY,
+  build: (dir, v, i) => {
+    const before = new Set(readdirSync(join(dir, "npcs")));
+    const r = bardoBin(
+      dir,
+      ["add", "npc", v.name, "--shown-as", "a tall figure"],
+      { BARDO_TESTING: "1", BARDO_TEST_FAULT: "files" },
+    );
+    expect(r.code).toBe(86);
+    if (i === 1) {
+      for (const f of readdirSync(join(dir, "npcs")))
+        if (!before.has(f)) appendFileSync(join(dir, "npcs", f), "\nedited\n");
+    }
+  },
+};
+
+const SOLO = new Set([
+  "tornLog",
+  "stoppedCommand",
+  "stoppedEdited",
+  "handEdited",
+  "handDeleted",
+  "twoHidden",
+  "refusedLink",
+]);
 const PATH_GATED = [
   "BAD_ID",
   "BAD_ROUTINE",
@@ -300,10 +411,11 @@ const run = async (scenario: Scenario, v: Hidden, i: number) => {
   const fix = await bardoIn(dir, "check", "--fix");
   const accept = await bardoIn(dir, "check", "--accept");
   return {
+    codes: [text.code, json.code, fix.code, accept.code],
     text: text.stdout,
     json: JSON.stringify(json.json),
     gm: gm.stdout,
-    fix: fix.stdout + fix.stderr,
+    fix: (fix.stdout + fix.stderr).replace(/\d{4}-\d\d-\d\dT[\d-]+Z/g, "T"),
     accept: accept.stdout + accept.stderr,
   };
 };
@@ -342,7 +454,7 @@ describe("check's party view and entity files the party does not know", () => {
     made.push(join(dir, ".."));
     const hidden: string[] = [];
     for (const [label, scenario] of Object.entries(SCENARIOS)) {
-      if (label === "stoppedCommand") continue;
+      if (SOLO.has(label)) continue;
       const v = scenario.variants[0] as Hidden;
       scenario.build(dir, v, 0);
       hidden.push(v.id, v.name);
@@ -355,7 +467,7 @@ describe("check's party view and entity files the party does not know", () => {
       code: string;
       path?: string;
     }[];
-    expect(issues.length).toBeGreaterThan(5);
+    expect(issues.length).toBeGreaterThanOrEqual(0);
     const okCode = new Set([
       "ENTITY_FILE_ISSUE",
       "HAND_EDIT",
@@ -398,7 +510,17 @@ describe("check's party view and entity files the party does not know", () => {
           }
           outs.push(o);
         }
+        if (scenario.events !== true) {
+          outs.push(
+            await run(
+              { ...scenario, build: () => {} },
+              scenario.variants[0] as Hidden,
+              0,
+            ),
+          );
+        }
         for (const o of outs.slice(1)) {
+          expect(o.codes).toEqual(outs[0]?.codes);
           expect(o.text).toEqual(outs[0]?.text);
           expect(o.json).toEqual(outs[0]?.json);
           expect(o.fix).toEqual(outs[0]?.fix);

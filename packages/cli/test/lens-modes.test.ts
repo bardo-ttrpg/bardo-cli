@@ -162,9 +162,9 @@ describe("tolerant: check builds the party lens from whatever reads", () => {
     breakEntity(dir);
     put(dir, "notes.md", "Sister Ide waits.\n");
     const r = await json(dir, "check");
-    expect(r.code).toBe(2);
-    expect(r.out).toContain("ENTITY_FILE_ISSUE");
     expect(r.out).not.toContain("Sister Ide");
+    expect(r.out).not.toContain("ENTITY_FILE_ISSUE");
+    expect((await json(dir, "check", "--gm")).code).toBe(2);
   });
   it("with a broken bardo.json the lens has no viewers and hides every protected name", async () => {
     const dir = campaign();
