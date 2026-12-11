@@ -299,7 +299,7 @@ function gmJournalOnly(
  * Whether undo restores an entity file only from ends the view did not see in the undone event
  * (none in its sight's `held`): the end of what a --gm change did, or of a condition the view
  * never knew of (time/masks.ts, perceive.ts heldSeen). Undo of the same event without them
- * writes no such file, so a player view must not hear of it either.
+ * writes no such file, so a player view must not hear of it either (a noninterference run found the second at 40 runs).
  */
 function unseenEndsOf(target: EventLine, held: readonly SightHeld[]) {
   const seenHeld = new Set(

@@ -241,7 +241,6 @@ const SEEN: Record<string, string[][]> = {
 /** Changes no party member is there for: the party's view does not show them. */
 const UNSEEN: Record<string, string[][]> = {
   // an NPC's counters are the GM's: a change by hand shows no line, even in front of the party
-  //
   "an NPC's counter, in front of the party": [
     ["counter", "hollis", "hp", "-3", "--reason", "cut"],
   ],

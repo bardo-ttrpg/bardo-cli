@@ -292,7 +292,7 @@ describe("the entity index", () => {
   });
 });
 
-describe("the entity index", () => {
+describe("the entity index under hand edits during a command", () => {
   const storeOf = (dir: string, settleMs: number) =>
     openStore(dir, { settleMs });
   const run = async <A>(e: Effect.Effect<A, unknown, unknown>) =>

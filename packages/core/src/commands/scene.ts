@@ -525,8 +525,8 @@ export function sceneView(
     .sort(byId)
     .map((e) => carried(e));
   const believed = believedFacts(me, [id], world.facts ?? new Map(), claims);
-  // The GM view's sheet is the truth; where the character believes otherwise, it says so
-  //. null: they do not know the fact at all.
+  // The GM view's sheet is the truth; where the character believes otherwise, it says so;
+  // null: they do not know the fact at all.
   const belief =
     lens.view === "gm"
       ? Object.fromEntries(

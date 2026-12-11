@@ -297,7 +297,7 @@ type Step =
   | (typeof step extends fc.Arbitrary<infer S> ? S : never)
   | { readonly kind: "wait" }
   // M14, pinned plays alone: a journey to the second run's secret place, refused as no place at
-  // all; Vask walking
+  // all (a random one only spread the plays thinner); Vask walking
   // from the mill to the ford and back, by a way the second run may have hidden (round 2 P2-1)
   | { readonly kind: "travel"; readonly to: "smugglers" }
   | { readonly kind: "vaskwalk"; readonly to: "ford" | "old-mill" }
@@ -1915,7 +1915,6 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain(UNDO),
     ],
   ], // M12: an NPC's advance refusal holds none of the experience the GM gave it, nor its level
-  //
   [
     [
       after(
@@ -2135,15 +2134,16 @@ const UNSEEN_PLAY_MS = 140_000;
 // whose effect lasts rounds); it may be started in both twins, the second alone running unseen
 // rounds, and Wren may walk in on it there (the twins' views count it from her first sight); a far
 // NPC's journey against the first twin's `time advance` of its length; an NPC's labelled plain
-// rolls and table rolls in front of the party. It adds durations in rounds on the
+// rolls and table rolls in front of the party. The same fight gets durations in rounds on the
 // place where Wren stands and on the lamp she carries, whose replies must read alike (a place or a
 // thing takes part in a fight held where it is), and pins Wren walking out of a fight both twins
 // have, the second alone running a round while she is away, and an undo of a turn she watched
 // after walking in: the party's views count only the rounds and turns they were shown. A fight
 // is ended before a step of the party's own
-// fight, an undo, or anything that would show the second twin's alone to the party. It pins Wren's lamp leaving that fight in her hands, as she walks back from it and
-// after she has joined it and left, before the second twin alone runs a round. It adds Hollis's forced rolls and checks about party characters, whose reasons are
-// the GM's, two in a row, and Bram leaving the fight both twins have and joining it again behind
+// fight, an undo, or anything that would show the second twin's alone to the party. It pins
+// Wren's lamp leaving that fight in her hands, as she walks back from it and after she has joined
+// it and left, before the second twin alone runs a round. It adds Hollis's forced rolls and checks
+// about party characters, whose reasons are the GM's, two in a row, and Bram leaving the fight both twins have and joining it again behind
 // Orla, which the party must not read as a round it could not see pass. It adds
 // forced rolls whose targets differ between the twins where the party cannot tell them apart:
 // two people it never met, and two hidden ones beside it shown alike. It adds

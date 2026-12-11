@@ -43,20 +43,26 @@ export const lcgRng = (seed: number): Rng => {
   };
 };
 
-/** A single dice term, with its trailing `+n`/`-n` as the modifier, through the parser the commands use. */
+/** A roll expression of one dice term and numbers, as the spec the commands roll: the numbers are its modifier. */
 export const diceSpec = (notation: string): DiceSpec => {
   const r = parseExpr(notation);
-  if (!r.ok) throw new Error(r.code);
+  if (!r.ok) throw new Error(`${notation}: ${r.code}`);
+  const dice = r.expr.terms.filter((t) => t.kind === "dice");
+  const [term] = dice;
+  if (dice.length !== 1 || term === undefined || term.pool !== undefined)
+    throw new Error(`${notation}: not one plain dice term`);
   let modifier = 0;
-  let spec: DiceSpec | undefined;
   for (const t of r.expr.terms) {
-    if (t.kind === "dice") spec = t.spec;
-    else if (t.kind === "number") modifier += t.sign * t.value;
+    if (t.kind === "stat") throw new Error(`${notation}: names a stat`);
+    if (t.kind === "number") modifier += t.sign * t.value;
   }
-  if (!spec) throw new Error(notation);
-  return { ...spec, modifier };
+  return { ...term.spec, modifier };
 };
 
 /** The faces `r.kept` points at. */
 export const keptFaces = (r: RollResult): number[] =>
-  r.kept.map((i) => r.dice[i] as number);
+  r.kept.map((i) => {
+    const face = r.dice[i];
+    if (face === undefined) throw new Error(`kept index ${i} is no die`);
+    return face;
+  });

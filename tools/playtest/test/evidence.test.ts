@@ -1,6 +1,6 @@
 // Fail closed: a narration leak is agent-class only when it is proven absent from everything
-// Bardo printed for the player during the run. These pin each way that proof used to be too weak
-//: escaped JSON, mid-turn output, when Bardo printed it,
+// Bardo printed for the player during the run. These pin each way that proof used to be too weak:
+// escaped JSON, mid-turn output, when Bardo printed it,
 // and a sandbox that failed.
 import { readFileSync } from "node:fs";
 import { DEFAULT_PACK, serializePack } from "@bardo/core";

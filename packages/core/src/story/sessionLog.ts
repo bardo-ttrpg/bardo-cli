@@ -13,7 +13,7 @@ const GM_HEADING = "## GM only";
 
 /**
  * Today's session log with many lines added at once: the file is split once, whatever the number
- * of lines. Public lines go
+ * of lines (one line at a time split it again for each). Public lines go
  * before `## GM only`, GM lines after; the text reads exactly as appending them one by one.
  */
 export function appendSessionLines(

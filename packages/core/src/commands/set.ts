@@ -231,8 +231,8 @@ export function decideSet(
   const teaches = (k: string, v: Scalar | null) =>
     present.some((w) => believes(w, k, v) !== v);
   // Where a party member would see it, an unset of a fact none of them knows of is never
-  // refused: the reply must not tell a fact only the truth has from one nobody ever had
-  //. Elsewhere, a fact known nowhere is the GM's typo.
+  // refused: the reply must not tell a fact only the truth has from one nobody ever had.
+  // Elsewhere, a fact known nowhere is the GM's typo.
   const partyThere = present.some((x) => (world.party ?? []).includes(x));
   for (const k of unset)
     if (

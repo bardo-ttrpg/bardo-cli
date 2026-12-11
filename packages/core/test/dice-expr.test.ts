@@ -29,6 +29,10 @@ describe("roll expressions", () => {
       rollExpr(scriptedRng([0, 1, 0]), expr("-1d4+2d1000kh1"), {}).total,
     ).toBe(-1 + 2);
   });
+  it("accepts blanks, further numbers and a leading minus, where the old parser did not", () => {
+    for (const ok of [" 2d6", "2d6 ", "2d6+1+1", "-2d6"])
+      expect(parseExpr(ok).ok, ok).toBe(true);
+  });
   it("refuses with a named reason", () => {
     const code = (t: string) => {
       const r = parseExpr(t);

@@ -11,8 +11,7 @@ const isLineBreak = (c: string) => LINE_BREAKS.has(c);
 
 /**
  * `text` without a trailing comment: from the blanks before the first `#` that follows a blank and
- * has no line break after it. One pass, where `/\s+#.*$/` tried every blank of a long run in turn
- *.
+ * has no line break after it. One pass, where `/\s+#.*$/` tried every blank of a long run in turn.
  */
 export function withoutComment(text: string): string {
   let last = text.length - 1;

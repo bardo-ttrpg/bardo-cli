@@ -7,7 +7,7 @@ import type { Entity } from "../world.ts";
 
 // The matching of hidden names and secret values as it was before issue #68, kept verbatim here.
 // A player view runs it first (Lens.redact), then the variant matching of lens.ts on
-// what it left, so a view never shows what it hid; and a sight is written with it alone
+// what it left, so a view never shows what the old matching hid; and a sight is written with it alone
 // (Lens.tokenize), so a stored sight is the same bytes whichever version wrote it. Do not make
 // this read a variant of a name as the name: variants are the second matching's.
 

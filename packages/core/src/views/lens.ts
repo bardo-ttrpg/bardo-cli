@@ -1383,7 +1383,7 @@ export function makeLens(
     return termsIn(out, opts).length ? base(out, () => HIDDEN, opts) : out;
   };
   // the matching before #68 (mainMatching.ts), built when a text first needs it: a view runs it
-  // first and the variant matching on what it left, so it never shows what it hid; a sight is
+  // first and the variant matching on what it left, so it never shows what the old matching hid; a sight is
   // written with it alone
   let main: MainMatching | undefined;
   const asMain = () =>
@@ -1661,8 +1661,8 @@ export function redactStrings<T>(lens: Lens, value: T): T {
 /**
  * `value` as a player view may see it, the last safety net of the output boundary: strings
  * redacted by the output schema (fixed values never); a number is never hidden by its value
- * (issue #67). Object keys are the output's schema and stay as they are
- *: a key taken from the campaign (a band label, a fact key) is redacted where
+ * (issue #67). Object keys are the output's schema and stay as they are;
+ * a key taken from the campaign (a band label, a fact key) is redacted where
  * it is made, with `redactKeys`. A boolean stays as it is (R7). The GM view is the identity. The
  * result is typed `unknown`.
  */

@@ -92,7 +92,7 @@ export const MAX_TIMERS = 64;
  * A condition as the party's world has it where a --gm change left the truth otherwise: whether
  * its holder has it, and the clock minute or fight round that ends it there. That world is the
  * campaign as it would stand had no --gm change happened; every player view and every witness
- * reads it in place of the truth.
+ * reads it in place of the truth (a player view's output depends only on what the view believes).
  */
 export type Mask = {
   readonly holder: string;

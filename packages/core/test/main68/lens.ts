@@ -1074,8 +1074,8 @@ export function redactStrings<T>(lens: Lens, value: T): T {
 /**
  * `value` as a player view may see it, the last safety net of the output boundary: strings
  * redacted by the output schema (fixed values never); a number is never hidden by its value
- * (issue #67). Object keys are the output's schema and stay as they are
- *: a key taken from the campaign (a band label, a fact key) is redacted where
+ * (issue #67). Object keys are the output's schema and stay as they are;
+ * a key taken from the campaign (a band label, a fact key) is redacted where
  * it is made, with `redactKeys`. A boolean stays as it is (R7). The GM view is the identity. The
  * result is typed `unknown`.
  */

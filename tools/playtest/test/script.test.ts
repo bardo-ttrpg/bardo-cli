@@ -49,7 +49,7 @@ describe("the scripts", () => {
     });
     expect(firstTurns(loadScript("world-10"), 9).assert).toEqual({});
     // the modules assertions hold after any turn: AGENTS.md matches the modules, and no unseen
-    // value reaches a view
+    // value reaches a view (a 6-turn OpenCode run dropped them)
     expect(firstTurns(loadScript("modules"), 1).assert).toEqual({
       modules: true,
     });

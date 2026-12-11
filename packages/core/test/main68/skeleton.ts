@@ -5,8 +5,7 @@ import { stripControl } from "../../src/text.ts";
 /**
  * What a reader may take a character of "gm only" for: the plain letter, then the characters that
  * look like it (code points, because the letters are invisible to review). A small table for the
- * letters of one marker, not the Unicode confusables list: a lookalike outside it is a residual
- *.
+ * letters of one marker, not the Unicode confusables list: a lookalike outside it is a residual.
  */
 const LOOKALIKES: Readonly<Record<string, readonly number[]>> = {
   g: [0x261, 0x50d],

@@ -83,8 +83,9 @@ export interface CounterOutput {
  * A counter change as the view may see it: the entity named as the view knows it. A player view
  * shows a party character's counter from the value the party believed (`before`, the belief rule
  * for counters), an NPC's or a thing's only by how much it changed (and not that, for =n). A
- * counter that is also under secret: has no value at all in any view. Whether it reached 0
- * is then unknown, null: never the string [hidden], which would read as a yes. A defeat shows to a view one of whose viewers was there.
+ * counter that is also under secret: has no value at all in any view (`scene --gm` shows it).
+ * Whether it reached 0 is then unknown, null: never the string [hidden], which would read as a yes.
+ * A defeat shows to a view one of whose viewers was there.
  */
 export function counterView(
   o: CounterOutput,

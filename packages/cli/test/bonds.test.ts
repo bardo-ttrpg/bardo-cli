@@ -82,8 +82,8 @@ describe("bardo bond", () => {
       expect((await ok(dir, "search", "coins")).stdout).toContain(
         "entity wren",
       );
-      // a step moves the true attitude, and the scale ends at devoted: a step is the GM's alone
-      //, so the party keeps what it saw
+      // a step moves the true attitude, and the scale ends at devoted: a step is the GM's alone,
+      // so the party keeps what it saw
       await ok(dir, "bond", "hollis", "wren", "+2", "--gm");
       expect(
         (await ok(dir, "bond", "hollis", "wren", "--gm")).stdout,

@@ -55,6 +55,9 @@ describe("dice notation", () => {
     };
     for (const bad of [
       "",
+      "2d",
+      "d6+",
+      "2D6",
       "2d6+",
       "2d6+-1",
       "2d6;",
@@ -66,6 +69,7 @@ describe("dice notation", () => {
       "-2d6;",
     ])
       expect(code(bad)).toBe("BAD_NOTATION");
+    expect(code("d")).toBe("NO_DICE");
     expect(code("x".repeat(MAX_EXPR_CHARS + 1))).toBe("TOO_LONG");
     expect(code("0d6")).toBe("COUNT_RANGE");
     expect(code(`${MAX_DICE + 1}d6`)).toBe("COUNT_RANGE");

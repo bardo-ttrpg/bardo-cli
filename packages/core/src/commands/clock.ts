@@ -169,7 +169,6 @@ export function decideClockAdd(
     every = d.minutes;
   }
   // a clock's value is the fact <id>#progress, so a clock and an entity never share an id
-  //
   const taken = new Set(clocks.map((c) => c.id));
   const held = (x: string) => taken.has(x) || world.entities.has(x);
   let id: string;

@@ -115,7 +115,7 @@ describe("a shown_as that holds the hidden name (playtest finding 10b)", () => {
   });
 });
 
-describe("redactDeep leaves numbers as they are; redactKeys hides campaign keys", () => {
+describe("redactDeep leaves numbers as they are; redactKeys hides campaign keys (issue #67)", () => {
   const lens = party(world(WREN, IDE));
   it("leaves a number equal to a secret value, keys and booleans as they are", () => {
     // Keys are the output's schema (r2 R6), and a boolean is never hidden (r2 R7): a key from
