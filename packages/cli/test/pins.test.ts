@@ -130,9 +130,15 @@ describe("exact pins and pnpm only", () => {
 
   it("the root preinstall refuses npm and yarn and lets pnpm through", () => {
     const script: string = JSON.parse(read("package.json")).scripts.preinstall;
+    // Windows names in the environment ignore case: drop pnpm's own entry, whatever its case, or it can win over the one set here
+    const inherited = Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([key]) => key.toLowerCase() !== "npm_config_user_agent",
+      ),
+    );
     const run = (agent: string) =>
       spawnBounded("sh", ["-c", script], {
-        env: { ...process.env, npm_config_user_agent: agent },
+        env: { ...inherited, npm_config_user_agent: agent },
       }).status;
     expect(run("npm/10.9.0 node/v22.0.0 linux x64")).toBe(1);
     expect(run("yarn/1.22.0 npm/? node/v22.0.0 linux x64")).toBe(1);
