@@ -503,3 +503,17 @@ describe("the weekly deep properties workflow", () => {
       expect(ref, action).toBe(pins(CI).get(action));
   });
 });
+
+describe("the weekly audit workflow", () => {
+  const AUDIT = read("../../../.github/workflows/audit.yml");
+  it("runs pnpm audit on a schedule or by hand, read-only, with a timeout and CI's pinned actions", () => {
+    expect(AUDIT).toMatch(
+      /on:\n {2}schedule:\n {4}- cron: .+\n {2}workflow_dispatch:\n/,
+    );
+    expect(AUDIT).toMatch(/permissions:\n {2}contents: read\n/);
+    expect(AUDIT).toMatch(/timeout-minutes: \d+\n/);
+    expect(AUDIT).toMatch(/- run: pnpm audit\n/);
+    for (const [action, ref] of pins(AUDIT))
+      expect(ref, action).toBe(pins(CI).get(action));
+  });
+});

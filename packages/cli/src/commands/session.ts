@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   type Claim,
   decideSessionEnd,
@@ -18,7 +17,15 @@ import { bardoError } from "../errors.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import { leakCheck, sessionsOf } from "./sessionLines.ts";
-import { gmFlag, gmMark, open, opt, run, waitsForSetup } from "./shared.ts";
+import {
+  gmFlag,
+  gmMark,
+  open,
+  opt,
+  readTextFile,
+  run,
+  waitsForSetup,
+} from "./shared.ts";
 
 /** The replies word themselves with reserved words alone, so no secret can show in them. */
 const sessionText = (o: SessionOutput) =>
@@ -67,15 +74,7 @@ const fileText = (path: Option.Option<string>) =>
   Effect.gen(function* () {
     const p = opt(path);
     if (p === null) return null;
-    return yield* Effect.try({
-      try: () => readFileSync(p, "utf8"),
-      catch: () =>
-        bardoError(
-          "USAGE",
-          "The recap file cannot be read.",
-          "Pass a readable text file.",
-        ),
-    });
+    return yield* readTextFile(p, "recap");
   });
 
 const sessionEnd = Command.make(
