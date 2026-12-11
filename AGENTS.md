@@ -42,7 +42,7 @@ Take the first option that works: skip what nobody asked for, then reuse what th
 
 ## Agent skills
 
-Project skills live in `.claude/skills/`, copied unchanged from Matt Pocock's skills and pstack (sources and licences in `.claude/THIRD_PARTY.md`). Keep only skills this repo uses. Claude calls `tdd`, `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grilling`, `prototype`, `research` and `writing-for-agents` when they fit. People type the heavier workflows: `/grill-with-docs` (decisions into `GLOSSARY.md` and ADRs), `/improve-codebase-architecture`, `/retro` (after a session), `/refactoring`, `/no-comments` and `/typescript-best-practices`.
+Project skills live in `.claude/skills/`, copied from Matt Pocock's skills and pstack, unchanged except where `.claude/THIRD_PARTY.md` says (`refactoring/SKILL.md` is Bardo's own; sources, licences and the changes are listed there). Keep only skills this repo uses. Claude calls `tdd`, `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grilling`, `prototype`, `research` and `writing-for-agents` when they fit. People type the heavier workflows: `/grill-with-docs` (decisions into `GLOSSARY.md` and ADRs), `/improve-codebase-architecture`, `/retro` (after a session), `/refactoring`, `/no-comments` and `/typescript-best-practices`.
 
 ### Issue tracker
 
