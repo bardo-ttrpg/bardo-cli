@@ -20,6 +20,29 @@ import type { GuideWritten } from "./guideSync.ts";
 import { sha256Hex } from "./hash.ts";
 import { type Journal, parseJournal, type State } from "./journal.ts";
 
+/** A change of a stopped command that was not written because its file was edited by hand since. */
+export interface Dropped {
+  readonly seq: number;
+  readonly path: string;
+  /** The header lines the command would have written that the file lacks; null: it would remove the file. */
+  readonly wouldWrite: readonly string[] | null;
+}
+
+const MAX_SHOWN_LINES = 6;
+
+/** The front matter lines of `content` that `current` does not have, as the change the command made. */
+const headerLinesMissing = (content: string, current: string | null) => {
+  const have = new Set((current ?? "").split("\n").map((l) => l.trim()));
+  const lines = content.split("\n");
+  const end = lines.indexOf("---", 1);
+  return lines
+    .slice(lines[0] === "---" ? 1 : 0, end === -1 ? lines.length : end)
+    .map((l) => l.trim())
+    .filter((l) => l !== "" && !have.has(l))
+    .slice(0, MAX_SHOWN_LINES)
+    .map((l) => (l.length > 80 ? `${l.slice(0, 77)}...` : l));
+};
+
 export const recoveryOf = (deps: {
   readonly onDisk: (rel: string) => Effect.Effect<string | null, BardoError>;
   readonly abs: (rel: string) => string;
@@ -111,7 +134,7 @@ export const recoveryOf = (deps: {
           `The unfinished command ${j.seq} would overwrite changes made since it stopped: ${conflicts.join(", ")}.`,
           logTaken
             ? "Another command took its number. Remove .bardo/pending.json by hand and run bardo check. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player)."
-            : "Run bardo check --fix: it finishes the stopped command and keeps your edits of those files, which bardo check then reports and bardo check --accept adopts. To keep the command's version of a file instead, put back the text the file had before your edit, then run any command. Do not remove .bardo/pending.json by hand: the stopped command's event is in it. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player).",
+            : "Run bardo check --fix: it finishes the stopped command and keeps your edits of those files, so they will not hold what the command changed in them; it lists each such file and how to put the change right, and bardo check --accept then adopts the files. To keep the command's version of a file instead, put back the text the file had before your edit, then run any command. Do not remove .bardo/pending.json by hand: the stopped command's event is in it. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player).",
         );
       return conflicts;
     });
@@ -124,9 +147,20 @@ export const recoveryOf = (deps: {
         yield* writeAtomic(undoBlobPath(j.seq), `${JSON.stringify(j.undo)}\n`);
       if (j.prune) yield* remove(j.prune);
       yield* step("undo");
+      const dropped: Dropped[] = [];
       for (const w of j.writes) {
-        if (kept.includes(w.path)) continue;
         const now = yield* onDisk(w.path);
+        if (kept.includes(w.path)) {
+          // an edit made on top of what the command wrote leaves its change in the file
+          if (w.content && now?.includes(w.content)) continue;
+          dropped.push({
+            seq: j.seq,
+            path: w.path,
+            wouldWrite:
+              w.content === null ? null : headerLinesMissing(w.content, now),
+          });
+          continue;
+        }
         const after = w.content === null ? null : sha256Hex(w.content);
         if ((now === null ? null : sha256Hex(now)) === after) continue;
         yield* own(token);
@@ -166,6 +200,7 @@ export const recoveryOf = (deps: {
       yield* own(token);
       yield* remove(JOURNAL);
       yield* step("clear");
+      return dropped;
     });
 
   const pendingJournal = Effect.gen(function* () {
@@ -239,28 +274,28 @@ export const recoveryOf = (deps: {
    */
   const recoverJournal = (j: Journal, token: string, keepEdits = false) =>
     Effect.gen(function* () {
-      yield* rollForward(j, token, keepEdits);
+      const dropped = yield* rollForward(j, token, keepEdits);
       if (j.writes.some((w) => w.path === "bardo.json"))
         yield* syncGuide({ always: false, force: false, seq: j.seq, token });
+      return dropped;
     });
 
   const recoverWith = (keepEdits: boolean) =>
     Effect.gen(function* () {
-      if ((yield* readRaw(JOURNAL)) === null) return false;
+      if ((yield* readRaw(JOURNAL)) === null) return null;
       return yield* withLock((token) =>
         Effect.gen(function* () {
           const j = yield* pendingJournal;
-          if (!j) return false;
+          if (!j) return null;
           yield* ownFilesSound;
           yield* logsSound(j);
-          yield* recoverJournal(j, token, keepEdits);
-          return true;
+          return yield* recoverJournal(j, token, keepEdits);
         }),
       );
     });
-  const recover = recoverWith(false);
-  /** check --fix: finishes the stopped command and leaves the files edited since as they are. */
-  const recoverKeepingEdits = recoverWith(true);
+  const recover = Effect.map(recoverWith(false), (r) => r !== null);
+  /** check --fix: finishes the stopped command and leaves the files edited since as they are, and says which. */
+  const recoverKeepingEdits = Effect.map(recoverWith(true), (r) => r ?? []);
 
   return {
     rollForward,

@@ -77,6 +77,7 @@ import {
 import { Effect } from "effect";
 import { Command, Flag } from "effect/cli";
 import { type BardoError, bardoError } from "../errors.ts";
+import { sizeText } from "../files.ts";
 import { sha256Hex } from "../hash.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
@@ -310,7 +311,7 @@ const logIssues = (store: Store) =>
       if (bytes > store.logCap * LOG_WARN_SHARE)
         found.push({
           code: "LOG_NEARLY_FULL",
-          message: `${path} holds ${Math.round(bytes / (1024 * 1024))} MB of the ${Math.floor(store.logCap / (1024 * 1024))} MB Bardo reads. Close to the limit, commands that change the campaign are refused (TOO_LARGE); bardo undo still works. Bardo does not trim a log: start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.`,
+          message: `${path} holds ${sizeText(bytes)} of the ${sizeText(store.logCap)} Bardo reads. Close to the limit, commands that change the campaign are refused (TOO_LARGE); bardo undo still works. Bardo does not trim a log: start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.`,
           path,
         });
     }
@@ -734,7 +735,7 @@ const fixLogs = (gm: boolean) =>
     // (commitRepairing does both, in that order, #73); with nothing to repair, finish it now
     const store = yield* openUnrecovered;
     const damage = yield* store.logDamage;
-    if (!damage.length) yield* store.recoverKeepingEdits;
+    const stopped = damage.length ? [] : yield* store.recoverKeepingEdits;
     let repaired: readonly RepairedLog[] = [];
     // a state that cannot be read repairs nothing: it is one of the errors of the report, as for
     // every check, and the revision is the last event the log holds (PR #107 review)
@@ -773,6 +774,10 @@ const fixLogs = (gm: boolean) =>
       repaired = r.repaired;
       revision = r.committed.seq;
     }
+    // a party view names no event number nor what a hidden file changed (#96)
+    const kept = [...stopped, ...(yield* store.droppedByRepair)].map((d) =>
+      gm ? d : { path: d.path, wouldWrite: undefined, seq: undefined },
+    );
     const up = yield* store.upgrade;
     const upgraded = !("noop" in up);
     if (!("noop" in up)) revision = up.seq;
@@ -782,6 +787,8 @@ const fixLogs = (gm: boolean) =>
     const report = yield* campaignReport(store, gm);
     type Fixed = Pick<typeof report, "errors" | "warnings" | "counts"> & {
       repaired: typeof repaired;
+      /** Changes of a stopped command left out of files edited by hand since. */
+      kept: typeof kept;
       cleared: typeof cleared;
       upgraded: boolean;
       guideWritten: boolean;
@@ -794,9 +801,13 @@ const fixLogs = (gm: boolean) =>
             (x) =>
               `Repaired line ${x.line} of ${x.path}; the damaged bytes are in ${x.archive}.`,
           )
-        : d.upgraded || d.guideWritten || d.cleared.length
+        : d.upgraded || d.guideWritten || d.cleared.length || d.kept.length
           ? []
           : ["Nothing to repair."]),
+      ...d.kept.map(
+        (k) =>
+          `Finished the stopped command${k.seq === undefined ? "" : ` (event ${k.seq})`} but left out its change to ${k.path}, which was edited by hand after it stopped: the campaign's record says the command changed that file, and the file does not hold the change${k.wouldWrite === undefined ? "" : k.wouldWrite === null ? " (it would have removed the file)" : k.wouldWrite.length ? ` (it would have written: ${k.wouldWrite.join("; ")})` : ""}. Make the change again with its command, or edit the file to match, then run bardo check --accept.`,
+      ),
       ...(d.upgraded
         ? [
             "Upgraded the campaign to format 2: every module it had stays on (bardo module lists them).",
@@ -819,6 +830,7 @@ const fixLogs = (gm: boolean) =>
       warnings: report.warnings,
       counts: report.counts,
       repaired,
+      kept,
       cleared,
       upgraded,
       guideWritten: written !== null,

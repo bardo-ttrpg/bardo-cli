@@ -49,6 +49,14 @@ const MAX_JOURNAL_BYTES = 256 * MB;
  */
 export const MAX_LOG_BYTES = 256 * MB;
 
+/** A byte count as people read it. */
+export const sizeText = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${Number((bytes / (1024 * 1024)).toFixed(1))} MB`
+    : bytes >= 1024
+      ? `${Number((bytes / 1024).toFixed(1))} KB`
+      : `${bytes} bytes`;
+
 export function capOf(rel: string, logBytes = MAX_LOG_BYTES): Cap {
   if (rel === ".bardo/events.jsonl" || rel === ".bardo/dice.jsonl")
     return { bytes: logBytes, parsed: false };

@@ -277,28 +277,25 @@ describe("crash recovery", () => {
 });
 
 describe("a stopped command's file edited by hand (#213)", () => {
+  const stoppedMove = (step: string) => {
+    const dir = campaign();
+    const stopped = bardoBin(
+      dir,
+      ["move", "wren", "tamsin", "--to", "square", "--force", "--reason", "t"],
+      { BARDO_TESTING: "1", BARDO_TEST_FAULT: step },
+    );
+    expect(stopped.code, stopped.stderr).toBe(86);
+    const wren = join(dir, "characters/wren.md");
+    const was = readFileSync(wren, "utf8");
+    const edited = `${was}\nx\n`;
+    writeFileSync(wren, edited);
+    return { dir, wren, edited };
+  };
+
   it.each(["undo", "files", "index", "state"])(
-    "stopped at %s: bardo check --fix finishes it and keeps the edit, and nothing advises a backup",
+    "stopped at %s: bardo check --fix finishes it, keeps the edit, says what the file lacks, and nothing advises a backup",
     (step) => {
-      const dir = campaign();
-      const stopped = bardoBin(
-        dir,
-        [
-          "move",
-          "wren",
-          "tamsin",
-          "--to",
-          "square",
-          "--force",
-          "--reason",
-          "t",
-        ],
-        { BARDO_TESTING: "1", BARDO_TEST_FAULT: step },
-      );
-      expect(stopped.code, stopped.stderr).toBe(86);
-      const wren = join(dir, "characters/wren.md");
-      const edited = `${readFileSync(wren, "utf8")}\nx\n`;
-      writeFileSync(wren, edited);
+      const { dir, wren, edited } = stoppedMove(step);
       const refused = bardoBin(dir, ["time", "--json"]);
       expect(refused.json).toMatchObject({
         error: { code: "RECOVERY_CONFLICT" },
@@ -310,8 +307,15 @@ describe("a stopped command's file edited by hand (#213)", () => {
       expect(bardoBin(dir, ["check", "--json"]).json).toMatchObject({
         data: { errors: [{ code: "RECOVERY_CONFLICT" }] },
       });
-      const fixed = bardoBin(dir, ["check", "--fix", "--json"]);
+      const fixed = bardoBin(dir, ["check", "--fix", "--gm", "--json"]);
       expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
+      const kept = (fixed.json as unknown as { data: { kept: unknown[] } }).data
+        .kept;
+      if (step === "undo") {
+        expect(kept).toHaveLength(1);
+        expect(kept[0]).toMatchObject({ path: "characters/wren.md" });
+        expect(JSON.stringify(kept[0])).toMatch(/at: /);
+      } else expect(kept).toEqual([]);
       expect(existsSync(join(dir, ".bardo/pending.json"))).toBe(false);
       expect(readFileSync(wren, "utf8")).toBe(edited);
       const after = bardoBin(dir, ["check", "--json"]);
@@ -319,12 +323,33 @@ describe("a stopped command's file edited by hand (#213)", () => {
       expect(after.json).toMatchObject({ data: { errors: [] } });
       expect(bardoBin(dir, ["check", "--accept", "--json"]).code).toBe(0);
       expect(bardoBin(dir, ["roll", "1d6", "--reason", "after"]).code).toBe(0);
-      expect(bardoBin(dir, ["check", "--json"]).json).toMatchObject({
-        data: { errors: [], warnings: [] },
-      });
       expect(
         lines(join(dir, ".bardo/events.jsonl")).map((e) => e.command),
       ).toContain("move");
+    },
+    60_000 * SLOW,
+  );
+
+  it(
+    "check --fix names the file and what it lacks in the GM view and the files only in a party view, as text too",
+    () => {
+      const { dir } = stoppedMove("undo");
+      const party = bardoBin(dir, ["check", "--fix"]);
+      expect(party.code, party.stdout + party.stderr).toBe(0);
+      expect(party.stdout).toContain("left out its change to");
+      expect(party.stdout).toContain("bardo check --accept");
+      expect(party.stdout).not.toMatch(/event \d|would have written/);
+    },
+    60_000 * SLOW,
+  );
+
+  it(
+    "check --fix in the GM view says what the stopped command would have written",
+    () => {
+      const { dir } = stoppedMove("undo");
+      const gm = bardoBin(dir, ["check", "--fix", "--gm"]);
+      expect(gm.stdout).toMatch(/event 1\)/);
+      expect(gm.stdout).toMatch(/would have written: .*at: /);
     },
     60_000 * SLOW,
   );

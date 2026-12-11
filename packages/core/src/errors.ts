@@ -439,7 +439,7 @@ export const ERROR_CODES = {
   ],
   RECOVERY_CONFLICT: [
     "campaign",
-    "An unfinished command would overwrite a file that changed since it stopped. Nothing was changed. Run bardo check --fix to finish it and keep your edits.",
+    "An unfinished command would overwrite a file that changed since it stopped. Nothing was changed. Run bardo check --fix to finish it and keep your edits; it lists the changes your edits kept out of those files.",
   ],
   PENDING_RECOVERY: [
     "refusal",

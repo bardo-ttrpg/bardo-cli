@@ -125,6 +125,7 @@ import {
   release as releaseStaged,
   removeTemp,
   resolved,
+  sizeText,
   stage,
   stampOf,
 } from "./files.ts";
@@ -138,7 +139,7 @@ import {
   type State,
 } from "./journal.ts";
 import { lockOf } from "./lock.ts";
-import { recoveryOf } from "./recovery.ts";
+import { type Dropped, recoveryOf } from "./recovery.ts";
 
 export { startOf } from "./lock.ts";
 
@@ -2030,7 +2031,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           if (logOverflows(size, added, logCap, plan.command))
             return yield* bardoError(
               "TOO_LARGE",
-              `${rel} would pass its ${Math.floor(logCap / (1024 * 1024))} MB limit, past which Bardo cannot open the campaign. Nothing was changed.`,
+              `${rel} would pass its ${sizeText(logCap)} limit, past which Bardo cannot open the campaign. Nothing was changed.`,
               "Bardo keeps the whole log and does not trim it. bardo undo still works. To go on, start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.",
             );
         }
@@ -2140,6 +2141,9 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         return true;
       });
 
+    /** What check --fix's repairing commit left out of files edited by hand since a command stopped. */
+    const droppedByRepair: Dropped[] = [];
+
     function commitAfter<O>(
       prepare: Prepare,
       decide: Deciding<Plan<O> | Refusal>,
@@ -2164,7 +2168,9 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const leftover = yield* pendingJournal;
             if (leftover) {
               yield* logsSound(leftover);
-              yield* recoverJournal(leftover, token, repairing);
+              droppedByRepair.push(
+                ...(yield* recoverJournal(leftover, token, repairing)),
+              );
             }
             if (!repairing) yield* logsSound(null);
             for (const [rel, seen] of reads)
@@ -2430,6 +2436,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       undoBlob,
       recover,
       recoverKeepingEdits,
+      droppedByRepair: Effect.sync(() => droppedByRepair.splice(0)),
       repairGuide,
       journalIssue,
       ownFileProblems,
