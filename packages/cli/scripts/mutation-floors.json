@@ -1,0 +1,10 @@
+{
+  "packages/core/src/views/lens.ts": { "reached": 70.6, "floor": 70 },
+  "packages/core/src/secrets.ts": { "reached": 90.39, "floor": 90 },
+  "packages/cli/src/boundary.ts": { "reached": 95.11, "floor": 95 },
+  "packages/cli/src/store.ts": { "reached": 86.2, "floor": 86 },
+  "packages/cli/src/journal.ts": { "reached": 93.82, "floor": 93 },
+  "packages/cli/src/guideSync.ts": { "reached": null, "floor": 0 },
+  "packages/cli/src/lock.ts": { "reached": null, "floor": 0 },
+  "packages/cli/src/recovery.ts": { "reached": null, "floor": 0 }
+}

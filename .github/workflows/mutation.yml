@@ -1,0 +1,47 @@
+name: Mutation floors
+
+# Stryker on the files that guard secrecy and durability, one file a job, against the floors in
+# packages/cli/scripts/mutation-floors.json. A run of one file takes up to hours, so this runs on a
+# schedule and by hand, never on a pull request. --ignoreStatic skips module-level mutants, which
+# each re-run the whole suite (issue #60). Raise a floor when a change lifts a file's score.
+on:
+  schedule:
+    - cron: "43 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - packages/core/src/views/lens.ts
+          - packages/core/src/secrets.ts
+          - packages/cli/src/boundary.ts
+          - packages/cli/src/store.ts
+          - packages/cli/src/journal.ts
+          - packages/cli/src/guideSync.ts
+          - packages/cli/src/lock.ts
+          - packages/cli/src/recovery.ts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec stryker run --mutate ${{ matrix.file }} --ignoreStatic --dryRunTimeoutMinutes 30 --reporters json,clear-text
+      - run: node packages/cli/scripts/mutation-floor.ts ${{ matrix.file }}
