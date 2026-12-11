@@ -18,7 +18,7 @@ import {
   parseEngine,
   readableEngine,
 } from "../src/state.ts";
-import type { CalendarDef } from "../src/time/calendar.ts";
+import { type CalendarDef, validateCalendar } from "../src/time/calendar.ts";
 import { clockView, parseClockDate } from "../src/time/clock.ts";
 import { MAX_JUMP_DAYS } from "../src/time/duration.ts";
 import { MAX_FIRED_PER_ADVANCE } from "../src/time/schedule.ts";
@@ -181,6 +181,86 @@ describe("long jumps", () => {
         parseClockDate(t, calendar, 0);
         parseClockDate(t, null, 0);
       }),
+    );
+  });
+});
+
+describe("parseClockDate reads what the clock prints (#215)", () => {
+  const word = fc.stringMatching(/^[A-Za-z]{1,6}$/);
+  const name = fc
+    .array(word, { minLength: 1, maxLength: 2 })
+    .map((w) => w.join(" "));
+  const distinct = (min: number, max: number) =>
+    fc
+      .uniqueArray(name, {
+        minLength: min,
+        maxLength: max,
+        selector: (n) => n.toLowerCase(),
+      })
+      .filter((all) => all.every((n) => n.toLowerCase() !== "day"));
+  const calendarOf = fc
+    .record({
+      months: distinct(1, 4),
+      weekdays: distinct(1, 5),
+      hoursPerDay: fc.integer({ min: 1, max: 30 }),
+      season: fc.option(word, { nil: null }),
+    })
+    .chain((c) =>
+      fc
+        .record({
+          days: fc.array(fc.integer({ min: 1, max: 40 }), {
+            minLength: c.months.length,
+            maxLength: c.months.length,
+          }),
+          year: fc.integer({ min: 1, max: 999 }),
+        })
+        .map(
+          ({ days, year }): CalendarDef => ({
+            months: c.months.map((n, i) => ({ name: n, days: days[i] ?? 1 })),
+            weekdays: c.weekdays,
+            leap: null,
+            hoursPerDay: c.hoursPerDay,
+            start: { year, month: 0, day: 1 },
+            seasons: c.season === null ? [] : [{ name: c.season, startDay: 0 }],
+            moonPeriodDays: null,
+          }),
+        ),
+    );
+  it("a weekday named with spaces, as in the issue", () => {
+    const cal: CalendarDef = {
+      months: [{ name: "Sowing", days: 30 }],
+      weekdays: ["Market Day", "Rest"],
+      leap: null,
+      hoursPerDay: 24,
+      start: { year: 413, month: 0, day: 1 },
+      seasons: [{ name: "Spring", startDay: 0 }],
+      moonPeriodDays: null,
+    };
+    expect(
+      parseClockDate("Market Day 3 Sowing, year 413, 08:00 (Spring)", cal, 0),
+    ).toBe(2 * 24 * 60 + 480 + 0);
+  });
+  it("a weekday that opens another weekday's name", () => {
+    const cal: CalendarDef = {
+      months: [{ name: "Sowing", days: 30 }],
+      weekdays: ["Market", "Market Day"],
+      leap: null,
+      hoursPerDay: 24,
+      start: { year: 413, month: 0, day: 1 },
+      seasons: [],
+      moonPeriodDays: null,
+    };
+    for (const minute of [0, 1440, 2880])
+      expect(parseClockDate(clockView(minute, cal).text, cal, 0)).toBe(minute);
+  });
+  it("for any valid calendar and minute, parsing the printed clock gives the minute", () => {
+    fc.assert(
+      fc.property(calendarOf, fc.nat(3_000_000), (cal, minute) => {
+        expect(validateCalendar(cal)).toEqual([]);
+        const text = clockView(minute, cal).text;
+        expect(parseClockDate(text, cal, 0), text).toBe(minute);
+      }),
+      { numRuns: 500 },
     );
   });
 });

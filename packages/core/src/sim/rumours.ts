@@ -135,8 +135,7 @@ export function rumoursTick(t: Tick): void {
   const { rumourDays: span } = t.w.tuning;
   const kept: Rumour[] = [];
   for (const r of t.rumours) {
-    if (t.day - r.made > span) continue;
-    kept.push(r);
+    if (t.day - r.made <= span) kept.push(r);
     for (const [place, a] of t.reach(r)) {
       if (place === r.from || a.day > t.day || a.day <= t.day - t.days)
         continue;

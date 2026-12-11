@@ -223,13 +223,13 @@ describe("the CI path filter", () => {
       "examples/a/b.md",
       "packages/cli/test/fixtures/x.md",
       "changes/a-branch.md",
+      "LICENSE",
     ])
       expect(runsFor(p), p).toBe(true);
     for (const p of [
       "GLOSSARY.md",
       "docs/adr/0001.md",
       ".claude/skills/x/SKILL.md",
-      "LICENSE",
     ])
       expect(runsFor(p), p).toBe(false);
   });

@@ -40,6 +40,8 @@ interface Turn {
   readonly seen: boolean;
   /** The turn order as it stood then. */
   readonly order: readonly string[];
+  /** A join passed the turn on (tracker.ts joinFight): no turn event, and no round begins with it. */
+  readonly viaJoin?: true;
 }
 
 const ids = (x: unknown): string[] =>
@@ -161,6 +163,17 @@ export function viewCount(
       });
       if (seen) sighted.set(turns.length - 1, order);
     }
+    if (action === "join" && typeof e.data.turnTo === "string") {
+      turns.push({
+        at: i,
+        who: e.data.turnTo,
+        round: truth,
+        seen,
+        order,
+        viaJoin: true,
+      });
+      if (seen) sighted.set(turns.length - 1, order);
+    }
   }
   if (!shown) return null;
   // now: viewers who perceive the fight see whose turn it is
@@ -172,8 +185,9 @@ export function viewCount(
   for (const [k, t] of turns.entries()) {
     const saw = sighted.get(k);
     if (saw === undefined) continue;
-    if (t.seen && k > 0) seenTurns += 1;
+    if (t.seen && k > 0 && t.viaJoin === undefined) seenTurns += 1;
     if (
+      t.viaJoin === undefined &&
       prev !== null &&
       newRound(
         prev.turn,

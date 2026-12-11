@@ -278,6 +278,16 @@ export const create = Command.make(
     Option.isNone(input.name)
       ? guarded(false, (view) =>
           Effect.gen(function* () {
+            const ignored = [
+              ["--at", input.at],
+              ["--text", input.text],
+              ["--by-rule", input.byRule],
+            ].filter(([, v]) => Option.isSome(v as Option.Option<string>));
+            if (ignored.length > 0)
+              return yield* bardoError(
+                "USAGE",
+                `--assign places values on an existing character and takes no ${ignored.map(([f]) => f).join(", ")}.`,
+              );
             const { store, lens } = yield* view;
             const config = yield* store.config;
             const { map } = yield* store.entities;
