@@ -130,6 +130,54 @@ const SCENARIOS: Record<string, Scenario> = {
   },
 };
 
+const QUEST = (owner: string) =>
+  `\n## Mine\n<!-- quest:q9 personal open made:0 moved:0 at:0 owner:${owner} -->\nGoal: A goal.\nStakes: Some stakes.\n- [ ] A step\n`;
+const append = (dir: string, path: string, text: string) =>
+  put(dir, path, readFileSync(join(dir, path), "utf8") + text);
+
+const TWIN_STRANGER: readonly Hidden[] = [
+  HIDDEN[0] as Hidden,
+  HIDDEN[0] as Hidden,
+];
+SCENARIOS.questOwner = {
+  codes: ["UNKNOWN_REFERENCE"],
+  variants: TWIN_STRANGER,
+  build: (dir, v, i) => {
+    if (i === 0) put(dir, `npcs/${v.id}.md`, file(v.kind, v.id, v.name));
+    append(dir, "story/quests.md", QUEST(v.id));
+  },
+};
+SCENARIOS.knowledgeBadFile = {
+  codes: ["BAD_FILE", "UNKNOWN_HOLDER", "HAND_EDIT"],
+  variants: HIDDEN,
+  build: (dir, v) => {
+    put(dir, `${v.folder}/${v.id}.md`, file(v.kind, v.id, v.name));
+    put(dir, `knowledge/${v.id}.md`, `Notes about ${v.name}.\n`);
+  },
+};
+SCENARIOS.knowledgeUnknownHolder = {
+  codes: ["UNKNOWN_HOLDER"],
+  variants: TWIN_STRANGER,
+  build: (dir, v, i) => {
+    if (i === 0) put(dir, `places/${v.id}.md`, file("place", v.id, v.name));
+    put(
+      dir,
+      `knowledge/${v.id}.md`,
+      `# What ${v.id} knows\n<!-- bardo:knowledge v1 holder:${v.id} -->\n\n`,
+    );
+  },
+};
+SCENARIOS.threadAbout = {
+  codes: ["UNKNOWN_REFERENCE"],
+  variants: HIDDEN.slice(0, 2),
+  build: (dir, v) =>
+    put(
+      dir,
+      "story/threads/th1.md",
+      `# Thread th1\n<!-- bardo:thread v1 id:th1 open made:0 moved:0 at:0 about:${v.id} -->\n\nText: Something.\n`,
+    ),
+};
+
 const PATH_GATED = [
   "BAD_ID",
   "BAD_ROUTINE",
@@ -176,6 +224,30 @@ const NOT_ENTITY_FILES = [
   "UNKNOWN_RULE",
 ];
 
+const SAFE_SHOWN = [
+  "ALREADY_FOUND",
+  "GUIDE_STALE",
+  "KNOWLEDGE_FULL",
+  "LIMITS_UNREADABLE",
+  "LOG_BEHIND_STATE",
+  "MAIN_QUEST_EXISTS",
+  "NO_MAIN_QUEST",
+  "POINTER_MISSING",
+  "QUEST_DEADLINE_NEAR",
+  "QUEST_DEADLINE_PASSED",
+  "QUEST_NO_NEXT_STEP",
+  "QUEST_STALLED",
+  "SECRET_INVALID",
+  "SECRET_PLACE_OFF",
+  "SESSION_ZERO_MISMATCH",
+  "SESSION_ZERO_MISSING",
+  "SETUP_PENDING",
+  "SETUP_STATE_MISMATCH",
+  "STATE_EDITED",
+  "THREAD_STALLED",
+  "UNDO_EDITED",
+];
+
 const run = async (scenario: Scenario, v: Hidden, i: number) => {
   const dir = copyExample();
   made.push(join(dir, ".."));
@@ -183,22 +255,42 @@ const run = async (scenario: Scenario, v: Hidden, i: number) => {
   const text = await bardoIn(dir, "check");
   const json = await bardoIn(dir, "check", "--json");
   const gm = await bardoIn(dir, "check", "--gm", "--json");
-  return { text: text.stdout, json: JSON.stringify(json.json), gm: gm.stdout };
+  const fix = await bardoIn(dir, "check", "--fix");
+  const accept = await bardoIn(dir, "check", "--accept");
+  return {
+    text: text.stdout,
+    json: JSON.stringify(json.json),
+    gm: gm.stdout,
+    fix: fix.stdout + fix.stderr,
+    accept: accept.stdout + accept.stderr,
+  };
 };
 
 describe("check's party view and entity files the party does not know", () => {
-  it("every code check can emit has a case here or a reason", () => {
-    const src = readFileSync(
-      new URL("../../core/src/commands/check.ts", import.meta.url),
-      "utf8",
-    );
+  it("every code in every module that feeds check's report has a case here or a reason", () => {
+    const read = (rel: string) =>
+      readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
     const emitted = new Set(
-      [...src.matchAll(/(?:warn|err)\(\s*"([A-Z_]+)"/g)].map((m) => m[1]),
+      [
+        "core/src/commands/check.ts",
+        "core/src/commands/quest.ts",
+        "core/src/commands/thread.ts",
+        "core/src/commands/setup.ts",
+        "core/src/story/clocks.ts",
+        "cli/src/commands/check.ts",
+      ].flatMap((rel) =>
+        [
+          ...read(rel).matchAll(
+            /(?:code: |issue\(\s*(?:null|q),\s*|issue\(\s*|warn\(\s*|err\(\s*|push\(\s*)"([A-Z][A-Z_]{3,})"/g,
+          ),
+        ].map((m) => m[1]),
+      ),
     );
     const covered = new Set([
       ...Object.values(SCENARIOS).flatMap((s) => s.codes),
       ...PATH_GATED,
       ...NOT_ENTITY_FILES,
+      ...SAFE_SHOWN,
     ]);
     expect([...emitted].filter((c) => c && !covered.has(c))).toEqual([]);
   });
@@ -213,7 +305,7 @@ describe("check's party view and entity files the party does not know", () => {
             scenario.codes.some((c) => o.gm.includes(c)),
             `${label} ${v.kind}: ${o.gm}`,
           ).toBe(true);
-          for (const s of [o.text, o.json]) {
+          for (const s of [o.text, o.json, o.fix, o.accept]) {
             for (const w of [v.id, v.name, v.name.split(" ")[0] ?? ""])
               expect(s.toLowerCase()).not.toContain(w.toLowerCase());
             expect(s).not.toContain(
@@ -229,6 +321,8 @@ describe("check's party view and entity files the party does not know", () => {
         for (const o of outs.slice(1)) {
           expect(o.text).toEqual(outs[0]?.text);
           expect(o.json).toEqual(outs[0]?.json);
+          expect(o.fix).toEqual(outs[0]?.fix);
+          expect(o.accept).toEqual(outs[0]?.accept);
         }
       },
       120_000 * SLOW,

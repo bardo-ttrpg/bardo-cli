@@ -16,6 +16,7 @@ import {
   type EventLine,
   eventContext,
   GM_ENTITY,
+  GM_STORY,
   GM_TABLE,
   type Issue,
   imageMatches,
@@ -219,8 +220,8 @@ const campaignReport = (store: Store, gm: boolean) =>
     const withheld = (path: string) =>
       party !== null &&
       report.handEdits.some((h) => h.path === path) &&
-      !(party.known?.has(path) ?? false);
-    const view = (i: Issue) => (party ? partyIssue(i, party.known) : i);
+      !pathShown(path, party.ctx);
+    const view = (i: Issue) => (party ? partyIssue(i, party.ctx) : i);
     return {
       ...report,
       counts: party ? party.counts : report.counts,
@@ -339,29 +340,93 @@ const secretIssues = (store: Store) =>
  */
 const partyCounts = (store: Store, counts: CheckReport["counts"]) => {
   const { entities: _all, claims: _held, events: _logged, ...rest } = counts;
-  // check reports a campaign that does not read: then none of the three is shown
-  return Effect.result(knownCounts(store)).pipe(
+  return Effect.result(partyContext(store)).pipe(
     Effect.map((r) => {
-      if (r._tag !== "Success" || !r.success)
-        return { counts: rest, known: null };
-      const { paths, ...shown } = r.success;
-      return { counts: { ...shown, ...rest }, known: paths };
+      const ctx = r._tag === "Success" ? r.success : NO_PARTY;
+      return {
+        counts: ctx.shown ? { ...ctx.shown, ...rest } : rest,
+        ctx,
+      };
     }),
   );
+};
+
+interface PartyContext {
+  readonly shown: {
+    readonly entities: number;
+    readonly claims: number;
+    readonly events: number;
+  } | null;
+  readonly paths: ReadonlySet<string>;
+  readonly ids: ReadonlySet<string>;
+  readonly hidden: RegExp | null;
+}
+const NO_PARTY: PartyContext = {
+  shown: null,
+  paths: new Set(),
+  ids: new Set(),
+  hidden: null,
 };
 
 const WITHHELD_TEXT =
   "A campaign file has a problem: bardo check --gm names it.";
 const ENTITY_FILE_ISSUE = "ENTITY_FILE_ISSUE";
 
+/** Files that name no entity and no hidden story: a party view may show an issue about them. */
+const PARTY_SAFE_FILE =
+  /^(?:bardo\.json|story\/(?:session-zero|limits|players)\.md|AGENTS\.md|CLAUDE\.md|GEMINI\.md|README\.md|\.bardo\/[^/]+|rules\/(?:world\/)?[^/]+)$/;
+
+const hiddenTerms = (
+  all: ReadonlyMap<string, { readonly header: { readonly name: string } }>,
+  ids: ReadonlySet<string>,
+) => {
+  const terms = [...all]
+    .filter(([id]) => !ids.has(id))
+    .flatMap(([id, e]) => [id, id.replace(/-/g, " "), e.header.name])
+    .filter((t) => t.length >= 2)
+    .map((t) => t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return terms.length === 0
+    ? null
+    : new RegExp(
+        `(?<![\\p{L}\\p{N}])(?:${terms.join("|")})(?![\\p{L}\\p{N}])`,
+        "iu",
+      );
+};
+
+const QUEST_PARTY_CODES: ReadonlySet<string> = new Set([
+  "NO_MAIN_QUEST",
+  "MAIN_QUEST_EXISTS",
+  "QUEST_NO_NEXT_STEP",
+  "QUEST_STALLED",
+  "QUEST_DEADLINE_NEAR",
+  "QUEST_DEADLINE_PASSED",
+]);
+
+/** Issues whose message holds only the file's own id and counts, never another entity's id. */
+const safeIssue = (i: Issue) =>
+  (i.path === QUESTS_PATH && QUEST_PARTY_CODES.has(i.code)) ||
+  (i.code === "THREAD_STALLED" &&
+    /^story\/threads\/[^/]+\.md$/.test(i.path ?? ""));
+
+const pathShown = (path: string, ctx: PartyContext) =>
+  path === GM_TABLE ||
+  path === GM_STORY ||
+  /^tables\/[^/]+\.md$/.test(path) ||
+  ctx.paths.has(path) ||
+  PARTY_SAFE_FILE.test(path) ||
+  (path.startsWith("knowledge/") &&
+    path.endsWith(".md") &&
+    ctx.ids.has(path.slice("knowledge/".length, -".md".length)));
+
 /**
- * A party view names an entity file only when that exact file is one of an entity the party knows,
- * and keeps an issue's message and code only when they are fixed text (HAND_EDIT): every other
- * message may name another entity, its kind or a hidden name. The issue is still counted.
+ * A party view shows an issue as it is only when its path is none or a file the party may know
+ * (pathShown) and no string of it names an entity the party does not know. An issue from an entity
+ * file keeps nothing but its code HAND_EDIT's fixed text: other messages may name another entity
+ * or its kind. Every other issue is withheld whole. It is still counted.
  */
-const partyIssue = (i: Issue, known: ReadonlySet<string> | null): Issue => {
-  if (i.path === undefined || !isEntityPath(i.path)) return i;
-  const shown = known?.has(i.path) ?? false;
+const partyIssue = (i: Issue, ctx: PartyContext): Issue => {
+  const shown = i.path === undefined || pathShown(i.path, ctx) || safeIssue(i);
+  const entity = i.path !== undefined && isEntityPath(i.path);
   if (i.code === "HAND_EDIT")
     return shown
       ? i
@@ -370,19 +435,28 @@ const partyIssue = (i: Issue, known: ReadonlySet<string> | null): Issue => {
           message: `${i.message} (bardo check --gm names the file.)`,
           path: GM_ENTITY,
         };
+  if (
+    shown &&
+    !entity &&
+    !(ctx.hidden?.test(JSON.stringify(i).toLowerCase()) ?? false)
+  )
+    return i;
   return {
-    ...i,
     code: ENTITY_FILE_ISSUE,
     message: WITHHELD_TEXT,
-    path: shown ? i.path : GM_ENTITY,
-  };
+    ...(shown && i.path === undefined
+      ? {}
+      : { path: shown ? i.path : GM_ENTITY }),
+  } as Issue;
 };
 
-const knownCounts = (store: Store) =>
+const partyContext = (store: Store) =>
   Effect.gen(function* () {
     const party = yield* viewLens(store, { kind: "party" }, "optional");
+    if (party === null) return NO_PARTY;
     const logs = yield* Effect.result(store.logs);
-    if (party === null || logs._tag === "Failure") return null;
+    if (logs._tag === "Failure")
+      return { ...NO_PARTY, hidden: hiddenTerms(party.entities, new Set()) };
     const { clock } = parseEngine(yield* store.state) ?? defaultEngine;
     const { calendar } = yield* calendarOf(store);
     const claims = (party.claims as readonly Claim[]).filter(
@@ -406,17 +480,22 @@ const knownCounts = (store: Store) =>
       dice: logs.success.dice.lines,
       claims: party.claims as readonly Claim[],
     });
+    const ids = new Set([...known].filter((id) => !nameOnly.has(id)));
     return {
+      shown: {
+        entities: known.size,
+        claims: claims.length,
+        events: thatLog.filter((e) => e.sight.line !== null).length,
+      },
+      ids,
       paths: new Set(
-        [...known].flatMap((id) => {
+        [...ids].flatMap((id) => {
           const e = standing.get(id);
-          return e && !nameOnly.has(id) ? [e.path] : [];
+          return e ? [e.path] : [];
         }),
       ),
-      entities: known.size,
-      claims: claims.length,
-      events: thatLog.filter((e) => e.sight.line !== null).length,
-    };
+      hidden: hiddenTerms(party.entities, ids),
+    } satisfies PartyContext;
   });
 
 /** CLAUDE.md or GEMINI.md missing: a warning, never an error, as the owner may have left it out. */

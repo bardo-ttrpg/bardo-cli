@@ -1832,7 +1832,7 @@ describe("hidden identities stay out of ids and paths", () => {
       data: { warnings: { code: string; path?: string; message: string }[] };
     };
     const hits = c.data.warnings.filter((x) => x.code === "ENTITY_FILE_ISSUE");
-    expect(hits.map((x) => x.path)).toEqual(["an entity file"]);
+    expect(hits.map((x) => x.path)).toEqual(["a campaign file"]);
     expect(JSON.stringify(c)).not.toMatch(/duchess|midnight/i);
   });
 });

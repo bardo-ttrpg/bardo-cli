@@ -166,7 +166,7 @@ export interface CheckReport {
   readonly withheldPaths?: readonly string[];
 }
 
-export const GM_ENTITY = "an entity file";
+export const GM_ENTITY = "a campaign file";
 
 export const TRACKED_FOLDERS = [
   "characters",

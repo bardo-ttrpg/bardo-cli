@@ -80,7 +80,7 @@ describe("review #3: check and a file whose header does not parse", () => {
     const party = await bardoIn(dir, "check", "--json");
     expect(party.json).toMatchObject({
       data: {
-        errors: [{ code: "ENTITY_FILE_ISSUE", path: "an entity file" }],
+        errors: [{ code: "ENTITY_FILE_ISSUE", path: "a campaign file" }],
       },
     });
     for (const args of [

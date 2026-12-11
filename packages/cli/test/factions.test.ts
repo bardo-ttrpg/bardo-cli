@@ -492,7 +492,7 @@ describe("factions", () => {
               expect(o).not.toContain(name);
               expect(o).toContain(
                 act === "accept"
-                  ? "an entity file"
+                  ? "a campaign file"
                   : "bardo check --gm names the file",
               );
             }
