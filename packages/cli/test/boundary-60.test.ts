@@ -443,6 +443,22 @@ describe("a party refusal repeats nothing typed (typedRefusal, issue #68)", () =
 });
 
 describe("typedRefusal: more of the rule", () => {
+  it("hides a typed word with letters that do not decompose in the spelling an id gives it (#207)", () => {
+    for (const [typed, spelled] of [
+      ["S\u00f8ren", "Soren"],
+      ["\u00deor", "Thor"],
+      ["Stra\u00dfe", "Strasse"],
+    ] as const)
+      expect(
+        refuse(`No \u201c${typed}\u201d, no \u201c${spelled}\u201d.`, null, [
+          T("<who>", typed),
+        ]),
+      ).toEqual({
+        message:
+          "No \u201c\u2026\u201d (<who>), no \u201c\u2026\u201d (<who>).",
+        hint: null,
+      });
+  });
   it("a value stands apart from the words around it, at either end", () => {
     const hit = (m: string) => refuse(m, null, [T("<a>", "Mara Vell")]);
     expect(hit("xMara Vell")).toBe("same");

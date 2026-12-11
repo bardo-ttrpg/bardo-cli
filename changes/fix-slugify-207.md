@@ -1,0 +1,4 @@
+### Fixed
+
+- **An id made from a name keeps the letters that have no accent to strip.** `Søren` is `soren`, `Łukasz` `lukasz`, `Æsir` `aesir`, `Þór` `thor` and `Straße` `strasse` (ø, ł, đ, ð, ħ, æ, œ, þ and ß, in both cases), where they were dropped and left `s-ren`, `ukasz`, `sir`, `or` and `stra-e`. Ids already in campaign files are read as they are, and a world made from a seed keeps the ids it was made with. The guards that keep a hidden name out of ids and refusals read both the old and the new spelling.
+- **A fact, counter or secret named `constructor` is an ordinary key.** The entity file read it as a key given twice, so `bardo check` reported `BAD_FILE`, every player view failed closed, and `bardo set <id> constructor=1` was refused. `bardo roll d20+constructor` on an entity without that stat now says `UNKNOWN_STAT`.

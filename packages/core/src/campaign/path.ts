@@ -121,12 +121,25 @@ export const isValidId = (id: string) => ID.test(id) && !reserved.test(id);
 /** An id Bardo gives to something new: valid, and not the name of an agent instruction file. */
 export const isNewId = (id: string) => isValidId(id) && !agentFile.test(id);
 
-/** "Sister Ide" -> "sister-ide". Returns null when nothing usable is left. */
-export function slugify(name: string): string | null {
-  const slug = name
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
+/** The usual ASCII spelling of the lower-case Latin letters that Unicode decomposition leaves whole. */
+export const LATIN_SPELLINGS: Readonly<Record<string, string>> = {
+  ø: "o",
+  ł: "l",
+  đ: "d",
+  ð: "d",
+  ħ: "h",
+  æ: "ae",
+  œ: "oe",
+  þ: "th",
+  ß: "ss",
+};
+const SPELLED = new RegExp(`[${Object.keys(LATIN_SPELLINGS).join("")}]`, "g");
+
+const slugOf = (name: string, spelled: boolean): string | null => {
+  const lower = name.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const slug = (
+    spelled ? lower.replace(SPELLED, (c) => LATIN_SPELLINGS[c] ?? c) : lower
+  )
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^[^a-z]+/, "")
     .replace(/-+$/, "")
@@ -134,7 +147,18 @@ export function slugify(name: string): string | null {
     .replace(/-+$/, "");
   if (!slug) return null;
   return isValidId(slug) ? slug : `${slug.slice(0, 62)}-x`;
-}
+};
+
+/** "Sister Ide" -> "sister-ide", "Søren" -> "soren". Returns null when nothing usable is left. */
+export const slugify = (name: string): string | null => slugOf(name, true);
+
+/**
+ * What slugify gave before LATIN_SPELLINGS ("Søren" -> "s-ren"): ids made then are in campaign
+ * files for good, so the guards that match words against ids read both spellings, and a seeded
+ * world keeps the ids it was generated with.
+ */
+export const slugifyUnspelled = (name: string): string | null =>
+  slugOf(name, false);
 
 /**
  * The ending of an id Bardo makes for a thing or a clock (madeId): `-e` and a hash of the event

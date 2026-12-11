@@ -1,4 +1,4 @@
-import { slugify } from "../campaign/path.ts";
+import { slugifyUnspelled } from "../campaign/path.ts";
 import { isRefusal } from "../errors.ts";
 import { elementAt } from "../guards.ts";
 import { languageOf } from "../languages/lexicon.ts";
@@ -60,7 +60,9 @@ export const campaignIdOf = (
   taken: Set<string>,
   fallback: string,
 ) => {
-  const stem = (slugify(name) ?? fallback).slice(0, 48).replace(/-+$/, "");
+  const stem = (slugifyUnspelled(name) ?? fallback)
+    .slice(0, 48)
+    .replace(/-+$/, "");
   const hex = internal.slice(internal.indexOf("_") + 1);
   for (const n of [6, 10, 20]) {
     const id = `${stem}-${hex.slice(0, n)}`;

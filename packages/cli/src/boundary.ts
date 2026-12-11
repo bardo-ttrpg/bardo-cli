@@ -9,6 +9,7 @@ import {
   redactStrings,
   sightLogOf,
   slugify,
+  slugifyUnspelled,
   stripControl,
   unreadShown,
   type Warning,
@@ -179,7 +180,11 @@ const QUOTED = /“([^”]*)”/g;
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
 const words = (s: string) => s.normalize("NFC").match(WORD) ?? [];
 /** A word as it compares: case aside, and as an id would write it. */
-const keys = (w: string) => [w.toLowerCase(), slugify(w) ?? ""];
+const keys = (w: string) => [
+  w.toLowerCase(),
+  slugify(w) ?? "",
+  slugifyUnspelled(w) ?? "",
+];
 const escaped = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 /** Text standing apart from the words around it (a value is never a piece of a longer word). */
 const apart = (s: string) =>

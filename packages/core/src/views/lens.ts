@@ -1,5 +1,5 @@
 import type { CampaignConfig } from "../campaign/config.ts";
-import { slugify } from "../campaign/path.ts";
+import { slugify, slugifyUnspelled } from "../campaign/path.ts";
 import type { EntityHeader, Scalar } from "../entity/entityFile.ts";
 import { groupAt, isRecord, isStringArray } from "../guards.ts";
 import { MADE_TAIL } from "../hash.ts";
@@ -735,7 +735,9 @@ const marksAfter = (text: string, at: number) => {
 
 const STOP_WORDS = new Set(["a", "an", "the", "of", "and"]);
 const wordsOf = (s: string) =>
-  (slugify(s) ?? "").split("-").filter((w) => w !== "" && !STOP_WORDS.has(w));
+  [slugify(s), slugifyUnspelled(s)]
+    .flatMap((slug) => (slug ?? "").split("-"))
+    .filter((w) => w !== "" && !STOP_WORDS.has(w));
 
 const normalName = (s: string) => stripControl(s).normalize("NFC");
 
