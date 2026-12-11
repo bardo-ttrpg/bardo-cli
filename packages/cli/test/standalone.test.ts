@@ -57,7 +57,10 @@ describe("the standalone bardo", () => {
       expect(steps.every((i) => i >= 0)).toBe(true);
       expect(steps).toEqual([...steps].sort((a, b) => a - b));
     }
-    expect(job).toMatch(/os: \[ubuntu-latest, windows-latest, macos-latest\]/);
+    // macOS only on a pull request: on a push, Linux and Windows
+    expect(job).toContain(
+      `os: \${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}`,
+    );
   });
 
   it("is released for five systems, only on a version tag off main, attached by the one job that may write", () => {

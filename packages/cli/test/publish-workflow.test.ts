@@ -239,6 +239,8 @@ describe("the CI path filter", () => {
     expect(gate).toContain(`CHANGES: ${gh("needs.changes.result")}`);
     expect(gate).toContain(`CODE: ${gh("needs.changes.outputs.code")}`);
     expect(gate).toContain(`RESULTS: ${gh("join(needs.*.result, ' ')")}`);
+    expect(gate).toContain(`EVENT: ${gh("github.event_name")}`);
+    expect(gate).toContain(`MACOS: ${gh("needs.check-macos.result")}`);
     expect(gate).toContain("node packages/cli/scripts/ci-paths.ts --gate");
   });
 
@@ -278,11 +280,130 @@ describe("the CI path filter", () => {
     for (const [id, job] of all) {
       if (id === "changes" || id === "ci-ok") continue;
       expect(job, id).toMatch(/^ {4}needs: changes$/m);
-      // fails closed: an empty or lost answer runs the tests
-      expect(job, id).toMatch(
-        /^ {4}if: needs\.changes\.outputs\.code != 'false'$/m,
+      // fails closed: an empty or lost answer runs the tests. The macOS job also needs a pull request.
+      const only =
+        id === "check-macos" ? "github.event_name == 'pull_request' && " : "";
+      expect(job, id).toContain(
+        `\n    if: ${only}needs.changes.outputs.code != 'false'\n`,
       );
     }
+  });
+
+  it("runs the macOS jobs on pull requests only, and no other job names macOS", () => {
+    const all = jobs();
+    const mac = all.get("check-macos") ?? "";
+    expect(mac).toMatch(
+      /^ {4}name: check \(\$\{\{ matrix\.os \}\}, node \$\{\{ matrix\.node \}\}, \$\{\{ matrix\.suite \}\}\)$/m,
+    );
+    const names = (j: string) =>
+      [...j.matchAll(/^ {10}- (?:\{ )?os: (\S+?),?\s/gm)].map((m) => m[1]);
+    const suites = (j: string) =>
+      [...j.matchAll(/suite: (\w+)/g)].map((m) => m[1]);
+    expect(names(mac).length).toBeGreaterThan(0);
+    expect(new Set(names(mac))).toEqual(new Set(["macos-latest"]));
+    // the same suites run on macOS as on Windows
+    const win = (all.get("check") ?? "")
+      .split(/^ {10}- /m)
+      .filter((e) => e.includes("os: windows-latest"));
+    expect(suites(mac).sort()).toEqual(suites(win.join("\n")).sort());
+    expect((all.get("check") ?? "").replace(/#.*$/gm, "")).not.toContain(
+      "macos",
+    );
+    // standalone names it too, in its pull-request-only list (standalone.test.ts)
+    for (const [id, job] of all)
+      if (id !== "check-macos" && id !== "standalone")
+        expect(job.replace(/#.*$/gm, ""), id).not.toMatch(/macos-latest/);
+  });
+
+  it("gives check-macos the same steps as check, so the two cannot drift apart", () => {
+    const all = jobs();
+    const steps = (id: string) => {
+      const job = all.get(id) ?? "";
+      expect(job, id).toContain("\n    steps:\n");
+      return job.slice(job.indexOf("\n    steps:\n")).trimEnd();
+    };
+    expect(steps("check-macos")).toBe(steps("check"));
+  });
+
+  it("fails ci-ok closed: a skipped macOS job passes on a push only, a failed or cancelled one never", () => {
+    // results in needs order: changes, check, check-macos, standalone, oldest-node
+    const pushed = ["success", "success", "skipped", "success", "success"];
+    expect(
+      gateFailure("success", "true", pushed, "push", "skipped"),
+    ).toBeNull();
+    // on a pull request the same skip fails, whether the event is named or lost
+    for (const event of ["pull_request", ""])
+      expect(
+        gateFailure("success", "true", pushed, event, "skipped"),
+        event,
+      ).not.toBeNull();
+    // a macOS result nobody passed is not an excuse for a skip
+    expect(gateFailure("success", "true", pushed, "push", "")).not.toBeNull();
+    // the excuse covers one skipped job, not another one
+    expect(
+      gateFailure(
+        "success",
+        "true",
+        ["success", "skipped", "skipped", "success", "success"],
+        "push",
+        "skipped",
+      ),
+    ).not.toBeNull();
+    // a failed or cancelled job fails on both events, the macOS job included
+    for (const event of ["push", "pull_request"])
+      for (const bad of ["failure", "cancelled"]) {
+        for (const at of [1, 2, 3, 4]) {
+          const r = [...pushed];
+          r[at] = bad;
+          expect(
+            gateFailure("success", "true", r, event, r[2] ?? ""),
+            `${event} ${bad} ${at}`,
+          ).not.toBeNull();
+        }
+      }
+    // a pull request with every job passed passes
+    expect(
+      gateFailure(
+        "success",
+        "true",
+        ["success", "success", "success", "success", "success"],
+        "pull_request",
+        "success",
+      ),
+    ).toBeNull();
+    // documentation alone skips everything on both events
+    for (const event of ["push", "pull_request"])
+      expect(
+        gateFailure(
+          "success",
+          "false",
+          ["success", "skipped", "skipped", "skipped", "skipped"],
+          event,
+          "skipped",
+        ),
+      ).toBeNull();
+  });
+
+  it("runs the gate as a script with the event: a skipped macOS job passes a push, fails a pull request", () => {
+    const script = fileURLToPath(
+      new URL("../scripts/ci-paths.ts", import.meta.url),
+    );
+    const run = (event: string) =>
+      spawnBounded(process.execPath, [script, "--gate"], {
+        env: {
+          ...process.env,
+          CHANGES: "success",
+          CODE: "true",
+          RESULTS: "success success skipped success success",
+          EVENT: event,
+          MACOS: "skipped",
+        },
+      });
+    const push = run("push");
+    expect([push.status, push.stdout]).toEqual([0, `${GATE_PASSED}\n`]);
+    const pr = run("pull_request");
+    expect(pr.status).toBe(1);
+    expect(pr.stdout).not.toContain(GATE_PASSED);
   });
 
   it("lets every push to main finish its tests: only a pull request's newer push cancels the older run", () => {
