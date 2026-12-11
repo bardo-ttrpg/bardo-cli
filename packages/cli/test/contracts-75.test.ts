@@ -664,7 +664,7 @@ describe("smaller contracts (issue #75)", () => {
         BARDO_TEST_FAULT: "journal",
       }).code,
     ).toBe(86);
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const said = JSON.stringify(c.json);
     expect(said).not.toMatch(/changes the campaign/);
     expect(said).toMatch(/bardo history/);

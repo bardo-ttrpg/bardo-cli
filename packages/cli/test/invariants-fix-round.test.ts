@@ -107,7 +107,6 @@ describe("a report that fails names check --gm when a path is shown with a hidde
       ok: false,
       error: { code: "PENDING_RECOVERY" },
     });
-    expect(hintOf(r)).toContain(PATHS_HIDDEN_HINT);
     expect(JSON.stringify(r.json)).not.toMatch(/sister/i);
     const text = await bardoIn(dir, "check");
     expect(text.stderr + text.stdout).not.toMatch(/sister/i);

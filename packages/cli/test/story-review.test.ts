@@ -574,7 +574,7 @@ describe("re-review P2-R1: the phase is mirrored in .bardo/state.json", () => {
     rmSync(zeroPath(dir));
     expect(await code(dir, "record", "x")).toBe("BAD_CAMPAIGN");
     expect(await code(dir, "setup", "done")).toBe("BAD_CAMPAIGN");
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     // check answers with its report, the state's refusal among its errors (#75)
     expect(c.json).toMatchObject({
       ok: false,

@@ -446,7 +446,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
       ...input.events.lines.map((l) => l.summary),
     ],
   );
-  let clashes = false;
   for (const e of entities.values()) {
     const h = e.header;
     if (h.at !== null) {
@@ -597,7 +596,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
     // a party view never names the file: two disguises that share a name are one secret
     const clash = clashOf(h);
     if (clash && input.gm) warn(clash, NAME_CLASH_TEXT[clash], e.path);
-    else if (clash) clashes = true;
     if (idRevealsName(h))
       warn(
         "ID_REVEALS_NAME",
@@ -617,11 +615,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
         );
     }
   }
-  if (clashes)
-    warn(
-      "HIDDEN_NAME",
-      "A name an entity hides behind its shown_as is also an ordinary word of the campaign, another entity's name, or a name another entity hides behind too: player views may not tell them apart. bardo check --gm names the files.",
-    );
   if (config)
     for (const id of config.party) {
       const k = kindOf(id);

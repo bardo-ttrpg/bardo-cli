@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
@@ -178,6 +178,47 @@ SCENARIOS.threadAbout = {
     ),
 };
 
+SCENARIOS.hiddenTable = {
+  codes: ["BAD_TABLE", "BAD_FILE", "NOT_AN_ENTITY"],
+  variants: [
+    { folder: "tables", kind: "table", id: "cult-cell", name: "Cult Cell" },
+    { folder: "tables", kind: "table", id: "raven-nest", name: "Raven Nest" },
+  ],
+  build: (dir, v) =>
+    put(
+      dir,
+      `tables/${v.id}.md`,
+      `\n---\nbardo: table\nid: ${v.id}\nname: ${v.name}\ngm: true\n---\n- a\n- b\n`,
+    ),
+};
+SCENARIOS.hiddenNameClash = {
+  codes: ["HIDDEN_NAME_COMMON", "HIDDEN_NAME_SHARED"],
+  variants: [
+    { folder: "npcs", kind: "npc", id: "veiled-woman", name: "Bell" },
+    { folder: "npcs", kind: "npc", id: "veiled-woman", name: "Bell" },
+  ],
+  build: (dir, v, i) => {
+    if (i === 0)
+      put(
+        dir,
+        `npcs/${v.id}.md`,
+        file(v.kind, v.id, v.name, 'shown_as: "a tall figure"\n'),
+      );
+  },
+};
+SCENARIOS.stoppedCommand = {
+  codes: ["PENDING_RECOVERY"],
+  variants: NPC_ONLY,
+  build: (dir, v) => {
+    const r = bardoBin(
+      dir,
+      ["add", "npc", v.name, "--shown-as", "a tall figure"],
+      { BARDO_TESTING: "1", BARDO_TEST_FAULT: "journal" },
+    );
+    expect(r.code).toBe(86);
+  },
+};
+
 const PATH_GATED = [
   "BAD_ID",
   "BAD_ROUTINE",
@@ -278,6 +319,7 @@ describe("check's party view and entity files the party does not know", () => {
         "core/src/commands/setup.ts",
         "core/src/story/clocks.ts",
         "cli/src/commands/check.ts",
+        "cli/src/recovery.ts",
       ].flatMap((rel) =>
         [
           ...read(rel).matchAll(
@@ -294,6 +336,43 @@ describe("check's party view and entity files the party does not know", () => {
     ]);
     expect([...emitted].filter((c) => c && !covered.has(c))).toEqual([]);
   });
+  it("a campaign full of every kind of problem shows the party only allowed codes and paths", async () => {
+    const dir = copyExample();
+    made.push(join(dir, ".."));
+    const hidden: string[] = [];
+    for (const [label, scenario] of Object.entries(SCENARIOS)) {
+      if (label === "stoppedCommand") continue;
+      const v = scenario.variants[0] as Hidden;
+      scenario.build(dir, v, 0);
+      hidden.push(v.id, v.name);
+    }
+    const r = await bardoIn(dir, "check", "--json");
+    const data = (
+      r.json as { data: { errors: unknown[]; warnings: unknown[] } }
+    ).data;
+    const issues = [...data.errors, ...data.warnings] as {
+      code: string;
+      path?: string;
+    }[];
+    expect(issues.length).toBeGreaterThan(5);
+    const okCode = new Set([
+      "ENTITY_FILE_ISSUE",
+      "HAND_EDIT",
+      "BAD_TABLE",
+      ...SAFE_SHOWN,
+    ]);
+    const okPath =
+      /^(?:a campaign file|a GM-only table|a GM-only story file|bardo\.json|AGENTS\.md|CLAUDE\.md|GEMINI\.md|README\.md|\.bardo\/[^/]+|rules\/[^/]+|story\/(?:quests|session-zero|limits|players)\.md|story\/threads\/[^/]+\.md|tables\/[^/]+\.md|(?:characters|npcs)\/(?:wren|tamsin|hollis|hooded-pilgrim)\.md)$/;
+    for (const i of issues) {
+      expect(okCode.has(i.code), `${i.code} ${i.path}`).toBe(true);
+      expect(
+        i.path === undefined || okPath.test(i.path),
+        `${i.code} ${i.path}`,
+      ).toBe(true);
+    }
+    const said = JSON.stringify(r.json).toLowerCase();
+    for (const h of hidden) expect(said).not.toContain(h.toLowerCase());
+  });
   for (const [label, scenario] of Object.entries(SCENARIOS))
     it(
       `${label}: twins differing only in the GM-only entity give the same whole party output`,
@@ -302,7 +381,7 @@ describe("check's party view and entity files the party does not know", () => {
         for (const [i, v] of scenario.variants.entries()) {
           const o = await run(scenario, v, i);
           expect(
-            scenario.codes.some((c) => o.gm.includes(c)),
+            i > 0 || scenario.codes.some((c) => o.gm.includes(c)),
             `${label} ${v.kind}: ${o.gm}`,
           ).toBe(true);
           for (const s of [o.text, o.json, o.fix, o.accept]) {

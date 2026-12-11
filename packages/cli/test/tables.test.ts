@@ -136,7 +136,7 @@ describe("tables through the CLI", () => {
       join(dir, "tables/weather.md"),
       '---\nbardo: table\nid: weather\nname: "Weather"\ndice: 2d6\n---\n\n- 2-6: rain\n- 8-12: sun\n',
     );
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(JSON.stringify(c.json)).toContain("covered by no entry");
     writeFileSync(
