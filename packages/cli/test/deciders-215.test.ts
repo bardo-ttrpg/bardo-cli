@@ -1,6 +1,7 @@
 // Seven small decider defects (#215): each test fails on the commit before its fix.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseEntityFile } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 
@@ -126,4 +127,54 @@ describe("a quest step completed by solving a puzzle moves the quest", () => {
       );
     }
   }, 120_000);
+});
+
+describe("buy grows only a stack that is still as a purchase writes it", () => {
+  const stacks = (dir: string) =>
+    readdirSync(join(dir, "things"))
+      .map(
+        (f) =>
+          parseEntityFile(readFileSync(join(dir, "things", f), "utf8")).header,
+      )
+      .filter((h) => h?.facts.good === "rope");
+  const start = async () => {
+    const dir = campaign();
+    await bardoIn(dir, "module", "on", "economy");
+    await bardoIn(dir, "counter", "wren", "purse.mark", "=500");
+    return dir;
+  };
+  const buy = async (dir: string) => {
+    const r = await bardoIn(dir, "buy", "wren", "rope", "--price", "1m");
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+  };
+
+  it("a stack exactly as a purchase wrote it grows", async () => {
+    const dir = await start();
+    await buy(dir);
+    await buy(dir);
+    expect(stacks(dir).map((h) => h?.quantity)).toEqual([2]);
+  });
+
+  it.each([
+    ["a condition", ["condition", "ID", "add", "burnt"]],
+    ["a counter", ["counter", "ID", "durability", "=1"]],
+    ["a fact", ["set", "ID", "dyed=red"]],
+  ])(
+    "a stack with %s stays as it is and a new thing is made",
+    async (_n, cmd) => {
+      const dir = await start();
+      await buy(dir);
+      const [first] = stacks(dir);
+      const id = String(first?.id);
+      const r = await bardoIn(dir, ...cmd.map((w) => (w === "ID" ? id : w)));
+      expect(r.code, r.stdout + r.stderr).toBe(0);
+      const marked = readFileSync(join(dir, "things", `${id}.md`), "utf8");
+      await buy(dir);
+      await buy(dir);
+      expect(readFileSync(join(dir, "things", `${id}.md`), "utf8")).toBe(
+        marked,
+      );
+      expect(stacks(dir).length).toBe(2);
+    },
+  );
 });
