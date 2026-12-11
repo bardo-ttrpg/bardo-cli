@@ -11,7 +11,10 @@ export default defineConfig({
       ...(process.platform === "linux" ? ["tools/*/test/**/*.test.ts"] : []),
     ],
     // the noninterference properties' parts are checked together once they have all run
-    globalSetup: ["packages/cli/test/noninterference/tallies.ts"],
+    globalSetup: [
+      "packages/cli/test/build-fresh.ts",
+      "packages/cli/test/noninterference/tallies.ts",
+    ],
     // `pnpm coverage:all` (tools/coverage-all.ts): each test file writes its raw V8 coverage,
     // which the pool's SIGTERM to a finished worker would lose
     setupFiles: process.env.NODE_V8_COVERAGE ? ["tools/coverage-take.ts"] : [],

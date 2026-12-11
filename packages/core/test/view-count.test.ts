@@ -3,7 +3,13 @@
 // nothing, an undone event never gives sight, and no later event changes the count of a line.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { joinFight, leaveFight, nextTurn } from "../src/fight/tracker.ts";
+import {
+  inFight,
+  joinFight,
+  leaveFight,
+  nextTurn,
+  turnAfterLeaver,
+} from "../src/fight/tracker.ts";
 import { fightLog, viewCount } from "../src/fight/viewCount.ts";
 import type { EventLine } from "../src/log/events.ts";
 import type { Fight } from "../src/state.ts";
@@ -293,12 +299,29 @@ const played = (size: number, ops: readonly Op[], starting = size) => {
       events.push(line(seq, { action: "leave", id, witnesses: w(op.seen) }));
     } else {
       const id = ids[op.who % size] as string;
-      const after = ids[op.after % size] as string;
+      const pick = op.after % (size + 1);
+      const after = pick === size ? null : (ids[pick] as string);
       if (f.order.find((c) => c.id === id)?.left === null || after === id)
         continue;
+      const held = f.order[f.current]?.id;
+      // the decider refuses a leaver of the round's last turn who would rejoin after someone
+      if (
+        after !== null &&
+        held === id &&
+        inFight(f).length > 0 &&
+        turnAfterLeaver(f, id) === null
+      )
+        continue;
       f = joinFight(f, id, after);
+      const turnTo = f.order[f.current]?.id;
       events.push(
-        line(seq, { action: "join", id, after, witnesses: w(op.seen) }),
+        line(seq, {
+          action: "join",
+          id,
+          after,
+          ...(turnTo !== held ? { turnTo } : {}),
+          witnesses: w(op.seen),
+        }),
       );
     }
   }
@@ -394,6 +417,87 @@ describe("viewCount reads the orders it saw, never the truth's round (review m10
           expect(count(events, null)?.round).toBe(fight.round);
         },
       ),
+    );
+  });
+});
+
+describe("a leaver who held the turn and rejoins after someone passes it on (#214)", () => {
+  const start = (...ids: string[]): Fight => ({
+    started: 0,
+    startedAt: 0,
+    round: 1,
+    current: 0,
+    turns: 0,
+    order: ids.map((id) => ({ id, init: null, left: null })),
+  });
+  const holder = (f: Fight) => f.order[f.current]?.id;
+  it("the issue's fight: after the join it is Tamsin's turn, and Wren acts after Hollis", () => {
+    let f = start("wren", "tamsin", "hollis", "pilgrim");
+    f = leaveFight(f, "wren", null);
+    f = joinFight(f, "wren", "hollis");
+    expect(f.order.map((c) => c.id)).toEqual([
+      "tamsin",
+      "hollis",
+      "wren",
+      "pilgrim",
+    ]);
+    expect([holder(f), f.round]).toEqual(["tamsin", 1]);
+    const seq: (string | undefined)[] = [];
+    for (let i = 0; i < 4; i++) {
+      f = nextTurn(f) as Fight;
+      seq.push(holder(f));
+    }
+    expect(seq).toEqual(["hollis", "wren", "pilgrim", "tamsin"]);
+    expect(f.round).toBe(2);
+  });
+  it("coming back to the old place, or someone else joining, leaves the turn where it was", () => {
+    let f = leaveFight(start("a", "b", "c"), "a", null);
+    expect(holder(joinFight(f, "a", null))).toBe("a");
+    f = joinFight(f, "d", "c");
+    expect(holder(f)).toBe("a");
+  });
+  it("no one who stays in the fight for a whole round loses their turn in it, and every view agrees (property)", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 6 }),
+        fc.array(opArb, { maxLength: 40 }),
+        (size, ops) => {
+          const all = ops.map((o) => ({ ...o, seen: true }));
+          const { events, fight } = played(size, all);
+          let round = 1;
+          let visited = new Set<string>();
+          let whole = new Set<string>();
+          const inNow = new Set<string>();
+          for (const e of events) {
+            const d = e.data;
+            const id = String(d.id);
+            if (d.action === "start") {
+              for (const c of d.combatants as string[]) inNow.add(c);
+              whole = new Set(inNow);
+              visited = new Set([(d.combatants as string[])[0] as string]);
+            } else if (d.action === "leave") {
+              inNow.delete(id);
+              whole.delete(id);
+            } else if (d.action === "join") {
+              inNow.add(id);
+              whole.delete(id);
+              if (typeof d.turnTo === "string") visited.add(d.turnTo);
+            } else if (d.action === "turn") {
+              if ((d.round as number) > round) {
+                for (const c of whole)
+                  expect([...visited], `round ${round}`).toContain(c);
+                round = d.round as number;
+                whole = new Set(inNow);
+                visited = new Set();
+              }
+              visited.add(String(d.who));
+            }
+          }
+          expect(count(events, null)?.round).toBe(fight.round);
+          expect(count(events, null)?.turns).toBe(fight.turns);
+        },
+      ),
+      { numRuns: 300 },
     );
   });
 });

@@ -98,7 +98,7 @@ describe("a report that fails names check --gm when a path is shown with a hidde
   const hintOf = (r: { json: unknown }) =>
     JSON.stringify((r.json as { warnings?: unknown }).warnings);
 
-  it("a pending journal that writes a hidden-name path gets the hint, and no hidden name", async () => {
+  it("a pending journal that writes a hidden-name path names no path and no hidden name in a party view", async () => {
     const dir = fresh();
     sisterIde(dir);
     crash(dir, "sister-ide");
@@ -107,7 +107,7 @@ describe("a report that fails names check --gm when a path is shown with a hidde
       ok: false,
       error: { code: "PENDING_RECOVERY" },
     });
-    expect(JSON.stringify(r.json)).not.toMatch(/sister/i);
+    expect(JSON.stringify(r.json)).not.toMatch(/sister|npcs\//i);
     const text = await bardoIn(dir, "check");
     expect(text.stderr + text.stdout).not.toMatch(/sister/i);
   });

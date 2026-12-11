@@ -33,7 +33,7 @@ import {
   copyExample,
   copyShippedExample,
   ENTRY,
-  hasBin,
+  noBinUnderStryker,
   snapshot,
   spawnBounded,
   tempDir,
@@ -97,7 +97,7 @@ describe("the guide, by modules", () => {
     // review m7 P3-4: the undo row names no fight, and BAD_ROUTINE, which core's check
     // reports for any NPC file, stays in the table
     expect(guideTopic("commands", [])).toContain(
-      "| `bardo undo` | Restores the files, the clock, the schedule and how long conditions last",
+      "| `bardo undo [--gm-reply]` | Restores the files, the clock, the schedule and how long conditions last",
     );
     expect(guideTopic("commands", ["combat"])).toContain(
       "the clock, the fight, the schedule and how long conditions last",
@@ -540,7 +540,7 @@ describe("AGENTS.md as the owner may leave it (review m7 P3-5 to P3-8)", () => {
       JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).modules,
     ).toEqual(["combat"]);
   });
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "check --fix writes a guide a stopped command left behind (GUIDE_STALE)",
     async () => {
       const dir = await fresh();
@@ -559,7 +559,7 @@ describe("AGENTS.md as the owner may leave it (review m7 P3-5 to P3-8)", () => {
       expect(JSON.stringify(after.json)).not.toContain("GUIDE_STALE");
     },
   );
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "the next command finishes a stopped module switch and writes its guide",
     async () => {
       const dir = await fresh();

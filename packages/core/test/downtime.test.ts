@@ -7,6 +7,7 @@ import {
   MAX_DOWNTIME_PERIODS,
 } from "../src/commands/downtime.ts";
 import type { RuleLookup } from "../src/commands/roll.ts";
+import { MAX_COUNTER } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
 import type { Rng } from "../src/rng.ts";
 import { parseActivity } from "../src/rules/activity.ts";
@@ -185,6 +186,42 @@ describe("decideDowntime", () => {
         },
       ),
       { numRuns: 200 },
+    );
+  });
+
+  it("bounds a counter's results for every period, not once (#209)", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 12 }),
+        fc.integer({ min: 1, max: 12 }),
+        (below, days) => {
+          const w = world("day", 1000);
+          const ana = w.entities.get("ana") as Entity;
+          const skill = MAX_COUNTER - below;
+          w.entities.set("ana", {
+            ...ana,
+            header: {
+              ...ana.header,
+              counters: { ...ana.header.counters, skill },
+            },
+          });
+          const p = decideDowntime(
+            {
+              who: "ana",
+              with: [],
+              activity: "drill",
+              duration: `${days}d`,
+              reason: null,
+            },
+            w,
+            ctx,
+            lcgRng(below * 13 + days),
+          );
+          expect(isRefusal(p) && p.code === "USAGE").toBe(days > below);
+          expect(isRefusal(p) && p.code !== "USAGE").toBe(false);
+        },
+      ),
+      { numRuns: 150 },
     );
   });
 });

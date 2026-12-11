@@ -629,7 +629,7 @@ const argsOf = (s: Step, ids: Ids, second = false): string[] => {
 };
 
 /** Every player and character view, of one run (its own ids). */
-const VIEWS = (ids: Ids): string[][] => [
+export const VIEWS = (ids: Ids): string[][] => [
   ["scene"],
   ["scene", "--as", "wren"],
   ["scene", "--as", "tamsin"],
@@ -701,10 +701,36 @@ const VIEWS = (ids: Ids): string[][] => [
   ["puzzle"],
   ["puzzle", "show", "riddle"],
   ["puzzle", "show", "vault"],
+  // the read commands the view list once left out (#197): what each prints, or refuses, a
+  // player is the same in twins
+  ["quest"],
+  ["rules"],
+  ["thread", "list"],
+  ["clue", "list"],
+  ["rules", "list"],
+  ["rules", "show", "notice"],
+  ["table"],
+  ["table", "list"],
+  ["table", "show", "loot"],
+  ["puzzle", "list"],
+  ["profile", "wren"],
+  ["profile", "hollis"],
+  ["clock", "show", "harvest"],
+  ["name"],
+  ["lang", "common", "hello"],
+  ["tick", "--days", "5", "--dry-run"],
+  ["world", "log"],
+  ["world", "pack"],
+  ["fight", "settings"],
+  ["time"],
+  ["item"],
+  ["module"],
+  ["guide"],
+  ["setup"],
 ];
 
 /** M13: a thing's history and an NPC's purse, which only the --gm property's setup makes. */
-const M13_VIEWS: readonly string[][] = [
+export const M13_VIEWS: readonly string[][] = [
   ["thing", "tunnel-map"],
   ["purse", "hollis"],
   // M13 fixes: the markets the party knows (the inn's), and what Rook's pack held
@@ -1233,7 +1259,7 @@ const setup = async (r: Run, mixed: boolean, second = false, market = true) => {
 };
 
 /** The ids setup gives the story material it makes (the same in both runs: setup checks it). */
-interface Ids {
+export interface Ids {
   thread: string;
   clue: string;
   gmClue: string;

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   decideHandout,
   decidePlayerAdd,
@@ -14,7 +13,14 @@ import { bardoError } from "../errors.ts";
 import type { Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { leakCheck, playersOf, spotlightNow } from "./sessionLines.ts";
-import { committed, many, open, requireModule, run } from "./shared.ts";
+import {
+  committed,
+  many,
+  open,
+  readTextFile,
+  requireModule,
+  run,
+} from "./shared.ts";
 
 const playerLines = (
   players: readonly Player[],
@@ -170,15 +176,7 @@ export const handout = Command.make(
         const text =
           path === null
             ? Option.getOrElse(input.text, () => "")
-            : yield* Effect.try({
-                try: () => readFileSync(path, "utf8"),
-                catch: () =>
-                  bardoError(
-                    "USAGE",
-                    "The handout file cannot be read.",
-                    "Pass a readable text file.",
-                  ),
-              });
+            : yield* readTextFile(path, "handout");
         const players = yield* playersOf(store);
         const { map } = yield* store.entities;
         const given = new Map<string, number[]>();

@@ -51,7 +51,9 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
       } satisfies LensSource;
     const { map } = yield* store.entities;
     const retired =
-      reads === "entities" ? [] : retiredOf((yield* store.logs).events.lines);
+      reads === "entities"
+        ? []
+        : retiredOf((yield* store.peekLogs).events.lines);
     const known = new Map<string, readonly Claim[]>();
     for (const id of lensViewers(spec, config, map))
       known.set(id, (yield* store.knowledge(id)).claims);
@@ -107,7 +109,7 @@ const tolerantSource = (store: Store, spec: ViewSpec) =>
       }
     const { entities, duplicates, recovered } = tolerantEntities(files);
     const logged = yield* refusedAsEmpty(
-      Effect.map(store.logs, (l) => l.events.lines),
+      Effect.map(store.peekLogs, (l) => l.events.lines),
       [],
     );
     const retired = [...retiredOf(logged), ...duplicates, ...recovered];

@@ -182,7 +182,7 @@ const encounterAdd = Command.make(
                 gm: input.gm,
                 text: opt(input.text),
                 from,
-                ...(from === null ? { encounter } : {}),
+                encounter,
               },
               { exists, files },
               ctx,
@@ -265,7 +265,7 @@ const encounterRoll = Command.make(
         const of =
           first === undefined
             ? null
-            : yield* replyRerollOf(store, before, first, r.seq);
+            : yield* replyRerollOf(store, r.before, first, r.seq);
         if (of && first)
           warnings.push({
             code: "REROLL",

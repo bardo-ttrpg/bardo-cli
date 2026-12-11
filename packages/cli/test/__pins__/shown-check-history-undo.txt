@@ -34,7 +34,7 @@ warning ENTITY_FILE_ISSUE: A campaign file has a problem: bardo check --gm names
 
 $ bardo check --fix --json
 exit 0
-{"ok":true,"command":"check","revision":0,"data":{"errors":[],"warnings":[{"code":"ENTITY_FILE_ISSUE","message":"A campaign file has a problem: bardo check --gm names it.","path":"characters/wren.md"},{"code":"ENTITY_FILE_ISSUE","message":"A campaign file has a problem: bardo check --gm names it.","path":"npcs/hollis.md"},{"code":"ENTITY_FILE_ISSUE","message":"A campaign file has a problem: bardo check --gm names it.","path":"npcs/hooded-pilgrim.md"},{"code":"ENTITY_FILE_ISSUE","message":"A campaign file has a problem: bardo check --gm names it.","path":"a campaign file"}],"counts":{"entities":7,"claims":0,"events":0,"rolls":0,"voided":0,"rerolls":0},"repaired":[],"cleared":[],"upgraded":false,"guideWritten":false},"warnings":[]}
+{"ok":true,"command":"check","revision":0,"data":{"errors":[],"warnings":[{"code":"ENTITY_FILE_ISSUE","message":"A campaign file has a problem: bardo check --gm names it.","path":"characters/wren.md"},{"code":"ENTITY_FILE_ISSUE","message":"A campaign file has a problem: bardo check --gm names it.","path":"npcs/hollis.md"},{"code":"ENTITY_FILE_ISSUE","message":"A campaign file has a problem: bardo check --gm names it.","path":"npcs/hooded-pilgrim.md"},{"code":"ENTITY_FILE_ISSUE","message":"A campaign file has a problem: bardo check --gm names it.","path":"a campaign file"}],"counts":{"entities":7,"claims":0,"events":0,"rolls":0,"voided":0,"rerolls":0},"repaired":[],"kept":[],"cleared":[],"upgraded":false,"guideWritten":false},"warnings":[]}
 
 $ bardo record The bell rings.
 exit 0
