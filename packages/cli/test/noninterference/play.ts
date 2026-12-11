@@ -703,6 +703,8 @@ export const VIEWS = (ids: Ids): string[][] => [
   ["puzzle", "show", "vault"],
   // the read commands the view list once left out (#197): what each prints, or refuses, a
   // player is the same in twins
+  ["quest"],
+  ["rules"],
   ["thread", "list"],
   ["clue", "list"],
   ["rules", "list"],

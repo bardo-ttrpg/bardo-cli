@@ -2,7 +2,7 @@
 // only in what is hidden. Their list of views is kept by hand, so this derives the read commands
 // from the command tree (gm-flags-table.ts) and fails when one has no view in the list (#197).
 import { describe, expect, it } from "vitest";
-import { FLAGS } from "./gm-flags-table.ts";
+import { FLAGS, walked } from "./gm-flags-table.ts";
 import { M13_VIEWS, VIEWS } from "./noninterference/play.ts";
 
 /** Commands with no --gm that only read or show: each needs a twin view. */
@@ -62,10 +62,15 @@ const CHANGES_WITHOUT_GM = [
 const EXEMPT: Record<string, string> = {};
 
 const views = [...VIEWS({ thread: "t", clue: "c", gmClue: "g" }), ...M13_VIEWS];
-const covered = (path: string) => {
-  const words = path === "" ? [] : path.split(" ");
-  return views.some((v) => words.every((w, i) => v[i] === w));
-};
+const paths = Object.keys(FLAGS);
+const wordsOf = (path: string) => (path === "" ? [] : path.split(" "));
+/** The command a view runs: the longest command path its words begin with. */
+const commandOf = (view: readonly string[]) =>
+  paths
+    .filter((p) => wordsOf(p).every((w, i) => view[i] === w))
+    .sort((x, y) => wordsOf(y).length - wordsOf(x).length)[0];
+const viewed = new Set(views.map(commandOf));
+const covered = (path: string) => viewed.has(path);
 
 const reads = Object.entries(FLAGS)
   .filter(([path, f]) =>
@@ -104,8 +109,13 @@ describe("every read command is a twin view", () => {
     ).toEqual([]);
   });
 
+  it("the command table is the real command tree", () => {
+    expect([...walked().keys()].sort()).toEqual(paths.sort());
+  });
+
   it("the cover check is not vacuous", () => {
     expect(covered("table show")).toBe(true);
+    expect(commandOf(["quest", "list"])).toBe("quest list");
     expect(covered("no such command")).toBe(false);
   });
 });

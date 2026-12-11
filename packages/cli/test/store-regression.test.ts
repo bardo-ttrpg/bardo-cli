@@ -638,6 +638,6 @@ describe("Windows: the lock file is being deleted while another process takes it
     );
     expect(JSON.stringify(r)).toContain("LOCK_TIMEOUT");
     expect(calls.link).toBe(win ? 10 : 1);
-    expect(calls.open).toBeGreaterThanOrEqual(1);
+    expect(calls.open).toBeGreaterThan(win ? 0 : 1);
   });
 });

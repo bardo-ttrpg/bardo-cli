@@ -7,13 +7,12 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 
+/** A line that measures elapsed time and is not an upper bound to guard, by file and line. */
 const ALLOWED: Record<string, string> = {
-  "packages/cli/test/process.test.ts":
+  "packages/cli/test/world-scale.test.ts: return { r, ms: performance.now() - t0 };":
+    "a helper that returns the time: the assertions on it, further down the file, use budget",
+  "packages/cli/test/process.test.ts: expect(Date.now() - started).toBeGreaterThan(4000); // the full 5 s wait":
     "a lower bound (the 5 s lock wait ran in full): a slow runner only makes the wait longer",
-  "packages/cli/test/spawn-timeout.test.ts":
-    "a ceiling of 10 s on a child killed after 300 ms: it proves the kill happened, the margin is 30 times",
-  "packages/mcp/test/server.test.ts":
-    "bounds a command that ignores SIGTERM by the server's own kill delay plus 3 s: it proves the kill happened",
 };
 
 const testFiles = (dir: string): string[] =>
@@ -39,56 +38,79 @@ const allTests = () =>
     }
   });
 
-const CLOCK = String.raw`(?:Date|performance)\.now\(\)`;
+const CLOCK = String.raw`(?:(?:Date|performance)\.now\(\)|process\.hrtime\.bigint\(\)|new Date\(\)\.getTime\(\))`;
+const HRTIME = String.raw`process\.hrtime\(`;
+const GUARD = /\b(?:budget|fastest|skipTiming)\b/;
+const WINDOW = 45;
 
-const measuresElapsed = (src: string) =>
-  [...src.matchAll(new RegExp(String.raw`\b(\w+)\s*=\s*${CLOCK}`, "g"))].some(
-    (m) => new RegExp(String.raw`${CLOCK}\s*-\s*${m[1]}\b`).test(src),
-  );
+const dotted = (name: string) => name.replaceAll(".", String.raw`\.`);
 
-const usesTimingHelpers = (src: string) =>
-  /from "[./]+(?:\/core)?\/(?:core\/)?test\/timing\.ts"|from "\.\/timing\.ts"/.test(
-    src,
+/** The lines that subtract an earlier clock reading from a later one. */
+const deltaLines = (src: string) => {
+  const names = [
+    ...src.matchAll(new RegExp(String.raw`([\w.]+)\s*=\s*${CLOCK}`, "g")),
+  ].map((m) => dotted(m[1] ?? ""));
+  const hr = [
+    ...src.matchAll(new RegExp(String.raw`([\w.]+)\s*=\s*${HRTIME}\s*\)`, "g")),
+  ].map((m) => dotted(m[1] ?? ""));
+  const delta = new RegExp(
+    [
+      ...names.map((n) => String.raw`${CLOCK}\s*-\s*${n}(?![\w.])`),
+      ...hr.map((n) => String.raw`${HRTIME}\s*${n}\s*\)`),
+    ].join("|") || "(?!)",
   );
+  return src
+    .split("\n")
+    .map((line, i) => ({ line: line.trim(), i }))
+    .filter(({ line }) => delta.test(line));
+};
+
+/** The elapsed-time lines with no budget, fastest or skipTiming within the lines after them. */
+const unguardedLines = (src: string) => {
+  const lines = src.split("\n");
+  return deltaLines(src)
+    .filter(({ i }) => !GUARD.test(lines.slice(i, i + WINDOW).join("\n")))
+    .map(({ line }) => line);
+};
 
 describe("wall-clock assertions go through the shared timing helpers", () => {
   it("the scan finds the test files", () => {
     expect(allTests().length).toBeGreaterThan(100);
   });
 
-  it("recognises an elapsed-time measure and the helpers' import", () => {
-    expect(
-      measuresElapsed("const t = Date.now();\nexpect(Date.now() - t).toBe(1)"),
-    ).toBe(true);
-    expect(
-      measuresElapsed(
-        "const t0 = performance.now(); x(performance.now() - t0)",
-      ),
-    ).toBe(true);
-    expect(measuresElapsed("new Date(Date.now() - ageMs)")).toBe(false);
-    expect(usesTimingHelpers('import { budget } from "./timing.ts";')).toBe(
-      true,
-    );
-    expect(
-      usesTimingHelpers('import { budget } from "../../core/test/timing.ts";'),
-    ).toBe(true);
-    expect(usesTimingHelpers('import { SLOW } from "./slow.ts";')).toBe(false);
+  it("recognises each way of measuring elapsed time", () => {
+    for (const src of [
+      "const t = Date.now();\nexpect(Date.now() - t).toBe(1)",
+      "const t0 = performance.now(); x(performance.now() - t0)",
+      "o.t = Date.now();\nx(Date.now() - o.t)",
+      "this.start = Date.now();\nx(Date.now() - this.start)",
+      "const s = process.hrtime.bigint();\nx(process.hrtime.bigint() - s)",
+      "const s = process.hrtime();\nx(process.hrtime(s))",
+      "const s = new Date().getTime();\nx(new Date().getTime() - s)",
+    ])
+      expect(unguardedLines(src), src).toHaveLength(1);
+    expect(unguardedLines("new Date(Date.now() - ageMs)")).toEqual([]);
   });
 
-  it("no test file measures elapsed time without the helpers, unless listed with a reason", () => {
-    const unguarded = allTests()
-      .map((f) => relative(ROOT, f))
-      .filter((rel) => {
-        const src = readFileSync(join(ROOT, rel), "utf8");
-        return (
-          rel !== "packages/core/test/timing.ts" &&
-          measuresElapsed(src) &&
-          !usesTimingHelpers(src)
-        );
-      });
+  it("a helper guards only the assertion near it", () => {
+    const guarded =
+      "const t = Date.now();\nx(Date.now() - t).toBeLessThan(budget(5));";
+    expect(unguardedLines(guarded)).toEqual([]);
+    const far = `${guarded}\n${"\n".repeat(WINDOW)}const u = Date.now();\nx(Date.now() - u);`;
+    expect(unguardedLines(far)).toEqual(["x(Date.now() - u);"]);
+  });
+
+  it("no test measures elapsed time without the helpers, unless listed with a reason", () => {
+    const unguarded = allTests().flatMap((f) => {
+      const rel = relative(ROOT, f);
+      if (rel === "packages/core/test/timing.ts") return [];
+      return unguardedLines(readFileSync(f, "utf8")).map(
+        (line) => `${rel}: ${line}`,
+      );
+    });
     expect(
       unguarded.filter((f) => !(f in ALLOWED)),
-      "use skipTiming, budget and fastest from packages/core/test/timing.ts, or list the file in ALLOWED with a reason",
+      "use skipTiming, budget and fastest from packages/core/test/timing.ts, or list the line in ALLOWED with a reason",
     ).toEqual([]);
     expect(
       Object.keys(ALLOWED).filter((f) => !unguarded.includes(f)),
