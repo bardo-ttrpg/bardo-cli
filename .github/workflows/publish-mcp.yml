@@ -95,6 +95,34 @@ jobs:
         run: |
           # standalone.yml may make it at the same moment: whichever loses finds it made
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Bardo ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md." \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "Bardo ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md." \
             || gh release view "$GITHUB_REF_NAME" >/dev/null
           gh release upload "$GITHUB_REF_NAME" packages/mcp/build/bardo.mcpb --clobber
+
+  latest:
+    name: make the release the latest
+    # the CLI is on npm (the npm job waited for it) and bardo.mcpb is attached; the standalone
+    # archives come from standalone.yml, so wait for them. Until then, and if any of it fails, the
+    # previous release stays the latest.
+    needs: [npm, mcpb]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Wait for the standalone archives, then mark the release latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for i in $(seq 1 50); do
+            names="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')"
+            if test "$(echo "$names" | grep -cE '^bardo-(linux-x64|linux-arm64|darwin-arm64|darwin-x64|win32-x64)\.')" -eq 5 \
+              && echo "$names" | grep -qx SHA256SUMS && echo "$names" | grep -qx bardo.mcpb; then
+              gh release edit "$GITHUB_REF_NAME" --latest
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "the standalone archives are not on the release after 50 minutes" >&2
+          exit 1

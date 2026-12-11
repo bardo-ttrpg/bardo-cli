@@ -51,12 +51,36 @@ describe("the MCP server's release", () => {
     expect(jobs.map((j) => j.slice(0, j.indexOf(":")))).toEqual([
       "npm",
       "mcpb",
+      "latest",
     ]);
     expect(jobs[0]).toMatch(
       /permissions:\n {6}contents: read\n {6}id-token: write\n/,
     );
     expect(jobs[1]).toMatch(/permissions:\n {6}contents: write\n/);
     expect(jobs[1]).not.toMatch(/id-token/);
+    expect(jobs[2]).toMatch(/permissions:\n {6}contents: write\n/);
+    expect(jobs[2]).not.toMatch(/id-token/);
+  });
+  it("makes the release the latest only after npm, bardo.mcpb and every standalone archive exist, and makes it no earlier", () => {
+    const latest = WORKFLOW.slice(WORKFLOW.indexOf("\n  latest:"));
+    expect(latest).toMatch(/needs: \[npm, mcpb\]\n/);
+    expect(latest).toContain("SHA256SUMS");
+    expect(latest).toContain("bardo.mcpb");
+    expect(latest).toContain(
+      "linux-x64|linux-arm64|darwin-arm64|darwin-x64|win32-x64",
+    );
+    expect(latest).toContain('gh release edit "$GITHUB_REF_NAME" --latest');
+    expect(latest.indexOf("grep -cE")).toBeLessThan(latest.indexOf("--latest"));
+    expect(latest).toMatch(/\n {10}exit 1\n$/);
+    // a release made before then is never the latest, in either workflow that makes one
+    const STANDALONE = read(".github/workflows/standalone.yml");
+    for (const w of [WORKFLOW, STANDALONE]) {
+      const creates = w.match(/gh release create [^\n]*/g) ?? [];
+      expect(creates).toHaveLength(1);
+      expect(creates[0]).toContain("--latest=false");
+      expect(creates[0]).not.toMatch(/--latest(?!=false)/);
+    }
+    expect(STANDALONE).not.toMatch(/--latest\b(?!=false)/);
   });
   it("checks the tag and the server before it publishes, and verifies the publisher it downloads", () => {
     const order = [

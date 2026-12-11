@@ -2,7 +2,8 @@ name: Standalone
 
 # bardo as one executable with Node.js inside, for players without Node.js, on each version tag:
 # built on each system it is for (its code cache is that system's), played there, then attached
-# to the tag's GitHub release with SHA256SUMS. install.sh on bardo.gg downloads it when a player
+# to the tag's GitHub release with SHA256SUMS (never as the latest release: publish-mcp.yml marks it
+# latest once npm and every archive exist). install.sh on bardo.gg downloads it when a player
 # has no Node.js. A workflow of its own, so a fault here never holds back Publish.
 on:
   push:
@@ -83,6 +84,6 @@ jobs:
           sha256sum bardo-* > SHA256SUMS
           cat SHA256SUMS
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Bardo ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md." \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "Bardo ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md." \
             || gh release view "$GITHUB_REF_NAME" >/dev/null
           gh release upload "$GITHUB_REF_NAME" bardo-* SHA256SUMS --clobber
