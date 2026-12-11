@@ -9,8 +9,8 @@
 // back what a test or the build reads: the root .md files the pack, readme and link tests read, the
 // SKILL.md gen:skill writes (skills/ and plugins/), docs/perception.md (beliefs-refused-keys.test.ts), the example
 // campaigns, the test fixtures and the change notes changelog.test.ts checks. .github/FUNDING.yml
-// is read by pack.test.ts, and the root LICENSE by distribution.test.ts, so neither is dropped. The last pattern that matches a path wins, as in a
-// workflow's `paths`.
+// is read by pack.test.ts, and the root LICENSE by distribution.test.ts, so neither is dropped.
+// The last pattern that matches a path wins, as in a workflow's `paths`.
 
 import { readFileSync, realpathSync } from "node:fs";
 
