@@ -402,7 +402,7 @@ describe("P2-1: the recap check judges a word by its source", () => {
     expect(await refusedRecap(dir, "They walked past the crypt.")).toBeNull();
   });
 
-  it("lets a short restatement through: a pair of words from a GM line counts only inside a copied run (review m10-fixes-3 P2-1)", async () => {
+  it("lets a short restatement through: a pair of words from a GM line counts only inside a copied run", async () => {
     const dir = await richNotes();
     for (const recap of [
       "They never found the green lantern under the floorboards.",

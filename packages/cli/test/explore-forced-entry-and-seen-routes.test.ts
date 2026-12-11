@@ -1,4 +1,4 @@
-// Review m14-explore round 3: each repro, as a failing test first.
+// each repro, as a failing test first.
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -27,7 +27,7 @@ const campaign = async () => {
   return dir;
 };
 
-describe("review m14-explore round 3", () => {
+describe("forced entry and seen routes", () => {
   it(
     "P2-1: what the party stands in it sees: a secret place it was forced into stays on its map, and its way out cannot be hidden",
     async () => {

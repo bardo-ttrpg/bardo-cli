@@ -83,10 +83,8 @@ export interface CounterOutput {
  * A counter change as the view may see it: the entity named as the view knows it. A player view
  * shows a party character's counter from the value the party believed (`before`, the belief rule
  * for counters), an NPC's or a thing's only by how much it changed (and not that, for =n). A
- * counter that is also under secret: has no value at all in any view (review m2 F5; scene --gm
- * shows it). Whether it reached 0
- * is then unknown, null: never the string [hidden], which would read as a yes (review m2 r2
- * R7). A defeat shows to a view one of whose viewers was there.
+ * counter that is also under secret: has no value at all in any view. Whether it reached 0
+ * is then unknown, null: never the string [hidden], which would read as a yes. A defeat shows to a view one of whose viewers was there.
  */
 export function counterView(
   o: CounterOutput,
@@ -171,7 +169,7 @@ export function conditionView(
   const gm = lens.kind === "gm";
   return {
     ...rest,
-    // the hidden end a public add dropped is the GM's to read (review m17 fixes-1 P3-1)
+    // the hidden end a public add dropped is the GM's to read
     ...(gm && replacedEnd !== undefined ? { replacedEnd } : {}),
     conditions: gm ? o.conditions : known,
     partySaw: gm || present.some((p) => lens.viewers.includes(p)),
@@ -260,7 +258,7 @@ export function decideCounter(
     ? wear(e.header, name, raw)
     : { after: raw, broke: false, mended: false };
   const after = worn.after;
-  // a purse holds an amount of a currency of the pack, never less than nothing (review m13 P3-4)
+  // a purse holds an amount of a currency of the pack, never less than nothing
   const currency = currencyOfKey(name);
   if (world.currencies && currency !== null) {
     if (!world.currencies.includes(currency))
@@ -435,7 +433,7 @@ export function timerFor(
         "Switch it on with bardo module on combat, or give a clock duration (10m).",
       );
     // the rounds of a fight its holder takes no part in are none of theirs: a fight elsewhere
-    // changes nothing (review m10-fixes-8 P2-1, m10-fixes-9 P2-3)
+    // changes nothing
     const no = roundsRefusal(
       holder,
       { fight: engine.fight, clock: engine.clock, ...world },
@@ -465,7 +463,7 @@ export function timerFor(
  * `--for` sets its duration anew, and without it keeps the end it has (a condition the holder
  * lacked lasts until it is removed). Removing it removes its timer too. It is an event, and it
  * writes the holder's file, whatever it changed: what the party sees of it never depends on what
- * the truth was (review m9-fixes-2 P2-1, P2-2).
+ * the truth was.
  */
 export function decideCondition(
   input: {
@@ -554,7 +552,7 @@ export function decideCondition(
       name,
       ...(lasts !== null && input.op === "add" ? { lasts } : {}),
       had: has,
-      // a container's closed or open: building the scene, as add is (review m13 P2-4)
+      // a container's closed or open: building the scene, as add is
       ...(name === CLOSED && isContainer(e) ? { container: true } : {}),
       // what the party's world had, where a --gm change left the truth otherwise
       ...(shownBefore.held !== has ? { shownHad: shownBefore.held } : {}),

@@ -92,8 +92,7 @@ export const MAX_TIMERS = 64;
  * A condition as the party's world has it where a --gm change left the truth otherwise: whether
  * its holder has it, and the clock minute or fight round that ends it there. That world is the
  * campaign as it would stand had no --gm change happened; every player view and every witness
- * reads it in place of the truth (review m9-fixes-2: a player view's output depends only on what
- * the view believes).
+ * reads it in place of the truth.
  */
 export type Mask = {
   readonly holder: string;
@@ -496,8 +495,7 @@ export function engineFields(e: EngineState): EngineFields {
 
 /**
  * Whether state.json would read back as this engine, unchanged: the store writes no state that
- * fails it, so no command can leave a campaign that every later command refuses (review
- * m10-fixes-3 P1-1).
+ * fails it, so no command can leave a campaign that every later command refuses.
  */
 export function readableEngine(e: EngineState): boolean {
   const fields = engineFields(e);

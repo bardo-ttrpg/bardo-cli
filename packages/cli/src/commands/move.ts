@@ -92,7 +92,7 @@ const unseenMove = (
 
 /**
  * The puzzles the party came upon by this move or journey (module puzzles), from its sight of the
- * event alone: what lets the GM narrate them without asking (review m14 round 3 P3-2).
+ * event alone: what lets the GM narrate them without asking.
  */
 const puzzlesMetIn = (
   store: Store,

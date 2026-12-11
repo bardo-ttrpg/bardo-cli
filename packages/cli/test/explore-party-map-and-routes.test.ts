@@ -1,4 +1,4 @@
-// Review m14-explore round 2: each repro, as a failing test first.
+// each repro, as a failing test first.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -50,7 +50,7 @@ const claimOf = (dir: string, who: string) =>
     readFileSync(join(dir, "knowledge", `${who}.md`), "utf8"),
   )?.[1] ?? "";
 
-describe("review m14-explore round 2", () => {
+describe("the party's map and routes", () => {
   it(
     "P2-1: an NPC on a far way a --gm change hid runs the same clock, and every party view reads alike",
     async () => {

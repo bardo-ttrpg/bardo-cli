@@ -165,7 +165,7 @@ function checkSeen(s: PlayerSummary<RollData>): string {
       ? ` (${reason})`
       : "";
   // and what a defeat it made ended, as the view saw it end: what the view knew of before, or a
-  // condition this same line shows it gain (review m10-fixes-9 P3-1)
+  // condition this same line shows it gain
   const gained = gainedIn(shown);
   return `${gmReasonOut(s, sidesOut(s, fx.head), ...about)}${lines.length ? `; ${lines.join("; ")}` : ""}${endedWords(s.e.data.ended, (h, c, w, told) => (s.knew(h, c, told) || gained.has(`${h}#${c}`)) && s.witnessed(w), nameIn(s))}${why}`;
 }

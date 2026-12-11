@@ -233,7 +233,7 @@ const SEEN: Record<string, string[][]> = {
   ],
   "a party member's learn": [["learn", "tamsin", "The mill is haunted."]],
   "a public schedule": [["time", "schedule", "The bell tolls.", "--in", "3h"]],
-  // the clock it runs is the party's too: their views read "Time passed." (review m10-fixes-7 P3-3)
+  // the clock it runs is the party's too: their views read "Time passed."
   "an NPC's journey between places no party member is at, which takes time": [
     ["move", "vask", "--to", "ford"],
   ],
@@ -241,7 +241,7 @@ const SEEN: Record<string, string[][]> = {
 /** Changes no party member is there for: the party's view does not show them. */
 const UNSEEN: Record<string, string[][]> = {
   // an NPC's counters are the GM's: a change by hand shows no line, even in front of the party
-  // (review m10-fixes-6 P1-2)
+  //
   "an NPC's counter, in front of the party": [
     ["counter", "hollis", "hp", "-3", "--reason", "cut"],
   ],
@@ -304,7 +304,7 @@ describe("P2-1: a change the party's view shows parts two identical rolls, as on
     const r = await ok(dir, ...ROLL);
     expect(r.warnings.map((w) => w.code)).not.toContain("REROLL");
   });
-  it("the party's history shows no line for an NPC's counter changed by hand (review m10-fixes-6 P1-2)", async () => {
+  it("the party's history shows no line for an NPC's counter changed by hand", async () => {
     const dir = example();
     await ok(dir, "counter", "hollis", "hp", "-3", "--reason", "cut");
     await ok(dir, "counter", "hollis", "hp", "=4");

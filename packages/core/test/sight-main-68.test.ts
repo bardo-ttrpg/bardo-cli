@@ -1,4 +1,4 @@
-// Issue #68: a stored sight is written exactly as origin/main writes it (Lens.tokenize), and the
+// Issue #68: a stored sight is written exactly as the matching before #68 wrote it (Lens.tokenize), and the
 // branch's redact, which reads it back, hides at least what main's does. Each case is a text the
 // fourth review's fuzzer found the branch hiding less than main on: `main` is what main's lens
 // shows of it, `now` what this one does (the same, or more).

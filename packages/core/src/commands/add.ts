@@ -218,7 +218,7 @@ export function neutralId(
     slugify(shownAs.replace(/^\s*(a|an|the)\s+/i, "")) ??
     slugify(shownAs) ??
     kind;
-  // a neutral id keeps clear of the shape of an id Bardo makes (review m13 fixes 1 P3-2)
+  // a neutral id keeps clear of the shape of an id Bardo makes
   const stem = MADE_ID.test(base) ? `${base}-x` : base;
   for (let n = 1; ; n++) {
     const id = n === 1 ? stem : `${stem.slice(0, 56).replace(/-+$/, "")}-${n}`;
@@ -335,7 +335,7 @@ export function decideAdd(
       "Pass --id <other-id>.",
     );
   // a clock's value is the fact <id>#progress, so an entity never takes a clock's id; the words
-  // are an entity's, so a GM clock's id reads as any taken one (review m11 P2-4)
+  // are an entity's, so a GM clock's id reads as any taken one
   if ((engineOf(ctx).clocks ?? []).some((c) => c.id === id))
     return refuse(
       "ID_TAKEN",

@@ -123,8 +123,7 @@ export const worldLinesAt = (
 /**
  * The world pack the campaign's money and goods come from: its pack file, whether the world
  * module is on or not (a pack keeps its currencies with it off), else the built-in one. A pack
- * file that does not read is BAD_FILE, never a silent fall back to other currencies (review m13
- * P3-5); `tolerant` falls back, for a view that only formats a value.
+ * file that does not read is BAD_FILE, never a silent fall back to other currencies; `tolerant` falls back, for a view that only formats a value.
  */
 export const packOf = (store: Store, tolerant = false) =>
   Effect.gen(function* () {
@@ -143,7 +142,7 @@ export const packOf = (store: Store, tolerant = false) =>
 /**
  * The map a view knows, from its sight log and the sight of the present (playerView/map.ts
  * playerMap), or the GM's whole map: what `bardo map` shows, and what the PARTY_KNOWS refusals
- * of `hide` and `exit --gm` read for the party (review m14 P2-1, P2-2).
+ * of `hide` and `exit --gm` read for the party.
  */
 export const viewMap = (store: Store, spec: ViewSpec) =>
   Effect.gen(function* () {

@@ -147,7 +147,7 @@ describe("readBounded", () => {
   );
 });
 
-describe("stage (review m5-store #5, re-review P2-4)", () => {
+describe("stage", () => {
   it("writes a temp file in the target's folder, to be renamed over the target", () => {
     const root = realpathSync.native(tempDir());
     mkdirSync(join(root, "sessions"));

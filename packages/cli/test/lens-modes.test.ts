@@ -175,7 +175,7 @@ describe("tolerant: check builds the party lens from whatever reads", () => {
   });
 });
 
-// Review m5-lens P2-1, P3-3: scene reads the lens data, then the state and the world, and only
+// scene reads the lens data, then the state and the world, and only
 // then refuses a view (base 8550ea5). history reads the state before its lens, so the two agree.
 const unreadable = (dir: string, rel: string) => {
   rmSync(join(dir, rel), { recursive: true, force: true });
@@ -229,7 +229,7 @@ describe("scene's order: lens data, then state and world, then the refusal", () 
   });
 });
 
-// Review m5-lens P2-2: scene --gm reads the event log for its lens, as it always did; the
+// scene --gm reads the event log for its lens, as it always did; the
 // guarded GM views never did.
 describe("which GM views read the event and dice logs", () => {
   for (const rel of [".bardo/events.jsonl", ".bardo/dice.jsonl"])

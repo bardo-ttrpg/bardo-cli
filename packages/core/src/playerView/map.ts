@@ -32,7 +32,7 @@ export interface MapView {
  * The ways a view has seen, from its sight log alone (Sight.ways) and the present (where its
  * characters stand now, and the exits they see there): the one answer to "what does the party
  * know of the ways", which the map and the PARTY_KNOWS refusals of `hide` and `exit --gm` read
- * (review m14 P2-1, P2-2). An event the view saw undone gives it nothing.
+ *. An event the view saw undone gives it nothing.
  */
 export function seenWays(
   log: readonly SeenEvent[],

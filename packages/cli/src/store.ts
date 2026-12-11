@@ -2207,7 +2207,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       return commit((ctx) =>
         Effect.gen(function* () {
           // today's session log goes on in its latest part, or a new one once that is full, so
-          // no write makes a log its readers refuse (review m16 round 3 F-1)
+          // no write makes a log its readers refuse
           const parts = (yield* listRaw("sessions")).flatMap((n) => {
             if (n === `${ctx.today}.md`) return [1];
             const m = /^(\d{4}-\d{2}-\d{2})-(\d+)\.md$/.exec(n);

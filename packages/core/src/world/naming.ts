@@ -114,7 +114,7 @@ const isVowel = (ch: string) => VOWELS.has(ch.toLowerCase());
 /**
  * One name from a sound, or null for a draw that reads badly: a syllable said twice running
  * ("Gaga"), or two vowels where syllables or the ending meet ("Kuin", "Ranteen"), which takes
- * a consonant between them when the sound has one (review m5-names F3).
+ * a consonant between them when the sound has one.
  */
 function sounded(sound: NameSound, rng: Rng): string | null {
   const [lo, hi] = sound.syllables;
@@ -190,8 +190,7 @@ const key = (s: string) =>
 
 /**
  * Up to `count` names for one people and status. None is a name in `used` (the campaign's names
- * and aliases), and none has a given name or nickname that is a word of one (review m5-names
- * F1: no second "Alex"). Fewer when the forms run out.
+ * and aliases), and none has a given name or nickname that is a word of one. Fewer when the forms run out.
  */
 export function suggestNames(
   pack: WorldPack,

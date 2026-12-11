@@ -468,7 +468,7 @@ export const market = Command.make(
               v.lens.viewers.includes(c.holder) &&
               !c.gmOnly &&
               c.state !== "forgotten" &&
-              // told of the market itself, never of its name alone (review m13 P3-8)
+              // told of the market itself, never of its name alone
               c.about.kind === "place"
             ) {
               const m = at.get(c.at);
@@ -500,7 +500,7 @@ export const market = Command.make(
               ? "While the world simulates, the view knows a market's prices only where its characters stand: those seen elsewhere have moved since."
               : "A market is a settlement of the seeded world the party has been to, stands at, or was told of.",
           );
-        // a market's currency as the view believes its place's people (review m13 fixes 1 P2-B)
+        // a market's currency as the view believes its place's people
         const history = factHistory(v.logs.events.lines);
         const believedOf = (place: Entity | undefined) =>
           v.gm || place === undefined

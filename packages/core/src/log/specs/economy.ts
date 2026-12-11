@@ -57,7 +57,7 @@ function paySeen(s: PlayerSummary<Data>): string | null {
   return `${who(from, data.payerSeen)} paid ${who(to, data.payeeSeen)} ${data.money}${data.forced === true ? " [forced]" : ""}${reason}`;
 }
 
-/** A trade as a player view sees it, built from its data (review m13 P2-1); its summary for an older line. */
+/** A trade as a player view sees it, built from its data; its summary for an older line. */
 function tradeSeen(s: PlayerSummary<Data>): string | null {
   const { data } = s;
   if (!s.witnessed(data.witnesses)) return null;

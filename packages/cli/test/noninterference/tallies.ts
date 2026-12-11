@@ -39,7 +39,7 @@ export interface Tally {
 /**
  * The M14 kinds of --gm change, each run in a pinned play. A refused change is skipped in its
  * play, so a kind that always failed would test nothing: the --gm-only property fails when one
- * never ran (review m14 round 2 P3-4).
+ * never ran.
  */
 const M14_KINDS = [
   "secretplace",

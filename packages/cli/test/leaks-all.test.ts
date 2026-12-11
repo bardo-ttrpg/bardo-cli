@@ -1,4 +1,4 @@
-// One generic leak test for every M2 command (review m2 F1, F3 to F6). A campaign is planted
+// One generic leak test for every M2 command. A campaign is planted
 // with secrets of every kind: a hidden NPC name, a hidden place whose id gives its name away
 // (on an untimed exit, so it reaches refusal hints), secret: values as text, as numbers and as
 // a counter of the same name, a secret condition, rule band labels and rule prose that repeat
@@ -250,7 +250,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       ["time", "schedule", "The cult moves the relic.", "--in", "3d", "--gm"],
       { mutates: true, keep: true },
     );
-    // a GM-only id is an unknown id to the party's reply (review m15 P2-1)
+    // a GM-only id is an unknown id to the party's reply
     await both(["time", "advance", "--until", "g1"], {
       fails: "UNKNOWN_CONSEQUENCE",
     });
@@ -414,7 +414,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       ],
       { mutates: true, keep: true },
     );
-    // A GM-only table's own output is the GM view (review m8 P3-3), so it is no player view.
+    // A GM-only table's own output is the GM view, so it is no player view.
     const plot = await bardoIn(
       dir,
       "table",

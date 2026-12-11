@@ -1,6 +1,6 @@
 // A roll's or a check's line names a person (its roller, opponent, target, an effect's holder)
 // only when one of the view's characters perceived them at the roll, as its event records it
-// (review m10-fixes-13 P1-1, P2-1). An event without the record reads as perceived by no one but
+//. An event without the record reads as perceived by no one but
 // the person themself.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

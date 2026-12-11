@@ -1,5 +1,5 @@
 // Name redaction when a shown_as holds the hidden name, or an id holds a hidden word (M2
-// playtest finding 10b), and redaction of numbers and map keys (review m2 F3, F5).
+// playtest finding 10b), and redaction of numbers and map keys.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig, serializeConfig } from "../src/campaign/config.ts";
@@ -115,7 +115,7 @@ describe("a shown_as that holds the hidden name (playtest finding 10b)", () => {
   });
 });
 
-describe("redactDeep leaves numbers as they are; redactKeys hides campaign keys (review m2 F3, F5, r2 R6; issue #67)", () => {
+describe("redactDeep leaves numbers as they are; redactKeys hides campaign keys", () => {
   const lens = party(world(WREN, IDE));
   it("leaves a number equal to a secret value, keys and booleans as they are", () => {
     // Keys are the output's schema (r2 R6), and a boolean is never hidden (r2 R7): a key from
@@ -245,8 +245,8 @@ describe("add and check catch a name that shown_as or the id gives away (finding
   });
 });
 
-// Review m2 r2 R2: a replacement that holds another hidden name is resolved to a fixed point.
-describe("replacements that hold other hidden names (review m2 r2 R2)", () => {
+// a replacement that holds another hidden name is resolved to a fixed point.
+describe("replacements that hold other hidden names", () => {
   const npc = (id: string, name: string, shownAs: string) =>
     `---\nbardo: npc\nid: ${id}\nname: "${name}"\nshown_as: "${shownAs}"\n---\n`;
   it("resolves a chain of two and of three", () => {
@@ -333,7 +333,7 @@ describe("replacements that hold other hidden names (review m2 r2 R2)", () => {
   });
 });
 
-describe("review m2 r3 F4, F5: hiding by the output schema", () => {
+describe("hiding by the output schema", () => {
   const END =
     '---\nbardo: npc\nid: stranger\nname: "End"\nshown_as: "a tall stranger"\nsecret:\n  minute: 12\n  door: "vesper"\n---\n';
   const lens = party(world(WREN, END));

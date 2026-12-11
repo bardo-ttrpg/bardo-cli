@@ -1,4 +1,4 @@
-// Review m10b-sight-log round 1, P3-3: on a command that changes something, --gm means only "the
+// on a command that changes something, --gm means only "the
 // change is the GM's secret; nobody sees it". The flag that only shows the GM's full reply is
 // --gm-reply, and it changes nothing anyone sees. Read-only views keep --gm as their GM view.
 // This lists every command's GM flags, so neither meaning can drift onto the other's commands.
@@ -64,7 +64,7 @@ const FLAGS: Readonly<Record<string, Flags>> = {
   "clue add": SECRET,
   "table add": SECRET,
   oracle: SECRET,
-  // M14: an encounter roll by no one is the GM's open dice; --gm-reply is its GM view (review m14 P3-9)
+  // M14: an encounter roll by no one is the GM's open dice; --gm-reply is its GM view
   encounter: VIEW,
   "encounter add": SECRET,
   "encounter roll": SECRET_REPLY,
@@ -85,7 +85,7 @@ const FLAGS: Readonly<Record<string, Flags>> = {
   "table roll": SECRET_REPLY,
   set: SECRET_REPLY,
   // M11: a profile is the GM's: --gm shows an NPC's. A profile has no secret form, so on a change
-  // --gm is refused with the M10b hint, and --gm-reply is the GM's reply (review m11 P2-3)
+  // --gm is refused with the M10b hint, and --gm-reply is the GM's reply
   profile: { gm: "view", reply: true },
   // M11: a bond's --gm is a secret change; without an attitude, bond shows bonds and --gm is the
   // GM's view of them
@@ -215,7 +215,7 @@ const walked = () => {
   return out;
 };
 
-describe("--gm and --gm-reply mean one thing each (review m10b P3-3)", () => {
+describe("--gm and --gm-reply mean one thing each", () => {
   const commands = walked();
   it("the list names every command", () => {
     expect([...commands.keys()].sort()).toEqual(Object.keys(FLAGS).sort());
@@ -280,7 +280,7 @@ describe("--gm on a change with no secret form is refused; --gm-reply changes no
   );
 });
 
-describe("profile has no secret form (review m11 P2-3)", () => {
+describe("profile has no secret form", () => {
   it(
     "--gm on a change is refused with the hint and changes nothing; --gm-reply is the GM's reply",
     async () => {

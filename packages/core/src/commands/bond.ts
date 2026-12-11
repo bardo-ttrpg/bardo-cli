@@ -146,7 +146,7 @@ export function decideBond(
       );
     // a step moves the truth, so the party would read where the bond truly stood: a public change
     // names the attitude it shows, and every public step is refused, whatever the truth
-    // (review m11 P2-2)
+    //
     if (step !== null && !input.gm)
       return refuse(
         "BAD_ATTITUDE",

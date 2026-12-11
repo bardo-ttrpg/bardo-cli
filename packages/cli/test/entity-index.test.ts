@@ -292,7 +292,7 @@ describe("the entity index", () => {
   });
 });
 
-describe("review m15 round 1", () => {
+describe("the entity index", () => {
   const storeOf = (dir: string, settleMs: number) =>
     openStore(dir, { settleMs });
   const run = async <A>(e: Effect.Effect<A, unknown, unknown>) =>

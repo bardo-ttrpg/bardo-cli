@@ -72,7 +72,7 @@ export interface Held {
  * Someone's conditions as the view may see them: the GM's are the file's, with the time left on
  * the truth's clock, and beside them each condition a --gm change or a told time leaves otherwise
  * in the party's scene, as that scene has it (`partySees`, from believedHeld for the party, so the
- * same told-time rule as the party's scene: review m10-fixes-5 P3-1); a player view's are those it
+ * same told-time rule as the party's scene); a player view's are those it
  * believes they have (believedHeld).
  */
 const heldOf = (
@@ -526,7 +526,7 @@ export function sceneView(
     .map((e) => carried(e));
   const believed = believedFacts(me, [id], world.facts ?? new Map(), claims);
   // The GM view's sheet is the truth; where the character believes otherwise, it says so
-  // (review m7 P3-2). null: they do not know the fact at all.
+  //. null: they do not know the fact at all.
   const belief =
     lens.view === "gm"
       ? Object.fromEntries(

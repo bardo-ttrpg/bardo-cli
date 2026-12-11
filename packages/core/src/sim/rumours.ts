@@ -8,7 +8,7 @@ import type { Tick } from "./tick.ts";
  * A rumour's arrival at a place: fired with the event's consequences at the minute it arrives, so
  * whoever stands there then hears it (an NPC, or a party character, who learns it as any witness
  * of a firing learns, as a rumour). It is fired only where someone stands: a place nobody stands
- * at hears nothing, and loses nothing (review m16 round 3 F-1). Its id is made from the rumour
+ * at hears nothing, and loses nothing. Its id is made from the rumour
  * and the place alone: it counts nothing.
  */
 const arrival = (
@@ -28,7 +28,7 @@ const arrival = (
 
 /**
  * Starts a rumour at `place`, made from `key` (what it tells of, never a count): those there hear
- * it now. No cap drops one: a rumour ends only when its days are over (review m16 round 2 P1-A).
+ * it now. No cap drops one: a rumour ends only when its days are over.
  */
 export function startRumour(
   t: Tick,
@@ -71,7 +71,7 @@ const fnv = (s: string) => {
  * a day `rumourChance`, so the delay is one more day for each day it fails), the shortest route
  * of delays, no later than `rumourDays` after it started. Nothing else counts: no cap, no order,
  * so a hidden place or way changes when a public place hears it only when the rumour travels
- * through it (review m16 P1-3, round 2 P1-A). Where it has reached is never stored: the state
+ * through it. Where it has reached is never stored: the state
  * keeps only where and when it started (round 3 F-1).
  */
 export function rumourDays(

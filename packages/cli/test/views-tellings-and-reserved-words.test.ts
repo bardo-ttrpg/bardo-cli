@@ -277,8 +277,7 @@ describe("P2-4: a party search covers only what the party knows", () => {
     expect(inn.data.searchHits).toEqual([
       expect.objectContaining({ id: "lantern-inn" }),
     ]);
-    // an exit no viewer has been to is known by its name alone, as scene shows it (review
-    // m10-fixes P3-3)
+    // an exit no viewer has been to is known by its name alone, as scene shows it
     const square = await ok(dir, "search", "square", "--kind", "entity");
     expect(square.data.searchHits).toEqual([
       expect.objectContaining({ id: "square" }),
@@ -296,7 +295,7 @@ describe("P2-4: a party search covers only what the party knows", () => {
       (await ok(dir, "search", "crooked", "--kind", "entity")).data.searchHits,
     ).toHaveLength(1);
     // a claim about him makes him known, by his name alone until the party meets him, as scene
-    // shows him (review m10-fixes-2 P3-5)
+    // shows him
     await ok(
       dir,
       "learn",
@@ -319,7 +318,7 @@ describe("P2-3: the recap leak check", () => {
   it("lets realistic recaps through on the shipped example, whatever its GM notes say", async () => {
     const dir = copyShippedExample();
     made.push(join(dir, ".."));
-    // the name of a place the party has not met counts (review m10-fixes P2-1): a recap of the
+    // the name of a place the party has not met counts: a recap of the
     // trip to the old mill passes once the party has made it
     await ok(dir, "session", "start", "--title", "At the Lantern Inn");
     expect(
@@ -374,7 +373,7 @@ describe("P2-3: the recap leak check", () => {
       "Vask plans to poison the well with nightshade.",
     );
     await ok(dir, "session", "start");
-    // a GM word alone no longer counts, whatever its length (review m10-fixes P2-1): a run
+    // a GM word alone no longer counts, whatever its length: a run
     // copied from the GM recap does
     expect(
       await bardoIn(
@@ -447,7 +446,7 @@ describe("the OpenCode run: a lie Bardo can see", () => {
         `bardo ${s.map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" ")}`,
       );
       const r = await ok(dir, ...s);
-      // learn --believes always carries the same tip (review m10-fixes P2-2)
+      // learn --believes always carries the same tip
       expect(
         r.warnings.map((w) => w.code),
         s.join(" "),
@@ -473,7 +472,7 @@ describe("the OpenCode run: a lie Bardo can see", () => {
       "--believes",
       "old-mill:state=empty",
     );
-    // learn's own reply gives the same tip whatever the truth holds (review m10-fixes P2-2);
+    // learn's own reply gives the same tip whatever the truth holds;
     // check --gm names the belief that has no truth
     expect(l.warnings.map((w) => w.code)).toEqual(["BELIEF_TIP"]);
     expect(l.warnings[0]?.message).toContain(

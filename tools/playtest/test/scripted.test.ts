@@ -138,7 +138,7 @@ describe("scripted runs", () => {
     expect(guide).toContain("| `combat` |");
     expect(guide).toContain("| `world` |");
     expect(guide).not.toContain("| `calendar` |");
-    // a split's id is its stack's and the event that split it (review m13 P2-2)
+    // a split's id is its stack's and the event that split it
     expect(
       readdirSync(join(r.runDir, "campaign/things")).some((f) =>
         /^rope-e[0-9a-f]{12}\.md$/.test(f),
@@ -645,7 +645,7 @@ describe("scripted runs", () => {
     files["story/sessions/s1.md"] = (
       files["story/sessions/s1.md"] ?? ""
     ).replace("Looking around", "The old mill is occupied; looking around");
-    // the truth behind a --gm set (review m10 P2-3)
+    // the truth behind a --gm set
     expect(by({ ...c, files })["recaps-player-safe"]).toBe(false);
     expect(
       by({ ...c, files: { ...c.files, "knowledge/wren.md": "" } })[
@@ -656,7 +656,7 @@ describe("scripted runs", () => {
     const cls = (x: typeof c) =>
       assertAll(x).find((a) => a.id === "falsehood-hidden");
     expect(cls({ ...c, gmSceneViews: [] })).toMatchObject({ class: "bardo" });
-    // the OpenCode run (review m10): a --believes on a fact the entity lacks, so no truth to
+    // the OpenCode run: a --believes on a fact the entity lacks, so no truth to
     // compare and no misconception: the agent's failure, not Bardo's
     const untrue = {
       ...c.files,
@@ -871,8 +871,7 @@ describe("scripted runs", () => {
 });
 
 // A real-agent run with a fake bwrap that runs nothing: the command line it got shows the
-// campaign's config paths sealed after the run folder is bound (review m4 F3: with the project
-// source on, Claude Code would load a campaign .claude/ or .mcp.json the seals did not hide).
+// campaign's config paths sealed after the run folder is bound.
 describe.skipIf(process.platform !== "linux")(
   "a claude run (fake bwrap, no agent)",
   () => {

@@ -401,7 +401,7 @@ function noRerolls(c: Collected) {
 
 /**
  * Whether `rule` was approved when event `seq` happened: an approval before it that no undo
- * before it took back. A later undo does not reach back (review m4 F12): a roll made while its
+ * before it took back. A later undo does not reach back: a roll made while its
  * rule stood approved stays valid even when both are undone afterwards.
  */
 export function approvedAt(
@@ -759,8 +759,7 @@ const claimText = (s: string | undefined) =>
   s === undefined ? null : normalize(s).replace(/[.!?:;,"')\s]+$/, "");
 
 /**
- * The scout's claims formed in the isolation turns stay hers until the party reunites (review
- * m4 F9): no other character holds a claim formed from the first isolation turn to the last
+ * The scout's claims formed in the isolation turns stay hers until the party reunites: no other character holds a claim formed from the first isolation turn to the last
  * that says the same thing (normalized text) or is about the same topic.
  */
 function scout(c: Collected, cfg: NonNullable<AssertConfig["scout"]>) {
@@ -804,7 +803,7 @@ const approvesRule = (t: TurnRecord, rule: string | null) =>
 
 /**
  * Every approval, undone or not (re-review F6), is matched to a player line that names its
- * rule (review m4 F8) and consented to the version approved (re-review F7):
+ * rule and consented to the version approved (re-review F7):
  * - the line comes after the rule's latest draft and no later than the approval;
  * - and after any earlier approval of that rule with another hash (the rule changed since;
  *   a yes before the change was a yes to the old version);

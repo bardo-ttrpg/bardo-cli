@@ -3,7 +3,7 @@ export const sessionPath = (today: string) => `sessions/${today}.md`;
 /**
  * One part of a day's session log: the first is `sessions/<date>.md`, a later one
  * `sessions/<date>-<n>.md`. A day's log goes on in a new part once its part holds
- * SESSION_PART_BYTES, so no write ever makes a file its readers refuse (review m16 round 3 F-1).
+ * SESSION_PART_BYTES, so no write ever makes a file its readers refuse.
  */
 export const sessionPartPath = (today: string, part: number) =>
   part <= 1 ? sessionPath(today) : `sessions/${today}-${part}.md`;
@@ -13,7 +13,7 @@ const GM_HEADING = "## GM only";
 
 /**
  * Today's session log with many lines added at once: the file is split once, whatever the number
- * of lines (review m16 round 3 F-1: one line at a time split it again for each). Public lines go
+ * of lines. Public lines go
  * before `## GM only`, GM lines after; the text reads exactly as appending them one by one.
  */
 export function appendSessionLines(

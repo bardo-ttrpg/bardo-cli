@@ -1,5 +1,5 @@
 // The README's quick start runs verbatim against the built bin: every command in its sh blocks,
-// in order, from a fresh folder, each exiting 0 (review m6 P2-2).
+// in order, from a fresh folder, each exiting 0.
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";

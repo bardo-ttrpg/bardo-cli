@@ -223,8 +223,8 @@ export function decideDowntime(
   const engine0 = engineOf(ctx);
   // downtime is time away from a fight: refused while the party's views show one (m10-fixes-8's
   // rule, as roundsRefusal reads it) or one of its own doers is in it; a fight the party does
-  // not see runs on as time passes, as under time advance, and never decides the reply (review
-  // m15 NONINTERFERENCE_RUNS=40: any running fight was refused, which told of a far one)
+  // not see runs on as time passes, as under time advance, and never decides the reply (a noninterference run once found any running
+  // fight refused, which told of a far one)
   const fight = engine0.fight;
   const standing = fight
     ? standingAt(world.entities, world.calendar, engine0.clock)

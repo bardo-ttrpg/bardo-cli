@@ -1,4 +1,4 @@
-// Review m9-fixes-3: revealing a timed hidden condition, a defeat over a timed `defeated`, a
+// revealing a timed hidden condition, a defeat over a timed `defeated`, a
 // learned condition across meetings, a check's untimed `gains` over a timer, and the limits.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -121,7 +121,7 @@ describe("revealing a timed hidden condition (P2-1)", () => {
     expect(await hereLine(dir, "Hollis", "--gm")).not.toContain("poisoned");
   });
 
-  it("without --for the truth becomes what the party sees: it keeps it until it is removed (review m17)", async () => {
+  it("without --for the truth becomes what the party sees: it keeps it until it is removed", async () => {
     const dir = await poisoned();
     await ok(dir, "condition", "hollis", "add", "poisoned");
     expect(await hereLine(dir, "Hollis", "--gm")).not.toContain(

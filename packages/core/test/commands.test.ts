@@ -707,7 +707,7 @@ describe("re-rolls and undo targets", () => {
       bookkeeping: true,
     });
   const read = (t: string) => t;
-  it("a player view is parted only by an event it shows (review m10-fixes-4 P2-1)", () => {
+  it("a player view is parted only by an event it shows", () => {
     const events = [ev(1, "roll"), ev(2, "add"), ev(3, "roll")];
     const dice = [roll(1, "x"), roll(3, "x")];
     expect([...findRerolls(dice, events)]).toEqual([]);
@@ -856,7 +856,7 @@ describe("re-rolls and undo targets", () => {
       ),
     ).toBe("NOTHING_TO_UNDO");
   });
-  it("an UNDO_CONFLICT never names a GM-only table, nor any file of a GM-only event (review m8 fixes P3-A)", () => {
+  it("an UNDO_CONFLICT never names a GM-only table, nor any file of a GM-only event", () => {
     const h1 = sha256Hex("h1");
     const files = [
       { path: "tables/zqsecret.md", before: null, after: h1 },

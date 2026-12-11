@@ -24,7 +24,7 @@ const M9_WORDS =
   "effects effect applied amount lasts defeated target mod modreason modifiers cost ended timeleft damage self side standing dealt taken setvalue gmview";
 
 // The words M10 (threads, clues, telling, play sessions, the brief and search) added: compound keys, and the
-// fixed values player text prints (command names, kinds, statuses), reserved since (review m10 P2-5).
+// fixed values player text prints (command names, kinds, statuses), reserved since.
 const M10_WORDS =
   "thread clue open closed found entity storytext gmonly partyfound cluefinder threadid threadtext threadstatus threadabout threadquest threadoutcome threadclues threadlist clueid cluetext pointsto clueat foundby cluelist tell distrust doubted toldby toldto overheardby partyheard toldtext toldclaims doubtedclaims doubtedteller session running sessionno sessiontitle sessionrecap sessionlist sessionrunning gmrecapkept sinceevent draftevents draftrolls draftvisited draftmet storychanges cluesfound brief search wordcap briefwords briefsections briefsection brieflines omittedlines searchhits hittitle hitsnippet hitmatched unnamed quest history table main personal failed abandoned completed upgrade guide module setup add set give record learn undo accept repair";
 
@@ -180,7 +180,7 @@ describe("the event registry", () => {
   });
 });
 
-describe("what consumers ask the registry instead of an event's command (review m7 P3-10)", () => {
+describe("what consumers ask the registry instead of an event's command", () => {
   const having = (has: (k: (typeof EVENT_SPECS)[number]) => boolean) =>
     [
       ...new Set(
@@ -256,7 +256,7 @@ describe("M10 fixes: reserved words", () => {
     ];
     expect(fixed.filter((w) => !PROTOCOL_WORDS.has(w))).toEqual([]);
   });
-  it("reserve every word of the session summaries party history prints (review m10-fixes P3-1)", async () => {
+  it("reserve every word of the session summaries party history prints", async () => {
     const { sessionSummary } = await import("../src/commands/playSession.ts");
     for (const s of [
       sessionSummary("start", 3, "Xqz"),
@@ -272,7 +272,7 @@ describe("M10 fixes: reserved words", () => {
       ).toEqual([]);
     }
   });
-  it("NEWLY_RESERVED holds no word main already reserved (review m10-fixes P3-2)", async () => {
+  it("NEWLY_RESERVED holds no word main already reserved", async () => {
     const { NEWLY_RESERVED } = await import("../src/modules/modules.ts");
     const main = new Set(
       [PINNED_WORDS, M7_WORDS, M8_WORDS, M9_WORDS].flatMap((w) => w.split(" ")),

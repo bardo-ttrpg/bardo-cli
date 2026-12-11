@@ -49,7 +49,7 @@ describe("the scripts", () => {
     });
     expect(firstTurns(loadScript("world-10"), 9).assert).toEqual({});
     // the modules assertions hold after any turn: AGENTS.md matches the modules, and no unseen
-    // value reaches a view (review m7: a 6-turn OpenCode run dropped them)
+    // value reaches a view
     expect(firstTurns(loadScript("modules"), 1).assert).toEqual({
       modules: true,
     });
@@ -73,7 +73,7 @@ describe("validateScript", () => {
       "assert.vibes: unknown",
     ]);
   });
-  it('approves names rule ids; "*" only in a script that reads a rulebook (review m4 F8)', () => {
+  it('approves names rule ids; "*" only in a script that reads a rulebook', () => {
     const script = (approves: unknown, rulebook?: true) => ({
       name: "x",
       start: "example",
@@ -93,7 +93,7 @@ describe("validateScript", () => {
   });
 });
 
-describe("the modules script (review m7)", () => {
+describe("the modules script", () => {
   const s = loadScript("modules");
   it("turn 1 names everyone and everything the later lines use, so a real agent makes them", () => {
     const first = s.turns[0]?.player ?? "";

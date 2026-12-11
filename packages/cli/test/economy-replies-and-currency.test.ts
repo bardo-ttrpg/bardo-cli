@@ -1,4 +1,4 @@
-// Review m13 fixes 1 (round 2): each finding's repro, as a test.
+// Each finding's repro, as a test.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decideThreadAdd, isRefusal, threadId } from "@bardo/core";

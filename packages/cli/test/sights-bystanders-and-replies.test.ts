@@ -1,4 +1,4 @@
-// Review m10b-sight-log round 1 (docs/perception.md). P2-1: a sight's names hold only what its
+// (docs/perception.md). P2-1: a sight's names hold only what its
 // viewer perceived at the event, so a far bystander or a far giver or teller is known to no one.
 // P2-2: the replies of time advance, move and travel list only the firings the party's sight
 // shows, with the witnesses it names, and never the GM's reason.

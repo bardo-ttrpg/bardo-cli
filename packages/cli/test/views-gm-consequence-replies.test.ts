@@ -113,7 +113,7 @@ describe("P1-1: GM-only consequences never change what the party's replies read 
             expect(b.out).not.toMatch(/Hidden|GM-only/);
             // the bell tolls in this step in both, as it would without them
             expect(b.out).toContain("The bell tolls 1");
-            // since M15 everything due fires in the step: nothing is deferred (review m15 P2-2)
+            // since M15 everything due fires in the step: nothing is deferred
             expect(b.out).not.toContain("CONSEQUENCES_DEFERRED");
             if (open > 1 && json)
               expect(b.out).toContain(
@@ -180,7 +180,7 @@ describe("P2-1: GM-only consequences have their own ids", () => {
     expect(norm(b.out)).toBe(norm(a.out));
     expect(a.out).toContain("Scheduled c1 in 2h");
     expect(a.out).toContain("Fired c1 at");
-    // the GM-only one is g1, and --cancel --gm takes it (review m10-fixes-3 P3-3)
+    // the GM-only one is g1, and --cancel --gm takes it
     expect(await text(b.dir, "time", "schedule", "--list", "--gm")).toContain(
       "g1 in",
     );

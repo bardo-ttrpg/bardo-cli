@@ -1,4 +1,4 @@
-// Review m9-fixes-2: a player view's output depends only on what the view believes, never on the
+// a player view's output depends only on what the view believes, never on the
 // truth. Each test here pins one finding of that review; the differential property in
 // noninterference/play.ts (played by the noninterference-*.test.ts files) proves the rule as a whole.
 import { readFileSync } from "node:fs";
@@ -457,7 +457,7 @@ describe("meetings are symmetric, and show no --gm change (P2-3, P2-4)", () => {
 });
 
 describe("teaching a timed condition keeps its timer (P3)", () => {
-  it("a --gm poison shown by condition add without --for lasts in the truth as the party saw it (review m17)", async () => {
+  it("a --gm poison shown by condition add without --for lasts in the truth as the party saw it", async () => {
     const dir = fresh();
     await rule(dir, ...RULES[2]);
     await ok(dir, ...gmRoll("poison", "wren", "hollis"));
@@ -483,7 +483,7 @@ describe("teaching a timed condition keeps its timer (P3)", () => {
   });
 });
 
-describe("the P3s of review m9-fixes-2", () => {
+describe("conditions, routines and GM changes", () => {
   it("REROLL after putting back another check's change says so; after the first's, as before", async () => {
     const dir = fresh();
     await rule(dir, "sethp", "hit: target hp =3");

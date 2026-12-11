@@ -61,7 +61,7 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
           lens,
         ).known;
     // a faction is there for a player view once it has heard of it, as faction show reads it: one
-    // it never heard of reads as an id nothing has, named by the id the GM typed (review m11 P2-1)
+    // it never heard of reads as an id nothing has, named by the id the GM typed
     const knowsOf = (id: string) =>
       map.has(id) &&
       (gm || map.get(id)?.header.kind !== "faction" || known.has(id));

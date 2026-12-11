@@ -94,7 +94,7 @@ describe("the guide, by modules", () => {
     // the error and command tables are in bardo guide errors and commands
     const errors = guideTopic("errors", []) ?? "";
     expect(errors).toContain("| `MODULE_OFF` |");
-    // review m7 P3-4: the undo row names no fight, and BAD_ROUTINE, which core's check
+    // the undo row names no fight, and BAD_ROUTINE, which core's check
     // reports for any NPC file, stays in the table
     expect(guideTopic("commands", [])).toContain(
       "| `bardo undo` | Restores the files, the clock, the schedule and how long conditions last",
@@ -190,7 +190,7 @@ describe("the guide file", () => {
           hasNotes: true,
           notes: own,
         });
-        // the same file with Windows line endings (review m7 P3-5)
+        // the same file with Windows line endings
         expect(
           readGuideFile(agentsGuide("Camp", on, own).replace(/\n/g, "\r\n")),
         ).toEqual(g);
@@ -237,7 +237,7 @@ describe("the guide file", () => {
       readGuideFile(BEFORE_MODULES.replace("## Hard rules", "## Rules")).intact,
     ).toBe(false);
   });
-  it("says what a hand-edited guide lacks only as far as its marker tells (review m8 fixes P3-C)", () => {
+  it("says what a hand-edited guide lacks only as far as its marker tells", () => {
     const on = ["world", "calendar", "combat"];
     const body = guideBody("Camp", on);
     const edit = (t: string) => t.replace("## Hard rules", "## Hard Rules");
@@ -284,7 +284,7 @@ describe("AGENTS.md follows the modules", () => {
       agentsGuide("Core", ["calendar"], "The player hates spiders."),
     );
   });
-  it("module on|off and the modules answer refuse while AGENTS.md has hand edits, unless --force (review m7 P2-2)", async () => {
+  it("module on|off and the modules answer refuse while AGENTS.md has hand edits, unless --force", async () => {
     const dir = await fresh();
     const edited = `${guideOf(dir).replace("## Hard rules", "## Hard rules (mine)")}\nThe player hates spiders.\n`;
     writeFileSync(join(dir, "AGENTS.md"), edited);
@@ -318,7 +318,7 @@ describe("AGENTS.md follows the modules", () => {
       readFileSync(join(dir, `.bardo/guide-before-force-${seq}.md`), "utf8"),
     ).toBe(edited);
   });
-  it("a forced switch says where it kept the hand-edited file, in text and --json (review m7-fixes P3-C)", async () => {
+  it("a forced switch says where it kept the hand-edited file, in text and --json", async () => {
     const dir = await fresh();
     const edited = `${guideOf(dir).replace("## Hard rules", "## Hard rules (mine)")}`;
     writeFileSync(join(dir, "AGENTS.md"), edited);
@@ -354,7 +354,7 @@ describe("AGENTS.md follows the modules", () => {
       (await bardoIn(dir, "module", "off", "calendar")).stdout,
     ).not.toMatch(/kept in/);
   });
-  it("check warns when AGENTS.md is missing, and --fix writes it, saying there were no notes (review m7-fixes P3-F)", async () => {
+  it("check warns when AGENTS.md is missing, and --fix writes it, saying there were no notes", async () => {
     const dir = await fresh();
     rmSync(join(dir, "AGENTS.md"));
     const c = JSON.stringify((await bardoIn(dir, "check", "--json")).json);
@@ -502,7 +502,7 @@ describe("the guide (M7: set and give)", () => {
   });
 });
 
-describe("AGENTS.md as the owner may leave it (review m7 P3-5 to P3-8)", () => {
+describe("AGENTS.md as the owner may leave it", () => {
   it("Windows line endings are the same file: the notes are kept and nothing is refused", async () => {
     const dir = await fresh();
     writeFileSync(

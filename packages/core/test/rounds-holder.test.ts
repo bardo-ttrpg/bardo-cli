@@ -1,5 +1,4 @@
-// Who takes part in the running fight, for a duration in rounds (fight/roundsHolder.ts, review
-// m10-fixes-9 P2-3): a person in it, a place someone in it stands at, a thing lying at such a
+// Who takes part in the running fight, for a duration in rounds (fight/roundsHolder.ts): a person in it, a place someone in it stands at, a thing lying at such a
 // place or carried by someone in it.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -131,7 +130,7 @@ describe("roundsRefusal", () => {
   });
 });
 
-describe("outOfFight (review m10-fixes-10 P2-1)", () => {
+describe("outOfFight", () => {
   const ids = WORLD.map((e) => e.header.id);
   const timers = (holders: readonly string[]): Timer[] =>
     holders.map((holder) => ({ holder, condition: "lit", round: 3 }));

@@ -202,8 +202,7 @@ export type Damage = ReturnType<typeof damageOf>;
 /**
  * A fight as the view may see it: combatants named as the view knows them, and the initiative
  * of anyone with a secret stat hidden (it may have been rolled with it). It is hidden when the
- * fight recorded that the roll used a secret stat (the provenance written at fight start, review
- * m2 r3 F1), or when the combatant has a secret stat now.
+ * fight recorded that the roll used a secret stat (the provenance written at fight start), or when the combatant has a secret stat now.
  */
 export function fightView(
   lens: Lens,
@@ -239,7 +238,7 @@ export function fightView(
           ? { ...still, in: true }
           : seen;
       // why someone outside the party left is the GM's note, unless Bardo's own defeat took them
-      // out (review m10-fixes-6)
+      // out
       const { reason: _why, ...open } = c;
       const note =
         "reason" in c && typeof c.reason === "string" && c.reason !== DEFEATED;
@@ -753,7 +752,7 @@ export function decideFightJoin(
   if (reason !== null && !validLine(reason, 200))
     return refuse("BAD_TEXT", badLine("--reason", reason, 200));
   // a join is an arrival: the newcomer stands where someone still in the fight stands, as
-  // fight start asks of its combatants (review m10-fixes-8 P2-3)
+  // fight start asks of its combatants
   if (!force) {
     const standing = standingAt(
       world.entities,

@@ -1,4 +1,4 @@
-// Review m5-format #1 to #3 and #8, from the reviewer's reproductions. Each runs the command as
+// The reviewer's reproductions of format attacks. Each runs the command as
 // the party would and looks at every byte it prints.
 import {
   appendFileSync,
@@ -45,7 +45,7 @@ describe("review #3: check and a file whose header does not parse", () => {
     );
     return dir;
   };
-  // Re-review m5-sec P3-1: the name is still plainly in the file, however the header was written.
+  // the name is still plainly in the file, however the header was written.
   const written: Record<string, (text: string) => string> = {
     "a blank line before ---": (t) => `\n${t}`,
     "--- with a trailing space": (t) => t.replace("---\n", "--- \n"),

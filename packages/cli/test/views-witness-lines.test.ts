@@ -60,7 +60,7 @@ const run = async (dir: string, ...args: string[]) =>
   expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
 
 describe.skipIf(noBinUnderStryker)(
-  "a command stopped at any commit step is no hand edit of state.json (review m10-fixes-6 P3-1)",
+  "a command stopped at any commit step is no hand edit of state.json",
   () => {
     for (const step of STEPS)
       for (const stopped of [["time", "advance", "1h"], ["undo"]] as const)

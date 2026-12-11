@@ -1,5 +1,4 @@
-// Every option that takes free text, found by walking the command registry (review m10-fixes-9
-// P1-1). Each is classified: public by design (the party may read it, with the reason why), no
+// Every option that takes free text, found by walking the command registry. Each is classified: public by design (the party may read it, with the reason why), no
 // free text at all (an id, a number, a duration, dice, a query), or swept. A swept option is the
 // GM's text in the case it names: an event about no party character, or a GM-only one. Each case
 // runs as twins that differ only in that text, and every player view must read alike: text and

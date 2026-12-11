@@ -221,7 +221,7 @@ describe("the guide (playtest 2026-11-21)", () => {
   });
 });
 
-describe("the guide (review m5-reveal)", () => {
+describe("the guide", () => {
   it("says what SECRET_STILL_HIDDEN means and that a secret counter stays hidden", () => {
     const s = section("The game loop");
     expect(s).toMatch(/SECRET_STILL_HIDDEN/);

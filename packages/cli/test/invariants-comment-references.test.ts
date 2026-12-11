@@ -1,0 +1,52 @@
+// A comment points at something a reader can open: an issue, a file in the repository. Review
+// rounds that exist nowhere, `origin/main` as a name for older code, and private reports do not
+// qualify.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = join(import.meta.dirname, "../../..");
+const SELF = relative(ROOT, import.meta.filename);
+
+const filesUnder = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    if (name === "node_modules" || name === "dist" || name === "dist-test")
+      return [];
+    const path = join(dir, name);
+    return statSync(path).isDirectory()
+      ? filesUnder(path)
+      : /\.(ts|mts)$/.test(name)
+        ? [path]
+        : [];
+  });
+
+const files = ["core", "cli", "mcp"]
+  .flatMap((p) => [
+    ...filesUnder(join(ROOT, "packages", p, "src")),
+    ...filesUnder(join(ROOT, "packages", p, "test")),
+  ])
+  .concat(filesUnder(join(ROOT, "tools")))
+  .filter((f) => relative(ROOT, f) !== SELF);
+
+/** What no comment may say. `origin/main` stays where a command checks that a commit is on it. */
+const FORBIDDEN: readonly [string, RegExp, RegExp?][] = [
+  ["a review round that exists nowhere", /[Rr]eview m\d/],
+  ["`origin/main` as a name for older code", /origin\/main/, /is-ancestor/],
+  ["a path in the owner's private reports", /private\/reports/],
+];
+
+describe("comments in packages and tools", () => {
+  it("name no review round, no `origin/main` as older code, no private report", () => {
+    expect(files.length).toBeGreaterThan(300);
+    const found = files.flatMap((f) =>
+      readFileSync(f, "utf8")
+        .split("\n")
+        .flatMap((line, i) =>
+          FORBIDDEN.filter(
+            ([, bad, allowed]) => bad.test(line) && !allowed?.test(line),
+          ).map(([what]) => `${relative(ROOT, f)}:${i + 1}: ${what}`),
+        ),
+    );
+    expect(found).toEqual([]);
+  });
+});

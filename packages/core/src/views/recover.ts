@@ -58,9 +58,9 @@ const keyed = (line: string): { key: string; value: string } | null => {
  * What an entity file that does not parse still says to hide: its names and aliases while it has a
  * shown_as, and the values of its secret block. The header is read line by line and forgiving, so
  * an error in an unrelated field cannot make the file forget what it hides; a party view then
- * redacts the file's name, in its path too (review m5-format #3). It reads the header however a
+ * redacts the file's name, in its path too. It reads the header however a
  * person may have written it by hand: after blank lines, with blanks around a fence, CR-only line
- * ends, indented as a whole, `key :`, single-quoted (re-review m5-sec P3-1). Null when the file
+ * ends, indented as a whole, `key :`, single-quoted . Null when the file
  * hides nothing or is not an entity file.
  */
 export function recoverProtected(text: string): Protected | null {

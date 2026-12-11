@@ -20,7 +20,7 @@ import type { Data, PlayerSummary } from "./types.ts";
 
 /**
  * A fight's turn: to those who see it, its round as they count it, from the rounds they were
- * shown (review m10-fixes-9 P2-1); to the rest, the time it ran (timePassed).
+ * shown; to the rest, the time it ran (timePassed).
  */
 const turnSeen = (s: PlayerSummary<Data>) => {
   if (!s.witnessed(s.data.witnesses)) return timePassed(s);
@@ -35,7 +35,7 @@ function fightEnd(s: PlayerSummary<Data>): string | null {
   if (!s.witnessed(s.data.witnesses)) return null;
   const d = s.data;
   if (!Array.isArray(d.checks)) return s.e.summary;
-  // the rounds and turns the view was shown (review m10-fixes-9 P2-1)
+  // the rounds and turns the view was shown
   const counted = s.fightCount() ?? {
     round: typeof d.rounds === "number" ? d.rounds : 0,
     turns: typeof d.turns === "number" ? d.turns : 0,

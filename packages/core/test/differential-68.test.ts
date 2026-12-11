@@ -1,4 +1,4 @@
-// Issue #68: reading names and secrets through their skeleton must never hide less than origin/main
+// Issue #68: reading names and secrets through their skeleton must never hide less than the matching before #68
 // did. Each property runs main's old matching (a frozen copy in ./main68, never changed) beside the
 // current code on the same input and asserts: every character main's view replaced is still
 // replaced, every recap main refused is still refused, every "GM only" line main recognised is
@@ -570,7 +570,7 @@ const missing = (
 
 const case_ = setup.chain((s) => fc.tuple(fc.constant(s), textFor(s)));
 
-describe("never hides less than origin/main (differential properties)", () => {
+describe("never hides less than the matching before #68 (differential properties)", () => {
   it(
     "player views: every character main replaced is replaced, in a reply and read back from a sight",
     () => {

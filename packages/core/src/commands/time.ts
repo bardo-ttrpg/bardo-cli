@@ -257,7 +257,7 @@ export function advanceSpan(
   let to: number;
   if (CONSEQUENCE_ID.test(id)) {
     // as decideCancel: without the GM's reply, a GM-only one (or any g id) is an unknown id, so
-    // the party's reply never tells that one is pending, nor when (review m15 P2-1)
+    // the party's reply never tells that one is pending, nor when
     const c = engine.schedule.pending.find(
       (p) =>
         p.id === id && (input.gm === true || (!p.gm && !id.startsWith("g"))),
@@ -574,7 +574,7 @@ export const repeats = (c: Consequence, calendar: CalendarDef | null) =>
  * Cancels a pending consequence. When it is a quest's deadline, the quest lets go of it in the
  * same event (so check does not call it passed), and undo restores both. Without --gm (`gm`), a
  * GM-only one, or any g id, is refused as an unknown id is: the party's reply never tells that
- * one is pending (review m10-fixes-3 P3-3).
+ * one is pending.
  */
 export function decideCancel(
   id: string,

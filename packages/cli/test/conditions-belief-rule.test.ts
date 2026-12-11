@@ -1,4 +1,4 @@
-// Review m9-effects P1-1 to P2-4: one visibility rule for counters and conditions. A party
+// One visibility rule for counters and conditions. A party
 // character's counters are the party's, except a --gm change, which the player views do not see
 // until a later witnessed change. An NPC's counters are the GM's: a witnessed check shows only
 // its dice and the amount. A condition is learned by whoever is where its holder is when it comes,
@@ -520,7 +520,7 @@ describe("re-rolls (P2-2, P2-3)", () => {
     const r = await ok(dir, ...roll);
     expect(r.stdout + r.stderr).not.toContain("REROLL");
     // an NPC's counters are the GM's: a change of one is not in the party's view, so it parts
-    // nothing there, and only the GM's view counts it (review m10-fixes-4 P2-1)
+    // nothing there, and only the GM's view counts it
     await ok(dir, "counter", "hollis", "hp", "-1", "--reason", "bleeds");
     const hid = await ok(dir, ...roll);
     expect(hid.stdout + hid.stderr).toContain("REROLL");

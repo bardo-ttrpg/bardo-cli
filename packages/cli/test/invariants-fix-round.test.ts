@@ -66,7 +66,7 @@ describe("undo names an entity it removes as the party knows it, from the file a
     expect(r.json, r.stdout + r.stderr).toMatchObject({ ok: true });
     const files = (r.json as unknown as { data: { files: unknown[] } }).data
       .files;
-    // an add is not in the party's view: undo names no file of it (review m10-fixes-4 P2-1)
+    // an add is not in the party's view: undo names no file of it
     expect(files).toEqual([]);
     expect(JSON.stringify(r.json)).not.toMatch(/marrow/i);
     const text = await bardoIn(

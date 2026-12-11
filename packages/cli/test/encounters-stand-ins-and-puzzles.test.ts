@@ -71,7 +71,7 @@ describe("P2-1: undo of a stand-in reads as undo of the command it stands in for
   });
 });
 
-describe("review m14 round 3 P1-1: a firing the party sees names no entity file", () => {
+describe("a firing the party sees names no entity file", () => {
   it("an NPC's downtime under a firing at the inn undoes as time advance, whatever his GM-only roll did", async () => {
     const advance = await undoAfter(["time", "advance", "1d"], "lantern-inn");
     expect(
@@ -94,7 +94,7 @@ describe("review m14 round 3 P1-1: a firing the party sees names no entity file"
   });
 });
 
-describe("review m14 round 3 P2-1: one presence rule for puzzles", () => {
+describe("one presence rule for puzzles", () => {
   it("hints written where nobody stands reach no reply; an answer from afar is refused", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "puzzles");

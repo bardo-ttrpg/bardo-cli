@@ -92,8 +92,7 @@ export function marketCurrency(
   place: Entity | undefined,
   /**
    * The place's `people` as the one who reads it knows it (believedFacts): a view, or a party
-   * character who trades there, never reads a --gm or secret change to it (review m13 fixes 1
-   * P2-B). Absent: the truth, the GM's.
+   * character who trades there, never reads a --gm or secret change to it. Absent: the truth, the GM's.
    */
   believed?: { readonly people: Scalar | undefined },
 ): Currency {
@@ -153,7 +152,7 @@ export const purseOf = (e: Entity, currency: string) =>
 /**
  * NOT_ENOUGH_MONEY. The gap shows only for a purse that is the party's (a party character's), or
  * in the GM's reply (--gm-reply): an NPC's purse is the GM's, so a refusal never prints what
- * they hold (review m13 P2-3).
+ * they hold.
  */
 const notEnough = (
   who: Entity,
@@ -377,8 +376,7 @@ export interface TradeOutput {
  * and the whole lot, in its currency; null when it prices no such good. While the world simulates,
  * each one is priced along the stock it moves, unit by unit on the one curve (the one between
  * stock s and s-1 at the price of s-1, both ways), and a market pays less than it asks: so no
- * sequence of buying and selling, whatever the lots, makes money without time passing (review m16
- * P2-1, round 2 P2-B). The trade planner (market --to) quotes with it too (#76).
+ * sequence of buying and selling, whatever the lots, makes money without time passing. The trade planner (market --to) quotes with it too (#76).
  */
 export function marketLot(
   world: { readonly pack: WorldPack; readonly world: WorldData | null },
@@ -568,7 +566,7 @@ export function decideTrade(
     );
   // the market's currency, and the currency the trader pays in
   // the market's currency as the trader knows it: a party character never trades by a truth it
-  // never saw (review m13 fixes 1 P2-B)
+  // never saw
   const marketC = marketCurrency(
     world.pack,
     world.world,

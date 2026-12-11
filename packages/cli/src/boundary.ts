@@ -129,8 +129,7 @@ export const UNVIEWABLE =
 
 /**
  * The hint an error keeps when the party view cannot be built: for an error about this Bardo,
- * not the campaign's files, UNVIEWABLE's "fix what check reports" would contradict it (review
- * m7 P3-14). Fixed text only, never the campaign's.
+ * not the campaign's files, UNVIEWABLE's "fix what check reports" would contradict it. Fixed text only, never the campaign's.
  */
 const UNVIEWABLE_HINTS: Readonly<Record<string, string>> = {
   // check cannot run while another command holds the lock either

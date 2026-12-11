@@ -21,7 +21,7 @@ const example = () => {
   return dir;
 };
 
-describe("review m11-fixes-1", () => {
+describe("keys Bardo manages", () => {
   it("P3-1: a fact under a key Bardo manages is named, with the fix", async () => {
     const dir = copyShippedExample();
     made.push(join(dir, ".."));

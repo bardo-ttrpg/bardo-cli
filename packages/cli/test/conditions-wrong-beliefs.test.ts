@@ -1,4 +1,4 @@
-// Review m9-fixes P2-A, P2-B and the P3s. A party's stale belief about a condition can be put
+// A party's stale belief about a condition can be put
 // right: by `condition` in front of them (worded as they see it, never "still"), by
 // `learn --condition`, and by arriving where the holder is. A defeat put back by hand, then the
 // same check again, is a re-roll.
@@ -171,7 +171,7 @@ describe("a condition the party believes wrongly can be put right (P2-A)", () =>
     );
     expect(await partyViews(dir)).not.toMatch(/still|already/);
   });
-  it("where the truth and everyone's beliefs match, it is still an event, worded as they see it (review m9-fixes-2 P2-2)", async () => {
+  it("where the truth and everyone's beliefs match, it is still an event, worded as they see it", async () => {
     const dir = fresh();
     await ok(dir, "condition", "hollis", "add", "cursed");
     const n = read(dir, ".bardo/events.jsonl").trim().split("\n").length;
@@ -262,7 +262,7 @@ describe("the party sees a holder's conditions when it arrives (P2-A)", () => {
     await ok(dir, "travel", "wren", "tamsin", "--to", "square");
     expect(await partyViews(dir)).not.toMatch(/\[cursed\]|Conditions: cursed/);
   });
-  it("someone who walks in where the party is shows them their conditions (review m9-fixes-2 P2-3)", async () => {
+  it("someone who walks in where the party is shows them their conditions", async () => {
     const dir = fresh();
     await ok(dir, "move", "hollis", "--to", "square");
     await ok(dir, "condition", "hollis", "add", "poisoned");
@@ -417,7 +417,7 @@ describe("a check's condition lines never tell of a change the view did not see 
 describe("the guide says how to put a party's belief right (P2-A)", () => {
   const g = guideAll("X", MODULE_IDS);
   it("names the arrival rule, condition in front of them, and learn --condition", () => {
-    // review m9-fixes-2: meetings are symmetric, and a condition change reads alike whatever the truth was
+    // meetings are symmetric, and a condition change reads alike whatever the truth was
     expect(g).toMatch(
       /Whenever a party member and someone come to be in one place .* sees that one's conditions/,
     );
@@ -505,8 +505,7 @@ describe("a defeat put back by hand, then the same check, is a re-roll (P2-B)", 
     await ok(d2, "counter", "hollis", "hp", "=5");
     await ok(d2, "fight", "join", "hollis");
     // the GM saw Hollis's hp set to what the check never left; the party, to whom an NPC's
-    // counters are the GM's, saw only the join that put back what the check did (review
-    // m10-fixes-4 P2-1)
+    // counters are the GM's, saw only the join that put back what the check did
     const f2 = await flagged(d2);
     expect(f2.gm).toBe(false);
     expect(f2.party).toBe(true);
@@ -708,8 +707,8 @@ describe("an NPC-on-NPC check the party stands beside shows in their history (P3
     );
     for (const as of [[], ["--as", "wren"], ["--as", "tamsin"]]) {
       const h = (await ok(dir, "history", "-n", "50", ...as)).stdout;
-      // the check, as those there saw it; its reason is the GM's note on two NPCs (review
-      // m10-fixes-6: a witness line holds only what someone standing there perceives)
+      // the check, as those there saw it; its reason is the GM's note on two NPCs (a witness
+      // line holds only what someone standing there perceives)
       expect(h).toContain("vask rolled hit (1d6+POW)");
       expect(h).not.toContain("right here");
       expect(h).toContain("Mira takes 2 hp");

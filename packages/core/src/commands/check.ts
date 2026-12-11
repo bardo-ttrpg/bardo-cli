@@ -907,7 +907,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       );
   }
   // the table's limits and players: a file Bardo cannot read is an error, so check --accept never
-  // adopts one (review m12 P2-1)
+  // adopts one
   const bardos = bardoWritten(input.events.lines);
   for (const f of files) {
     const t = tableFileIssue(f.path, f.text, bardos.has(f.path));
@@ -1151,7 +1151,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     : input.seen !== undefined
       ? seenRerolls(input.seen.log, input.seen.read)
       : new Map();
-  // the GM's: two rolls a label alone parts (review m10-fixes-9 P3-3)
+  // the GM's: two rolls a label alone parts
   const labelled =
     input.gm === true
       ? labelledRepeatsOf(input.dice.lines, input.events.lines)

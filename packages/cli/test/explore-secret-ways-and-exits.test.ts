@@ -1,4 +1,4 @@
-// Review m14-explore round 1: each repro, as a failing test first.
+// each repro, as a failing test first.
 import {
   existsSync,
   mkdirSync,
@@ -56,7 +56,7 @@ const views = async (dir: string) => {
   return out;
 };
 
-describe("review m14-explore round 1", () => {
+describe("secret ways and exits: removing, hiding and undoing them", () => {
   it(
     "P1-1: removing a way into a secret place, or with --both, or undoing it, shows the party nothing",
     async () => {

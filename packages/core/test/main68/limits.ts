@@ -1,4 +1,4 @@
-// Frozen copy of origin/main (278fe49) for the differential tests of issue #68: the old matching,
+// Frozen copy of the code at commit 278fe49, before #68, for the differential tests of issue #68: the old matching,
 // verbatim but for import paths. Never change it to make a test pass.
 import type { Warning } from "../../src/errors.ts";
 import type { Limit } from "../../src/safety/limits.ts";

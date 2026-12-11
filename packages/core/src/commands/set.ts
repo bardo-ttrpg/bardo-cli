@@ -227,12 +227,12 @@ export function decideSet(
   const believes = (who: string, k: string, truth: Scalar | null) =>
     beliefOf(h.id, k, [who], beliefs, ctx.seq, truth).value;
   // Someone who would see it believes otherwise than the truth `v`: setting the fact to the value
-  // it already holds, or unsetting one it lacks, shows them the truth (review m7-fixes P3-A).
+  // it already holds, or unsetting one it lacks, shows them the truth.
   const teaches = (k: string, v: Scalar | null) =>
     present.some((w) => believes(w, k, v) !== v);
   // Where a party member would see it, an unset of a fact none of them knows of is never
   // refused: the reply must not tell a fact only the truth has from one nobody ever had
-  // (review m7-fixes-2 P3-3). Elsewhere, a fact known nowhere is the GM's typo.
+  //. Elsewhere, a fact known nowhere is the GM's typo.
   const partyThere = present.some((x) => (world.party ?? []).includes(x));
   for (const k of unset)
     if (
@@ -277,7 +277,7 @@ export function decideSet(
   }
   // what each party member believed before each open change, kept for the player views
   // (believedAt): only the party or a party character ever views one, never an NPC, so a
-  // crowd of witnesses does not grow the event (review m7-fixes-2 P3-2)
+  // crowd of witnesses does not grow the event
   const changes = made.map(
     (c): FactChange =>
       c.secret
@@ -374,7 +374,7 @@ export function setView(
 ) {
   const who = lens.display(o.id);
   // the view saw it when one of its viewers was there, whatever it changed: a secret change,
-  // or none, reads like a change they saw nothing of (review m7-fixes-2 P3-3)
+  // or none, reads like a change they saw nothing of
   const saw =
     lens.kind === "gm" || o.present.some((w) => lens.viewers.includes(w));
   return {
@@ -396,7 +396,7 @@ export function setView(
         factAfter: c.after,
         secret: c.secret,
       }))
-      // a change to what the view believed already is none to it (review m7-fixes P3-A)
+      // a change to what the view believed already is none to it
       .filter(
         (c) => lens.kind === "gm" || c.secret || c.factBefore !== c.factAfter,
       ),
@@ -409,7 +409,7 @@ export type SetView = ReturnType<typeof setView>;
 /**
  * What the setup gate reads of a set beside its holder: the one who carries a thing, through any
  * container (registry: set's creation test). A thing's value or rarity set while a party
- * character carries it is their starting gear (review m13 P2-4).
+ * character carries it is their starting gear.
  */
 export function setGateData(id: string, entities: ReadonlyMap<string, Entity>) {
   const e = entities.get(id);

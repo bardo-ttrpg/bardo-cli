@@ -1,5 +1,4 @@
-// Who perceives what (world/perception.ts): the one rule every path asks (review m10-fixes-7: a
-// meeting on arrival read a thing in an NPC's pack its own way).
+// Who perceives what (world/perception.ts): the one rule every path asks.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

@@ -224,7 +224,7 @@ describe("bardo module on|off", () => {
       codeOf(decideModuleSwitch({ on: true, ids: [] }, core, NO_FIGHT)),
     ).toBe("USAGE");
   });
-  it("switching the oracle on copies the starter inspiration tables it lacks, in that event (review m8 P3-2)", () => {
+  it("switching the oracle on copies the starter inspiration tables it lacks, in that event", () => {
     const paths = (p: Plan) => p.changes.map((c) => c.path);
     const on = ok(
       decideModuleSwitch({ on: true, ids: ["oracle"] }, core, NO_FIGHT),

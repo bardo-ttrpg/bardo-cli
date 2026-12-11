@@ -74,7 +74,7 @@ describe("bardo name", () => {
   });
 });
 
-describe("bardo name (review m5-names)", () => {
+describe("bardo name", () => {
   it("F1, F6: never offers a given name a character in the campaign already has", async () => {
     const dir = campaign();
     expect((await bardoIn(dir, "world", "pack", "use", "neutral")).code).toBe(
@@ -131,7 +131,7 @@ describe("bardo name (review m5-names)", () => {
   });
 });
 
-describe("bardo check and the peoples (review m5-names F7)", () => {
+describe("bardo check and the peoples", () => {
   it("warns about a status of a people that bardo name can never name", async () => {
     const dir = campaign();
     expect((await bardoIn(dir, "world", "pack", "use", "default")).code).toBe(

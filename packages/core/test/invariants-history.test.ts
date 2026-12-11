@@ -85,8 +85,7 @@ describe("a player view of history, by kind of event", () => {
   });
   it("what a learn taught shows only in the --as view of the character who learned it", () => {
     const learn = ev(6, "learn", { who: "wren" });
-    // the party's view holds Wren: it sees that she learned something, never what (review
-    // m10-fixes-5 P2-1)
+    // the party's view holds Wren: it sees that she learned something, never what
     expect(seen(learn)).toBe("Wren learned something.");
     expect(seen(ev(6, "learn", { who: "wren", forget: "k_1" }))).toBe(
       "Wren forgot something.",
@@ -118,7 +117,7 @@ describe("a player view of history, by kind of event", () => {
       expect(seen(ev(8, command, {})), command).toBeNull();
     }
   });
-  it("a move or a journey shows to those who saw it set out or arrive, as a witness line alone (review m10-fixes-6 P1-1)", () => {
+  it("a move or a journey shows to those who saw it set out or arrive, as a witness line alone", () => {
     for (const command of ["move", "travel"]) {
       const watched = (sights: unknown, more: Record<string, unknown> = {}) =>
         seen(
@@ -156,7 +155,7 @@ describe("a player view of history, by kind of event", () => {
       expect(watched(undefined, { watchers: ["tamsin"] }), command).toBeNull();
     }
   });
-  it("a counter of someone else shows to those there only as a defeat, never its change or reason (review m10-fixes-6 P1-2)", () => {
+  it("a counter of someone else shows to those there only as a defeat, never its change or reason", () => {
     const counter = (data: Record<string, unknown>) =>
       seen(
         ev(8, "counter", {
