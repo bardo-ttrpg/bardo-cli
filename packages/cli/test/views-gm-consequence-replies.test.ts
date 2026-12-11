@@ -293,9 +293,7 @@ describe("P3-6: the guide says when to look for a GM-only fire mid-session", () 
     expect(guide).toContain(
       "While a GM-only consequence is pending (`bardo time schedule --list --gm` lists them), add `--gm-reply` to every `time advance`, `move`, `travel` and `fight turn`",
     );
-    expect(guide).toContain(
-      "`turn [--note] [--gm-reply]\\|join [--side] [--reason] [--force --reason]\\|leave\\|end [--note]`",
-    );
+    expect(guide).toContain("`bardo fight turn [--note] [--gm-reply]`");
     expect(guide).toContain("their ids are `g1`, `g2`");
     expect(guide).toContain(
       "At most 1000 public and 1000 GM-only ones can be pending. Everything due fires in the same advance, in time order",

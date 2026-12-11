@@ -42,7 +42,7 @@ const SECRECY: readonly string[] = JSON.parse(
 
 describe("the guide's core and topics", () => {
   it("keeps every secrecy sentence of the guide before the split, word for word", () => {
-    expect(SECRECY.length).toBe(288);
+    expect(SECRECY.length).toBe(290);
     const all = guideAll("X", MODULE_IDS);
     expect(SECRECY.filter((s) => !all.includes(s))).toEqual([]);
     // the one reworded: the scene step's brief, in the core
