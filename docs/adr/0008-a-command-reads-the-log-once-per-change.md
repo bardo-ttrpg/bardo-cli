@@ -1,6 +1,6 @@
 # A command reads the log once per change
 
-**Status: deferred** (#56, 8 December 2026). Nothing here is built. Measured campaign logs are short (1,155 logs, median 20 events, longest 86; a 30-session campaign comes to roughly 2,600 to 4,500 events, under the 5,000 where the fold costs about 30 ms), so the snapshot is not worth its complexity yet. Reopen it if campaigns that long turn up or the hot commands are slow. The cost figures below predate the speed work of #55.
+**Status: deferred** (#56, 8 December 2026). Nothing here is built. Measured campaign logs are short (1,155 logs, median 20 events, longest 86; a 30-session campaign comes to roughly 2,600 to 4,500 events, under the 5,000 events #55 set as its threshold; #55 measured about 8 ms of parsing at 5,000 events and 30 ms at 20,000), so the snapshot is not worth its complexity yet. Reopen it if campaigns that long turn up or the hot commands are slow. The cost figures below predate the speed work of #55.
 
 Every `bardo` command is a new process: an agent runs one per turn. Each one reads `.bardo/events.jsonl` whole, parses every line, and folds the whole log again for what it needs: the lens's learned secrets and retired entities, held and fact history, beliefs, the sight log. Thirty-one command modules take the full log from `store.logs`. So a command's cost grows with the campaign's length. Measured with `pnpm bench` and a CPU profile on a campaign of 20,000 events (7.7 MB):
 
