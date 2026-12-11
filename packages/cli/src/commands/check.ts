@@ -17,6 +17,7 @@ import {
   eventContext,
   GM_ENTITY,
   GM_TABLE,
+  type Issue,
   imageMatches,
   isCurrentGuide,
   isEntityPath,
@@ -26,7 +27,7 @@ import {
   itemWarnings,
   kindForFolder,
   knowledgePath,
-  knownEntities,
+  knownSets,
   lastSeq,
   lastTouches,
   limitsNotices,
@@ -218,28 +219,26 @@ const campaignReport = (store: Store, gm: boolean) =>
     const withheld = (path: string) =>
       party !== null &&
       report.handEdits.some((h) => h.path === path) &&
-      !entityPathShown(path, party.known);
+      !(party.known?.has(path) ?? false);
+    const view = (i: Issue) => (party ? partyIssue(i, party.known) : i);
     return {
       ...report,
       counts: party ? party.counts : report.counts,
       withheldPaths: report.handEdits.map((h) => h.path).filter(withheld),
-      errors: [...refused, ...unwritable, ...report.errors, ...story.errors],
+      errors: [
+        ...refused,
+        ...unwritable,
+        ...report.errors,
+        ...story.errors,
+      ].map(view),
       warnings: [
-        ...report.warnings.map((w) =>
-          w.code === "HAND_EDIT" && w.path !== undefined && withheld(w.path)
-            ? {
-                ...w,
-                message: `${w.message} (bardo check --gm names the file.)`,
-                path: GM_ENTITY,
-              }
-            : w,
-        ),
+        ...report.warnings,
         ...story.warnings,
         ...state,
         ...secret,
         ...(yield* guideIssues(store, configText)),
         ...(yield* pointerIssues(store)),
-      ],
+      ].map(view),
     };
   });
 
@@ -345,16 +344,39 @@ const partyCounts = (store: Store, counts: CheckReport["counts"]) => {
     Effect.map((r) => {
       if (r._tag !== "Success" || !r.success)
         return { counts: rest, known: null };
-      const { ids, ...shown } = r.success;
-      return { counts: { ...shown, ...rest }, known: ids };
+      const { paths, ...shown } = r.success;
+      return { counts: { ...shown, ...rest }, known: paths };
     }),
   );
 };
 
-/** An entity file's path, but the party's own: one it knows keeps its path, others are withheld. */
-const entityPathShown = (path: string, known: ReadonlySet<string> | null) =>
-  !isEntityPath(path) ||
-  (known?.has(path.slice(path.indexOf("/") + 1, -".md".length)) ?? false);
+const WITHHELD_TEXT =
+  "A campaign file has a problem: bardo check --gm names it.";
+const ENTITY_FILE_ISSUE = "ENTITY_FILE_ISSUE";
+
+/**
+ * A party view names an entity file only when that exact file is one of an entity the party knows,
+ * and keeps an issue's message and code only when they are fixed text (HAND_EDIT): every other
+ * message may name another entity, its kind or a hidden name. The issue is still counted.
+ */
+const partyIssue = (i: Issue, known: ReadonlySet<string> | null): Issue => {
+  if (i.path === undefined || !isEntityPath(i.path)) return i;
+  const shown = known?.has(i.path) ?? false;
+  if (i.code === "HAND_EDIT")
+    return shown
+      ? i
+      : {
+          ...i,
+          message: `${i.message} (bardo check --gm names the file.)`,
+          path: GM_ENTITY,
+        };
+  return {
+    ...i,
+    code: ENTITY_FILE_ISSUE,
+    message: WITHHELD_TEXT,
+    path: shown ? i.path : GM_ENTITY,
+  };
+};
 
 const knownCounts = (store: Store) =>
   Effect.gen(function* () {
@@ -367,9 +389,10 @@ const knownCounts = (store: Store) =>
       (c) => party.lens.viewers.includes(c.holder) && !c.gmOnly,
     );
     const events = logs.success.events.lines;
-    const known = knownEntities(
+    const standing = standingAt(party.entities, calendar, clock);
+    const { known, nameOnly } = knownSets(
       {
-        entities: standingAt(party.entities, calendar, clock),
+        entities: standing,
         events,
         context: eventContext(events, claims),
         claims,
@@ -384,7 +407,12 @@ const knownCounts = (store: Store) =>
       claims: party.claims as readonly Claim[],
     });
     return {
-      ids: known,
+      paths: new Set(
+        [...known].flatMap((id) => {
+          const e = standing.get(id);
+          return e && !nameOnly.has(id) ? [e.path] : [];
+        }),
+      ),
       entities: known.size,
       claims: claims.length,
       events: thatLog.filter((e) => e.sight.line !== null).length,

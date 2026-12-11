@@ -357,7 +357,7 @@ describe("factions", () => {
         '---\nbardo: npc\nid: orla\nname: "Orla"\nat: square\n---\nA guild woman.\n',
       );
       await ok(dir, "check", "--accept");
-      const check = await bardoIn(dir, "check");
+      const check = await bardoIn(dir, "check", "--gm");
       expect(check.code, check.stdout).toBe(0);
       expect(check.stdout).toContain("warning NOT_AN_ENTITY");
       expect(check.stdout).toContain("warning FACTIONS_FOLDER");
@@ -386,7 +386,7 @@ describe("factions", () => {
         join(dir, "factions/broken.md"),
         "---\nbardo: npc\nid: broken\nat: [\n---\n",
       );
-      const check = await bardoIn(dir, "check");
+      const check = await bardoIn(dir, "check", "--gm");
       expect(check.code, check.stdout).toBe(0);
       expect(check.stdout).not.toContain("DUPLICATE_ID");
       expect(check.stdout).not.toContain("BAD_FILE");
