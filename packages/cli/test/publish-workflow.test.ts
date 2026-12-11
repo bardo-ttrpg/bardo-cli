@@ -223,13 +223,13 @@ describe("the CI path filter", () => {
       "examples/a/b.md",
       "packages/cli/test/fixtures/x.md",
       "changes/a-branch.md",
+      "LICENSE",
     ])
       expect(runsFor(p), p).toBe(true);
     for (const p of [
       "GLOSSARY.md",
       "docs/adr/0001.md",
       ".claude/skills/x/SKILL.md",
-      "LICENSE",
     ])
       expect(runsFor(p), p).toBe(false);
   });
@@ -500,6 +500,20 @@ describe("the weekly deep properties workflow", () => {
     const used = pins(DEEP);
     expect(used.size).toBe(3);
     for (const [action, ref] of used)
+      expect(ref, action).toBe(pins(CI).get(action));
+  });
+});
+
+describe("the weekly audit workflow", () => {
+  const AUDIT = read("../../../.github/workflows/audit.yml");
+  it("runs pnpm audit on a schedule or by hand, read-only, with a timeout and CI's pinned actions", () => {
+    expect(AUDIT).toMatch(
+      /on:\n {2}schedule:\n {4}- cron: .+\n {2}workflow_dispatch:\n/,
+    );
+    expect(AUDIT).toMatch(/permissions:\n {2}contents: read\n/);
+    expect(AUDIT).toMatch(/timeout-minutes: \d+\n/);
+    expect(AUDIT).toMatch(/- run: pnpm audit\n/);
+    for (const [action, ref] of pins(AUDIT))
       expect(ref, action).toBe(pins(CI).get(action));
   });
 });

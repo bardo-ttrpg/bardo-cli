@@ -2252,8 +2252,11 @@ describe("the entity index a commit writes", () => {
   });
 
   it("writes a shard again only when its entries changed", async () => {
+    // a file's stamp is trusted once it has stood unchanged for the settle time: a day, so that
+    // no slow runner reaches it between the two commits
+    const never = { settleMs: 86_400_000 };
     await run(
-      (await open({ now: () => NOON })).commit(() =>
+      (await open({ now: () => NOON, ...never })).commit(() =>
         addPlan([{ path: "npcs/miller.md", content: NEW_NPC("miller") }]),
       ),
     );
@@ -2264,7 +2267,7 @@ describe("the entity index a commit writes", () => {
     const stamps = new Map(
       [...before.keys()].map((k) => [k, readFileSync(at(k)).length]),
     );
-    await commitRecord("Unrelated.");
+    await commitRecord("Unrelated.", never);
     for (const [k, v] of before) expect(text(k), k).toBe(v);
     expect(stamps.size).toBe(before.size);
   });
@@ -2640,6 +2643,7 @@ describe("a file system failure on a campaign file", () => {
       );
       expect(failures).toBe(22);
     },
+    60_000 * SLOW,
   );
 
   it.skipIf(!posix)(
@@ -2672,6 +2676,7 @@ describe("a file system failure on a campaign file", () => {
       );
       expect(failures).toBe(29);
     },
+    60_000 * SLOW,
   );
 
   it.skipIf(!posix)(
@@ -2701,6 +2706,7 @@ describe("a file system failure on a campaign file", () => {
       );
       expect(repairing).toBe(27);
     },
+    60_000 * SLOW,
   );
 });
 

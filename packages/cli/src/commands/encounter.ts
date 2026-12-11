@@ -182,7 +182,7 @@ const encounterAdd = Command.make(
                 gm: input.gm,
                 text: opt(input.text),
                 from,
-                ...(from === null ? { encounter } : {}),
+                encounter,
               },
               { exists, files },
               ctx,

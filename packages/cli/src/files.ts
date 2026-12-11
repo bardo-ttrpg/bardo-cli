@@ -403,9 +403,15 @@ export function stampOf(abs: string): FileStamp | "other" | null {
  * Reads at most `cap + 1` bytes of the regular file at `abs`; with `prefix` false, a file whose
  * size is already over `cap` is not read at all (`over`, with no bytes). Anything that is not a
  * regular file (a folder, a pipe, a device) is `not-file` and is checked before opening, then
- * again on the opened descriptor.
+ * again on the opened descriptor. A link at `abs` is refused at open unless `follow`, which a
+ * user's own file argument sets: the file it leads to is then checked the same way.
  */
-export function readBounded(abs: string, cap: number, prefix = true): Bounded {
+export function readBounded(
+  abs: string,
+  cap: number,
+  prefix = true,
+  follow = false,
+): Bounded {
   try {
     if (!settled(() => statSync(abs)).isFile()) return { kind: "not-file" };
   } catch (e) {
@@ -415,7 +421,9 @@ export function readBounded(abs: string, cap: number, prefix = true): Bounded {
   }
   let fd: number;
   try {
-    fd = settled(() => openSync(abs, constants.O_RDONLY | NONBLOCK | NOFOLLOW));
+    fd = settled(() =>
+      openSync(abs, constants.O_RDONLY | NONBLOCK | (follow ? 0 : NOFOLLOW)),
+    );
   } catch (e) {
     if (errno(e) === "ENOENT") return { kind: "absent" };
     throw e;
