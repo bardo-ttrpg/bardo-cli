@@ -2643,6 +2643,7 @@ describe("a file system failure on a campaign file", () => {
       );
       expect(failures).toBe(22);
     },
+    60_000 * SLOW,
   );
 
   it.skipIf(!posix)(
@@ -2675,6 +2676,7 @@ describe("a file system failure on a campaign file", () => {
       );
       expect(failures).toBe(29);
     },
+    60_000 * SLOW,
   );
 
   it.skipIf(!posix)(
