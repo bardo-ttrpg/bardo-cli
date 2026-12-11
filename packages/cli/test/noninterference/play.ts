@@ -2097,19 +2097,24 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
 ];
 
 /**
- * How long a part of a property may take: each of its plays at three times the longest one takes
- * beside the other test files under pnpm check, so a hang fails within minutes, a busy machine
- * does not, and more runs get more time (review m10-fixes-8 P3-4, perf-log P2-2). Times SLOW on
- * a slower platform.
+ * How long a part of a property may take: each of its plays at a multiple of the time one takes,
+ * so a hang fails within minutes (a part has at most 13 plays: 21 minutes at most), a busy
+ * machine does not, and more runs get more time (review m10-fixes-8 P3-4, perf-log P2-2). Times
+ * SLOW on a slower platform.
  */
 const budget = (plays: number, perPlay: number) =>
   Math.max(5 * 60_000, plays * perPlay) * SLOW;
 /**
- * Three times the longest a play took under pnpm check (perf-log): some 16 s for the --gm twins
- * and the direct ones, some 46 s for the unseen-detail twins (twice what they took at load 35).
+ * Per play, about twice the slowest a part passed on Ubuntu CI (the 15 runs up to 48654239082,
+ * Node 22 and 24), not what it takes under pnpm check: a shared runner is the slow case. The
+ * direct parts took up to 208 s for 13 plays (48602219123) and 186 s for 8 (48585450623): 48 s a
+ * play is 2.1 times the slowest. The --gm twins took up to 419 s for 10 plays and 339 s for 8
+ * (both 48628627640): 90 s a play is 2.1 times. The unseen-detail twins took up to 599 s for 5
+ * plays (48628627640), and one part timed out at 700 s (48598164928): 250 s a play is 2.1 times.
  */
 const PLAY_MS = 48_000;
-const UNSEEN_PLAY_MS = 140_000;
+const GM_PLAY_MS = 90_000;
+const UNSEEN_PLAY_MS = 250_000;
 
 // Review m10-fixes-6: unseen-detail noninterference. Twins play the same random steps, and differ
 // only in details no party member perceives: where an NPC starts and where he goes, out of the
@@ -3877,7 +3882,7 @@ export const gmPart = (mixed: boolean, p: Part) =>
       share(mixed ? Math.ceil(RUNS / 2) : RUNS, p),
       examples,
       (numRuns) => fc.assert(property(mixed), { numRuns, examples }),
-      PLAY_MS,
+      GM_PLAY_MS,
     );
   });
 
