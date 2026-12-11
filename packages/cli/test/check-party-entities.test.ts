@@ -329,8 +329,6 @@ const reAt = (dir: string, path: string, at: string) =>
     path,
     readFileSync(join(dir, path), "utf8").replace(/^at: .*$/m, `at: ${at}`),
   );
-const HOLLOW = (id: string, kind: string, extra = "") =>
-  `---\nbardo: ${kind}\nid: ${id}\nname: "${id.toUpperCase()}"\n${extra}---\n\nText.\n`;
 SCENARIOS.rollsTwin = {
   codes: ["BAD_FILE"],
   events: true,
