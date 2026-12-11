@@ -6,6 +6,7 @@ import {
   isValidId,
   MADE_ID,
   slugify,
+  slugifyUnspelled,
 } from "../campaign/path.ts";
 import {
   type EntityHeader,
@@ -332,6 +333,20 @@ export function decideAdd(
     return refuse(
       "ID_TAKEN",
       `The id “${id}” is taken.`,
+      "Pass --id <other-id>.",
+    );
+  // an entity made before slugify spelled ø, þ and ß holds the name's old id: still the same name
+  const before = input.id === undefined ? slugifyUnspelled(input.name) : null;
+  if (
+    input.shownAs === undefined &&
+    before !== null &&
+    before !== id &&
+    (world.entities.has(before) ||
+      world.paths.has(`${folderFor(input.kind)}/${before}.md`))
+  )
+    return refuse(
+      "ID_TAKEN",
+      `The id “${before}” is taken.`,
       "Pass --id <other-id>.",
     );
   const path = `${folderFor(input.kind)}/${id}.md`;

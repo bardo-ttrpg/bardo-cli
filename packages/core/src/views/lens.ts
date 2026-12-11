@@ -734,10 +734,8 @@ const marksAfter = (text: string, at: number) => {
 };
 
 const STOP_WORDS = new Set(["a", "an", "the", "of", "and"]);
-const wordsOf = (s: string) =>
-  [slugify(s), slugifyUnspelled(s)]
-    .flatMap((slug) => (slug ?? "").split("-"))
-    .filter((w) => w !== "" && !STOP_WORDS.has(w));
+const wordsOf = (spell: (name: string) => string | null) => (s: string) =>
+  (spell(s) ?? "").split("-").filter((w) => w !== "" && !STOP_WORDS.has(w));
 
 const normalName = (s: string) => stripControl(s).normalize("NFC");
 
@@ -776,14 +774,16 @@ const writtenAsName = (text: string, word: string) =>
 export function idRevealsName(
   h: Pick<EntityHeader, "id" | "name" | "aliases" | "shownAs">,
 ): boolean {
-  if (h.shownAs === undefined) return false;
-  const shown = new Set(wordsOf(h.shownAs));
-  const hidden = new Set(
-    [h.name, ...(h.aliases ?? [])]
-      .flatMap(wordsOf)
-      .filter((w) => !shown.has(w)),
-  );
-  return h.id.split(/[-_]/).some((part) => hidden.has(part));
+  const shownAs = h.shownAs;
+  if (shownAs === undefined) return false;
+  const parts = h.id.split(/[-_]/);
+  return [slugify, slugifyUnspelled].some((spell) => {
+    const words = wordsOf(spell);
+    const shown = new Set(words(shownAs));
+    return [h.name, ...(h.aliases ?? [])]
+      .flatMap(words)
+      .some((w) => !shown.has(w) && parts.includes(w));
+  });
 }
 
 const withoutArticle = (s: string) =>

@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   isValidId,
@@ -66,5 +67,51 @@ describe("a hidden name with these letters is still caught in an id (#207)", () 
   });
   it("is still false for an id that holds none of the name", () => {
     expect(hidden("hooded-pilgrim", "Søren")).toBe(false);
+  });
+});
+
+const STOP = new Set(["a", "an", "the", "of", "and"]);
+const oldWords = (s: string) =>
+  (slugifyUnspelled(s) ?? "")
+    .split("-")
+    .filter((w) => w !== "" && !STOP.has(w));
+const oldReveals = (h: Parameters<typeof idRevealsName>[0]) => {
+  if (h.shownAs === undefined) return false;
+  const shown = new Set(oldWords(h.shownAs));
+  const hidden = new Set(
+    [h.name, ...(h.aliases ?? [])]
+      .flatMap(oldWords)
+      .filter((w) => !shown.has(w)),
+  );
+  return h.id.split(/[-_]/).some((part) => hidden.has(part));
+};
+
+describe("idRevealsName is never weaker than it was (#207)", () => {
+  it("still reveals when shown_as holds only the spelled word", () => {
+    expect(
+      idRevealsName({ id: "soren", name: "Soren Ulv", shownAs: "Søren" }),
+    ).toBe(true);
+    expect(
+      idRevealsName({ id: "soren", name: "Soren", shownAs: "Søren" }),
+    ).toBe(true);
+  });
+  it("is true whenever the old logic was true", () => {
+    const text = fc.string({
+      unit: fc.constantFrom(..."abcsoréøþß -_Æ".split("")),
+      maxLength: 12,
+    });
+    fc.assert(
+      fc.property(
+        text,
+        text,
+        fc.option(text, { nil: undefined }),
+        text,
+        (id, name, shownAs, alias) => {
+          const h = { id, name, shownAs, aliases: [alias] };
+          if (oldReveals(h)) expect(idRevealsName(h)).toBe(true);
+        },
+      ),
+      { numRuns: 3000 },
+    );
   });
 });
