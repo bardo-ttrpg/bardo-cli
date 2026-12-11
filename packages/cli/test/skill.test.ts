@@ -75,7 +75,7 @@ describe("skills/bardo-gm/SKILL.md", () => {
       /`AGENTS\.md` \("Game Master guide"\) is already loaded, you have it: skip this step/,
     );
     expect(body).toMatch(
-      /Otherwise run `bardo guide` and read all of it before you play/,
+      /Otherwise run `bardo guide --without-hard-rules` and read all of it before you play/,
     );
     expect(body).toContain("`bardo guide <topic>`");
     // only the hard rules: the rest of the core stays out of the skill

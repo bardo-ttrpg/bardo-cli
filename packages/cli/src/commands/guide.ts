@@ -14,12 +14,14 @@ import { bardoError } from "../errors.ts";
 import { erased, type Success } from "../output.ts";
 import {
   agentsGuide,
+  errorRow,
   geminiGuide,
   guideAll,
   guideBody,
   guideTopic,
   readGuideFile,
   TOPICS,
+  withoutHardRules,
 } from "../templates/guide.ts";
 import { bardo, explicitCampaign, open, run } from "./shared.ts";
 
@@ -46,10 +48,16 @@ interface GuideWritten {
 
 /**
  * `bardo guide [<topic>] [--all]`: the campaign's guide, one topic of it, or the core and every
- * topic. Outside a campaign (none named, none found) it reads as one with every module on, so
+ * topic; `bardo guide errors <CODE>` one error code's line; `--without-hard-rules` the core
+ * without its hard rules, for an agent that holds them already. Outside a campaign (none named, none found) it reads as one with every module on, so
  * the bardo-gm skill can send an agent to a topic before there is a campaign.
  */
-const show = (topic: string | null, all: boolean) =>
+const show = (
+  topic: string | null,
+  code: string | null,
+  all: boolean,
+  skipHardRules: boolean,
+) =>
   run(
     Effect.gen(function* () {
       if (topic !== null && !TOPICS.includes(topic))
@@ -57,6 +65,13 @@ const show = (topic: string | null, all: boolean) =>
           "USAGE",
           `No guide topic “${topic}”.`,
           `Topics: ${TOPICS.join(", ")} (bardo guide lists them at the end).`,
+        );
+      const row = code === null ? null : errorRow(code);
+      if (code !== null && row === null)
+        return yield* bardoError(
+          "USAGE",
+          `No error code “${code}”.`,
+          "bardo guide errors lists every code.",
         );
       const named = explicitCampaign((yield* bardo).campaign) !== null;
       const store = yield* Effect.catchIf(
@@ -72,15 +87,18 @@ const show = (topic: string | null, all: boolean) =>
         modulesOn: on,
         guideTopic: topic,
         guideText:
-          topic !== null
+          row ??
+          (topic !== null
             ? (guideTopic(topic, on) as string)
             : all
               ? guideAll(name, on)
-              : agentsGuide(
-                  name,
-                  on,
-                  text === null ? "" : readGuideFile(text).notes,
-                ),
+              : (skipHardRules ? withoutHardRules : (t: string) => t)(
+                  agentsGuide(
+                    name,
+                    on,
+                    text === null ? "" : readGuideFile(text).notes,
+                  ),
+                )),
       };
       return {
         command: "guide",
@@ -169,9 +187,21 @@ export const guide = Command.make(
       ),
       Argument.optional,
     ),
+    code: Argument.String("code").pipe(
+      Argument.withDescription(
+        "With errors: one refusal code, to print its line alone",
+      ),
+      Argument.optional,
+    ),
     all: Flag.Boolean("all").pipe(
       Flag.withDescription(
         "The core and every topic, for the modules that are on",
+      ),
+      Flag.withDefault(false),
+    ),
+    withoutHardRules: Flag.Boolean("without-hard-rules").pipe(
+      Flag.withDescription(
+        "The core without its hard rules, for an agent whose skill or instructions already hold them",
       ),
       Flag.withDefault(false),
     ),
@@ -190,6 +220,11 @@ export const guide = Command.make(
   },
   (input) => {
     const topic = Option.getOrNull(input.topic);
+    const code = Option.getOrNull(input.code);
+    if (input.write && input.withoutHardRules)
+      return usage(
+        "--write writes the whole guide: leave out --without-hard-rules",
+      );
     if (input.write && (topic !== null || input.all))
       return usage(
         "--write writes the whole guide: bardo guide --write, without a topic or --all",
@@ -199,7 +234,15 @@ export const guide = Command.make(
       return usage("--force goes with --write: bardo guide --write --force");
     if (topic !== null && input.all)
       return usage("Give a topic or --all, not both");
-    return show(topic, input.all);
+    if (code !== null && topic !== "errors")
+      return usage(
+        "A code goes with the errors topic: bardo guide errors <CODE>",
+      );
+    if (input.withoutHardRules && (topic !== null || input.all))
+      return usage(
+        "--without-hard-rules leaves them out of the core: bardo guide --without-hard-rules, without a topic or --all",
+      );
+    return show(topic, code, input.all, input.withoutHardRules);
   },
 ).pipe(
   Command.withDescription(

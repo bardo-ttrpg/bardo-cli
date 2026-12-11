@@ -89,7 +89,7 @@ describe("the Bardo MCP server", () => {
     expect(instructions).not.toMatch(
       /use your own tools|reading and listing files|shell loops|two at once|plain `bardo` commands/,
     );
-    expect(instructions).toContain('`args: ["guide"]`');
+    expect(instructions).toContain('`args: ["guide", "--without-hard-rules"]`');
   });
   // #72: the guide is written for an agent that can open the campaign's files; here it cannot
   it("prints the guide with a note that files cannot be opened here, and never tells the model to read them", async () => {

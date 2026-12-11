@@ -1,5 +1,5 @@
 # Game Master guide: The Millbrook Bell
-<!-- bardo:guide v1 modules:world,calendar,combat sha256:77d51bc25ad77e78120afec9b29dea8036f3c404bd5f0e5027c017d037d4de9c -->
+<!-- bardo:guide v1 modules:world,calendar,combat sha256:c1ac7e22ce31e6b47676651e12c8c4df3652a67166759dfefbdf0a32fc10af94 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -109,7 +109,7 @@ A refusal prints `error <CODE>: <what is wrong>` and a `hint:` that says what to
 - `MODULE_OFF`: ask the player; with their yes, run `bardo module on <id>`, then `bardo guide <id>`.
 - `PAUSED`: the table paused; every change but `undo`, `limits`, `pause`, `resume`, the limits answer of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`) refuses with `PAUSED`.
 - The warning `OUTPUT_FAILED`: the command was recorded. Do not run it again; `bardo history` shows what happened.
-- Any other code: `bardo guide errors`.
+- Other codes: `bardo guide errors <CODE>`.
 
 ## Modules
 

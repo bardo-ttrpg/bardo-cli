@@ -369,7 +369,7 @@ const MODULE_GUIDES: Readonly<Record<string, ModuleGuide>> = {
 - Resolve each exchange with the approved combat rule (\`bardo roll --check <rule> --who <id> --target <id>\`). When the rule states its effects, Bardo applies them: never apply them again by hand. When it does not, apply the result with \`bardo counter <id> hp -3 --reason "<rule>"\` and \`bardo condition <id> add prone\`, only as the approved rule says: Bardo decides what a hit does only through the effects the player approved. Damage applied by hand to an NPC (\`bardo counter\`) is invisible to the party, so the same check made again reads as a re-roll to them: prefer a rule's effects, or \`bardo record\` what the hit did before the next check, or give the next check a \`--label\` the party sees (\`--label "second exchange"\`). A new \`--reason\` is not enough for a check between NPCs: the party never sees your reason. A \`bardo fight join\` that brings back someone a check took out is no new situation either: the same check again is flagged \`REROLL\`.`,
     ],
     rows: [
-      `| \`bardo fight start <ids...> [--side <name>:<ids>]... [--order\\|--initiative] [--gm-reply]\` / \`bardo fight turn [--note] [--gm-reply]\` / \`bardo fight join [--side] [--reason] [--force --reason] [--gm-reply]\` / \`bardo fight leave [--gm-reply]\` / \`bardo fight end [--note] [--gm-reply]\` / \`bardo fight [--gm]\` | Track a fight's turn order, sides and rounds; the tally at the end. |`,
+      `| \`bardo fight start <ids...> [--side <name>:<ids>]... [--order\\|--initiative] [--force --reason] [--gm-reply]\` / \`bardo fight turn [--note] [--gm-reply]\` / \`bardo fight join <id> [--after <id>] [--side] [--force --reason] [--gm-reply]\` / \`bardo fight leave <id> [--reason] [--gm-reply]\` / \`bardo fight end [--note] [--gm-reply]\` / \`bardo fight [--gm]\` | Track a fight's turn order, sides and rounds; the tally at the end. |`,
       `| \`bardo fight settings [--rule <id\\|none>] [--round <6s\\|none>] [--defeat <"hp<=0"\\|none>]\` | Show or set how fights go: the combat rule, a round's length on the clock, the defeat rule. |`,
     ],
     plays: "`fight`, ",
@@ -388,7 +388,7 @@ const MODULE_GUIDES: Readonly<Record<string, ModuleGuide>> = {
     ],
     rows: [
       `| \`bardo add faction "<name>" [--id <id>] [--gm]\` | A faction: the world's, standing nowhere (\`--gm\`: one the party has not heard of). |`,
-      `| \`bardo faction [--as <character> \\| --gm]\` / \`bardo faction show <id> [--gm]\` | The factions the view knows of and their reputation; one with its members and bonds. |`,
+      `| \`bardo faction [--as <character> \\| --gm]\` / \`bardo faction show <id> [--as <character>] [--gm]\` | The factions the view knows of and their reputation; one with its members and bonds. |`,
       `| \`bardo faction join <faction> <member> [--rank "<rank>"] [--gm] [--gm-reply]\` | Someone joins a faction; whoever is with them sees it; \`--gm\` makes a secret member (a spy). |`,
       `| \`bardo faction leave <faction> <member> [--gm] [--gm-reply]\` | Someone leaves a faction; \`--gm\`: nobody sees it. |`,
     ],
@@ -443,7 +443,7 @@ const MODULE_GUIDES: Readonly<Record<string, ModuleGuide>> = {
     rows: [
       `| \`bardo purse <character> [--as <character> \\| --gm]\` | A purse by currency, as the view knows it. |`,
       `| \`bardo pay <from> <to> <amount> <currency> [--force --reason] [--gm-reply]\` | Pay from one purse to another; both in one event. |`,
-      `| \`bardo buy <character> <good> [--qty <n>] [--at <market>] [--price <amount>] [--in <currency>] [--gm-reply]\` / \`bardo sell <character> <good\\|thing> [...] [--gm-reply]\` | Trade at a market's price (or \`--price\`), money and goods in one event. |`,
+      `| \`bardo buy <character> <good> [--qty <n>] [--at <market>] [--price <amount>] [--in <currency>] [--gm-reply]\` / \`bardo sell <character> <good\\|thing> [--qty <n>] [--at <market>] [--price <amount>] [--in <currency>] [--gm-reply]\` | Trade at a market's price (or \`--price\`), money and goods in one event. |`,
       `| \`bardo market [<settlement>] [--to <other>] [--as <character> \\| --gm]\` | The markets the view knows and their prices. |`,
     ],
     plays: "`pay`, `buy`, `sell`, ",
@@ -513,7 +513,7 @@ const MODULE_GUIDES: Readonly<Record<string, ModuleGuide>> = {
     ],
     rows: [
       `| \`bardo encounter [--gm]\` | The encounter tables and their conditions; \`--gm\` also the last encounters the checks found. |`,
-      `| \`bardo encounter add <id> --name "<name>" --entry "..." [--dice] [--terrain] [--place] [--region] [--time] [--season] [--weather] [--chance] [--gm]\` / \`--from starter:<name>\` | An encounter table: a table with where and when it fits, and its chance. |`,
+      `| \`bardo encounter add <id> --name "<name>" --entry "..." [--dice] [--text] [--terrain] [--place] [--region] [--time] [--season] [--weather] [--chance] [--gm]\` / \`--from starter:<name>\` | An encounter table: a table with where and when it fits, and its chance. |`,
       `| \`bardo encounter roll [--at <place>] [--reason "<why>"] [--gm] [--gm-reply]\` | Roll the encounter table that fits the place now; logged like a table roll. |`,
     ],
     plays: "`encounter roll`, ",
@@ -544,7 +544,7 @@ const MODULE_GUIDES: Readonly<Record<string, ModuleGuide>> = {
 - A puzzle can complete a quest step when it is solved (\`--quest <id> --step <n>\` on \`puzzle add\`; not on a GM-only puzzle, and not to a secret quest, whose step moving would tell the party it exists: mark that one yourself with \`bardo quest step <id> --done <n>\`) and point to a clue (\`--clue <id>\`, a link for you). \`bardo puzzle\` lists what the view knows, \`bardo puzzle show <id>\` one puzzle and its hints, and \`--gm\` every puzzle with its solution (never show it to the player).`,
     ],
     rows: [
-      `| \`bardo puzzle [--as <character> \\| --gm]\` / \`bardo puzzle show <id> [--gm]\` | The puzzles the view knows, their hints and attempts; \`--gm\` every one, with its solution. |`,
+      `| \`bardo puzzle [--as <character> \\| --gm]\` / \`bardo puzzle show <id> [--as <character>] [--gm]\` | The puzzles the view knows, their hints and attempts; \`--gm\` every one, with its solution. |`,
       `| \`bardo puzzle add <id> "<text>" --solution "<answer>" [--at <place>] [--quest <id> --step <n>] [--clue <id>] [--gm]\` / \`bardo puzzle reveal <id> [--at <place>] [--gm-reply]\` | A puzzle; its solution is the GM's alone. |`,
       `| \`bardo puzzle hint add <id> "<hint>" [--gm] [--gm-reply]\` | Give the next hint, numbered in order. |`,
       `| \`bardo puzzle attempt <id> "<answer>" [--by <character>] [--gm] [--gm-reply]\` | Try an answer: logged; the reply says only solved or not. |`,
@@ -580,23 +580,24 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
 
 | Command | What it does |
 | --- | --- |`,
+    `| \`bardo init [<dir>] [--name "<name>"] [--here]\` | Make a campaign folder; \`--here\` in a folder that already holds files. |`,
     `| \`bardo setup [--all]\` | Session zero: the next question to ask, with its help; \`--all\` every question and answer. |`,
-    `| \`bardo setup answer <id> "<answer>"\` / \`--you-decide\` [\`--players <n>\`] | Record the player's answer to one question (again to replace it); with the party answer, \`--players\` says how many people play. |`,
+    `| \`bardo setup answer <id> "<answer>"\` / \`--you-decide\` [\`--players <n>\`] [\`--force\`] | Record the player's answer to one question (again to replace it); with the party answer, \`--players\` says how many people play. |`,
     `| \`bardo limits\` / \`bardo limits add line\\|veil "<text>"\` / \`bardo limits remove <id>\` | The table's limits: lines never appear, veils stay off-screen; change them at any time. |`,
     `| \`bardo pause [--reason "<what they said>"]\` / \`bardo resume\` | A safety stop anyone may call: nothing changes but undo and the limits until resume. |`,
     `| \`bardo setup ask "<question>"\` | Add a setup question of your own. |`,
     `| \`bardo setup done\` | Finish session zero: every question answered and a main quest open. |`,
-    `| \`bardo module\` / \`bardo module on|off <id>...\` | The modules, which are on and what each is good for; switch them on or off. |`,
-    `| \`bardo guide [--write [--force]]\` | This campaign's guide; \`--write\` writes AGENTS.md again from the modules that are on. |`,
+    `| \`bardo module\` / \`bardo module on|off <id>... [--force]\` | The modules, which are on and what each is good for; switch them on or off. |`,
+    `| \`bardo guide [<topic>] [--all] [--without-hard-rules]\` / \`bardo guide errors <CODE>\` / \`bardo guide --write [--force]\` | This campaign's guide, one topic, or the core and every topic; one error code's line; \`--without-hard-rules\` leaves out the hard rules you already hold; \`--write\` writes AGENTS.md again from the modules that are on. |`,
     `| \`bardo quest add "<title>" --kind main\\|side\\|secret\\|personal --goal "<goal>" [--stakes] [--giver <id>] [--owner <character>] [--step "<step>"]...\` | A quest: what the story drives toward. |`,
     `| \`bardo quest step <id> "<step>"\` / \`--done <n>\` | Add a step; mark step n done. |`,
     `| \`bardo quest clue <id> <claim-id\\|"text"> [--gm]\` | Tie a clue to a quest. |`,
     `| \`bardo quest deadline <id> --in <duration> "<what happens>" [--at <place>]\` | A deadline on the world clock. |`,
     `| \`bardo quest close <id> --done\\|--failed\\|--abandoned "<outcome>"\` | End a quest with its outcome. |`,
-    `| \`bardo quest list [--as <character> \\| --gm] [--all]\` / \`bardo quest show <id> [--gm]\` | The quests the view knows; one quest with its steps, clues and deadline. |`,
+    `| \`bardo quest list [--as <character> \\| --gm] [--all]\` / \`bardo quest show <id> [--as <character>] [--gm]\` | The quests the view knows; one quest with its steps, clues and deadline. |`,
     `| \`bardo thread add "<text>" [--about <id>]... [--quest <id>] [--gm]\` | An open question, promise or foreshadowing (\`--gm\`: yours alone). |`,
     `| \`bardo thread close <id> --outcome "<text>"\` / \`reopen <id>\` | Settle a thread with what came of it; open it again. |`,
-    `| \`bardo thread [--as <character> \\| --gm] [--all]\` / \`bardo thread show <id> [--gm]\` | The open threads the view knows; one thread with its clues. |`,
+    `| \`bardo thread [--as <character> \\| --gm] [--all]\` / \`bardo thread show <id> [--as <character>] [--gm]\` | The open threads the view knows; one thread with its clues. |`,
     `| \`bardo clue add "<text>" [--points-to <id>] [--at <id>] [--gm]\` | A clue the party may find, and what it is evidence of. |`,
     `| \`bardo clue found <clue> --by <character> [--reason]\` | A character finds a clue and learns it. |`,
     `| \`bardo clue [--as <character> \\| --gm]\` | The clues the party found, and what they point to; \`--gm\` every clue and its link. |`,
@@ -616,7 +617,7 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
     `| \`bardo table add <id> --name "<name>" --entry "<entry>"... [--dice <dice>] [--gm] [--text]\` / \`--from starter:<name>\` | Write a table, or copy a starter table into the campaign. |`,
     `| \`bardo table roll <id> [--reason] [--who <id>] [--count <n>] [--gm] [--gm-reply]\` | Roll on a table: every die and the entry it gives are logged. |`,
     `| \`bardo time\` / \`bardo time advance <duration> \\| --until <date or id> [--reason] [--gm-reply]\` | The time; let time pass, up to ${MAX_JUMP_DAYS} days at once (\`--gm-reply\`: also what fired far off or GM-only). |`,
-    `| \`bardo time schedule "<text>" --in <duration> [--every <duration> [--until <date>] [--count <n>]] [--at <place>] [--gm]\` | Something the world will do, once or again and again; \`--list\`, \`--cancel <id>\`. |`,
+    `| \`bardo time schedule "<text>" --in <duration> [--every <duration> [--until <date>] [--count <n>]] [--at <place>] [--gm]\` / \`bardo time schedule --list [--gm]\` / \`bardo time schedule --cancel <id> [--gm]\` | Something the world will do, once or again and again; list the pending ones; cancel one. |`,
     `| \`bardo move <ids...> --to <place> [--force --reason] [--gm-reply]\` | Move along one exit; the clock runs for the leg. |`,
     `| \`bardo travel <ids...> --to <place> [--by <mode>] [--gm-reply]\` | Travel by the shortest route; the clock runs for every leg. |`,
     `| \`bardo route <ids...> --to <place> [--by <mode>] [--gm]\` | Plan a journey without making it: its legs and their times. |`,
@@ -626,9 +627,9 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
     `| \`bardo set <id> key=value... [--secret] [--unset <key>]... [--reveal <key>]... [--gm] [--reason] [--gm-reply]\` | Set, change, unset or reveal facts after creation; whoever is there sees the open changes. |`,
     `| \`bardo bond <holder> <toward\\|party> <attitude\\|+n\\|-n> [--note "<note>"] [--clear-note] [--reason] [--gm] [--gm-reply]\` / \`bardo bond <holder> [<toward>] [--as <character> \\| --gm]\` | How someone feels about someone, hostile to devoted; whoever is there sees it change. Their bonds as the view knows them. |`,
     `| \`bardo profile <id> [--personality] [--motive] [--goal] [--fear] [--voice] [--resources] [--methods] [--clear <field>]... [--gm-reply]\` / \`bardo profile <id> [--gm]\` | How you play someone: an NPC's or a faction's is yours alone (\`--gm\` shows it); a party character's is the party's. A change takes no \`--gm\`. |`,
-    `| \`bardo clock add "<name>" <segments> [--id <id>] [--quest <q>] [--faction <f>] [--thread <t>] [--every <duration>] [--gm]\` | A progress clock of ${MIN_SEGMENTS} to ${MAX_SEGMENTS} segments; \`--every\` ticks it as time passes (a countdown); \`--gm\` makes it yours alone. |`,
+    `| \`bardo clock add "<name>" <segments> [--id <id>] [--quest <q>] [--faction <f>] [--thread <t>] [--every <duration>] [--npc <id> [--toward <place>]] [--gm]\` | A progress clock of ${MIN_SEGMENTS} to ${MAX_SEGMENTS} segments; \`--every\` ticks it as time passes (a countdown); \`--gm\` makes it yours alone. |`,
     `| \`bardo clock tick <id> [<n>] [--reason] [--gm] [--gm-reply]\` / \`bardo clock remove <id>\` | Tick a clock (\`-1\` takes one back; a full clock refuses); remove it. |`,
-    `| \`bardo clock [--as <character> \\| --gm]\` / \`bardo clock show <id> [--gm]\` | The clocks the view knows of, near full first; one clock. |`,
+    `| \`bardo clock [--as <character> \\| --gm]\` / \`bardo clock show <id> [--as <character>] [--gm]\` | The clocks the view knows of, near full first; one clock. |`,
     `| \`bardo give <thing> --to <id> [--count <n>] [--force --reason] [--gm-reply]\` / \`--into <container>\` / \`--out-of <container> [--to <id>]\` | Hand a thing over, put it down at a place, or put it in or take it out of a container; \`--count\` splits a stack; witnesses learn it. |`,
     `| \`bardo equip <character> <thing> [--slot <slot>] [--gm-reply]\` / \`bardo unequip <character> <thing> [--gm-reply]\` | Wear a thing carried in hand, or hold it ready, in a slot of the rules; put it away. |`,
     `| \`bardo thing <id> [--as <character> \\| --gm]\` | A thing's history as the view saw it, and where it is now. |`,
@@ -637,12 +638,12 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
     `| \`bardo learn <who> "<fact>" [--from <teller>] [--name <id>] [--secret <id>:<key>] [--believes <id>:<key>=<value>] [--quest <id>] [--condition <id>:<name>] [--forget <claimId>] [--gm-reply]\` | One character learns or forgets one thing, a name, a secret, a belief (true or not), a quest or whether someone has a condition. |`,
     `| \`bardo tell <teller> <listener> --about <id> [--topic <key>]... [--reason]\` | Someone passes on what they believe, true or not; everyone there hears it. |`,
     `| \`bardo distrust <holder> <claim-id\\|teller> [--gm-reply]\` | They doubt a claim, or everything one teller told them. |`,
-    `| \`bardo add character\\|npc\\|place\\|thing "<name>" [...]\` | A new entity. |`,
+    `| \`bardo add character\\|npc\\|place\\|thing\\|faction "<name>" [--id] [--at] [--shown-as] [--exit]... [--fact]... [--counter]... [--secret]... [--text] [--gm-text] [--gm] [--quantity] [--capacity]\` | A new entity. |`,
     `| \`bardo create <id> "<name>" [--by-rule <rule>] [--assign <stat>=<value>]... [--at <place>] [--text]\` / \`bardo create <id> --assign <stat>=<value>...\` | Make a party character by the creation rule: Bardo rolls or checks the buy; place rolled values. |`,
     `| \`bardo xp <character> <n> [--reason] [--gm-reply]\` | Add experience by the advancement rule (a counter change). |`,
     `| \`bardo advance <character> [--reason] [--gm-reply]\` | Apply the next level once its threshold is met; says exactly what changed. |`,
     `| \`bardo check [--accept\\|--fix] [--gm]\` | Is the campaign sound? Lists errors and warnings; with errors it fails (\`CHECK_FAILED\`, exit 2; 0 for warnings only). \`--accept\` adopts hand edits; \`--fix\` repairs a torn last log line left by a crash and writes \`AGENTS.md\` again when it is behind the modules or an older Bardo wrote it; \`--gm\` is the GM repair view, with real paths (never show it to the player). |`,
-    `| \`bardo history [-n <count>] [--rolls] [--as <character> \\| --gm [--as <id>]]\` | What happened, newest last, as the party knows it; re-rolls are flagged. |`,
+    `| \`bardo history [-n|--limit <count>] [--rolls] [--as <character> \\| --gm [--as <id>]]\` | What happened, newest last, as the party knows it; re-rolls are flagged. |`,
     `| \`bardo undo [--gm-reply]\` | Restores the files, the clock${m("combat") ? ", the fight" : ""}, the schedule and how long conditions last, as they were before the latest event; its rolls stay in the log, voided. |`,
     ...MODULE_IDS.filter(m).flatMap((id) => MODULE_GUIDES[id]?.rows ?? []),
   ].join("\n");
@@ -670,6 +671,14 @@ With \`--json\`, a success is \`{"ok":true,"command","revision","data","warnings
 | Code | Exit | Meaning |
 | --- | --- | --- |
 ${rows.join("\n")}`;
+};
+
+/** One code's line of the errors topic, or null for a code Bardo has none of. */
+export const errorRow = (code: string) => {
+  const entry = Object.entries(ERROR_CODES).find(([c]) => c === code);
+  if (entry === undefined) return null;
+  const [, [kind, text]] = entry;
+  return `# bardo guide errors ${code}\n\n\`${code}\` (exit ${EXIT_CODES[kind]}): ${text}\n`;
 };
 
 export const role =
@@ -779,7 +788,7 @@ A refusal prints \`error <CODE>: <what is wrong>\` and a \`hint:\` that says wha
 - \`MODULE_OFF\`: ask the player; with their yes, run \`bardo module on <id>\`, then \`bardo guide <id>\`.
 - \`PAUSED\`: the table paused; every change but ${WHILE_PAUSED} refuses with \`PAUSED\`.
 - The warning \`OUTPUT_FAILED\`: the command was recorded. Do not run it again; \`bardo history\` shows what happened.
-- Any other code: \`bardo guide errors\`.`;
+- Other codes: \`bardo guide errors <CODE>\`.`;
 
 const coreModules = `## Modules
 
@@ -1026,6 +1035,13 @@ ${pointer}
 ${core(onFor(on))}
 `;
 
+const HARD_RULES_LEFT_OUT =
+  "The hard rules, which come first in the full guide, are left out here: you have them already.";
+
+/** A guide text without its hard rules, for an agent whose skill or instructions hold them. */
+export const withoutHardRules = (text: string) =>
+  text.replace(`${coreHardRules}\n\n`, `${HARD_RULES_LEFT_OUT}\n\n`);
+
 /** The core and every topic for these modules: what `bardo guide --all` prints. */
 export const guideAll = (campaignName: string, on: readonly string[]) => {
   const m = onFor(on);
@@ -1062,16 +1078,17 @@ export const agentsGuide = (
 export { GUIDE_PATH, NOTES_HEADING, readGuideFile } from "@bardo/core";
 
 /**
- * The skill's first steps. The skill holds the hard rules and sends the agent to `bardo guide`
- * for the rest of the core, which prints the campaign's own guide (its modules, the owner's
- * notes), unless AGENTS.md, the same text, is already loaded: the core is never read twice.
+ * The skill's first steps. The skill holds the hard rules and sends the agent to
+ * `bardo guide --without-hard-rules` for the rest of the core, which prints the campaign's own
+ * guide (its modules, the owner's notes), unless AGENTS.md, the same text, is already loaded:
+ * the hard rules and the core are never read twice.
  */
 const firstSteps = (install: string) => `## First steps
 
 1. **Find the campaign**: the folder holding \`bardo.json\`, here or in a parent folder. \`bardo\` commands find it themselves; \`--campaign <dir>\` names another, and \`BARDO_CAMPAIGN\` is used only outside any campaign folder.
-2. **Read the guide.** If the campaign's \`AGENTS.md\` ("Game Master guide") is already loaded, you have it: skip this step. Otherwise run \`bardo guide\` and read all of it before you play: it prints the campaign's guide, for the modules it has on, with the owner's notes. Outside a campaign it prints the guide with every module.
+2. **Read the guide.** If the campaign's \`AGENTS.md\` ("Game Master guide") is already loaded, you have it: skip this step. Otherwise run \`bardo guide --without-hard-rules\` and read all of it before you play: it prints the campaign's guide without the hard rules above, for the modules it has on, with the owner's notes. Outside a campaign it prints the guide with every module.
 3. **Play.** Run \`bardo check\` and \`bardo setup --all\` (finish session zero first if it is not done), then play by the guide's game loop.
-4. **No campaign yet**: offer to create one with \`bardo init [<dir>] --name "<name>"\`, then read the guide (\`bardo guide\` in the new folder) and hold session zero with the player as it says.
+4. **No campaign yet**: offer to create one with \`bardo init [<dir>] --name "<name>"\`, then read the guide (\`bardo guide --without-hard-rules\` in the new folder) and hold session zero with the player as it says.
 5. **No \`bardo\` command**: ask the player to install it (${install}).`;
 
 export const INSTALL_COMMAND =
