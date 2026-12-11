@@ -2,7 +2,7 @@
 // usage error is a JSON envelope for every spelling of --json the parser accepts.
 import { describe, expect, it } from "vitest";
 import { jsonMode } from "../src/argv.ts";
-import { BIN, hasBin, spawnBounded } from "./helpers.ts";
+import { BIN, noBinUnderStryker, spawnBounded } from "./helpers.ts";
 
 describe("jsonMode", () => {
   it("accepts every boolean spelling the parser accepts", () => {
@@ -26,7 +26,7 @@ describe("jsonMode", () => {
   });
 });
 
-describe.skipIf(!hasBin())("usage errors", () => {
+describe.skipIf(noBinUnderStryker)("usage errors", () => {
   it("are JSON envelopes for --json=true as for --json", () => {
     for (const flag of ["--json", "--json=true", "--json=yes"]) {
       const r = spawnBounded(process.execPath, [BIN, "roll", flag]);

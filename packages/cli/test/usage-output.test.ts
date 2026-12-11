@@ -1,12 +1,12 @@
 // A mistyped command line prints its error alone, as every other refusal does: the whole help
 // before it (85 lines) buried the one useful line, and agents read every line (issue #53).
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoBin, cleanup, hasBin, tempDir } from "./helpers.ts";
+import { bardoBin, cleanup, noBinUnderStryker, tempDir } from "./helpers.ts";
 
 const dir = tempDir();
 afterAll(() => cleanup(dir));
 
-describe.skipIf(!hasBin())("a command line Bardo cannot read", () => {
+describe.skipIf(noBinUnderStryker)("a command line Bardo cannot read", () => {
   it.each([
     [["rol", "1d20"], "Unknown subcommand. Did you mean roll?", "bardo --help"],
     [

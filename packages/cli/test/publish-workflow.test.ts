@@ -32,7 +32,7 @@ describe("the npm publish workflow", () => {
 
   it("gets an OIDC token for npm trusted publishing and nothing else", () => {
     expect(WORKFLOW).toMatch(
-      /permissions:\n {2}contents: read\n {2}id-token: write\n/,
+      /permissions:\n {2}contents: read\n {2}checks: read\n {2}id-token: write\n/,
     );
     expect(WORKFLOW).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./);
     expect(WORKFLOW.match(/permissions:/g)).toHaveLength(1);
@@ -53,19 +53,40 @@ describe("the npm publish workflow", () => {
     expect(WORKFLOW).toMatch(/runs-on: ubuntu-latest/);
   });
 
-  it("refuses a tag off main or not naming the package's version, checks, then publishes with pnpm", () => {
+  it("refuses a tag off main or not naming the package's version, checks the changelog and CI, then publishes with pnpm", () => {
     const steps = WORKFLOW.slice(WORKFLOW.indexOf("steps:"));
     const order = [
       'git merge-base --is-ancestor "$GITHUB_SHA" origin/main',
       "pnpm install --frozen-lockfile",
       'test "$GITHUB_REF_NAME" = "v$(node -p',
-      "pnpm check",
+      "node packages/cli/scripts/release.ts --check",
+      "bash packages/cli/scripts/ci-passed.sh",
+      "pnpm build",
+      "scripts/smoke.ts",
       "pnpm publish --access public --no-git-checks",
     ].map((s) => steps.indexOf(s));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(steps).toMatch(/working-directory: packages\/cli/);
     expect(steps).not.toMatch(/\bnpm (publish|install|ci)\b/);
+  });
+
+  it("does not run the suite again: CI's ci-ok on the tagged commit must have succeeded, and the job's time fits what it runs", () => {
+    // the whole suite in one job takes 26+ minutes of CI time and outgrew a 30-minute limit (#210)
+    expect(WORKFLOW).not.toMatch(/pnpm check|vitest|pnpm test/);
+    const script = read("../scripts/ci-passed.sh");
+    expect(script).toContain(
+      "commits/$GITHUB_SHA/check-runs?check_name=ci-ok&filter=latest",
+    );
+    expect(script).toMatch(/"completed success"\) exit 0/);
+    // anything else that has completed, failed or cancelled or skipped, stops the job
+    expect(script).toMatch(/"completed "\*\).*exit 1/);
+    expect(script).toMatch(/\nexit 1\n$/);
+    const minutes = Number(/timeout-minutes: (\d+)/.exec(WORKFLOW)?.[1]);
+    const waited = Number(/seq 1 (\d+)/.exec(script)?.[1]);
+    // the wait for CI, with the install, build and smoke test at ten minutes, fits with room to spare
+    expect(waited + 10).toBeLessThanOrEqual(minutes);
+    expect(minutes).toBeGreaterThanOrEqual(2 * 10);
   });
 });
 
