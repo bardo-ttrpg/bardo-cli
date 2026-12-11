@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { parseEntityFile } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -71,62 +72,82 @@ describe("flags that were accepted and ignored", () => {
 });
 
 describe("a quest step completed by solving a puzzle moves the quest", () => {
-  it("no QUEST_STALLED for the next 40 events, in the GM's view and the party's", async () => {
-    const dir = campaign();
-    await bardoIn(dir, "setup", "done");
-    await bardoIn(dir, "module", "on", "puzzles");
-    const added = await bardoIn(
-      dir,
-      "quest",
-      "add",
-      "The vault",
-      "--kind",
-      "side",
-      "--goal",
-      "Open the vault.",
-      "--step",
-      "Open the door",
-      "--step",
-      "Go in",
-      "--json",
-    );
-    const quest = String(
-      (added.json?.data as Record<string, unknown> | undefined)?.questId,
-    );
-    expect(quest, added.stdout).toMatch(/^q/);
-    await bardoIn(
-      dir,
-      "puzzle",
-      "add",
-      "door",
-      "A lock of five rings.",
-      "--solution",
-      "bell",
-      "--quest",
-      quest,
-      "--step",
-      "1",
-    );
-    for (let i = 0; i < 38; i++)
-      await bardoIn(dir, "roll", "1d6", "--who", "wren", "--reason", "search");
-    const solved = await bardoIn(
-      dir,
-      "puzzle",
-      "solve",
-      "door",
-      "--reason",
-      "the bell",
-    );
-    expect(solved.code, solved.stdout + solved.stderr).toBe(0);
-    for (let i = 0; i < 5; i++)
-      await bardoIn(dir, "roll", "1d6", "--who", "wren", "--reason", "search");
-    for (const view of [[], ["--gm"]]) {
-      const r = await bardoIn(dir, "check", ...view);
-      expect(r.stdout + r.stderr, view.join(" ")).not.toContain(
-        `Quest ${quest} has not moved`,
+  it(
+    "no QUEST_STALLED for the next 40 events, in the GM's view and the party's",
+    async () => {
+      const dir = campaign();
+      await bardoIn(dir, "setup", "done");
+      await bardoIn(dir, "module", "on", "puzzles");
+      const added = await bardoIn(
+        dir,
+        "quest",
+        "add",
+        "The vault",
+        "--kind",
+        "side",
+        "--goal",
+        "Open the vault.",
+        "--step",
+        "Open the door",
+        "--step",
+        "Go in",
+        "--json",
       );
-    }
-  }, 120_000);
+      const quest = String(
+        (added.json?.data as Record<string, unknown> | undefined)?.questId,
+      );
+      expect(quest, added.stdout).toMatch(/^q/);
+      await bardoIn(
+        dir,
+        "puzzle",
+        "add",
+        "door",
+        "A lock of five rings.",
+        "--solution",
+        "bell",
+        "--quest",
+        quest,
+        "--step",
+        "1",
+      );
+      for (let i = 0; i < 38; i++)
+        await bardoIn(
+          dir,
+          "roll",
+          "1d6",
+          "--who",
+          "wren",
+          "--reason",
+          "search",
+        );
+      const solved = await bardoIn(
+        dir,
+        "puzzle",
+        "solve",
+        "door",
+        "--reason",
+        "the bell",
+      );
+      expect(solved.code, solved.stdout + solved.stderr).toBe(0);
+      for (let i = 0; i < 5; i++)
+        await bardoIn(
+          dir,
+          "roll",
+          "1d6",
+          "--who",
+          "wren",
+          "--reason",
+          "search",
+        );
+      for (const view of [[], ["--gm"]]) {
+        const r = await bardoIn(dir, "check", ...view);
+        expect(r.stdout + r.stderr, view.join(" ")).not.toContain(
+          `Quest ${quest} has not moved`,
+        );
+      }
+    },
+    120_000 * SLOW,
+  );
 });
 
 describe("buy grows only a stack that is still as a purchase writes it", () => {
