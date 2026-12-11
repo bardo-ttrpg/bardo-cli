@@ -114,7 +114,7 @@ export const recoveryOf = (deps: {
    * `keepEdits`: those edits are the person's to keep, so the files are returned, to be left as
    * they are; a log that no longer holds the journal's event stays a conflict.
    */
-  const preflight = (j: Journal, keepEdits: boolean) =>
+  const preflight = (j: Journal, keepEdits: boolean, showPaths = false) =>
     Effect.gen(function* () {
       const conflicts: string[] = [];
       for (const w of j.writes) {
@@ -131,10 +131,10 @@ export const recoveryOf = (deps: {
       if (conflicts.length && !(keepEdits && !logTaken))
         return yield* bardoError(
           "RECOVERY_CONFLICT",
-          `The unfinished command ${j.seq} would overwrite changes made since it stopped: ${conflicts.join(", ")}.`,
+          `The unfinished command ${j.seq} would overwrite changes made since it stopped in ${showPaths ? conflicts.join(", ") : `${conflicts.length} file${conflicts.length === 1 ? "" : "s"}`}.`,
           logTaken
-            ? "Another command took its number. Remove .bardo/pending.json by hand and run bardo check. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player)."
-            : "Run bardo check --fix: it finishes the stopped command and keeps your edits of those files, so they will not hold what the command changed in them; it lists each such file and how to put the change right, and bardo check --accept then adopts the files. To keep the command's version of a file instead, put back the text the file had before your edit, then run any command. Do not remove .bardo/pending.json by hand: the stopped command's event is in it. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player).",
+            ? "Another command took its number. Remove .bardo/pending.json by hand and run bardo check. bardo check --gm names the files (GM information: never show it to the player)."
+            : "Run bardo check --fix: it finishes the stopped command and keeps your edits of those files, so they will not hold what the command changed in them; it lists each such file and how to put the change right, and bardo check --accept then adopts the files. To keep the command's version of a file instead, put back the text the file had before your edit, then run any command. Do not remove .bardo/pending.json by hand: the stopped command's event is in it. bardo check --gm names the files (GM information: never show it to the player).",
         );
       return conflicts;
     });
@@ -238,35 +238,39 @@ export const recoveryOf = (deps: {
     return j;
   });
 
-  const journalIssue = Effect.gen(function* () {
-    if ((yield* readRaw(JOURNAL)) === null) return null;
-    const issue = (code: string, message: string) => ({
-      code,
-      message,
-      path: JOURNAL,
+  /** `gm`: the files are named; a party view says how many, as a path may hold a hidden name. */
+  const journalIssue = (gm: boolean) =>
+    Effect.gen(function* () {
+      if ((yield* readRaw(JOURNAL)) === null) return null;
+      const issue = (code: string, message: string) => ({
+        code,
+        message,
+        path: JOURNAL,
+      });
+      const j = yield* Effect.result(pendingJournal);
+      if (j._tag === "Failure")
+        return issue(
+          j.failure.code,
+          `${j.failure.message} ${j.failure.hint ?? ""}`.trim(),
+        );
+      if (j.success === null) return null;
+      const pf = yield* Effect.result(preflight(j.success, false, gm));
+      if (pf._tag === "Failure")
+        return issue(
+          pf.failure.code,
+          `${pf.failure.message} ${pf.failure.hint ?? ""}`.trim(),
+        );
+      // the files it writes, by path, so a view that hides a name in one says how to see it
+      return {
+        ...issue(
+          "PENDING_RECOVERY",
+          `Command ${j.success.seq} stopped before it finished (it writes ${gm ? j.success.writes.map((w) => w.path).join(", ") || "no files" : `${j.success.writes.length} file${j.success.writes.length === 1 ? "" : "s"}`}). The next bardo command completes it, a read such as bardo history too; only bardo check without --accept or --fix leaves it.`,
+        ),
+        ...(gm
+          ? { writes: j.success.writes.map((w) => ({ path: w.path })) }
+          : {}),
+      };
     });
-    const j = yield* Effect.result(pendingJournal);
-    if (j._tag === "Failure")
-      return issue(
-        j.failure.code,
-        `${j.failure.message} ${j.failure.hint ?? ""}`.trim(),
-      );
-    if (j.success === null) return null;
-    const pf = yield* Effect.result(preflight(j.success, false));
-    if (pf._tag === "Failure")
-      return issue(
-        pf.failure.code,
-        `${pf.failure.message} ${pf.failure.hint ?? ""}`.trim(),
-      );
-    // the files it writes, by path, so a view that hides a name in one says how to see it
-    return {
-      ...issue(
-        "PENDING_RECOVERY",
-        `Command ${j.success.seq} stopped before it finished (it writes ${j.success.writes.map((w) => w.path).join(", ") || "no files"}). The next bardo command completes it, a read such as bardo history too; only bardo check without --accept or --fix leaves it.`,
-      ),
-      writes: j.success.writes.map((w) => ({ path: w.path })),
-    };
-  });
 
   /**
    * A journal a stopped command left, rolled forward; the command stopped before it wrote

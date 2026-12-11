@@ -243,7 +243,7 @@ const STATE_CHECK_EVENTS = 25;
 const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
   Effect.gen(function* () {
     // a stopped command's journal is not yet in the log: its state is Bardo's, not a hand edit
-    if ((yield* store.journalIssue) !== null) return [];
+    if ((yield* store.journalIssue(false)) !== null) return [];
     if (events.length === 0) return [];
     const last = lastSeq(events);
     const read = new Map<number, UndoBlob | null>();
@@ -774,9 +774,9 @@ const fixLogs = (gm: boolean) =>
       repaired = r.repaired;
       revision = r.committed.seq;
     }
-    // a party view names no event number nor what a hidden file changed (#96)
+    // a party view names no event number, file nor what a hidden file changed (#96): a path may hold a hidden name
     const kept = [...stopped, ...(yield* store.droppedByRepair)].map((d) =>
-      gm ? d : { path: d.path, wouldWrite: undefined, seq: undefined },
+      gm ? d : { path: undefined, wouldWrite: undefined, seq: undefined },
     );
     const up = yield* store.upgrade;
     const upgraded = !("noop" in up);
@@ -806,7 +806,7 @@ const fixLogs = (gm: boolean) =>
           : ["Nothing to repair."]),
       ...d.kept.map(
         (k) =>
-          `Finished the stopped command${k.seq === undefined ? "" : ` (event ${k.seq})`} but left out its change to ${k.path}, which was edited by hand after it stopped: the campaign's record says the command changed that file, and the file does not hold the change${k.wouldWrite === undefined ? "" : k.wouldWrite === null ? " (it would have removed the file)" : k.wouldWrite.length ? ` (it would have written: ${k.wouldWrite.join("; ")})` : ""}. Make the change again with its command, or edit the file to match, then run bardo check --accept.`,
+          `Finished the stopped command${k.seq === undefined ? "" : ` (event ${k.seq})`} but left out its change to ${k.path === undefined ? "a campaign file" : k.path}, which was edited by hand after it stopped: the campaign's record says the command changed that file, and the file does not hold the change${k.wouldWrite === undefined ? "" : k.wouldWrite === null ? " (it would have removed the file)" : k.wouldWrite.length ? ` (it would have written: ${k.wouldWrite.join("; ")})` : ""}. Make the change again with its command, or edit the file to match, then run bardo check --accept.${k.path === undefined ? " bardo check --gm names the files edited by hand (GM information: never show it to the player)." : ""}`,
       ),
       ...(d.upgraded
         ? [
@@ -889,7 +889,9 @@ export const check = Command.make(
         // under the lock: a command committing while check reads would look like damage (#74)
         const { pending, found } = yield* store.locked(
           Effect.gen(function* () {
-            const pending = input.accept ? null : yield* store.journalIssue;
+            const pending = input.accept
+              ? null
+              : yield* store.journalIssue(input.gm);
             const found = yield* campaignReport(store, input.gm);
             return { pending, found };
           }),

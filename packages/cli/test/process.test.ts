@@ -355,6 +355,76 @@ describe("a stopped command's file edited by hand (#213)", () => {
   );
 });
 
+describe("a stopped command's file, in a party view (#213)", () => {
+  const twin = (id: string, name: string) => {
+    const dir = campaign();
+    expect(
+      bardoBin(dir, [
+        "add",
+        "npc",
+        name,
+        "--id",
+        id,
+        "--shown-as",
+        "a grim figure",
+        "--at",
+        "lantern-inn",
+      ]).code,
+    ).toBe(0);
+    const stopped = bardoBin(
+      dir,
+      ["move", id, "--to", "square", "--force", "--reason", "t"],
+      { BARDO_TESTING: "1", BARDO_TEST_FAULT: "undo" },
+    );
+    expect(stopped.code, stopped.stderr).toBe(86);
+    const file = join(dir, `npcs/${id}.md`);
+    writeFileSync(file, `${readFileSync(file, "utf8")}\nx\n`);
+    return dir;
+  };
+  // check's HAND_EDIT paths are gated on another branch: the lines are left out of the comparison
+  const whole = (dir: string, argv: string[]) => {
+    const r = bardoBin(dir, argv);
+    const json = argv.includes("--json");
+    const unhand = (s: string) =>
+      json
+        ? s
+        : s
+            .split("\n")
+            .filter((l) => !l.includes("HAND_EDIT"))
+            .join("\n");
+    const parsed = r.json as {
+      data?: { warnings?: { code: string }[] };
+    } | null;
+    if (parsed?.data?.warnings)
+      parsed.data.warnings = parsed.data.warnings.filter(
+        (w) => w.code !== "HAND_EDIT",
+      );
+    return {
+      code: r.code,
+      stdout: json ? JSON.stringify(parsed) : unhand(r.stdout),
+      stderr: unhand(r.stderr),
+    };
+  };
+  it.each([
+    [["time"]],
+    [["time", "--json"]],
+    [["check"]],
+    [["check", "--json"]],
+    [["check", "--fix"]],
+    [["check", "--fix", "--json"]],
+  ])(
+    "bardo %j shows the same whole output for twins that differ in a hidden NPC's id and name",
+    (argv) => {
+      const a = whole(twin("npc-alpha", "Secret Warden"), argv);
+      const b = whole(twin("npc-omega", "Quiet Hermit"), argv);
+      expect(a).toEqual(b);
+      const all = JSON.stringify(a);
+      expect(all).not.toMatch(/npc-alpha|Secret Warden|npcs\//);
+    },
+    60_000 * SLOW,
+  );
+});
+
 describe("a log near its read limit (#209)", () => {
   const size = (dir: string, log: string) =>
     readFileSync(join(dir, `.bardo/${log}.jsonl`)).length;
