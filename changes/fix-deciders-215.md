@@ -6,3 +6,4 @@
 - Character creation by a rule gives the character the rule's facts with the type and spelling the rule file gives them: `badge: "007"` stays the text `007` and `sworn: "true"` stays text, no longer a number or a boolean (#215).
 - `bardo time advance --until` reads a date as the clock prints it when a weekday's name has a space (`Market Day 3 Sowing, year 413, 08:00`), instead of refusing `BAD_DATE` (#215).
 - With the simulation module, one long advance delivers the rumours that one-day advances would: a rumour that ran out inside a summed tick no longer loses its last arrivals (#215).
+- A pull request that changes only the root `LICENSE` runs CI's tests, as `distribution.test.ts` compares the packaged licences with it (#215).
