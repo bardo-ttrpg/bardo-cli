@@ -242,7 +242,6 @@ const tableRoll = Command.make(
               `“${who}” is not a character or NPC.`,
             );
         }
-        const before = yield* store.logs;
         const roller = who === null ? null : yield* store.entity(who);
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
@@ -280,7 +279,7 @@ const tableRoll = Command.make(
         const of =
           first === undefined
             ? null
-            : yield* replyRerollOf(store, before, first, r.seq);
+            : yield* replyRerollOf(store, r.before, first, r.seq);
         if (of && first)
           warnings.push({
             code: "REROLL",
