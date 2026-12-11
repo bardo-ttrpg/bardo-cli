@@ -1,5 +1,6 @@
 import {
   appendFileSync,
+  cpSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -9,7 +10,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { bardoBin, bardoIn, cleanup, copyExample, tempDir } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
@@ -347,75 +348,9 @@ SCENARIOS.rollsTwin = {
     if (i === 2) put(dir, "npcs/mara-venn-2.md", valid);
   },
 };
-SCENARIOS.visibleAtHiddenPlace = {
-  codes: ["UNKNOWN_REFERENCE"],
-  events: true,
-  variants: [NPC, NPC, NPC],
-  build: (dir, _v, i) => {
-    expect(bardoBin(dir, ["module", "on", "exploration"]).code).toBe(0);
-    reAt(dir, "npcs/hollis.md", "ghost-town");
-    expect(
-      bardoBin(dir, ["record", "Hollis nods to Wren.", "--at", "lantern-inn"])
-        .code,
-    ).toBe(0);
-    const made = bardoBin(dir, [
-      "add",
-      "place",
-      i === 0 ? "Other Place" : "Ghost Town",
-      "--id",
-      i === 0 ? "other-place" : "ghost-town",
-      "--gm",
-    ]);
-    expect(made.code, made.stderr).toBe(0);
-    if (i === 2)
-      put(
-        dir,
-        "places/ghost-town.md",
-        HOLLOW("ghost-town", "place", "exits: [x\n"),
-      );
-  },
-};
-SCENARIOS.visibleInHiddenContainer = {
-  codes: ["UNKNOWN_REFERENCE"],
-  events: true,
-  variants: [NPC, NPC, NPC],
-  build: (dir, _v, i) => {
-    reAt(dir, "things/brass-key.md", "strongbox");
-    expect(
-      bardoBin(dir, ["record", "The brass key glints.", "--at", "old-mill"])
-        .code,
-    ).toBe(0);
-    const box = (extra: string) =>
-      put(
-        dir,
-        "things/strongbox.md",
-        HOLLOW("strongbox", "thing", `at: old-mill\n${extra}`),
-      );
-    if (i === 1) box("capacity: 5\n");
-    if (i === 2) box("capacity: [5\n");
-  },
-};
-SCENARIOS.hiddenWayBrokenPlace = {
-  codes: ["BAD_FILE"],
-  events: true,
-  variants: [NPC, NPC],
-  build: (dir, _v, i) => {
-    for (const a of [
-      ["module", "on", "exploration"],
-      ["add", "place", "The Cellar", "--id", "cellar"],
-      ["exit", "lantern-inn", "cellar", "--minutes", "1", "--gm"],
-    ])
-      expect(bardoBin(dir, a).code, a.join(" ")).toBe(0);
-    if (i === 0)
-      put(dir, "places/cellar.md", HOLLOW("cellar", "place", "exits: [x\n"));
-  },
-};
 
 const SOLO = new Set([
   "rollsTwin",
-  "visibleAtHiddenPlace",
-  "visibleInHiddenContainer",
-  "hiddenWayBrokenPlace",
   "tornLog",
   "stoppedCommand",
   "stoppedEdited",
@@ -650,4 +585,150 @@ describe("check's party view and entity files the party does not know", () => {
     },
     60_000 * SLOW,
   );
+
+  // the reviewer's repros, on the shipped example, whose files the party really sees
+  const SALT_ROAD = new URL("../../../examples/the-salt-road", import.meta.url);
+  const saltRoad = () => {
+    const dir = join(tempDir(), "campaign");
+    cpSync(SALT_ROAD, dir, { recursive: true });
+    made.push(join(dir, ".."));
+    return dir;
+  };
+  const saltFile = (dir: string) => {
+    const f = readdirSync(join(dir, "things")).find((n) =>
+      n.startsWith("salt-"),
+    ) as string;
+    return `things/${f}`;
+  };
+  const place = (id: string, extra = "") =>
+    `---\nbardo: place\nid: ${id}\nname: "Ghost"\n${extra}---\n\nText.\n`;
+  const SALT_CASES: Record<
+    string,
+    {
+      readonly codes: readonly string[];
+      readonly variants: readonly ((dir: string) => void)[];
+    }
+  > = {
+    "salt in a hidden strongbox (absent, sound, broken)": {
+      codes: ["UNKNOWN_REFERENCE"],
+      variants: [
+        (dir) => reAt(dir, saltFile(dir), "strongbox"),
+        (dir) => {
+          reAt(dir, saltFile(dir), "strongbox");
+          put(
+            dir,
+            "things/strongbox.md",
+            `---\nbardo: thing\nid: strongbox\nname: "Strongbox"\nat: greyford-crossing\ncapacity: 5\n---\n`,
+          );
+        },
+        (dir) => {
+          reAt(dir, saltFile(dir), "strongbox");
+          put(
+            dir,
+            "things/strongbox.md",
+            `---\nbardo: thing\nid: strongbox\nname: "Strongbox"\nat: greyford-crossing\ncapacity: [5\n---\n`,
+          );
+        },
+      ],
+    },
+    "brannoc at ghost-town (absent, sound, broken)": {
+      codes: ["UNKNOWN_REFERENCE"],
+      variants: [
+        (dir) => reAt(dir, "npcs/brannoc.md", "ghost-town"),
+        (dir) => {
+          reAt(dir, "npcs/brannoc.md", "ghost-town");
+          put(dir, "places/ghost-town.md", place("ghost-town"));
+        },
+        (dir) => {
+          reAt(dir, "npcs/brannoc.md", "ghost-town");
+          put(dir, "places/ghost-town.md", place("ghost-town", "exits: [x\n"));
+        },
+      ],
+    },
+    "a hidden place reached by exit --gm (sound, broken)": {
+      codes: ["BAD_FILE"],
+      variants: [
+        (dir) => {
+          bardoBin(dir, ["module", "on", "exploration"]);
+          const r = bardoBin(dir, [
+            "add",
+            "place",
+            "Crypt Below",
+            "--id",
+            "crypt-below",
+          ]);
+          expect(r.code, r.stderr).toBe(0);
+          const e = bardoBin(dir, [
+            "exit",
+            "greyford-crossing",
+            "crypt-below",
+            "--minutes",
+            "5",
+            "--gm",
+          ]);
+          expect(e.code, e.stderr).toBe(0);
+          put(
+            dir,
+            "places/crypt-below.md",
+            place("crypt-below", "exits: [x\n"),
+          );
+        },
+        (dir) => {
+          bardoBin(dir, ["module", "on", "exploration"]);
+          expect(
+            bardoBin(dir, [
+              "add",
+              "place",
+              "Crypt Below",
+              "--id",
+              "crypt-below",
+            ]).code,
+          ).toBe(0);
+          expect(
+            bardoBin(dir, [
+              "exit",
+              "greyford-crossing",
+              "crypt-below",
+              "--minutes",
+              "5",
+              "--gm",
+            ]).code,
+          ).toBe(0);
+        },
+      ],
+    },
+  };
+  for (const [label, c] of Object.entries(SALT_CASES))
+    it(
+      `${label}: the party's whole output is the same, and --gm names the problem`,
+      async () => {
+        const outs = [];
+        for (const [i, build] of c.variants.entries()) {
+          const dir = saltRoad();
+          build(dir);
+          const text = await bardoIn(dir, "check");
+          const json = await bardoIn(dir, "check", "--json");
+          const fix = await bardoIn(dir, "check", "--fix");
+          const accept = await bardoIn(dir, "check", "--accept");
+          const gm = await bardoIn(dir, "check", "--gm");
+          if (i === 0)
+            expect(
+              c.codes.some((x) => gm.stdout.includes(x)),
+              gm.stdout,
+            ).toBe(true);
+          outs.push({
+            codes: [text.code, json.code, fix.code, accept.code],
+            text: text.stdout,
+            json: JSON.stringify(json.json),
+            fix: (fix.stdout + fix.stderr).replace(
+              /\d{4}-\d\d-\d\dT[\d-]+Z/g,
+              "T",
+            ),
+            accept: accept.stdout + accept.stderr,
+          });
+        }
+        for (const o of outs.slice(1)) expect(o).toEqual(outs[0]);
+      },
+      120_000 * SLOW,
+    );
 });
