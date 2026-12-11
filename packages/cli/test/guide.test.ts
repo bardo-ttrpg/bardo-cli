@@ -1,7 +1,7 @@
 // The M2 sections of the campaign guide (AGENTS.md).
 import { MODULE_IDS } from "@bardo/core";
 import { describe, expect, it } from "vitest";
-import { guideAll } from "../src/templates/guide.ts";
+import { coreHardRules, guideAll } from "../src/templates/guide.ts";
 import { bardoBin } from "./helpers.ts";
 
 // the core and every topic: what bardo guide --all prints with every module on
@@ -14,15 +14,14 @@ const section = (title: string) => {
 };
 
 describe("the guide (M2)", () => {
-  it("drafting checks: show the exact rule, ask, and approve only after a yes", () => {
+  it("drafting checks: in the player's words; the approval is hard rule 2, and the CLI's reply says how to get it", () => {
     const s = section("Drafting checks");
     expect(s).toMatch(/bardo rules add/);
-    expect(s).toMatch(/"Use this rule\?"/);
-    expect(s).toMatch(
-      /`bardo rules approve <id>` only after the player says yes to that exact rule/,
-    );
-    expect(s).toMatch(/Never approve on the player's behalf/);
     expect(s).toMatch(/rulebook or from the player's own words/);
+    expect(s).not.toMatch(/rules approve/);
+    expect(coreHardRules).toMatch(
+      /only after the player has said yes to its exact rule: never approve one for them, and ask again when it changes/,
+    );
   });
   it("no rules: ask for rules or at least the dice; plain roll with bardo.json dice until then", () => {
     const s = section("No rules");
