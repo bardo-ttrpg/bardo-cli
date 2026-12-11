@@ -1,4 +1,4 @@
-// Seven small decider defects (#215): each test fails on the commit before its fix.
+// Seven small decider defects (#215), and a fight turn kept by a leaver who rejoins (#214): each test fails on the commit before its fix.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEntityFile } from "@bardo/core";
@@ -197,5 +197,42 @@ describe("creation by rule keeps the type of the rule's facts", () => {
       rank: 3,
       vowed: true,
     });
+  });
+});
+
+describe("a combatant who leaves on their turn and rejoins after someone (#214)", () => {
+  it("the turn passes on, so no one in between loses theirs, in the GM's view and the party's", async () => {
+    const dir = campaign();
+    await bardoIn(dir, "module", "on", "combat");
+    const ok = async (...args: string[]) => {
+      const r = await bardoIn(dir, ...args);
+      expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
+      return r.stdout;
+    };
+    await ok(
+      "fight",
+      "start",
+      "wren",
+      "tamsin",
+      "hollis",
+      "hooded-pilgrim",
+      "--order",
+      "wren,tamsin,hollis,hooded-pilgrim",
+      "--force",
+      "--reason",
+      "t",
+    );
+    await ok("fight", "leave", "wren");
+    expect(await ok("fight", "join", "wren", "--after", "hollis")).toContain(
+      "Tamsin",
+    );
+    for (const view of [[], ["--gm"]])
+      expect(await ok("fight", ...view), view.join(" ")).toMatch(
+        /Round 1: Tamsin's turn/,
+      );
+    expect(await ok("fight", "turn")).toContain("Round 1: Hollis's turn");
+    expect(await ok("fight", "turn")).toContain("Round 1: Wren's turn");
+    expect(await ok("fight", "turn")).toContain("a hooded pilgrim's turn");
+    expect(await ok("fight", "turn")).toContain("Round 2: Tamsin's turn");
   });
 });

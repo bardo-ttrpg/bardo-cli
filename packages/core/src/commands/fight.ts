@@ -30,6 +30,7 @@ import {
   MAX_COMBATANTS,
   nextTurn,
   oneSideLeft,
+  turnAfterLeaver,
 } from "../fight/tracker.ts";
 import type { ViewCount } from "../fight/viewCount.ts";
 import { elementAt, isRecord } from "../guards.ts";
@@ -799,7 +800,19 @@ export function decideFightJoin(
     );
   if (sides.size === 0 && side !== null)
     return refuse("USAGE", "This fight has no sides; leave --side out.");
+  if (
+    input.after !== null &&
+    f.order[f.current]?.id === input.id &&
+    inFight(f).length > 0 &&
+    turnAfterLeaver(f, input.id) === null
+  )
+    return refuse(
+      "USAGE",
+      `${nameOf(world, input.id)} left on the last turn of the round: pass the turn first, then join after someone.`,
+      "Run bardo fight turn, then bardo fight join again.",
+    );
   const joined = joinFight(f, input.id, input.after);
+  const turnTo = joined.order[joined.current]?.id;
   const next: Fight =
     side === null
       ? joined
@@ -816,6 +829,9 @@ export function decideFightJoin(
       action: "join",
       id: input.id,
       after: input.after,
+      ...(turnTo !== undefined && turnTo !== f.order[f.current]?.id
+        ? { turnTo }
+        : {}),
       ...(force ? { forced: true } : {}),
       ...(reason !== null ? { reason } : {}),
       witnesses: fightWitnesses(
