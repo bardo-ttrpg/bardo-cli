@@ -7,6 +7,7 @@ import {
   serializeConfig,
 } from "../campaign/config.ts";
 import { canonicalExpr, parseExpr, rollExpr, statNames } from "../dice/expr.ts";
+import { own } from "../entity/entityFile.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { dueOutOfFight } from "../fight/roundsHolder.ts";
 import { type FightStatus, fightStatus, secretStats } from "../fight/status.ts";
@@ -86,7 +87,8 @@ import { type FiredView, firedData, firedView, passedData } from "./time.ts";
  */
 function notDefeated(world: FightWorld, p: Entity): Refusal | null {
   const rule = combatSettings(world.config).defeat;
-  const value = rule === null ? undefined : p.header.counters[rule.counter];
+  const value =
+    rule === null ? undefined : own(p.header.counters, rule.counter);
   const met =
     rule !== null && typeof value === "number" && value <= rule.atMost;
   if (!met && !p.header.conditions.includes(DEFEATED)) return null;

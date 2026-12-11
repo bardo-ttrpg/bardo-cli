@@ -1,3 +1,4 @@
+import { own } from "../entity/entityFile.ts";
 /**
  * Character creation by the campaign's creation rule (rules/growth.ts): Bardo rolls each rolled
  * stat (logged dice) or checks the point buy, and makes the party character as `bardo add
@@ -272,7 +273,7 @@ export function decidePlace(
     return refuse("USAGE", "Name where each value goes: --assign grit=12.");
   const now = new Map<string, number>();
   for (const s of rolled) {
-    const v = e.header.facts[s.name];
+    const v = own(e.header.facts, s.name);
     now.set(s.name, typeof v === "number" ? v : s.value);
   }
   for (const [k, v] of given) {

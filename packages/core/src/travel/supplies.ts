@@ -78,7 +78,7 @@ export function lowWarning(
   return left < rule.low
     ? warning(
         "SUPPLIES_LOW",
-        `${name}'s supplies are low: ${rule.spend.map((s) => `${s.counter} ${counters[s.counter] ?? 0}`).join(", ")}, ${left} day(s) of travel left.`,
+        `${name}'s supplies are low: ${rule.spend.map((s) => `${s.counter} ${own(counters, s.counter) ?? 0}`).join(", ")}, ${left} day(s) of travel left.`,
         party,
       )
     : null;

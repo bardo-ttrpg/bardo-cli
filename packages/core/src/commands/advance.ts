@@ -328,7 +328,7 @@ function applyGain(
   }
   const v = Object.hasOwn(now.secret, g.name)
     ? now.secret[g.name]
-    : now.facts[g.name];
+    : own(now.facts, g.name);
   if (v !== undefined && typeof v !== "number")
     return {
       code: "STAT_NOT_NUMBER",
