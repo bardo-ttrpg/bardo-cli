@@ -68,3 +68,62 @@ describe("flags that were accepted and ignored", () => {
     expect(readFileSync(join(dir, "characters/ana.md"), "utf8")).toBe(before);
   });
 });
+
+describe("a quest step completed by solving a puzzle moves the quest", () => {
+  it("no QUEST_STALLED for the next 40 events, in the GM's view and the party's", async () => {
+    const dir = campaign();
+    await bardoIn(dir, "setup", "done");
+    await bardoIn(dir, "module", "on", "puzzles");
+    const added = await bardoIn(
+      dir,
+      "quest",
+      "add",
+      "The vault",
+      "--kind",
+      "side",
+      "--goal",
+      "Open the vault.",
+      "--step",
+      "Open the door",
+      "--step",
+      "Go in",
+      "--json",
+    );
+    const quest = String(
+      (added.json?.data as Record<string, unknown> | undefined)?.questId,
+    );
+    expect(quest, added.stdout).toMatch(/^q/);
+    await bardoIn(
+      dir,
+      "puzzle",
+      "add",
+      "door",
+      "A lock of five rings.",
+      "--solution",
+      "bell",
+      "--quest",
+      quest,
+      "--step",
+      "1",
+    );
+    for (let i = 0; i < 38; i++)
+      await bardoIn(dir, "roll", "1d6", "--who", "wren", "--reason", "search");
+    const solved = await bardoIn(
+      dir,
+      "puzzle",
+      "solve",
+      "door",
+      "--reason",
+      "the bell",
+    );
+    expect(solved.code, solved.stdout + solved.stderr).toBe(0);
+    for (let i = 0; i < 5; i++)
+      await bardoIn(dir, "roll", "1d6", "--who", "wren", "--reason", "search");
+    for (const view of [[], ["--gm"]]) {
+      const r = await bardoIn(dir, "check", ...view);
+      expect(r.stdout + r.stderr, view.join(" ")).not.toContain(
+        `Quest ${quest} has not moved`,
+      );
+    }
+  }, 120_000);
+});
