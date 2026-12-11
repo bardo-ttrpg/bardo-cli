@@ -33,7 +33,7 @@ import {
   copyExample,
   copyShippedExample,
   ENTRY,
-  hasBin,
+  noBinUnderStryker,
   snapshot,
   spawnBounded,
   tempDir,
@@ -540,7 +540,7 @@ describe("AGENTS.md as the owner may leave it (review m7 P3-5 to P3-8)", () => {
       JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).modules,
     ).toEqual(["combat"]);
   });
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "check --fix writes a guide a stopped command left behind (GUIDE_STALE)",
     async () => {
       const dir = await fresh();
@@ -559,7 +559,7 @@ describe("AGENTS.md as the owner may leave it (review m7 P3-5 to P3-8)", () => {
       expect(JSON.stringify(after.json)).not.toContain("GUIDE_STALE");
     },
   );
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "the next command finishes a stopped module switch and writes its guide",
     async () => {
       const dir = await fresh();

@@ -24,7 +24,7 @@ import {
   bardoIn,
   cleanup,
   copyExample,
-  hasBin,
+  noBinUnderStryker,
   readsDuring,
   tempDir,
 } from "./helpers.ts";
@@ -383,7 +383,7 @@ describe("review m15 round 1", () => {
   });
 });
 
-describe.skipIf(!hasBin())(
+describe.skipIf(noBinUnderStryker)(
   "a command stopped while it writes the index",
   () => {
     for (const step of ["files", "index", "state"])

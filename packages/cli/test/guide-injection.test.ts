@@ -14,7 +14,7 @@ import {
   cleanup,
   copyExample,
   copyShippedExample,
-  hasBin,
+  noBinUnderStryker,
   tempDir,
 } from "./helpers.ts";
 
@@ -166,7 +166,7 @@ describe("the campaign name in bardo.json", () => {
   });
 });
 
-describe.skipIf(!hasBin())("a forged journal", () => {
+describe.skipIf(noBinUnderStryker)("a forged journal", () => {
   it("cannot write agent instructions into AGENTS.md through the campaign name", () => {
     const dir = campaign();
     const fault = { BARDO_TESTING: "1", BARDO_TEST_FAULT: "journal" };

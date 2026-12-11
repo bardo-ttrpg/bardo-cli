@@ -18,6 +18,7 @@
     "check": "biome ci --error-on-warnings . && pnpm typecheck && pnpm build && vitest run",
     "gen:skill": "node packages/cli/scripts/gen-skill.ts",
     "changelog": "node packages/cli/scripts/changelog.ts",
+    "release": "node packages/cli/scripts/release.ts",
     "gen:example": "pnpm build && node tools/build-example.ts",
     "playtest": "pnpm build && node tools/playtest/src/main.ts",
     "playtest:quick": "pnpm playtest --matrix --scripts core-10 --turns 3 --runs 1",

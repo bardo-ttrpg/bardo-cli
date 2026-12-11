@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { answerIds, spawnBounded } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
+import { underStryker } from "./stryker.ts";
 
 // setup done needs a main quest as well as the answers.
 const SMOKE_MAIN_QUEST = [
@@ -33,7 +34,7 @@ const main = fileURLToPath(new URL("../dist/main.mjs", import.meta.url));
 const run = (...args: string[]) =>
   spawnBounded(process.execPath, [bin, ...args]);
 
-describe.skipIf(!existsSync(bin))("bardo bin", () => {
+describe.skipIf(underStryker && !existsSync(bin))("bardo bin", () => {
   it("prints its version", () => {
     const out = run("--version");
     expect(out.status).toBe(0);

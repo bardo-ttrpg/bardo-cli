@@ -19,6 +19,7 @@ import {
   type QuestKind,
   type QuestStatus,
   questId,
+  questMovedBy,
   serializeQuests,
   validQuestText,
 } from "../story/quests.ts";
@@ -635,9 +636,6 @@ export interface Touch {
   readonly at: number;
 }
 
-/** The quest actions that move a quest (those whose decision calls `moved`). */
-const QUEST_MOVES = new Set(["add", "step", "done-step", "clue", "deadline"]);
-
 /**
  * The latest event a view `sees` that touched each quest and each thread, no undo having taken it
  * back: where the view's stall count of it starts. A quest is touched by its add, steps, clues and
@@ -667,14 +665,9 @@ export function lastTouches<
   for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
     if (e.undoes !== null || undone.has(e.seq) || !sees(e)) continue;
     const touch = { seq: e.seq, at: e.minute };
-    const { action, quest, thread } = e.data;
-    if (
-      e.command === "quest" &&
-      typeof quest === "string" &&
-      typeof action === "string" &&
-      QUEST_MOVES.has(action)
-    )
-      quests.set(quest, touch);
+    const { thread } = e.data;
+    const moved = questMovedBy(e);
+    if (moved !== null) quests.set(moved, touch);
     if (
       (e.command === "thread" || e.command === "clue") &&
       typeof thread === "string"

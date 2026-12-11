@@ -30,11 +30,23 @@ export function nextTurn(f: Fight): Fight | null {
 }
 
 /**
+ * Who has the turn after `id`, who left holding it: the next combatant in the fight after their
+ * old place, or null when none follows (the turn would begin a new round).
+ */
+export const turnAfterLeaver = (f: Fight, id: string): string | null =>
+  f.order.slice(f.current + 1).find((c) => c.left === null && c.id !== id)
+    ?.id ?? null;
+
+/**
  * The fight with `id` in it: a newcomer after `after` (or last), someone who had left back in
- * their old place (or after `after`). Whoever has the turn keeps it.
+ * their old place (or after `after`). Whoever has the turn keeps it, and so does a leaver who had
+ * it and comes back to their old place; one who had it and comes back after someone else passes
+ * it on, as `fight turn` would have after they left.
  */
 export function joinFight(f: Fight, id: string, after: string | null): Fight {
-  const holder = f.order[f.current]?.id;
+  const held = f.order[f.current]?.id;
+  const holder =
+    held === id && after !== null ? (turnAfterLeaver(f, id) ?? id) : held;
   const rest = f.order.filter((c) => c.id !== id);
   const was = f.order.find((c) => c.id === id);
   const joined: Combatant = {

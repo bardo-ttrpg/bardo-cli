@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { DIST, EXAMPLE, writeShim } from "../src/run.ts";
+import { EXAMPLE, writeShim } from "../src/run.ts";
 import { shimRefusal, withoutCampaign } from "../src/shim.ts";
 
 const root = mkdtempSync(join(tmpdir(), "bardo-shim-"));
@@ -93,7 +93,7 @@ describe("withoutCampaign", () => {
   });
 });
 
-describe.skipIf(!existsSync(DIST))("the shim (needs pnpm build)", () => {
+describe("the shim", () => {
   mkdirSync(join(root, "run/bin"), { recursive: true });
   cpSync(EXAMPLE, campaign, { recursive: true });
   const shim = writeShim(join(root, "run/bin"), campaign);

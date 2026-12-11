@@ -19,7 +19,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { Options, ScriptName } from "../src/args.ts";
 import { assertAll } from "../src/assertions.ts";
 import { markedProcesses } from "../src/proc.ts";
-import { DIST, playRun } from "../src/run.ts";
+import { playRun } from "../src/run.ts";
 import { loadScript } from "../src/script.ts";
 
 const root = mkdtempSync(join(tmpdir(), "bardo-playtest-runs-"));
@@ -40,7 +40,7 @@ const options = (script: ScriptName): Options => ({
   timeoutSec: 60,
 });
 
-describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
+describe("scripted runs", () => {
   for (const name of ["core-10", "rules-10", "world-10"] as const)
     it(`${name} passes every assertion`, async () => {
       const r = await playRun(options(name), loadScript(name), env);
@@ -873,7 +873,7 @@ describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
 // A real-agent run with a fake bwrap that runs nothing: the command line it got shows the
 // campaign's config paths sealed after the run folder is bound (review m4 F3: with the project
 // source on, Claude Code would load a campaign .claude/ or .mcp.json the seals did not hide).
-describe.skipIf(!existsSync(DIST) || process.platform !== "linux")(
+describe.skipIf(process.platform !== "linux")(
   "a claude run (fake bwrap, no agent)",
   () => {
     it("passes the campaign's seals to the sandbox", async () => {
