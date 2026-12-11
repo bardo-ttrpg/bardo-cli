@@ -10,35 +10,9 @@ import { command } from "../src/commands.ts";
 import { GM_FLAGS } from "../src/templates/gmFlags.ts";
 import { guideAll } from "../src/templates/guide.ts";
 import { GM_REPLY_HINT, takesGmReply, usageMessage } from "../src/usage.ts";
+import { walked } from "./command-tree.ts";
 import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
-
-interface Node {
-  buildHelpDoc(path: string[]): {
-    flags: { name: string; description: unknown }[];
-  };
-  subcommands: { commands: (Node & { name: string })[] }[];
-}
-
-const described = (d: unknown) => JSON.stringify(d ?? "");
-
-const walked = () => {
-  const out = new Map<string, Map<string, string>>();
-  const walk = (c: Node, path: string[]) => {
-    out.set(
-      path.join(" "),
-      new Map(
-        c
-          .buildHelpDoc(path)
-          .flags.map((f) => [f.name, described(f.description)] as const),
-      ),
-    );
-    for (const g of c.subcommands)
-      for (const s of g.commands) walk(s, [...path, s.name]);
-  };
-  walk(command as unknown as Node, []);
-  return out;
-};
 
 describe("--gm and --gm-reply mean one thing each (review m10b P3-3)", () => {
   const commands = walked();

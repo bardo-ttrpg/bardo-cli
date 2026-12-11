@@ -10,7 +10,7 @@ import {
   cleanup,
   copyExample,
   copyShippedExample,
-  hasBin,
+  noBinUnderStryker,
 } from "./helpers.ts";
 
 const made: string[] = [];
@@ -59,7 +59,7 @@ const stateEdited = async (dir: string, when: string) => {
 const run = async (dir: string, ...args: string[]) =>
   expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
 
-describe.skipIf(!hasBin())(
+describe.skipIf(noBinUnderStryker)(
   "a command stopped at any commit step is no hand edit of state.json (review m10-fixes-6 P3-1)",
   () => {
     for (const step of STEPS)

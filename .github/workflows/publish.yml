@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
   id-token: write
 
 concurrency:
@@ -16,7 +17,7 @@ jobs:
   publish:
     name: publish to npm
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +34,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: The tag names the package's version
         run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./packages/cli/package.json").version')"
-      - run: pnpm check
+      - name: The changelog releases this version
+        run: node packages/cli/scripts/release.ts --check
+      - name: CI passed on the tagged commit (the tests run there, in parts, not again here)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash packages/cli/scripts/ci-passed.sh
+      - run: pnpm build
+      - name: The built program plays
+        run: node packages/cli/scripts/smoke.ts "$(node -p process.execPath)" packages/cli/dist/bardo.mjs
       - name: Publish (npm trusted publishing; provenance is added automatically)
         working-directory: packages/cli
         run: pnpm publish --access public --no-git-checks

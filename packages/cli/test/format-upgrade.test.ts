@@ -9,8 +9,8 @@ import {
   bardoIn,
   cleanup,
   copyShippedExample,
-  hasBin,
   lines,
+  noBinUnderStryker,
   snapshot,
 } from "./helpers.ts";
 
@@ -184,7 +184,7 @@ describe("a campaign made before modules", () => {
   });
 });
 
-describe.skipIf(!hasBin())(
+describe.skipIf(noBinUnderStryker)(
   "a command stopped while it upgrades the campaign (review m7 P3-9)",
   () => {
     const FAULT = (step: string) => ({

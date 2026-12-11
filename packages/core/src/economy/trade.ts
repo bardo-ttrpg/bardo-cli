@@ -418,6 +418,37 @@ export function marketLot(
 /** The name of a stack a buy makes of a good. */
 const madeName = (good: string) => good.charAt(0).toUpperCase() + good.slice(1);
 
+/** The thing a buy writes: a stack of a good, with nothing else on it. */
+const purchaseHeader = (
+  id: string,
+  good: string,
+  holder: string,
+  qty: number,
+): EntityHeader => ({
+  kind: "thing",
+  id,
+  name: madeName(good),
+  at: holder,
+  ...(qty > 1 ? { quantity: qty } : {}),
+  exits: [],
+  facts: { [GOOD_KEY]: good },
+  counters: {},
+  conditions: [],
+  managed: {},
+  secret: {},
+  extra: [],
+});
+
+/** Whether a carried thing is still exactly what a buy of `good` writes, but for its count. */
+const isPurchase = (e: Entity, good: string, holder: string) => {
+  const { quantity: _count, ...bare } = e.header;
+  return (
+    e.body === "" &&
+    serializeEntityFile(bare, "") ===
+      serializeEntityFile(purchaseHeader(e.header.id, good, holder, 1), "")
+  );
+};
+
 /**
  * `bardo buy` and `bardo sell`: one event that moves money and goods together, so undo restores
  * both. The price of one is the market's today (world module: its settlement's economy, season,
@@ -498,7 +529,7 @@ export function decideTrade(
       : undefined;
   const market = world.world !== null && profile !== undefined ? profile : null;
   // the stack: the good the buyer gets, or the thing the seller gives up
-  const stackOf = (good: string) =>
+  const stackOf = (good: string, buying = false) =>
     [...world.entities.values()].find(
       (e) =>
         e.header.kind === "thing" &&
@@ -507,7 +538,8 @@ export function decideTrade(
         e.header.shownAs === undefined &&
         e.header.capacity === undefined &&
         e.header.equipped === undefined &&
-        Object.keys(e.header.secret).length === 0,
+        Object.keys(e.header.secret).length === 0 &&
+        (!buying || isPurchase(e, good, who.header.id)),
     );
   const sold =
     input.op === "sell"
@@ -649,7 +681,7 @@ export function decideTrade(
   let stackNow: number;
   let created = false;
   if (input.op === "buy") {
-    const stack = stackOf(good);
+    const stack = stackOf(good, true);
     if (stack) {
       stackNow = quantityOf(stack.header) + input.qty;
       if (stackNow > MAX_QUANTITY)
@@ -680,23 +712,12 @@ export function decideTrade(
       thingId = id;
       stackNow = input.qty;
       created = true;
-      const header: EntityHeader = {
-        kind: "thing",
-        id,
-        name: madeName(good),
-        at: who.header.id,
-        ...(input.qty > 1 ? { quantity: input.qty } : {}),
-        exits: [],
-        facts: { [GOOD_KEY]: good },
-        counters: {},
-        conditions: [],
-        managed: {},
-        secret: {},
-        extra: [],
-      };
       changes.push({
         path: `things/${id}.md`,
-        content: serializeEntityFile(header, ""),
+        content: serializeEntityFile(
+          purchaseHeader(id, good, who.header.id, input.qty),
+          "",
+        ),
       });
     }
   } else {

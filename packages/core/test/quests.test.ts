@@ -31,6 +31,7 @@ import {
   QUESTS_PATH,
   type Quest,
   questId,
+  questMovedBy,
   serializeQuests,
 } from "../src/story/quests.ts";
 
@@ -935,5 +936,23 @@ describe("check's quest warnings", () => {
     expect(questIssues(qs, base).map((i) => [i.code, i.secret])).toEqual([
       ["QUEST_NO_NEXT_STEP", true],
     ]);
+  });
+});
+
+describe("what moves a quest (#215)", () => {
+  it("a puzzle solve that completes a quest's step touches the quest, as one definition for both views", () => {
+    const solve = {
+      seq: 5,
+      minute: 500,
+      command: "puzzle",
+      data: { action: "solve", questStep: { id: q(0), step: 1 } },
+      undoes: null,
+    };
+    expect(questMovedBy(solve)).toBe(q(0));
+    expect(questMovedBy({ ...solve, data: { action: "solve" } })).toBeNull();
+    expect(lastTouches([solve], () => true).quest(q(0))).toEqual({
+      seq: 5,
+      at: 500,
+    });
   });
 });

@@ -43,6 +43,7 @@ import { Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 import { emission, type Outcome, type Printed, protect } from "../boundary.ts";
 import { BardoError, bardoError, errorText, fromRefusal } from "../errors.ts";
+import { readBounded } from "../files.ts";
 import { viewLens } from "../lens.ts";
 import { emitFailure, emitSuccess, erased, type Success } from "../output.ts";
 import { readSeams } from "../seams.ts";
@@ -578,3 +579,40 @@ export const withTicks = <V extends object>(
   v: V,
   lines: readonly string[],
 ): Ticks<V> => (lines.length ? { ...v, clockTicks: lines } : v);
+
+/** The largest file `--file` or `--recap-file` reads: far above any handout or recap. */
+const MAX_TEXT_FILE_BYTES = 1024 * 1024;
+
+/** The text of the regular file at `path`, or a USAGE refusal naming `what` (a pipe, a folder, a device or a file over 1 MiB included). */
+export const readTextFile = (path: string, what: string) =>
+  Effect.try({
+    try: () => readBounded(path, MAX_TEXT_FILE_BYTES, false, true),
+    catch: () =>
+      bardoError(
+        "USAGE",
+        `The ${what} file cannot be read.`,
+        "Pass a readable text file.",
+      ),
+  }).pipe(
+    Effect.flatMap((r) =>
+      r.kind === "absent"
+        ? bardoError(
+            "USAGE",
+            `The ${what} file cannot be read.`,
+            "Pass a readable text file.",
+          )
+        : r.kind === "not-file"
+          ? bardoError(
+              "USAGE",
+              `The ${what} file is not a regular file (a folder, a pipe or a device).`,
+              "Pass a text file.",
+            )
+          : r.over
+            ? bardoError(
+                "USAGE",
+                `The ${what} file is over ${MAX_TEXT_FILE_BYTES} bytes.`,
+                "Pass a shorter text file.",
+              )
+            : Effect.succeed(r.bytes.toString("utf8")),
+    ),
+  );
