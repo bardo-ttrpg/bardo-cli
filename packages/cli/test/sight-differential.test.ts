@@ -293,7 +293,7 @@ function compare(dir: string, step: string) {
       ),
       `${step}: ${who} scene`,
     ).toBe(JSON.stringify(sceneView(sceneWorld, lens)));
-    // the brief's Now (review m10b P3-4): each of the view's characters, where they stand, their
+    // the brief's Now: each of the view's characters, where they stand, their
     // counters and conditions as the view believes them, and the people here, from the sight of
     // the present and the sight log, against the old reading of the GM's world
     const standing = sceneWorld.entities;

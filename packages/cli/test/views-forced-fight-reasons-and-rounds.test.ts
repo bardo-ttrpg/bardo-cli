@@ -102,7 +102,7 @@ const millFolk = async () => {
   return dir;
 };
 
-describe("P1-1: the GM's reason on a forced fight start or join about no party character is the GM's note", () => {
+describe("the GM's reason on a forced fight start or join about no party character is the GM's note", () => {
   it(
     "a forced join of an NPC reads [forced] and no reason, in every player view and search",
     async () => {
@@ -188,7 +188,7 @@ describe("P1-1: the GM's reason on a forced fight start or join about no party c
   });
 });
 
-describe("P3-4: a --reason without --force is recorded as move's and give's are", () => {
+describe("a --reason without --force is recorded as move's and give's are", () => {
   it("fight join --reason is the GM's note for an NPC and the party's for a party character", async () => {
     // the review's j2-join-reason.sh
     const dir = await millFolk();
@@ -394,7 +394,7 @@ describe("P2: a player view counts only the rounds and turns it was shown", () =
   });
 });
 
-describe("P2-3: a duration in rounds needs a fight its holder takes part in", () => {
+describe("a duration in rounds needs a fight its holder takes part in", () => {
   /** The party's own fight at the inn: Wren against Hollis; the brass key in Wren's hands. */
   const innFight = async () => {
     const dir = await millFolk();
@@ -541,7 +541,7 @@ describe("the guide says the count and the holder rules", () => {
   });
 });
 
-describe("P3-1: a check that gives a duration in rounds and defeats its holder", () => {
+describe("a check that gives a duration in rounds and defeats its holder", () => {
   it("shows the gain and its end in the line, the reply and the scene (the review's r3-gain-and-fall.sh)", async () => {
     for (const order of [
       ["hit: target gains dazed for 3r", "hit: target hp -50"],
@@ -591,7 +591,7 @@ describe("P3-1: a check that gives a duration in rounds and defeats its holder",
   });
 });
 
-describe("P3-2: --target on a plain roll follows a check's reach rule", () => {
+describe("--target on a plain roll follows a check's reach rule", () => {
   it("a far roll about a party character refuses NOT_TOGETHER and records nothing (the review's l1-target-far.sh)", async () => {
     const dir = await millFolk();
     const before = await text(dir, "history", "--gm", "-n", "300");
@@ -670,7 +670,7 @@ describe("P3-2: --target on a plain roll follows a check's reach rule", () => {
   });
 });
 
-describe("P3-3: a roll's label shows everywhere the roll does, and never hides a re-roll from the GM", () => {
+describe("a roll's label shows everywhere the roll does, and never hides a re-roll from the GM", () => {
   it("history --rolls and the draft's Rolls show the label", async () => {
     const dir = await millFolk();
     await ok(

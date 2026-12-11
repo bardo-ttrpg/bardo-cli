@@ -1,5 +1,5 @@
 // What `bardo add` may say, and what it refuses, when a name or a secret is hidden
-// (the old comments of commands/add.ts; m5 no-comments).
+// (the old comments of commands/add.ts).
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { type AddInput, decideAdd } from "../src/commands/add.ts";

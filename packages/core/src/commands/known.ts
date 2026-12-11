@@ -28,7 +28,7 @@ export function knownEntities(
  * knownEntities, and `nameOnly`: the ones a player view knows by name alone, an exit from where a
  * viewer stands, or what a claim a viewer holds is about (a telling), that no viewer has been to,
  * seen there or knows otherwise. Scene shows its name (or the claim) and nothing else, and so does
- * a party search (review m10-fixes P3-3, m10-fixes-2 P3-5). Every one is also in `known`.
+ * a party search. Every one is also in `known`.
  */
 export const knownSets = (
   world: KnownWorld,

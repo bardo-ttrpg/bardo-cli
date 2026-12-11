@@ -1,5 +1,4 @@
 import {
-  type Claim,
   clockValue,
   defaultEngine,
   formatDuration,
@@ -56,7 +55,7 @@ export const clocksSeen = (
           sightLogOf(lens, {
             events: events.lines,
             dice: dice.lines,
-            claims: people.claims as readonly Claim[],
+            claims: people.claims,
           }),
         );
     const shows = {

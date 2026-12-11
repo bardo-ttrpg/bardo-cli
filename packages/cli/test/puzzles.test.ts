@@ -183,7 +183,7 @@ describe("puzzles", () => {
       "night",
       "--gm",
     );
-    // without --gm a GM-only puzzle's id answers as no puzzle (review m14 P3-8)
+    // without --gm a GM-only puzzle's id answers as no puzzle
     expect(await code(dir, "puzzle", "hint", "add", "door", "Look up.")).toBe(
       "UNKNOWN_PUZZLE",
     );

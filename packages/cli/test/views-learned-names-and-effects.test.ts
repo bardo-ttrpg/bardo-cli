@@ -177,7 +177,7 @@ const cast = (
     reason,
   );
 
-describe("P1-1: a hidden name learned after a roll never names the roll's target", () => {
+describe("a hidden name learned after a roll never names the roll's target", () => {
   /** The review's r15: Hollis rolls about the pilgrim at the inn, then, all at the square, about her far. */
   const r15 = async (second: string) => {
     const dir = example();
@@ -272,7 +272,7 @@ describe("P1-1: a hidden name learned after a roll never names the roll's target
   );
 });
 
-describe("P2-1: an effect on someone no party member perceives shows no line, and makes no one known", () => {
+describe("an effect on someone no party member perceives shows no line, and makes no one known", () => {
   for (const rule of Object.keys(CURSES) as Curse[])
     it(
       `twins: a forced ${rule} hits far, never-met Vask or Ula (r10)`,
@@ -404,7 +404,7 @@ describe("P2-1: an effect on someone no party member perceives shows no line, an
   );
 });
 
-describe("P2-1: a fight's tally counts no hit on someone the party did not perceive", () => {
+describe("a fight's tally counts no hit on someone the party did not perceive", () => {
   it(
     "Hollis's forced jab at Vask, in the fight but far, deals nothing in the party's tally",
     async () => {
@@ -462,7 +462,7 @@ describe("P2-1: a fight's tally counts no hit on someone the party did not perce
   );
 });
 
-describe("P3-1: the party's re-roll key reads what the line shows", () => {
+describe("the party's re-roll key reads what the line shows", () => {
   it(
     "two forced curses at far Vask, or at far Vask then Ula, are a re-roll alike (r13)",
     async () => {
@@ -579,7 +579,7 @@ describe("P3-1: the party's re-roll key reads what the line shows", () => {
   );
 });
 
-describe("P3-2: the carrier clause speaks of every place where someone in the fight stands", () => {
+describe("the carrier clause speaks of every place where someone in the fight stands", () => {
   it(
     "a thing lying where a combatant stands takes rounds, and leaves the fight when the last one there walks off (r14, c6 and c7)",
     async () => {

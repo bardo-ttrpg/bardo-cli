@@ -424,7 +424,7 @@ describe("handouts", () => {
       ["search", "smugglers", "--for", "wren"],
       ["scene", "--as", "wren"],
       ["brief", "--for", "wren"],
-      // the party's view is the shared screen: a handout is one player's (review m12 P3-C)
+      // the party's view is the shared screen: a handout is one player's
       ["search", "smugglers"],
       ["search", "smugglers", "--json"],
       ["search", "passage", "--kind", "knowledge"],
@@ -465,7 +465,7 @@ describe("handouts", () => {
     expect(
       (await bardoIn(dir, "handout", "nobody", "x", "--json")).stdout,
     ).toContain("UNKNOWN_PLAYER");
-    // a quest clue ties to a claim the party's view holds, never a handout's (review m12-fixes-1 P3-4)
+    // a quest clue ties to a claim the party's view holds, never a handout's
     const claim = /k:(k_[0-9a-f]+)/.exec(
       readFileSync(join(dir, "knowledge/tamsin.md"), "utf8"),
     )?.[1];

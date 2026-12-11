@@ -117,9 +117,9 @@ describe("time", () => {
     );
     const adv = await bardoIn(dir, "time", "advance", "2h");
     expect(adv.code).toBe(0);
-    // where the party stands (one far off is the GM's: sights-bystanders-and-replies.test.ts P2-2)
+    // where the party stands (one far off is the GM's: sights-bystanders-and-replies.test.ts)
     expect(adv.stdout).toMatch(/Fired c1 at The Lantern Inn: The chapel bell/);
-    // the party's reply says nothing of the GM-only one that fired (review m10-fixes P1-1)
+    // the party's reply says nothing of the GM-only one that fired
     expect(adv.stdout).not.toMatch(/GM-only|gmFired/);
     expect(adv.stdout).not.toContain("GMMARK-SCHED");
     const advJson = JSON.stringify(

@@ -251,7 +251,7 @@ describe("tally (ported from encounterTally)", () => {
   });
 });
 
-describe("review m2 r3 F1: the fight state keeps the initiative's secret-stat provenance", () => {
+describe("the fight state keeps the initiative's secret-stat provenance", () => {
   const fight = (secretInit?: unknown) => ({
     clock: 0,
     fight: {

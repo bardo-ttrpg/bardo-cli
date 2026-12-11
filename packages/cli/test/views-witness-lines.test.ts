@@ -60,7 +60,7 @@ const run = async (dir: string, ...args: string[]) =>
   expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
 
 describe.skipIf(noBinUnderStryker)(
-  "a command stopped at any commit step is no hand edit of state.json (review m10-fixes-6 P3-1)",
+  "a command stopped at any commit step is no hand edit of state.json",
   () => {
     for (const step of STEPS)
       for (const stopped of [["time", "advance", "1h"], ["undo"]] as const)
@@ -192,7 +192,7 @@ const farWorld = async (dir: string, start: "fen" | "moor") => {
   await ok(dir, "session", "start");
 };
 
-describe("P1-1: a party member who watches a move or journey reads a witness line", () => {
+describe("a party member who watches a move or journey reads a witness line", () => {
   const twin = async (start: "fen" | "moor", to: string, why: string) => {
     const dir = example();
     await farWorld(dir, start);
@@ -253,7 +253,7 @@ describe("P1-1: a party member who watches a move or journey reads a witness lin
   });
 });
 
-describe("P1-2: a counter of an NPC, or of a thing an NPC carries, shows no line to the party", () => {
+describe("a counter of an NPC, or of a thing an NPC carries, shows no line to the party", () => {
   const pack = async (charges: string) => {
     const dir = example();
     await ok(
@@ -532,7 +532,7 @@ describe("A re-roll no party member saw is no part of a player view", () => {
   });
 });
 
-describe("P3-2: a log written before this branch makes no re-roll main did not flag", () => {
+describe("a log written before this branch makes no re-roll main did not flag", () => {
   /** The events as main wrote them: a counter names those present only with a defeat, a move no one watching. */
   const asMainWrote = (dir: string) => {
     const file = join(dir, ".bardo/events.jsonl");

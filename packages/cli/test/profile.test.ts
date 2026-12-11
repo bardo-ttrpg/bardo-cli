@@ -123,7 +123,7 @@ describe("bardo profile", () => {
   );
 
   it(
-    "a faction's refusal names a faction, and one the party never heard of reads as a missing id (review m11 P3-3)",
+    "a faction's refusal names a faction, and one the party never heard of reads as a missing id",
     async () => {
       const twin = async (gm: boolean) => {
         const dir = await campaign();
@@ -173,7 +173,7 @@ describe("bardo profile", () => {
   );
 
   it(
-    "a change to a faction the party never heard of names it by its id, in text and --json (review m11-fixes-1 P2-1)",
+    "a change to a faction the party never heard of names it by its id, in text and --json",
     async () => {
       const dir = await campaign();
       await bardoIn(dir, "module", "on", "factions");

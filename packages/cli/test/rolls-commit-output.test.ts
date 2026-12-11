@@ -1,4 +1,4 @@
-// Regression tests for the second M2 review (m2-codex-r2.md) that are not leak scans: those
+// Regression tests for the second review of the second milestone that are not leak scans: those
 // are in leaks-all.test.ts. In-process runs only, so no child process is left behind.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

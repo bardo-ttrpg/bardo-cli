@@ -59,7 +59,7 @@ export interface SimWorld {
   /**
    * How the party knows an entity a rumour names, as plain words every hearer is told: a
    * faction or place by the name the party's view shows (its shown-as until learned), null for
-   * one the party does not know. Absent: nobody is named (review m16 P2-3).
+   * one the party does not know. Absent: nobody is named.
    */
   readonly named?: (id: string) => string | null;
   /** A deep world's polities (with the factions module), which work toward goals as factions do. */

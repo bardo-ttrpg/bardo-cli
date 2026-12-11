@@ -458,7 +458,7 @@ export const FILE_KINDS: readonly FileKind[] = [
     holds: (p) => SESSION.test(p),
     writable: (p) => SESSION.test(p),
     cap: DEFAULT_CAP,
-    // a part never grows past what its readers take (review m16 round 3 F-1)
+    // a part never grows past what its readers take
     validate: (p, t) =>
       utf8Length(t) > MAX_SESSION_LOG_BYTES
         ? refuse("TOO_LARGE", `${p} would be larger than 8 MB.`)

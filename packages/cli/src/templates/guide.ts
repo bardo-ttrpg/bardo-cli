@@ -1005,7 +1005,7 @@ const visibleText = (value: string) => {
  * Markdown or HTML (a link, a tag, a code span, emphasis, a closing `#`), and before the `:` of
  * `://` and the `.` of `www.`, so a renderer does not make a bare web address a link. This is
  * what keeps the campaign name, which bardo.json takes as any one line (validCampaignName),
- * from adding structure to AGENTS.md (review m7 P1-2, m7-fixes-2 P3-4).
+ * from adding structure to AGENTS.md.
  */
 export const markdownText = (value: string) =>
   visibleText(value)

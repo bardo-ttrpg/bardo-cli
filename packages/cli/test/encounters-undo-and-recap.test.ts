@@ -1,6 +1,6 @@
-// M14 review round 1. A player view's undo reply is what its sight of the undone event held: the
-// rolls it showed, the files of whom it saw change (P1-1, P1-2, P2-1). The recap leak check knows
-// a puzzle's solution (P2-2); a public encounter roll reads only what the party knows (P2-3).
+// A player view's undo reply is what its sight of the undone event held: the
+// rolls it showed, the files of whom it saw change. The recap leak check knows
+// a puzzle's solution; a public encounter roll reads only what the party knows.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -29,7 +29,7 @@ const undone = async (dir: string) => {
 };
 
 describe("a player view's undo reply is its own sight of the undone event", () => {
-  it("P1-1: undoing time passing names no encounter check's dice, however many ran", async () => {
+  it("undoing time passing names no encounter check's dice, however many ran", async () => {
     const twin = async (gm: boolean) => {
       const dir = campaign();
       await ok(dir, "module", "on", "encounters");
@@ -79,7 +79,7 @@ describe("a player view's undo reply is its own sight of the undone event", () =
     expect(gm).toEqual(plain.map((v) => v));
   });
 
-  it("P1-2: undoing an NPC's downtime names neither his file nor his dice, whatever they did", async () => {
+  it("undoing an NPC's downtime names neither his file nor his dice, whatever they did", async () => {
     const twin = async (wits: number) => {
       const dir = campaign();
       await ok(dir, "module", "on", "downtime");
@@ -100,7 +100,7 @@ describe("a player view's undo reply is its own sight of the undone event", () =
     expect(high).toEqual(low);
   });
 
-  it("P2-1: a public puzzle links to no secret quest, and its solve's undo names no quest file", async () => {
+  it("a public puzzle links to no secret quest, and its solve's undo names no quest file", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "puzzles");
     await ok(
@@ -154,7 +154,7 @@ describe("a player view's undo reply is its own sight of the undone event", () =
   });
 });
 
-describe("P2-2: the recap leak check knows the puzzles", () => {
+describe("the recap leak check knows the puzzles", () => {
   it("refuses a recap that gives away an unsolved solution or a GM-only puzzle's text", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "puzzles");
@@ -208,7 +208,7 @@ describe("P2-2: the recap leak check knows the puzzles", () => {
   });
 });
 
-describe("P2-3: a public encounter roll reads what the party knows of the place", () => {
+describe("a public encounter roll reads what the party knows of the place", () => {
   it("a terrain set with --gm decides no public roll and is in no refusal", async () => {
     const twin = async (secret: boolean) => {
       const dir = campaign();

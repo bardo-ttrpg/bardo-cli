@@ -102,10 +102,10 @@ export function dueOutOfFight(
 
 /**
  * Why a duration in rounds on `holder` cannot be kept, or null when its holder takes part in the
- * running fight (takesPart). Where the party's views show a fight the holder takes no part in,
- * it says so (`NOT_IN_FIGHT`), with what would bring it in. Where they show none, it is
- * `NO_FIGHT`, the same words whether no fight runs or one runs out of their sight (review
- * m10-fixes-8 P2-1, m10-fixes-9 P2-3). `what` begins the message: "A duration in rounds".
+ * running fight (takesPart). Where the party's views show a fight the holder takes no part in, it
+ * says so (`NOT_IN_FIGHT`), with what would bring it in. Where they show none, it is `NO_FIGHT`,
+ * the same words whether no fight runs or one runs out of their sight. `what` begins the message:
+ * "A duration in rounds".
  */
 export function roundsRefusal(
   holder: Entity,

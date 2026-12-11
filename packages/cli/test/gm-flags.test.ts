@@ -1,4 +1,4 @@
-// Review m10b-sight-log round 1, P3-3: on a command that changes something, --gm means only "the
+// On a command that changes something, --gm means only "the
 // change is the GM's secret; nobody sees it". The flag that only shows the GM's full reply is
 // --gm-reply, and it changes nothing anyone sees. Read-only views keep --gm as their GM view.
 // This lists every command's GM flags, so neither meaning can drift onto the other's commands.
@@ -14,7 +14,7 @@ import { walked } from "./command-tree.ts";
 import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
-describe("--gm and --gm-reply mean one thing each (review m10b P3-3)", () => {
+describe("--gm and --gm-reply mean one thing each", () => {
   const commands = walked();
   it("the list names every command", () => {
     expect([...commands.keys()].sort()).toEqual(Object.keys(GM_FLAGS).sort());
@@ -79,7 +79,7 @@ describe("--gm on a change with no secret form is refused; --gm-reply changes no
   );
 });
 
-describe("profile has no secret form (review m11 P2-3)", () => {
+describe("profile has no secret form", () => {
   it(
     "--gm on a change is refused with the hint and changes nothing; --gm-reply is the GM's reply",
     async () => {

@@ -71,7 +71,7 @@ describe("world-10", () => {
       expect(Object.keys(first).length).toBeGreaterThan(
         Object.keys(before).length,
       );
-      // the seed is not in the party's view, so undo names nothing of it (review m10-fixes-4 P2-1)
+      // the seed is not in the party's view, so undo names nothing of it
       expect(ok("undo").data).toMatchObject({ command: null, hidden: true });
       expect(files()).toEqual(before);
       ok("world", "seed", "--regions", "2", "--seed", "7f3e9c21");
