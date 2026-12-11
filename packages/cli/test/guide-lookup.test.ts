@@ -2,7 +2,14 @@
 import { ERROR_CODES, MODULE_IDS } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
 import { guideTopic } from "../src/templates/guide.ts";
-import { bardoBin, cleanup, copyExample } from "./helpers.ts";
+import {
+  bardoBin,
+  cleanup,
+  copyExample,
+  ENTRY,
+  spawnBounded,
+  tempDir,
+} from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const dirs: string[] = [];
@@ -31,15 +38,29 @@ describe("bardo guide errors <CODE>", () => {
     "matches the table's line for every code",
     () => {
       const table = guideTopic("errors", MODULE_IDS) ?? "";
+      const empty = tempDir();
+      dirs.push(empty);
       for (const [code, [, text]] of Object.entries(ERROR_CODES)) {
-        const r = bardoBin(example(), ["guide", "errors", code]);
-        expect(r.code, code).toBe(0);
+        const r = spawnBounded(
+          process.execPath,
+          [ENTRY, "guide", "errors", code],
+          {
+            cwd: empty,
+          },
+        );
+        expect(r.status, `${code}: ${r.stderr}`).toBe(0);
         expect(r.stdout, code).toContain(text);
         expect(table, code).toContain(text.replace(/\|/g, "\\|"));
       }
     },
     120_000 * SLOW,
   );
+  it("takes a code in any case", () => {
+    const upper = bardoBin(example(), ["guide", "errors", "PAUSED"]);
+    const lower = bardoBin(example(), ["guide", "errors", "paused"]);
+    expect(lower.code).toBe(0);
+    expect(lower.stdout).toBe(upper.stdout);
+  });
   it("refuses a code Bardo has none of, and a code on another topic", () => {
     const dir = example();
     const none = bardoBin(dir, ["guide", "errors", "NOPE", "--json"]);

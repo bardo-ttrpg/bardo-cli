@@ -627,7 +627,7 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
     `| \`bardo set <id> key=value... [--secret] [--unset <key>]... [--reveal <key>]... [--gm] [--reason] [--gm-reply]\` | Set, change, unset or reveal facts after creation; whoever is there sees the open changes. |`,
     `| \`bardo bond <holder> <toward\\|party> <attitude\\|+n\\|-n> [--note "<note>"] [--clear-note] [--reason] [--gm] [--gm-reply]\` / \`bardo bond <holder> [<toward>] [--as <character> \\| --gm]\` | How someone feels about someone, hostile to devoted; whoever is there sees it change. Their bonds as the view knows them. |`,
     `| \`bardo profile <id> [--personality] [--motive] [--goal] [--fear] [--voice] [--resources] [--methods] [--clear <field>]... [--gm-reply]\` / \`bardo profile <id> [--gm]\` | How you play someone: an NPC's or a faction's is yours alone (\`--gm\` shows it); a party character's is the party's. A change takes no \`--gm\`. |`,
-    `| \`bardo clock add "<name>" <segments> [--id <id>] [--quest <q>] [--faction <f>] [--thread <t>] [--every <duration>] [--npc <id> [--toward <place>]] [--gm]\` | A progress clock of ${MIN_SEGMENTS} to ${MAX_SEGMENTS} segments; \`--every\` ticks it as time passes (a countdown); \`--gm\` makes it yours alone. |`,
+    `| \`bardo clock add "<name>" <segments> [--id <id>] [--quest <q>] [--faction <f>] [--thread <t>] [--every <duration>]${m("simulation") ? " [--npc <id> [--toward <place>]]" : ""} [--gm]\` | A progress clock of ${MIN_SEGMENTS} to ${MAX_SEGMENTS} segments; \`--every\` ticks it as time passes (a countdown); \`--gm\` makes it yours alone.${m("simulation") ? " `--npc` (needs `--gm`) is an NPC's personal clock toward their goal, `--toward` the place it is about." : ""} |`,
     `| \`bardo clock tick <id> [<n>] [--reason] [--gm] [--gm-reply]\` / \`bardo clock remove <id>\` | Tick a clock (\`-1\` takes one back; a full clock refuses); remove it. |`,
     `| \`bardo clock [--as <character> \\| --gm]\` / \`bardo clock show <id> [--as <character>] [--gm]\` | The clocks the view knows of, near full first; one clock. |`,
     `| \`bardo give <thing> --to <id> [--count <n>] [--force --reason] [--gm-reply]\` / \`--into <container>\` / \`--out-of <container> [--to <id>]\` | Hand a thing over, put it down at a place, or put it in or take it out of a container; \`--count\` splits a stack; witnesses learn it. |`,
@@ -675,10 +675,12 @@ ${rows.join("\n")}`;
 
 /** One code's line of the errors topic, or null for a code Bardo has none of. */
 export const errorRow = (code: string) => {
-  const entry = Object.entries(ERROR_CODES).find(([c]) => c === code);
+  const entry = Object.entries(ERROR_CODES).find(
+    ([c]) => c === code.toUpperCase(),
+  );
   if (entry === undefined) return null;
-  const [, [kind, text]] = entry;
-  return `# bardo guide errors ${code}\n\n\`${code}\` (exit ${EXIT_CODES[kind]}): ${text}\n`;
+  const [name, [kind, text]] = entry;
+  return `# bardo guide errors ${name}\n\n\`${name}\` (exit ${EXIT_CODES[kind]}): ${text}\n`;
 };
 
 export const role =
