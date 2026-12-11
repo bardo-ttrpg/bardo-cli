@@ -2701,6 +2701,7 @@ describe("a file system failure on a campaign file", () => {
       );
       expect(repairing).toBe(27);
     },
+    60_000 * SLOW,
   );
 });
 

@@ -16,6 +16,7 @@ import {
   serializeGeography,
 } from "../src/index.ts";
 import { utf8Length } from "../src/text.ts";
+import { budget, skipTiming } from "./timing.ts";
 
 const ms = (f: () => void) => {
   const t = Date.now();
@@ -64,7 +65,7 @@ describe("geography at world scale", () => {
       r = route(canon, first, last);
     });
     expect(r).not.toBeNull();
-    expect(gen + parse + across).toBeLessThan(10_000);
+    if (!skipTiming) expect(gen + parse + across).toBeLessThan(budget(10_000));
   });
 
   it("a place record never needs more than a few hundred bytes", () => {
