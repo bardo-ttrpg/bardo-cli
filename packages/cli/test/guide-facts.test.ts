@@ -30,6 +30,8 @@ describe("limits come from the constants that enforce them (#183)", () => {
       /\(at most 30\)/,
       /up to 60 characters/,
       /\b2 to 12\b/,
+      /at most 30 of them/,
+      /and 100 days/,
     ])
       expect(SOURCE).not.toMatch(literal);
   });
@@ -41,6 +43,7 @@ describe("limits come from the constants that enforce them (#183)", () => {
       "(at most 30)",
       "up to 60 characters",
       "2 to 12 segments",
+      "at most 30 of them and 100 days",
     ])
       expect(g, s).toContain(s);
   });
@@ -95,10 +98,10 @@ describe("a paused game (#182)", () => {
   it("the core and the safety topic name the same exceptions", () => {
     const line = core.split("\n").find((l) => l.startsWith("- `PAUSED`")) ?? "";
     expect(line).toContain(
-      `every change but \`undo\`, \`limits\`, \`resume\`, ${upkeep} refuses`,
+      `every change but \`undo\`, \`limits\`, \`pause\`, \`resume\`, ${upkeep} refuses`,
     );
     expect(safety).toContain(
-      `every change but \`undo\`, \`limits\`, \`resume\`, ${upkeep} refuses`,
+      `every change but \`undo\`, \`limits\`, \`pause\`, \`resume\`, ${upkeep} refuses`,
     );
   });
   it("those are the events a pause lets through", () => {
@@ -161,5 +164,18 @@ describe("the core names no module command (#180)", () => {
         "sell",
       ])
         expect(g, c).not.toMatch(bare(c));
+  });
+});
+
+describe("the secrets lists come from the commands (#180)", () => {
+  it("the core names the core's secret changes, the topic every one that is on", () => {
+    const core = agentsGuide("X", []);
+    expect(core).toContain("(`bardo roll <dice> --gm`)");
+    for (const c of ["roll", "table roll", "record", "set", "thread add"])
+      expect(core, c).toContain(`\`${c}\``);
+    const all = guideTopic("secrets", MODULE_IDS) ?? "";
+    for (const c of ["item roll", "puzzle add", "faction join", "exit", "bond"])
+      expect(all, c).toContain(`\`${c}\``);
+    expect(guideTopic("secrets", []) ?? "").not.toContain("`item roll`");
   });
 });

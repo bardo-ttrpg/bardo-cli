@@ -1,8 +1,9 @@
 [
   "Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo.",
   "Never reveal `## GM only` material, `secret:` facts, or a name the party has not learned.",
-  "On a command that changes something, `--gm` means only that the change is your secret and nobody sees it, and `--gm-reply` gives the whole reply of a change.",
-  "A command takes each only where its row in `bardo guide commands` shows it (`bardo <command> --help` too).",
+  "On a command that changes something, `--gm` means only that the change is your secret and nobody sees it (`thread add`, `roll`, `table roll`, `set`, `record`), and `--gm-reply` gives the whole reply of a change.",
+  "A command takes each only where its row in `bardo guide commands` shows it (`bardo guide secrets` lists them).",
+  "the other changes take no `--gm`.",
   "`--gm-reply` changes nothing anyone sees, so `bardo condition <npc> add poisoned --gm-reply` in front of the party is a condition they see.",
   "Add `--gm` only when you need hidden material to adjudicate (`--gm --as <npc>` shows what an NPC knows), and never quote `--gm` or `--gm-reply` output to the player.",
   "Until the party learns an NPC's name, refer to it only by its `shown_as`, including in rule explanations, tables and asides.",
