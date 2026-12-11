@@ -51,12 +51,36 @@ describe("the MCP server's release", () => {
     expect(jobs.map((j) => j.slice(0, j.indexOf(":")))).toEqual([
       "npm",
       "mcpb",
+      "latest",
     ]);
     expect(jobs[0]).toMatch(
       /permissions:\n {6}contents: read\n {6}id-token: write\n/,
     );
     expect(jobs[1]).toMatch(/permissions:\n {6}contents: write\n/);
     expect(jobs[1]).not.toMatch(/id-token/);
+    expect(jobs[2]).toMatch(/permissions:\n {6}contents: write\n/);
+    expect(jobs[2]).not.toMatch(/id-token/);
+  });
+  it("makes the release the latest only after npm, bardo.mcpb and every standalone archive exist, and makes it no earlier", () => {
+    const latest = WORKFLOW.slice(WORKFLOW.indexOf("\n  latest:"));
+    expect(latest).toMatch(/needs: \[npm, mcpb\]\n/);
+    expect(latest).toContain("SHA256SUMS");
+    expect(latest).toContain("bardo.mcpb");
+    expect(latest).toContain(
+      "linux-x64|linux-arm64|darwin-arm64|darwin-x64|win32-x64",
+    );
+    expect(latest).toContain('gh release edit "$GITHUB_REF_NAME" --latest');
+    expect(latest.indexOf("grep -cE")).toBeLessThan(latest.indexOf("--latest"));
+    expect(latest).toMatch(/\n {10}exit 1\n$/);
+    // a release made before then is never the latest, in either workflow that makes one
+    const STANDALONE = read(".github/workflows/standalone.yml");
+    for (const w of [WORKFLOW, STANDALONE]) {
+      const creates = w.match(/gh release create [^\n]*/g) ?? [];
+      expect(creates).toHaveLength(1);
+      expect(creates[0]).toContain("--latest=false");
+      expect(creates[0]).not.toMatch(/--latest(?!=false)/);
+    }
+    expect(STANDALONE).not.toMatch(/--latest\b(?!=false)/);
   });
   it("checks the tag and the server before it publishes, and verifies the publisher it downloads", () => {
     const order = [
@@ -92,6 +116,32 @@ describe("the MCP server's release", () => {
     ].map((s) => mcpb.indexOf(s));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+  it("attaches nothing to a release, in either workflow, before ci-ok passed on the tagged commit", () => {
+    const STANDALONE = read(".github/workflows/standalone.yml");
+    const gate = "bash packages/cli/scripts/ci-passed.sh";
+    const release = STANDALONE.slice(STANDALONE.indexOf("\n  release:"));
+    const mcpb = WORKFLOW.slice(
+      WORKFLOW.indexOf("\n  mcpb:"),
+      WORKFLOW.indexOf("\n  latest:"),
+    );
+    for (const job of [release, mcpb]) {
+      expect(job).toMatch(
+        /permissions:\n {6}contents: write\n {6}checks: read\n/,
+      );
+      expect(job.indexOf(gate)).toBeGreaterThan(0);
+      expect(job.indexOf(gate)).toBeLessThan(job.indexOf("gh release"));
+    }
+  });
+  it("waits for the CLI on npm longer than Publish waits for CI, with room for its build", () => {
+    const wait = Number(
+      /seq 1 (\d+)/.exec(read("packages/cli/scripts/ci-passed.sh"))?.[1],
+    );
+    const npm = WORKFLOW.slice(0, WORKFLOW.indexOf("\n  mcpb:"));
+    const here = Number(
+      /seq 1 (\d+)/.exec(npm.slice(npm.indexOf("is on npm")))?.[1],
+    );
+    expect(here).toBeGreaterThanOrEqual(wait + 15);
   });
   it("pins every action to the commit SHA CI uses", () => {
     const used = pins(WORKFLOW);
