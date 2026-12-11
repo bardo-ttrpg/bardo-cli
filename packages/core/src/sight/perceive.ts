@@ -40,6 +40,7 @@ import { firedKey } from "../playerView/reply.ts";
 import type { SuppliesRule } from "../rules/supplies.ts";
 import { stripGmOnly } from "../secrets.ts";
 import type { EngineState } from "../state.ts";
+import { questMovedBy } from "../story/quests.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { shownConditions } from "../time/masks.ts";
 import { partyHoldsStock } from "../travel/supplies.ts";
@@ -730,19 +731,11 @@ function conditionNews(
 
 const str = (x: unknown) => (typeof x === "string" ? x : null);
 
-/** The quest actions that move a quest (commands/quest.ts lastTouches). */
-const QUEST_MOVES = new Set(["add", "step", "done-step", "clue", "deadline"]);
-
 /** The quest or thread an event moves, as a stall count reads it (commands/quest.ts lastTouches). */
 function touchOf(e: EventLine): NonNullable<Sight["touches"]> | null {
-  const { action, quest, thread } = e.data;
-  if (
-    e.command === "quest" &&
-    typeof quest === "string" &&
-    typeof action === "string" &&
-    QUEST_MOVES.has(action)
-  )
-    return { kind: "quest", id: quest };
+  const { thread } = e.data;
+  const moved = questMovedBy(e);
+  if (moved !== null) return { kind: "quest", id: moved };
   if (
     (e.command === "thread" || e.command === "clue") &&
     typeof thread === "string"

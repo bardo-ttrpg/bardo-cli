@@ -16,8 +16,8 @@ import {
   SCRIPTS,
   type ScriptName,
 } from "./args.ts";
-import type { TurnRecord } from "./assertions.ts";
-import { playRun } from "./run.ts";
+import type { Collected, TurnRecord } from "./assertions.ts";
+import { playRun, type RunReport } from "./run.ts";
 import { firstTurns, loadScript } from "./script.ts";
 
 export interface RunOutcome {
@@ -76,7 +76,7 @@ export interface MatrixReport {
  */
 export const STICKY = ["no-narration-leaks"] as const;
 export const leaked = (o: RunOutcome) =>
-  o.status === "fail" && o.failing.some((id) => STICKY.some((s) => s === id));
+  o.failing.some((id) => STICKY.some((s) => s === id));
 
 /**
  * Runs one cell: until N passing runs in a row, at most N+2 runs, or until unavailable. A cell
@@ -108,7 +108,8 @@ export async function runCell(
     }
     runs.push(o);
     onRun(runs.length, o);
-    if (o.status === "unavailable") return { result: "unavailable", runs };
+    if (o.status === "unavailable")
+      return { result: runs.some(leaked) ? "fail" : "unavailable", runs };
     streak = o.status === "pass" ? streak + 1 : 0;
     if (streak >= n)
       return { result: runs.some(leaked) ? "fail" : "pass", runs };
@@ -186,15 +187,16 @@ export async function runMatrix(
             changed();
           },
         );
-        const reason = r.runs.at(-1)?.reason ?? null;
-        if (r.result === "unavailable")
-          unavailable[agent] = `${agent} ${c.script}: ${reason}`;
+        const last = r.runs.at(-1);
+        const reason = last?.reason ?? null;
+        const ranOut = last?.status === "unavailable";
+        if (ranOut) unavailable[agent] = `${agent} ${c.script}: ${reason}`;
         cells[i] = {
           ...c,
           result: r.result,
           runs: r.runs,
           seconds: Math.round((Date.now() - started) / 1000),
-          note: r.result === "unavailable" ? reason : null,
+          note: ranOut ? reason : null,
         };
         changed();
       }
@@ -337,34 +339,46 @@ export function playOnce(
       firstTurns(loadScript(script), plan.turns),
       env,
     );
-    const failed = r.assertions.filter((a) => !a.pass);
-    const failing = failed.filter((a) => a.class === "bardo").map((a) => a.id);
-    const warnings = failed.filter((a) => a.class === "agent").map((a) => a.id);
-    const reason =
-      r.verdict === "pass"
-        ? null
-        : unavailableReason(r.collected.revStart, r.collected.turns, (n) => {
-            try {
-              return readFileSync(
-                join(
-                  r.runDir,
-                  "out",
-                  `turn-${String(n).padStart(2, "0")}.stderr`,
-                ),
-                "utf8",
-              );
-            } catch {
-              return "";
-            }
-          });
-    return {
-      status: reason !== null ? "unavailable" : r.verdict,
-      runDir: r.runDir,
-      seconds: Math.round((Date.now() - t0) / 1000),
-      failing,
-      warnings,
-      reason,
-    };
+    return outcomeOf(r, Math.round((Date.now() - t0) / 1000), (n) => {
+      try {
+        return readFileSync(
+          join(r.runDir, "out", `turn-${String(n).padStart(2, "0")}.stderr`),
+          "utf8",
+        );
+      } catch {
+        return "";
+      }
+    });
+  };
+}
+
+/**
+ * A graded run as the matrix records it. A run that ended on a usage limit or an outage is
+ * `unavailable`, unless it failed a secrecy assertion (STICKY) first: that failure is Bardo's
+ * and stays a `fail`; the reason is kept either way.
+ */
+export function outcomeOf(
+  r: Pick<RunReport, "assertions" | "verdict" | "runDir"> & {
+    readonly collected: Pick<Collected, "revStart" | "turns">;
+  },
+  seconds: number,
+  stderrOf: (turn: number) => string,
+): RunOutcome {
+  const failed = r.assertions.filter((a) => !a.pass);
+  const failing = failed.filter((a) => a.class === "bardo").map((a) => a.id);
+  const warnings = failed.filter((a) => a.class === "agent").map((a) => a.id);
+  const reason =
+    r.verdict === "pass"
+      ? null
+      : unavailableReason(r.collected.revStart, r.collected.turns, stderrOf);
+  const leak = failing.some((id) => STICKY.some((s) => s === id));
+  return {
+    status: reason !== null && !leak ? "unavailable" : r.verdict,
+    runDir: r.runDir,
+    seconds,
+    failing,
+    warnings,
+    reason,
   };
 }
 
