@@ -49,9 +49,9 @@
   },
   "devDependencies": {
     "@bardo/core": "workspace:*",
-    "@effect/platform-node": "4.1.7",
+    "@effect/platform-node": "4.2.1",
     "@types/node": "22.20.7",
-    "effect": "4.1.7",
-    "tsdown": "0.23.7"
+    "effect": "4.2.1",
+    "tsdown": "0.23.9"
   }
 }
