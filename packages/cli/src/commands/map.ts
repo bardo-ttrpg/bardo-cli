@@ -1,4 +1,4 @@
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   mapSvg,
   mapText,
@@ -14,6 +14,7 @@ import {
   containmentOf,
   isLink,
   isNonFile,
+  isUnder,
   readBounded,
   realPathOf,
 } from "../files.ts";
@@ -65,6 +66,21 @@ const svgTarget = (root: string, path: string) => {
     return no(`has a file, “${c.at}”, where a folder should be.`);
   if (c.kind === "outside")
     return no("leads out of the campaign folder through a link.");
+  let dir = dirname(full);
+  let real = realPathOf(dir);
+  while (real === "missing" && dir !== dirname(dir)) {
+    dir = dirname(dir);
+    real = realPathOf(dir);
+  }
+  const bardo = join(realRoot, ".bardo");
+  const folded = (p: string) =>
+    process.platform === "win32" ? p.toLowerCase() : p;
+  if (
+    real !== "missing" &&
+    real !== "unresolved" &&
+    isUnder(folded(bardo), folded(real))
+  )
+    return no("is not a .svg file inside the campaign folder.");
   if (isLink(full))
     return no("is a link: Bardo writes the picture only to a plain file.");
   if (isNonFile(full)) return no("is a folder, not a .svg file.");

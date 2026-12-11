@@ -65,6 +65,14 @@ const uses = [
 ];
 
 describe.each(uses)("$name", ({ setup, run }) => {
+  it("reads a file given by a link to a regular file", () => {
+    const dir = setup();
+    const o = outside();
+    writeFileSync(join(o, "t.txt"), "They rested by the ford.");
+    symlinkSync(join(o, "t.txt"), join(o, "l.txt"));
+    expect(run(dir, join(o, "l.txt")).code).toBe(0);
+  });
+
   it("reads a normal file", () => {
     const dir = setup();
     const f = join(outside(), "t.txt");
@@ -113,6 +121,13 @@ describe("map --svg", () => {
     expect(svgOf(dir, "maps/a.svg").code).toBe(0);
     expect(readFileSync(join(dir, "maps/a.svg"), "utf8")).toMatch(/^<svg /);
     expect(readdirSync(join(dir, "maps"))).toEqual(["a.svg"]);
+  });
+
+  it("refuses a folder that is a link into .bardo/", () => {
+    const dir = campaign("exploration");
+    symlinkSync(join(dir, ".bardo"), join(dir, "bl"), "dir");
+    expect(codeOf(svgOf(dir, "bl/x.svg")).code).toBe("NOT_SVG");
+    expect(existsSync(join(dir, ".bardo/x.svg"))).toBe(false);
   });
 
   it("refuses a link out, a link as the file, a folder, a file under a file and a pipe", () => {

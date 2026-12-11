@@ -586,7 +586,7 @@ const MAX_TEXT_FILE_BYTES = 1024 * 1024;
 /** The text of the regular file at `path`, or a USAGE refusal naming `what` (a pipe, a folder, a device or a file over 1 MiB included). */
 export const readTextFile = (path: string, what: string) =>
   Effect.try({
-    try: () => readBounded(path, MAX_TEXT_FILE_BYTES, false),
+    try: () => readBounded(path, MAX_TEXT_FILE_BYTES, false, true),
     catch: () =>
       bardoError(
         "USAGE",
