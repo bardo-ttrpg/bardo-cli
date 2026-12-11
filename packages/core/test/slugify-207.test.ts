@@ -95,28 +95,75 @@ describe("idRevealsName is never weaker than it was (#207)", () => {
       idRevealsName({ id: "soren", name: "Soren", shownAs: "Søren" }),
     ).toBe(true);
   });
-  it("is true whenever the old logic was true", () => {
-    const text = fc.string({
-      unit: fc.constantFrom(..."abcsoréøþß -_Æ".split("")),
-      maxLength: 12,
-    });
+  it("is true whenever the old logic was true, and that happens often", () => {
+    const WORDS = [
+      "Søren",
+      "Soren",
+      "Þór",
+      "Thor",
+      "Straße",
+      "Strasse",
+      "Łukasz",
+      "Lukasz",
+      "Æsir",
+      "Aesir",
+      "Ødegaard",
+      "Odegaard",
+      "Đorđe",
+      "Dorde",
+      "Œuvre",
+      "Oeuvre",
+      "ẞ",
+      "Ħal",
+      "Hal",
+      "Ðor",
+      "Mara",
+      "Vell",
+      "the",
+      "a",
+    ];
+    const cased = fc.oneof(
+      fc.constantFrom(...WORDS),
+      fc.constantFrom(...WORDS).map((w) => w.toUpperCase()),
+      fc.constantFrom(...WORDS).map((w) => w.toLowerCase()),
+    );
+    const phrase = fc
+      .array(cased, { minLength: 1, maxLength: 3 })
+      .map((w) => w.join(" "));
+    const unrelated = fc.constantFrom("hooded-pilgrim", "x", "wren", "mara");
+    let total = 0;
+    let old = 0;
     fc.assert(
       fc.property(
-        text,
-        text,
-        fc.option(text, { nil: undefined }),
-        text,
-        (id, name, shownAs, alias) => {
+        phrase,
+        fc.option(phrase, { nil: undefined }),
+        fc.array(phrase, { maxLength: 1 }),
+        fc.nat(5),
+        fc.nat(5),
+        unrelated,
+        (name, shownAs, aliases, pick, from, other) => {
+          const slugs = [name, ...aliases].flatMap((n) =>
+            [slugify(n), slugifyUnspelled(n)].flatMap((x) =>
+              (x ?? "").split("-"),
+            ),
+          );
+          const id =
+            pick === 5 ? other : (slugs[(pick + from) % slugs.length] ?? other);
           const h = {
             id,
             name,
+            aliases,
             ...(shownAs === undefined ? {} : { shownAs }),
-            aliases: [alias],
           };
-          if (oldReveals(h)) expect(idRevealsName(h)).toBe(true);
+          total++;
+          if (oldReveals(h)) {
+            old++;
+            expect(idRevealsName(h)).toBe(true);
+          }
         },
       ),
       { numRuns: 3000 },
     );
+    expect(old / total).toBeGreaterThan(0.1);
   });
 });
