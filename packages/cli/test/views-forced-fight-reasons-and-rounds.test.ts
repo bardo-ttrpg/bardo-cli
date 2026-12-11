@@ -264,7 +264,9 @@ describe("the guide says what a reason shows", () => {
     expect(guide).toContain(
       "The reason is for you alone: no player view shows it",
     );
-    expect(guide).toContain("join [--side] [--reason] [--force --reason]");
+    expect(guide).toContain(
+      "join <id> [--after <id>] [--side] [--force --reason]",
+    );
   });
 });
 
