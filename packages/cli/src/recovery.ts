@@ -131,10 +131,10 @@ export const recoveryOf = (deps: {
       if (conflicts.length && !(keepEdits && !logTaken))
         return yield* bardoError(
           "RECOVERY_CONFLICT",
-          `The unfinished command ${j.seq} would overwrite changes made since it stopped in ${showPaths ? conflicts.join(", ") : `${conflicts.length} file${conflicts.length === 1 ? "" : "s"}`}.`,
+          `The unfinished command ${j.seq} would overwrite changes made since it stopped in ${showPaths ? conflicts.join(", ") : logTaken ? EVENTS : `${conflicts.length} file${conflicts.length === 1 ? "" : "s"}`}.`,
           logTaken
-            ? "Another command took its number. Remove .bardo/pending.json by hand and run bardo check. bardo check --gm names the files (GM information: never show it to the player)."
-            : "Run bardo check --fix: it finishes the stopped command and keeps your edits of those files, so they will not hold what the command changed in them; it lists each such file and how to put the change right, and bardo check --accept then adopts the files. To keep the command's version of a file instead, put back the text the file had before your edit, then run any command. Do not remove .bardo/pending.json by hand: the stopped command's event is in it. bardo check --gm names the files (GM information: never show it to the player).",
+            ? "Another command took its number. Remove .bardo/pending.json by hand and run bardo check. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player)."
+            : "Run bardo check --fix: it finishes the stopped command and keeps your edits of those files, so they will not hold what the command changed in them; it lists each such file and how to put the change right, and bardo check --accept then adopts the files. To keep the command's version of a file instead, put back the text the file had before your edit, then run any command. Do not remove .bardo/pending.json by hand: the stopped command's event is in it. To find the files, run bardo check --gm to see real file paths (GM information: never show it to the player).",
         );
       return conflicts;
     });
