@@ -19,6 +19,6 @@
 
 ## Tests
 
-- `test/` is mostly process tests: they run the test build, `dist-test/`, so run `pnpm build` first, then `pnpm exec vitest run packages/cli/test/<file>`.
+- `test/` is mostly process tests: they run the test build, `dist-test/`, and a run with no build, or one older than the sources, fails naming `pnpm build` (`test/build-fresh.ts`): build, then `pnpm exec vitest run packages/cli/test/<file>`.
 - `test/noninterference-*.test.ts` are the secrecy properties: two games that differ only in what is hidden give every player view the same output. They take most of the test time, and CI runs them as jobs of their own.
 - `test/helpers.ts` holds the shared helpers; `test/slow.ts` scales timeouts for slow machines.
