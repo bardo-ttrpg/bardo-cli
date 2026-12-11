@@ -22,6 +22,7 @@ import fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { coreHardRules } from "../../cli/src/templates/guide.ts";
 import { SLOW } from "../../cli/test/slow.ts";
+import { budget } from "../../core/test/timing.ts";
 import pkg from "../package.json" with { type: "json" };
 import {
   bardoServer,
@@ -134,7 +135,9 @@ setInterval(() => undefined, 1000);
       );
       const started = Date.now();
       const slow = await run(["quiet"], own, fake, 300);
-      expect(Date.now() - started).toBeLessThan(300 + KILL_AFTER_MS + 3000);
+      expect(Date.now() - started).toBeLessThan(
+        budget(300 + KILL_AFTER_MS + 3000),
+      );
       expect(slow.code).toBe(1);
       expect(slow.stderr).toContain("The server stopped this bardo command");
       const loud = await run(["loud"], own, fake, 300);
