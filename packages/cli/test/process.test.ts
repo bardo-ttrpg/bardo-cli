@@ -410,6 +410,8 @@ describe("a stopped command's file, in a party view (#213)", () => {
     [["time", "--json"]],
     [["check"]],
     [["check", "--json"]],
+    [["check", "--accept"]],
+    [["check", "--accept", "--json"]],
     [["check", "--fix"]],
     [["check", "--fix", "--json"]],
   ])(
