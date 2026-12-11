@@ -28,6 +28,7 @@ import { Command } from "effect/cli";
 import { emission } from "../src/boundary.ts";
 import { command } from "../src/commands.ts";
 import { invocationOf } from "../src/typed.ts";
+import { underStryker } from "./stryker.ts";
 
 export const BIN = fileURLToPath(
   new URL("../dist-test/bardo.mjs", import.meta.url),
@@ -41,8 +42,7 @@ export const ENTRY = existsSync(BIN) ? BIN : SRC;
 export const EXAMPLE = fileURLToPath(
   new URL("../../../examples/test-campaign", import.meta.url),
 );
-export const noBinUnderStryker =
-  !existsSync(BIN) && process.env.STRYKER_MUTATOR_WORKER !== undefined;
+export const noBinUnderStryker = !existsSync(BIN) && underStryker;
 
 /** This process's PID namespace, which a lock records beside the host (none off Linux). */
 export const PID_NS = (() => {

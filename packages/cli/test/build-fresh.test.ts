@@ -53,10 +53,10 @@ describe("the build freshness check", () => {
     ).toBeUndefined();
   });
 
-  it("asks for no build for a core test, and one for a cli test", () => {
+  it("asks for no build for a core test, and the test and published bundles for a cli test", () => {
     expect(buildsFor("/r/packages/core/test/a.test.ts")).toEqual([]);
     expect(problemsFor(["/r/packages/core/test/a.test.ts"])).toEqual([]);
-    expect(buildsFor("/r/packages/cli/test/a.test.ts")).toHaveLength(1);
+    expect(buildsFor("/r/packages/cli/test/a.test.ts")).toHaveLength(2);
     expect(buildsFor("/r/packages/mcp/test/a.test.ts")).toHaveLength(2);
     expect(buildsFor("/r/tools/playtest/test/a.test.ts")).toHaveLength(1);
   });

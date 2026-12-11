@@ -5,6 +5,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { underStryker } from "./stryker.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 
@@ -41,12 +42,14 @@ const CLI = [
   ...CORE,
   join(ROOT, "packages/cli/src"),
   join(ROOT, "packages/cli/tsdown.config.ts"),
+  join(ROOT, "packages/cli/package.json"),
   join(ROOT, "packages/cli/scripts"),
 ];
 const MCP = [
   ...CLI,
   join(ROOT, "packages/mcp/src"),
   join(ROOT, "packages/mcp/tsdown.config.ts"),
+  join(ROOT, "packages/mcp/package.json"),
 ];
 
 const TEST_BUNDLE = join(ROOT, "packages/cli/dist-test/bardo.mjs");
@@ -58,7 +61,10 @@ export const buildsFor = (file: string) => {
   const posix = file.replaceAll(sep, "/");
   const under = (dir: string) => posix.includes(`/${dir}/`);
   if (under("packages/cli/test"))
-    return [{ output: TEST_BUNDLE, sources: CLI }];
+    return [
+      { output: TEST_BUNDLE, sources: CLI },
+      { output: CLI_BUNDLE, sources: CLI },
+    ];
   if (under("tools/playtest/test"))
     return [{ output: CLI_BUNDLE, sources: CLI }];
   if (under("packages/mcp/test"))
@@ -83,16 +89,10 @@ export const problemsFor = (files: readonly string[]): string[] => {
   return problems;
 };
 
-// Stryker runs the tests in a sandbox whose sources it has rewritten and whose builds it did not
-// copy; the tests there fall back to the sources.
-const underStryker = (): boolean =>
-  process.env.STRYKER_MUTATOR_WORKER !== undefined ||
-  ROOT.includes(".stryker-tmp");
-
 export default (project: {
   vitest: { state: { getPaths: () => string[] } };
 }) => {
-  if (underStryker()) return;
+  if (underStryker) return;
   const problems = problemsFor(project.vitest.state.getPaths());
   if (problems.length > 0) throw new Error(problems.join("\n"));
 };
