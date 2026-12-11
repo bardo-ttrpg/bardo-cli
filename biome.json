@@ -116,6 +116,36 @@
       }
     },
     {
+      "includes": ["packages/cli/src/commands/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:fs": "A command does not touch files itself: read through readTextFile (src/commands/shared.ts) or the store, write through the store or src/files.ts. init.ts alone is excepted, as it makes the campaign before a store exists.",
+                  "node:fs/promises": "A command does not touch files itself: read through readTextFile (src/commands/shared.ts) or the store, write through the store or src/files.ts. init.ts alone is excepted, as it makes the campaign before a store exists.",
+                  "fs": "A command does not touch files itself: read through readTextFile (src/commands/shared.ts) or the store, write through the store or src/files.ts. init.ts alone is excepted, as it makes the campaign before a store exists.",
+                  "fs/promises": "A command does not touch files itself: read through readTextFile (src/commands/shared.ts) or the store, write through the store or src/files.ts. init.ts alone is excepted, as it makes the campaign before a store exists.",
+                  "effect": {
+                    "importNames": ["FileSystem"],
+                    "message": "A command does not touch files itself: read through readTextFile (src/commands/shared.ts) or the store, write through the store or src/files.ts. init.ts alone is excepted, as it makes the campaign before a store exists."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/src/commands/init.ts"],
+      "linter": {
+        "rules": { "style": { "noRestrictedImports": "off" } }
+      }
+    },
+    {
       "includes": ["packages/*/test/**", "tools/*/test/**"],
       "linter": {
         "rules": {

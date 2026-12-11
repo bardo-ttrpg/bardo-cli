@@ -898,8 +898,8 @@ describe("review r2 R1: nothing reaches the terminal without passing the one bou
     expect(leaked(outs, SISTER)).toEqual([]);
     const r = await bardoIn(dir, "time", "--json");
     expect(r.json?.error).toMatchObject({ code: "RECOVERY_CONFLICT" });
-    // The conflicting file is still named, as the party may see it.
-    expect(JSON.stringify(r.json)).toMatch(/npcs\//);
+    // No file is named in a party view: a path may hold a hidden name.
+    expect(JSON.stringify(r.json)).not.toMatch(/npcs\//);
   });
 
   it("a recovery error without a safe party view keeps only its code and a generic message", async () => {

@@ -14,6 +14,7 @@ import {
   validateGraph,
   withProposal,
 } from "../src/index.ts";
+import { budget, fastest, skipTiming } from "./timing.ts";
 
 const dna = (seed = "ember-coast", v = 1): WorldDna => ({
   seed,
@@ -526,14 +527,14 @@ describe("route against an independent oracle", () => {
             stages: 1 + ((x + y) % 5),
           };
       }
-    const started = Date.now();
-    const r = route(
-      { places, links, noLink: [] },
-      name(0, 0),
-      name(n - 1, n - 1),
-    );
+    const canon = { places, links, noLink: [] };
+    const r = route(canon, name(0, 0), name(n - 1, n - 1));
     expect(r?.stages).toBe(319);
-    expect(Date.now() - started).toBeLessThan(1500); // measured ~100 ms; generous for slow machines
+    // measured ~100 ms; generous for slow machines
+    if (!skipTiming)
+      expect(
+        fastest(() => route(canon, name(0, 0), name(n - 1, n - 1))),
+      ).toBeLessThan(budget(1500));
   });
 });
 

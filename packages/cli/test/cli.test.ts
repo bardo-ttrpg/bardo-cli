@@ -540,6 +540,24 @@ describe("errors and envelopes", () => {
     );
     expect(result).toMatchObject({ code: "STALE" });
   });
+  it("refuses a commit that decides from a log or state read before the lock, once they moved (#196)", async () => {
+    for (const read of ["logs", "state"] as const) {
+      const dir = campaign();
+      const result = await Effect.runPromise(
+        Effect.gen(function* () {
+          const store = yield* openStore(dir);
+          yield* store[read];
+          expect(
+            (yield* Effect.promise(() => bardoIn(dir, "roll", "1d6"))).code,
+          ).toBe(0);
+          return yield* store
+            .commit(() => ({ noop: true as const, output: null }))
+            .pipe(Effect.flip);
+        }).pipe(Effect.provide(NodeServices.layer)),
+      );
+      expect(result).toMatchObject({ code: "STALE" });
+    }
+  });
 });
 
 describe("hand edits", () => {

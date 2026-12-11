@@ -9,7 +9,7 @@ import {
 } from "../src/commands/puzzle.ts";
 import { isRefusal } from "../src/errors.ts";
 import { defaultEngine, readableEngine } from "../src/state.ts";
-import { puzzleAnswer, solves } from "../src/story/puzzles.ts";
+import { MAX_ATTEMPTS, puzzleAnswer, solves } from "../src/story/puzzles.ts";
 import type { CommitContext } from "../src/world.ts";
 
 const ctx = (seq: number, state = defaultEngine): CommitContext => ({
@@ -102,5 +102,42 @@ describe("the solution", () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+describe("attempts", () => {
+  it("are refused past MAX_ATTEMPTS, a count the puzzle's own reader refuses (#209)", () => {
+    const add = decidePuzzleAdd(
+      {
+        id: "door",
+        text: "What walks at night?",
+        solution: "zzmoon",
+        gm: false,
+        quest: null,
+        step: null,
+        clue: null,
+      },
+      world,
+      ctx(1),
+    );
+    if (isRefusal(add)) throw new Error(add.message);
+    const at = (attempts: number) => {
+      const s = add.state ?? defaultEngine;
+      return {
+        ...s,
+        puzzles: (s.puzzles ?? []).map((p) => ({ ...p, attempts })),
+      };
+    };
+    const miss = (attempts: number) =>
+      decidePuzzleAttempt(
+        { id: "door", answer: "nope", by: "wren" },
+        world,
+        ctx(2, at(attempts)),
+      );
+    const last = miss(MAX_ATTEMPTS - 1);
+    if (isRefusal(last)) throw new Error(last.message);
+    expect(readableEngine(last.state ?? defaultEngine)).toBe(true);
+    const over = miss(MAX_ATTEMPTS);
+    expect(isRefusal(over) && over.code).toBe("TOO_LARGE");
   });
 });

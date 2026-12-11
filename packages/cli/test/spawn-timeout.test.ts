@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { budget } from "../../core/test/timing.ts";
 import { spawnBounded } from "./helpers.ts";
 
 describe("spawning the bin in a test", () => {
@@ -20,7 +21,7 @@ describe("spawning the bin in a test", () => {
     expect((r.error as NodeJS.ErrnoException | undefined)?.code).toBe(
       "ETIMEDOUT",
     );
-    expect(Date.now() - began).toBeLessThan(10_000);
+    expect(Date.now() - began).toBeLessThan(budget(10_000));
   });
   it("the README and bin tests spawn only through it", () => {
     for (const file of ["readme.test.ts", "bin.test.ts"]) {

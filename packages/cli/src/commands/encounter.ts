@@ -264,7 +264,7 @@ const encounterRoll = Command.make(
         const of =
           first === undefined
             ? null
-            : yield* replyRerollOf(store, before, first, r.seq);
+            : yield* replyRerollOf(store, r.before, first, r.seq);
         if (of && first)
           warnings.push({
             code: "REROLL",
