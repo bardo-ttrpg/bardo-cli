@@ -2100,9 +2100,9 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
  * How long a part of a property may take: each of its plays at three times the longest one takes
  * beside the other test files under pnpm check, so a hang fails within minutes, a busy machine
  * does not, and more runs get more time (review m10-fixes-8 P3-4, perf-log P2-2). Times SLOW on
- * a slower platform, and at least twice on Linux: shared Ubuntu CI runners took up to 0.86 of the
- * plain budget (an unseen part 599 s of its 700 s in CI run 48628627640, and one timed out in
- * 48598164928; issue #177), while macOS and Windows have 3 and 10 times already.
+ * a slower platform, and at least twice on Linux: on shared Ubuntu CI runners passes took up to
+ * 0.86 of the plain budget (an unseen part 599 s of its 700 s in CI run 48628627640) and one part
+ * ran past it (48598164928; issue #177), while macOS and Windows have 3 and 10 times already.
  */
 const budget = (plays: number, perPlay: number) =>
   Math.max(5 * 60_000, plays * perPlay) * Math.max(SLOW, 2);
