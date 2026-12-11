@@ -216,7 +216,7 @@ describe("session zero's modules question", () => {
   });
 });
 
-describe("combat off while a fight runs (review m7 P3-13)", () => {
+describe("combat off while a fight runs", () => {
   it("is refused until the fight ends, by module off and by the modules answer", async () => {
     const dir = copyExample();
     expect(

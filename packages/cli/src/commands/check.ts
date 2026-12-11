@@ -5,7 +5,6 @@ import {
   type CheckInput,
   type CheckReport,
   CLUES_DIR,
-  type Claim,
   checkCampaign,
   clockWarnings,
   decideAccept,
@@ -77,6 +76,7 @@ import {
 import { Effect } from "effect";
 import { Command, Flag } from "effect/cli";
 import { type BardoError, bardoError } from "../errors.ts";
+import { sizeText } from "../files.ts";
 import { sha256Hex } from "../hash.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
@@ -207,6 +207,7 @@ const campaignReport = (store: Store, gm: boolean) =>
     const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines, gm);
     const secret = gm ? yield* secretIssues(store) : [];
+    const logSize = gm ? yield* logIssues(store) : [];
     return {
       ...report,
       counts: gm ? report.counts : yield* partyCounts(store, report.counts),
@@ -216,6 +217,7 @@ const campaignReport = (store: Store, gm: boolean) =>
         ...story.warnings,
         ...state,
         ...secret,
+        ...logSize,
         ...(yield* guideIssues(store, configText)),
       ],
     };
@@ -231,7 +233,7 @@ const STATE_CHECK_EVENTS = 25;
  * STATE_EDITED when .bardo/state.json changed outside Bardo within the latest STATE_CHECK_EVENTS
  * events, as the state hashes they log show it (and, for an event logged before Bardo logged
  * them, its undo image; stateEditedAt): what makes undo refuse, and what INTERNAL_STATE's hint
- * sends the agent here to find (review m10-fixes-5 P3-2). An older edit is no longer reported,
+ * sends the agent here to find. An older edit is no longer reported,
  * nor one check --accept adopted. UNDO_EDITED for each of those events' images, of an event not
  * undone, that does not hold what the log says its event changed (imageMatches), which undo
  * refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
@@ -240,7 +242,7 @@ const STATE_CHECK_EVENTS = 25;
 const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
   Effect.gen(function* () {
     // a stopped command's journal is not yet in the log: its state is Bardo's, not a hand edit
-    if ((yield* store.journalIssue) !== null) return [];
+    if ((yield* store.journalIssue(false)) !== null) return [];
     if (events.length === 0) return [];
     const last = lastSeq(events);
     const read = new Map<number, UndoBlob | null>();
@@ -295,6 +297,26 @@ const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
         ];
   });
 
+const LOG_WARN_SHARE = 0.8;
+
+/** LOG_NEARLY_FULL (GM view only: a log's size says how much happened out of sight). */
+const logIssues = (store: Store) =>
+  Effect.gen(function* () {
+    const found: { code: string; message: string; path: string }[] = [];
+    for (const path of [".bardo/events.jsonl", ".bardo/dice.jsonl"]) {
+      const text = yield* Effect.result(store.readRaw(path));
+      if (text._tag !== "Success") continue;
+      const bytes = Buffer.byteLength(text.success ?? "");
+      if (bytes > store.logCap * LOG_WARN_SHARE)
+        found.push({
+          code: "LOG_NEARLY_FULL",
+          message: `${path} holds ${sizeText(bytes)} of the ${sizeText(store.logCap)} Bardo reads. Close to the limit, commands that change the campaign are refused (TOO_LARGE); bardo undo still works. Bardo does not trim a log: start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.`,
+          path,
+        });
+    }
+    return found;
+  });
+
 /** SECRET_INVALID (GM view only): the campaign secret in state.json is not one, so a telling would be refused. */
 const secretIssues = (store: Store) =>
   Effect.gen(function* () {
@@ -313,7 +335,7 @@ const secretIssues = (store: Store) =>
 /**
  * The counts a player view of check prints: the entities the party knows of, the claims its
  * members hold, and the events its sight log holds (#96), never how many there are in all, which
- * a hidden add, a hidden roll or an NPC's knowledge would move (review m10, noninterference).
+ * a hidden add, a hidden roll or an NPC's knowledge would move.
  * Without a party lens none of the three is shown.
  */
 const partyCounts = (store: Store, counts: CheckReport["counts"]) => {
@@ -333,7 +355,7 @@ const knownCounts = (store: Store) =>
     if (party === null || logs._tag === "Failure") return null;
     const { clock } = parseEngine(yield* store.state) ?? defaultEngine;
     const { calendar } = yield* calendarOf(store);
-    const claims = (party.claims as readonly Claim[]).filter(
+    const claims = party.claims.filter(
       (c) => party.lens.viewers.includes(c.holder) && !c.gmOnly,
     );
     const events = logs.success.events.lines;
@@ -351,7 +373,7 @@ const knownCounts = (store: Store) =>
     const thatLog = sightLogOf(party.lens, {
       events,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
     return {
       entities: known.size,
@@ -541,7 +563,7 @@ const storyIssues = (
           beliefs.push(
             ...beliefWithoutTruthWarnings(e.header.id, k.success.claims, map),
           );
-          // a full file learns nothing more of what it witnesses (round 3 F-2): the GM's alone
+          // a full file learns nothing more of what it witnesses: the GM's alone
           if (
             k.success.claims.length >= MAX_CLAIMS_PER_HOLDER ||
             Buffer.byteLength(k.success.text ?? "", "utf8") >=
@@ -712,7 +734,7 @@ const fixLogs = (gm: boolean) =>
     // (commitRepairing does both, in that order, #73); with nothing to repair, finish it now
     const store = yield* openUnrecovered;
     const damage = yield* store.logDamage;
-    if (!damage.length) yield* store.recover;
+    const stopped = damage.length ? [] : yield* store.recoverKeepingEdits;
     let repaired: readonly RepairedLog[] = [];
     // a state that cannot be read repairs nothing: it is one of the errors of the report, as for
     // every check, and the revision is the last event the log holds (PR #107 review)
@@ -751,6 +773,10 @@ const fixLogs = (gm: boolean) =>
       repaired = r.repaired;
       revision = r.committed.seq;
     }
+    // a party view names no event number, file nor what a hidden file changed (#96): a path may hold a hidden name
+    const kept = [...stopped, ...(yield* store.droppedByRepair)].map((d) =>
+      gm ? d : { path: undefined, wouldWrite: undefined, seq: undefined },
+    );
     const up = yield* store.upgrade;
     const upgraded = !("noop" in up);
     if (!("noop" in up)) revision = up.seq;
@@ -760,6 +786,8 @@ const fixLogs = (gm: boolean) =>
     const report = yield* campaignReport(store, gm);
     type Fixed = Pick<typeof report, "errors" | "warnings" | "counts"> & {
       repaired: typeof repaired;
+      /** Changes of a stopped command left out of files edited by hand since. */
+      kept: typeof kept;
       cleared: typeof cleared;
       upgraded: boolean;
       guideWritten: boolean;
@@ -772,9 +800,13 @@ const fixLogs = (gm: boolean) =>
             (x) =>
               `Repaired line ${x.line} of ${x.path}; the damaged bytes are in ${x.archive}.`,
           )
-        : d.upgraded || d.guideWritten || d.cleared.length
+        : d.upgraded || d.guideWritten || d.cleared.length || d.kept.length
           ? []
           : ["Nothing to repair."]),
+      ...d.kept.map(
+        (k) =>
+          `Finished the stopped command${k.seq === undefined ? "" : ` (event ${k.seq})`} but left out its change to ${k.path === undefined ? "a campaign file" : k.path}, which was edited by hand after it stopped: the campaign's record says the command changed that file, and the file does not hold the change${k.wouldWrite === undefined ? "" : k.wouldWrite === null ? " (it would have removed the file)" : k.wouldWrite.length ? ` (it would have written: ${k.wouldWrite.join("; ")})` : ""}. Make the change again with its command, or edit the file to match, then run bardo check --accept.${k.path === undefined ? " bardo check --gm names the files edited by hand (GM information: never show it to the player)." : ""}`,
+      ),
       ...(d.upgraded
         ? [
             "Upgraded the campaign to format 2: every module it had stays on (bardo module lists them).",
@@ -797,6 +829,7 @@ const fixLogs = (gm: boolean) =>
       warnings: report.warnings,
       counts: report.counts,
       repaired,
+      kept,
       cleared,
       upgraded,
       guideWritten: written !== null,
@@ -855,7 +888,9 @@ export const check = Command.make(
         // under the lock: a command committing while check reads would look like damage (#74)
         const { pending, found } = yield* store.locked(
           Effect.gen(function* () {
-            const pending = input.accept ? null : yield* store.journalIssue;
+            const pending = input.accept
+              ? null
+              : yield* store.journalIssue(input.gm);
             const found = yield* campaignReport(store, input.gm);
             return { pending, found };
           }),

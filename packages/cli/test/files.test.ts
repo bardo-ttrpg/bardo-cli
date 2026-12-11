@@ -83,7 +83,7 @@ const tooLarge: Record<string, (text: string) => boolean> = {
 };
 
 describe("capOf", () => {
-  it("gives every parsed file its parser's cap, and the logs a 256 MB ceiling (re-review P2-5)", () => {
+  it("gives every parsed file its parser's cap, and the logs a 256 MB ceiling", () => {
     for (const rel of Object.keys(tooLarge))
       expect(capOf(rel).parsed, rel).toBe(true);
     for (const log of [".bardo/events.jsonl", ".bardo/dice.jsonl"])
@@ -147,7 +147,7 @@ describe("readBounded", () => {
   );
 });
 
-describe("stage (review m5-store #5, re-review P2-4)", () => {
+describe("stage", () => {
   it("writes a temp file in the target's folder, to be renamed over the target", () => {
     const root = realpathSync.native(tempDir());
     mkdirSync(join(root, "sessions"));

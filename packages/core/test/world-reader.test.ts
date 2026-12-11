@@ -1,4 +1,4 @@
-// readWorld: what the world is, from the texts of its files alone (refactor m5-world-reader).
+// readWorld: what the world is, from the texts of its files alone.
 // The default pack when pack.json is absent, when a file counts as broken, markets read
 // against the pack's goods, and the warnings views show.
 import fc from "fast-check";

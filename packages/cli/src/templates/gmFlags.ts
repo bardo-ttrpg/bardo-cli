@@ -45,7 +45,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   "clue add": SECRET,
   "table add": SECRET,
   oracle: SECRET,
-  // M14: an encounter roll by no one is the GM's open dice; --gm-reply is its GM view (review m14 P3-9)
+  // M14: an encounter roll by no one is the GM's open dice; --gm-reply is its GM view
   encounter: VIEW,
   "encounter add": SECRET,
   "encounter roll": SECRET_REPLY,
@@ -66,7 +66,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   "table roll": SECRET_REPLY,
   set: SECRET_REPLY,
   // M11: a profile is the GM's: --gm shows an NPC's. A profile has no secret form, so on a change
-  // --gm is refused with the M10b hint, and --gm-reply is the GM's reply (review m11 P2-3)
+  // --gm is refused with the M10b hint, and --gm-reply is the GM's reply
   profile: { gm: "view", reply: true },
   // M11: a bond's --gm is a secret change; without an attitude, bond shows bonds and --gm is the
   // GM's view of them

@@ -1,4 +1,4 @@
-// Review m5-format #2: usageMessage describes a command-line error without the typed text.
+// usageMessage describes a command-line error without the typed text.
 import { CliError } from "effect/cli";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -87,7 +87,7 @@ describe("usageMessage", () => {
       ]),
     ).toBe("Missing value for flag --seed. Expected: a hex number");
   });
-  // Re-review m5-sec P3-7: `bardo scene -Sister` is one error per letter of the cluster.
+  // `bardo scene -Sister` is one error per letter of the cluster.
   it("says a message once however many errors give it", () => {
     const flag = (option: string) =>
       new CliError.UnrecognizedOption({

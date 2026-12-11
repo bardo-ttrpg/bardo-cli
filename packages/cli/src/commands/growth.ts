@@ -308,7 +308,7 @@ export const create = Command.make(
                 ),
               { events: true },
             );
-            // the party's sight of the placing, as advance's: the summary is the GM's (review m12 P2-2)
+            // the party's sight of the placing, as advance's: the summary is the GM's
             const line = yield* sightLine(store, lens, r.seq, "create");
             // the party there saw no change (a --gm set had moved the truth): reply as set does
             const there = r.plan.data.witnesses;

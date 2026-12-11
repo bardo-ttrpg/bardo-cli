@@ -112,7 +112,7 @@ const sameStack = (a: Entity, b: Entity) => {
  * Whether `viewers` take two stacks for alike: each believes the same open facts of both, and
  * knows the true name and each secret of both or of neither. A part joins a stack only when its
  * viewers take them for alike, so a join never tells them a fact, name or secret they did not
- * believe already (review m7-fixes-2 P3-1).
+ * believe already.
  */
 const believedAlike = (
   a: Entity,
@@ -187,7 +187,7 @@ export function giveTarget(
 
 /**
  * What anyone knew of a stack, carried over to a part split off as a new thing: each holder's
- * claims about the stack's name and its facts, about the part (review m7 P3-12). Otherwise the
+ * claims about the stack's name and its facts, about the part. Otherwise the
  * part shows its shown_as again, and a secret learned of the stack is hidden on it.
  */
 function carriedClaims(
@@ -275,7 +275,7 @@ export function decideGive(
       "USAGE",
       `“${input.thing}” is not a thing: bardo give hands over things. Move people with bardo move.`,
     );
-  // nothing comes out of a closed container, whatever way it is given (review m13 P3-1)
+  // nothing comes out of a closed container, whatever way it is given
   const shut = closedAround(t, standing);
   if (shut !== null)
     return refuse(
@@ -326,7 +326,7 @@ export function decideGive(
             `${name(into)} is no container: a container is a thing with a capacity.`,
             "Give it one by hand (capacity: <n> in its file), or add it with bardo add thing --capacity <n>.",
           );
-    // nor goes into one, or into a container inside one (review m13 P3-2)
+    // nor goes into one, or into a container inside one
     const shutTo = isClosed(to) ? to.header.id : closedAround(to, standing);
     if (shutTo !== null)
       return refuse(

@@ -55,8 +55,7 @@ const exitSeen = (s: PlayerSummary<Data>) => {
  * A counter change as a player view sees it: by those whose counter it is (a party character's
  * own, or a thing one of them carries), from the value the party believed (a --gm change is not
  * theirs). An NPC's or another thing's counters are the GM's: a change by hand shows no line, not
- * even to those there, but that it took its holder out of the fight in front of them (review
- * m10-fixes-6 P1-2).
+ * even to those there, but that it took its holder out of the fight in front of them.
  */
 function counterSeen(s: PlayerSummary<Data>): string | StandIn | null {
   const line = counterLine(s);
@@ -177,7 +176,7 @@ function advanceSeen(s: PlayerSummary<Data>): string | null {
 
 /**
  * A give as a player view sees it, built from its data and what the view perceived, never from
- * the GM's summary (review m13 P2-1): the thing as the view names it, where it went, a container
+ * the GM's summary: the thing as the view names it, where it went, a container
  * it came out of or went into only when a viewer perceived that container then, the force and
  * the reason (the GM's but where a party character gives or gets it), and the ends it saw. An
  * event written before Bardo recorded these reads as its summary did.
@@ -219,7 +218,7 @@ function giveSeen(s: PlayerSummary<Data>): string | null {
   );
 }
 
-/** Equipping as a player view sees it, built from its data (review m13 P2-1). */
+/** Equipping as a player view sees it, built from its data. */
 function equipSeen(s: PlayerSummary<Data>): string | null {
   const { data } = s;
   if (!s.witnessed(data.witnesses)) return null;
@@ -277,7 +276,7 @@ export const conditionSpec = kind<Data>({
   action: "*",
   module: "core",
   gate: "creation",
-  // Closing or opening a container builds the scene, as adding it does (review m13 P2-4).
+  // Closing or opening a container builds the scene, as adding it does.
   creation: (d, party) => mine(party)(d.id) || d.container === true,
   // a reveal teaches its witnesses, in their knowledge files
   writes: [...ENTITIES, "knowledge"],
@@ -337,7 +336,7 @@ export const setSpec = kind<Data>({
   module: "core",
   gate: "creation",
   // Character creation: facts of a party character, and the value and rarity of the starting
-  // gear one of them carries (review m13 P2-4).
+  // gear one of them carries.
   creation: (d, party) =>
     mine(party)(d.id) ||
     (mine(party)(d.carrier) &&
@@ -351,7 +350,7 @@ export const setSpec = kind<Data>({
   facts: factChangesOf,
   // The open changes only, and only to those who saw them; a secret change shows to nobody.
   // Each from the value the view believed, never one it did not see (a --gm or unseen change);
-  // a change to what the view believed already is none to it (review m7-fixes P3-A).
+  // a change to what the view believed already is none to it.
   player: ({ data, witnessed, before }) =>
     witnessed(data.witnesses) &&
     typeof data.name === "string" &&

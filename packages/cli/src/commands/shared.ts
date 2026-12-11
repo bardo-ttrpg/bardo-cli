@@ -92,6 +92,9 @@ export const storeOptions = (): StoreOptions => {
       : {}),
     ...(seams.lockWaitMs !== undefined ? { lockWaitMs: seams.lockWaitMs } : {}),
     ...(seams.settleMs !== undefined ? { settleMs: seams.settleMs } : {}),
+    ...(seams.logCapBytes !== undefined
+      ? { logCapBytes: seams.logCapBytes }
+      : {}),
   };
 };
 
@@ -390,7 +393,7 @@ export const namedIn = (
 
 /**
  * The warnings an unseen reply keeps: advice that reads the same whatever the truth holds
- * (learn --believes's tip, review m10-fixes P2-2). Any other warning of what the command did would
+ * (learn --believes's tip). Any other warning of what the command did would
  * tell the party of it.
  */
 const ADVICE = new Set(["BELIEF_TIP"]);
@@ -474,7 +477,7 @@ export const partySightLog = (store: Store) =>
     return sightLogOf(party.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
   });
 
@@ -496,7 +499,7 @@ const partyRerollOf = (
     const log = sightLogOf(party.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
     const of = seenRerollOf(log, id, (t) => readLine(t, party.lens));
     if (of === null) return null;

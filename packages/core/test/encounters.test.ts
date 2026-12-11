@@ -314,7 +314,7 @@ describe("the checks", () => {
       { numRuns: 300 },
     );
     expect(timeChecks(0, 239, 240, w, ["wren"])).toEqual([]);
-    // review m15 r2 P3-2: a ten-year jump's checks spread over all of it, the last at its end
+    // a ten-year jump's checks spread over all of it, the last at its end
     for (const every of [60, 240, 360]) {
       const span = 3650 * 1440;
       const at = timeChecks(0, span, every, w, ["wren"]).map((c) => c.minute);

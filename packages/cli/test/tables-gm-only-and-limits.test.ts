@@ -44,7 +44,7 @@ const gmTable = (dir: string, id: string, ...entries: string[]) =>
     ...(entries.length ? entries : ["a", "b"]).flatMap((e) => ["--entry", e]),
   );
 
-describe("P3-A: no party output names a GM-only table by its id or path", () => {
+describe("no party output names a GM-only table by its id or path", () => {
   it("a party undo refused UNDO_CONFLICT on a GM event's file names no path", async () => {
     const dir = campaign();
     await gmTable(dir, "zqtraitor");
@@ -100,7 +100,7 @@ describe("P3-A: no party output names a GM-only table by its id or path", () => 
   });
 });
 
-describe("P3-B: one event never makes more than 200 rolls, an oracle twist included", () => {
+describe("one event never makes more than 200 rolls, an oracle twist included", () => {
   const D = "{1d4}".repeat(8);
   const M = "{table:inner}".repeat(8);
   const heavy = async () => {
@@ -150,7 +150,7 @@ describe("P3-B: one event never makes more than 200 rolls, an oracle twist inclu
   });
 });
 
-describe("P3-C: a hand-edited guide from an older Bardo", () => {
+describe("a hand-edited guide from an older Bardo", () => {
   const M7_GUIDE = readFileSync(
     new URL("./fixtures/agents-m7.md", import.meta.url),
     "utf8",
@@ -194,7 +194,7 @@ describe("P3-C: a hand-edited guide from an older Bardo", () => {
   });
 });
 
-describe("P3-D: a party undo of a GM-only event does not name its command", () => {
+describe("a party undo of a GM-only event does not name its command", () => {
   it("says only that a GM-only event was undone, in text and JSON", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "oracle");

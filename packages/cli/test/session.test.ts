@@ -122,7 +122,7 @@ describe("bardo session", () => {
     expect(refused.stdout + refused.stderr).toContain(
       "“abbot hoards the clapper”",
     );
-    // one ordinary word the GM's prose also holds is no leak (review m10 P2-3)
+    // one ordinary word the GM's prose also holds is no leak
     await ok(
       dir,
       "session",

@@ -1,4 +1,4 @@
-// Invariants of the world generators that used to live in comments (m5 no-comments):
+// Invariants of the world generators that used to live in comments:
 // names stay short, a generated calendar always validates, and a seed plan reports counts only.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

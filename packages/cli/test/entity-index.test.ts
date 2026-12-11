@@ -292,7 +292,7 @@ describe("the entity index", () => {
   });
 });
 
-describe("review m15 round 1", () => {
+describe("the entity index under hand edits during a command", () => {
   const storeOf = (dir: string, settleMs: number) =>
     openStore(dir, { settleMs });
   const run = async <A>(e: Effect.Effect<A, unknown, unknown>) =>
@@ -325,7 +325,7 @@ describe("review m15 round 1", () => {
     return null;
   };
 
-  it("P1-1: a hand edit while the command decides under the lock never leaves an entry pairing the new stamp with the old text", async () => {
+  it("a hand edit while the command decides under the lock never leaves an entry pairing the new stamp with the old text", async () => {
     const dir = campaign();
     await settle();
     const r = await run(
@@ -363,7 +363,7 @@ describe("review m15 round 1", () => {
     expect(existsSync(join(dir, "knowledge/hollis.md"))).toBe(false);
   });
 
-  it("P3-3: an entity file whose stamp has not settled is compared by its text under the lock", async () => {
+  it("an entity file whose stamp has not settled is compared by its text under the lock", async () => {
     const dir = campaign();
     await bardoIn(dir, "record", "one", "--at", "lantern-inn");
     // Written again now, so its stamp is new: the index cannot hold it, however slowly the

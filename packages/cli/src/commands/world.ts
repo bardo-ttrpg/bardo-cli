@@ -69,7 +69,7 @@ const worldShow = (gm: boolean) =>
       const { clock } = engine;
       const calendar = w.world.calendar;
       // the GM's date reads every faith's feast; the party's, the feasts of the faiths practised
-      // where it stands and at the holy places it has been (review m17 P2-3)
+      // where it stands and at the holy places it has been
       const dateFor = (faiths: ReadonlySet<string> | null) => ({
         clock: clockView(clock, calendar),
         ...dateFacts(w.world, clock, faiths),

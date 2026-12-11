@@ -1,4 +1,4 @@
-// The gate for every file a command, a journal replay or an undo writes (review m5-store #1, #2).
+// The gate for every file a command, a journal replay or an undo writes.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isAgentFileName } from "../src/campaign/path.ts";
@@ -43,7 +43,7 @@ describe("isWritablePath", () => {
       expect(isWritablePath(p), p).toBe(false);
   });
 
-  it("refuses any name in a tracked folder that Bardo never writes (re-review P1-1)", () => {
+  it("refuses any name in a tracked folder that Bardo never writes", () => {
     for (const p of [
       "sessions/CLAUDE.md",
       "sessions/AGENTS.md",
@@ -79,7 +79,7 @@ describe("isWritablePath", () => {
       expect(isWritablePath(p), p).toBe(false);
   });
 
-  it("every id the entity parser accepts names files the gate accepts (review m5-store #9)", () => {
+  it("every id the entity parser accepts names files the gate accepts", () => {
     const idChars = fc.constantFrom(
       ..."abcdefghijklmnopqrstuvwxyz0123456789_-.".split(""),
     );

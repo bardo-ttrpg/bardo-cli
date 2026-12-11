@@ -37,16 +37,6 @@ export const isModuleOn = (config: CampaignConfig, id: string) =>
 export const unknownModules = (config: CampaignConfig): readonly string[] =>
   (config.modules ?? []).filter((id) => moduleSpec(id) === null);
 
-/** The module that owns a CLI command (`world seed`, `fight`), or null for a core command. */
-export function moduleOfCommand(path: readonly string[]): ModuleSpec | null {
-  for (let n = path.length; n > 0; n--) {
-    const typed = path.slice(0, n).join(" ");
-    const m = MODULES.find((x) => x.commands.includes(typed));
-    if (m) return m;
-  }
-  return null;
-}
-
 /** The config at format 2 with these modules on, in Bardo's order (unknown ids it names are kept). */
 export const withModules = (
   config: CampaignConfig,

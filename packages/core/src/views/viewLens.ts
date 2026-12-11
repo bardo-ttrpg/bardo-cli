@@ -58,8 +58,8 @@ export function viewClaims(
  * What the event log says entities hid. The protection of a part split off a stack whose split
  * was undone (EventSpec.derives) never stood apart from its stack: from the split to its undo
  * it lifts as the stack's does (`of`), so the undo gives back the views of before the split,
- * the stack's learned name and secrets too (review m7-fixes P2-1). For a part of such a part,
- * `of` is the root stack, however deep (review m7-fixes-2 P2-1).
+ * the stack's learned name and secrets too. For a part of such a part,
+ * `of` is the root stack, however deep.
  */
 export function retiredOf(events: readonly EventLine[]): Protected[] {
   const undoneBy = new Map(
@@ -119,9 +119,9 @@ export function lensFor(spec: ViewSpec, source: LensSource): Lens | Refusal {
 /**
  * The entities of whatever entity files parse, for check's lens: a file that does not parse is
  * left out, and so is one without a header. Every header that parses adds its protections, also
- * one whose id an earlier file already holds (review m2 r3 F2): those come back as
+ * one whose id an earlier file already holds: those come back as
  * `duplicates`, to be hidden like retired protections. A file that does not parse is left out
- * too, but what it still says to hide comes back in `recovered` (review m5-format #3): its path
+ * too, but what it still says to hide comes back in `recovered`: its path
  * may hold the name it hides. So does what a file says that Bardo takes for no entity at all (a
  * blank line before its header, an indented one): check names its path in a warning. The paths
  * of the files that do not parse come back as `unparsed`.

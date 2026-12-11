@@ -540,6 +540,24 @@ describe("errors and envelopes", () => {
     );
     expect(result).toMatchObject({ code: "STALE" });
   });
+  it("refuses a commit that decides from a log or state read before the lock, once they moved (#196)", async () => {
+    for (const read of ["logs", "state"] as const) {
+      const dir = campaign();
+      const result = await Effect.runPromise(
+        Effect.gen(function* () {
+          const store = yield* openStore(dir);
+          yield* store[read];
+          expect(
+            (yield* Effect.promise(() => bardoIn(dir, "roll", "1d6"))).code,
+          ).toBe(0);
+          return yield* store
+            .commit(() => ({ noop: true as const, output: null }))
+            .pipe(Effect.flip);
+        }).pipe(Effect.provide(NodeServices.layer)),
+      );
+      expect(result).toMatchObject({ code: "STALE" });
+    }
+  });
 });
 
 describe("hand edits", () => {
@@ -924,7 +942,7 @@ describe("player views", () => {
     expect(await history()).not.toContain("cellar key");
   });
 
-  it("warn when a learned secret stays hidden because another NPC keeps the same words (review m5-reveal F2)", async () => {
+  it("warn when a learned secret stays hidden because another NPC keeps the same words", async () => {
     const dir = campaign();
     expect(
       (
@@ -1456,7 +1474,7 @@ describe("short and typed secrets stay hidden", () => {
       "The code is XY, pin 42, and answer true.",
     );
     expect(added.code, added.stdout).toBe(0);
-    // A boolean secret is kept, hidden by its key only: add says so (review m2 r2 R7).
+    // A boolean secret is kept, hidden by its key only: add says so.
     expect(added.stdout).toContain("SECRET_NOT_HIDEABLE");
     for (const args of [["scene"], ["scene", "--as", "wren"]])
       for (const json of [[], ["--json"]]) {
@@ -1831,8 +1849,8 @@ describe("hidden identities stay out of ids and paths", () => {
       data: { warnings: { code: string; path?: string; message: string }[] };
     };
     const hits = c.data.warnings.filter((x) => x.code === "ID_REVEALS_NAME");
-    // One file, named as the party may see it: its path gives the name away, so since review
-    // m2 r2 R1 the output boundary shows the shown_as there (the GM finds the file by it).
+    // One file, named as the party may see it: its path gives the name away, so the output boundary
+    // shows the shown_as there (the GM finds the file by it).
     expect(hits.map((x) => x.path)).toEqual(["npcs/a cloaked guest.md"]);
     expect(JSON.stringify(c)).not.toMatch(/duchess|midnight/i);
   });
