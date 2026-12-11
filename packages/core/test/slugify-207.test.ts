@@ -107,7 +107,12 @@ describe("idRevealsName is never weaker than it was (#207)", () => {
         fc.option(text, { nil: undefined }),
         text,
         (id, name, shownAs, alias) => {
-          const h = { id, name, shownAs, aliases: [alias] };
+          const h = {
+            id,
+            name,
+            ...(shownAs === undefined ? {} : { shownAs }),
+            aliases: [alias],
+          };
           if (oldReveals(h)) expect(idRevealsName(h)).toBe(true);
         },
       ),
