@@ -1,5 +1,5 @@
 # Game Master guide: The Salt Road
-<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:e7c47fb9a56b5f944cfd4bdd23d0d08df48f70dfc309b9991f8fd721a741e1b4 -->
+<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:c4706e8fbcc9e2cb33db7b149998c4e359aeee39037350c2b5bc98d33c30f567 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -24,7 +24,7 @@ A new campaign starts in setup: until `bardo setup done`, Bardo refuses the comm
 5. Build the world and the characters from the answers (see "Building the world"), and add the main quest from the length-and-goal answer: `bardo quest add "<title>" --kind main --goal "<goal>"`.
 6. Run `bardo setup done`. While it refuses (`SETUP_INCOMPLETE`), do what it lists. Then open the game with the opening answer.
 
-Before you record the modules, limits or party answer, and before any roll for character creation, read `bardo guide session-zero`.
+Before any roll for character creation, read `bardo guide session-zero`.
 
 ## Safety
 
