@@ -712,7 +712,7 @@ const fixLogs = (gm: boolean) =>
     // (commitRepairing does both, in that order, #73); with nothing to repair, finish it now
     const store = yield* openUnrecovered;
     const damage = yield* store.logDamage;
-    if (!damage.length) yield* store.recover;
+    if (!damage.length) yield* store.recoverKeepingEdits;
     let repaired: readonly RepairedLog[] = [];
     // a state that cannot be read repairs nothing: it is one of the errors of the report, as for
     // every check, and the revision is the last event the log holds (PR #107 review)

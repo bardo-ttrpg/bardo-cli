@@ -276,6 +276,60 @@ describe("crash recovery", () => {
   );
 });
 
+describe("a stopped command's file edited by hand (#213)", () => {
+  it.each(["undo", "files", "index", "state"])(
+    "stopped at %s: bardo check --fix finishes it and keeps the edit, and nothing advises a backup",
+    (step) => {
+      const dir = campaign();
+      const stopped = bardoBin(
+        dir,
+        [
+          "move",
+          "wren",
+          "tamsin",
+          "--to",
+          "square",
+          "--force",
+          "--reason",
+          "t",
+        ],
+        { BARDO_TESTING: "1", BARDO_TEST_FAULT: step },
+      );
+      expect(stopped.code, stopped.stderr).toBe(86);
+      const wren = join(dir, "characters/wren.md");
+      const edited = `${readFileSync(wren, "utf8")}\nx\n`;
+      writeFileSync(wren, edited);
+      const refused = bardoBin(dir, ["time", "--json"]);
+      expect(refused.json).toMatchObject({
+        error: { code: "RECOVERY_CONFLICT" },
+      });
+      expect(JSON.stringify(refused.json)).toContain("check --fix");
+      expect(JSON.stringify(refused.json)).not.toMatch(
+        /Remove .bardo\/pending.json by hand/,
+      );
+      expect(bardoBin(dir, ["check", "--json"]).json).toMatchObject({
+        data: { errors: [{ code: "RECOVERY_CONFLICT" }] },
+      });
+      const fixed = bardoBin(dir, ["check", "--fix", "--json"]);
+      expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
+      expect(existsSync(join(dir, ".bardo/pending.json"))).toBe(false);
+      expect(readFileSync(wren, "utf8")).toBe(edited);
+      const after = bardoBin(dir, ["check", "--json"]);
+      expect(JSON.stringify(after.json)).not.toMatch(/backup|LOG_BEHIND/);
+      expect(after.json).toMatchObject({ data: { errors: [] } });
+      expect(bardoBin(dir, ["check", "--accept", "--json"]).code).toBe(0);
+      expect(bardoBin(dir, ["roll", "1d6", "--reason", "after"]).code).toBe(0);
+      expect(bardoBin(dir, ["check", "--json"]).json).toMatchObject({
+        data: { errors: [], warnings: [] },
+      });
+      expect(
+        lines(join(dir, ".bardo/events.jsonl")).map((e) => e.command),
+      ).toContain("move");
+    },
+    60_000 * SLOW,
+  );
+});
+
 describe("lock", () => {
   it("steals a lock whose process is gone", () => {
     const dir = campaign();

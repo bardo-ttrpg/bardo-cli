@@ -2015,6 +2015,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       journalIssue,
       recoverJournal,
       recover,
+      recoverKeepingEdits,
     } = recoveryOf({
       onDisk,
       abs,
@@ -2124,7 +2125,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const leftover = yield* pendingJournal;
             if (leftover) {
               yield* logsSound(leftover);
-              yield* recoverJournal(leftover, token);
+              yield* recoverJournal(leftover, token, repairing);
             }
             if (!repairing) yield* logsSound(null);
             for (const [rel, seen] of reads)
@@ -2388,6 +2389,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       setupWorld,
       undoBlob,
       recover,
+      recoverKeepingEdits,
       repairGuide,
       journalIssue,
       ownFileProblems,

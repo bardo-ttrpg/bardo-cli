@@ -6,3 +6,7 @@
 ### Changed
 
 - **Crash recovery is tested when the recovering command is stopped too.** Every pair of commit steps (49) is run: a command stopped at one, the next stopped at another while it replays the journal, a third finishing, then compared with an uninterrupted run (#194).
+
+### Fixed
+
+- **A stopped command whose file you edited by hand can now be finished.** `RECOVERY_CONFLICT` used to tell you to delete `.bardo/pending.json`, which held the command's event, and `check` then reported lost events and said to restore a backup. Its hint now says to run `bardo check --fix`, which finishes the command and leaves your edit in place; `check` reports the edit and `check --accept` adopts it (#213).
