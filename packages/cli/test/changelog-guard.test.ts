@@ -58,6 +58,43 @@ describe("a pull request leaves CHANGELOG.md alone", () => {
     expect(changelogProblem(BASE, head, "")).toBeNull();
   });
 
+  it("fails a section wiped without a release, though empty", () => {
+    const head = `# Changelog\n\n## [Unreleased]\n\n## [1.0.0] – 2026-01-01\n\n- old\n`;
+    expect(changelogProblem(BASE, head, "")).not.toBeNull();
+    expect(
+      changelogProblem(BASE, head, "CHANGELOG-CORRECTION: gone"),
+    ).toBeNull();
+  });
+
+  it("accepts a marked edit or deletion, refuses a net-zero rewrite that moves a line", () => {
+    const two = log(["### Fixed", "", "- one", "- two", "- three"]);
+    const marked = "CHANGELOG-CORRECTION: wrong";
+    expect(
+      changelogProblem(
+        two,
+        log(["### Fixed", "", "- one", "- 2", "- three"]),
+        marked,
+      ),
+    ).toBeNull();
+    expect(
+      changelogProblem(two, log(["### Fixed", "", "- one", "- three"]), marked),
+    ).toBeNull();
+    expect(
+      changelogProblem(
+        two,
+        log(["### Fixed", "", "- one", "- three", "- new"]),
+        marked,
+      ),
+    ).toMatch(/adds none/);
+    expect(
+      changelogProblem(
+        two,
+        log(["### Fixed", "", "- new", "- one", "- three"]),
+        marked,
+      ),
+    ).toMatch(/adds none/);
+  });
+
   it("is wired into ci.yml for pull requests, with the description as BODY", () => {
     expect(CI).toMatch(
       /if: github\.event_name == 'pull_request'\n\s+env:\n\s+BASE: .*\n\s+HEAD: .*\n\s+BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n\s+run: node packages\/cli\/scripts\/changelog-guard\.ts/,
