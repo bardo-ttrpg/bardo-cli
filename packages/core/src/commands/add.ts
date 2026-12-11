@@ -158,7 +158,8 @@ function parseKeyed<V>(
         "USAGE",
         `“${key}” is reserved for Bardo and cannot be a ${what}.`,
       );
-    if (key in out) return refuse("USAGE", `${what} “${key}” is given twice.`);
+    if (Object.hasOwn(out, key))
+      return refuse("USAGE", `${what} “${key}” is given twice.`);
     const value = parseValue(key, raw);
     if (isRefusal(value)) return value;
     out[key] = value;

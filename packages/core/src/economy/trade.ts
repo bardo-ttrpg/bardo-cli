@@ -4,6 +4,7 @@ import {
   MAX_COUNTER,
   MAX_ENTITIES,
   MAX_QUANTITY,
+  own,
   quantityOf,
   type Scalar,
   serializeEntityFile,
@@ -148,7 +149,7 @@ export const quotesBetween = (
 
 /** A purse's amount of a currency (the counter purse.<currency>), 0 when it holds none. */
 export const purseOf = (e: Entity, currency: string) =>
-  e.header.counters[purseKey(currency)] ?? 0;
+  own(e.header.counters, purseKey(currency)) ?? 0;
 
 /**
  * NOT_ENOUGH_MONEY. The gap shows only for a purse that is the party's (a party character's), or
@@ -287,13 +288,13 @@ export function decidePay(
     {
       id: from.header.id,
       name: key,
-      before: from.header.counters[key] ?? null,
+      before: own(from.header.counters, key) ?? null,
       after: have - amount,
     },
     {
       id: to.header.id,
       name: key,
-      before: to.header.counters[key] ?? null,
+      before: own(to.header.counters, key) ?? null,
       after: got + amount,
     },
   ];
@@ -776,7 +777,7 @@ export function decideTrade(
         {
           id: who.header.id,
           name: key,
-          before: who.header.counters[key] ?? null,
+          before: own(who.header.counters, key) ?? null,
           after: purseAfter,
         },
       ],

@@ -1,3 +1,4 @@
+import { own } from "../entity/entityFile.ts";
 /**
  * Experience and advancement by the campaign's advancement rule (rules/growth.ts). Experience is
  * a counter, so `xp` is a counter change and joins the belief machinery unchanged. `advance`
@@ -119,8 +120,8 @@ const valueText = (v: Scalar) =>
 /** The level a character stands at: its level counter, or one below the rule's first level. */
 export const levelOf = (rule: AdvancementRule, h: EntityHeader) => {
   const first = rule.levels[0]?.level ?? 1;
-  const own = h.counters[rule.level];
-  return own === undefined ? first - 1 : own;
+  const at = own(h.counters, rule.level);
+  return at === undefined ? first - 1 : at;
 };
 
 /** The next level the rule gives a character, or null at the top. */
@@ -177,7 +178,7 @@ export function decideAdvance(
         ? `${h.name} is at level ${level}, the highest the rule ${rule.id} gives.`
         : `${h.name} is at the highest level the rule ${rule.id} gives.`,
     );
-  const xp = h.counters[rule.experience] ?? 0;
+  const xp = own(h.counters, rule.experience) ?? 0;
   const hint = `Add experience as the rules give it: bardo xp ${h.id} <n> --reason "<why>".`;
   if (xp < next.at)
     return shows(rule.experience) && shows(rule.level)
@@ -318,7 +319,7 @@ function applyGain(
   setFact: (key: string, after: Scalar) => void,
 ): { code: "STAT_NOT_NUMBER"; message: string } | null {
   if (g.kind === "counter") {
-    setCounter(g.name, step(g.op, now.counters[g.name] ?? 0, g.n));
+    setCounter(g.name, step(g.op, own(now.counters, g.name) ?? 0, g.n));
     return null;
   }
   if (g.kind === "ability") {
