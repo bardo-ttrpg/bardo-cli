@@ -5,6 +5,7 @@ import type { FactChange } from "../log/factChanges.ts";
 import { engineOf, type FileWrite, type Plan, plan } from "../plan.ts";
 import type { EngineState } from "../state.ts";
 import {
+  MAX_ATTEMPTS,
   MAX_HINTS,
   MAX_PUZZLES,
   MAX_SOLUTION,
@@ -453,6 +454,12 @@ export function decidePuzzleAttempt(
   const found = puzzleOf(engine, input.id, input.gm === true);
   if (isRefusal(found)) return found;
   if (found.solved) return solvedRefusal(found);
+  if (found.attempts >= MAX_ATTEMPTS)
+    return refuse(
+      "TOO_LARGE",
+      `Puzzle ${found.id} has had ${MAX_ATTEMPTS.toLocaleString("en-US")} attempts, the most one keeps.`,
+      "Mark it solved with bardo puzzle solve, or add a new puzzle.",
+    );
   const answer = input.answer.trim();
   if (!validPuzzleText(answer, MAX_SOLUTION))
     return refuse("BAD_TEXT", "An answer is one line of up to 200 characters.");
