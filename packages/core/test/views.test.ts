@@ -251,8 +251,7 @@ describe("history views (review r2 items 2 and 7)", () => {
   it("the party sees what a party member witnessed or rolled, redacted", () => {
     const v = view({ kind: "party" });
     expect(v.data.view).toBe("party");
-    // a party member's private learn: the party sees that it happened, never what (review
-    // m10-fixes-5 P2-1)
+    // a party member's private learn: the party sees that it happened, never what
     // numbered by the party's own count (#96): events 1, 4, 6, 7, 8 and 11 of the campaign. The
     // GM's open roll (event 9), which the party sees as dice and no line, takes no number
     expect((v.data.events ?? []).map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 6]);
@@ -312,7 +311,7 @@ describe("history views (review r2 items 2 and 7)", () => {
 });
 
 // Review r3 F4: a secret of 2 or more characters is redacted as a whole word. A number or a
-// boolean is never searched for (issue #67, review m2 r2 R7): only its secret field is hidden.
+// boolean is never searched for (issue #67): only its secret field is hidden.
 // A 1-character secret cannot be redacted sensibly (check warns).
 describe("short, numeric and boolean secrets (review r3 F4)", () => {
   const world = new Map(entities);
@@ -345,7 +344,7 @@ describe("short, numeric and boolean secrets (review r3 F4)", () => {
     );
     // pin is also a secret: key, so the sheet leaves it out (review r4 P2). safe holds the same
     // number as the secret pin: a number is never hidden by value (issue #67), and check warns
-    // SECRET_NOT_HIDEABLE about it. alive: true stays (review m2 r2 R7).
+    // SECRET_NOT_HIDEABLE about it. alive: true stays.
     expect(v.sheet?.facts).toEqual({
       safe: 123456,
       alive: true,

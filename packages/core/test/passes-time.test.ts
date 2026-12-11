@@ -1,4 +1,4 @@
-// Review m14 round 3 P3-3: undo decides the files of an event that runs the clock by the firings
+// undo decides the files of an event that runs the clock by the firings
 // its sight shows (commands/undo.ts PASSES_TIME). Every event kind that writes what time passing
 // writes (a fired consequence's journal, quest and knowledge) must be in that set, or the undo of
 // its stand-in would read otherwise than the undo of time advance.

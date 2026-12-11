@@ -321,7 +321,7 @@ const questsInView = (
       revision: st.revision,
       quests,
       world: {
-        claims: claims as readonly Claim[],
+        claims: claims,
         engine,
         calendar,
         clues: yield* cluesOf(store),

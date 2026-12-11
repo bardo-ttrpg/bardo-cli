@@ -63,7 +63,7 @@ export const NO_HELD: HeldHistory = {
  * Whether `viewer`'s latest news of a condition is what learn --condition told them, and the
  * party's world has not changed it since: a meeting then leaves them that news. In a campaign
  * without --gm changes the meeting would show them the same, and the changes this reads are the
- * party's world's, so no --gm change decides it (review m9-fixes-3 P3-3).
+ * party's world's, so no --gm change decides it.
  */
 const toldStill = (list: readonly ConditionChange[], viewer: string) => {
   const i = list.findLastIndex((c) => c.witnesses.includes(viewer));
@@ -173,7 +173,7 @@ export interface ConditionBelief {
   readonly current: boolean;
   /**
    * The viewers whose told time (learn --condition) is the view's latest news of it: that time,
-   * and its end, count in the view; no other told time does (review m10-fixes-4 P2-2).
+   * and its end, count in the view; no other told time does.
    */
   readonly told: readonly string[];
 }

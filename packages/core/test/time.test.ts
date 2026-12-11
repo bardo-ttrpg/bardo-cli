@@ -189,7 +189,7 @@ describe("the clock display", () => {
   });
 });
 
-// Review m2 F9: an accepted calendar with one-day years and a start year near the cap used to
+// an accepted calendar with one-day years and a start year near the cap used to
 // loop forever once the date passed year 2,000,000.
 describe("calendar dates stay bounded", () => {
   const tiny: CalendarDef = {

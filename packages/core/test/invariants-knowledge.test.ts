@@ -1,4 +1,4 @@
-// Invariants of knowledge/knowledge.ts that used to live in comments (m5 no-comments).
+// Invariants of knowledge/knowledge.ts that used to live in comments.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {

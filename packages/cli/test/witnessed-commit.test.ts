@@ -138,7 +138,7 @@ describe("commitWitnessed", () => {
   });
 });
 
-// review perf-log P2-1, P3-1: what the commit writes is decided from the files on disk under the
+// what the commit writes is decided from the files on disk under the
 // lock, never from what the command read before it decided
 describe("a commit under the lock", () => {
   const moduleChange = (content: string): Plan =>
@@ -172,7 +172,7 @@ describe("a commit under the lock", () => {
       expect(readFileSync(file, "utf8")).toBe(edited);
     });
 
-  // review perf-log fixes round 2: what the commit decides after the decision is read anew
+  // what the commit decides after the decision is read anew
   it("refuses a module switched off by hand while it decided (MODULE_OFF)", async () => {
     const dir = campaign();
     expect((await bardoIn(dir, "module", "on", "oracle", "--json")).code).toBe(

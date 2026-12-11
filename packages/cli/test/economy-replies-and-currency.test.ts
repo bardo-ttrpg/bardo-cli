@@ -1,4 +1,4 @@
-// Review m13 fixes 1 (round 2): each finding's repro, as a test.
+// Each finding's repro, as a test.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decideThreadAdd, isRefusal, threadId } from "@bardo/core";
@@ -46,7 +46,7 @@ const lastLine = async (dir: string) =>
     .at(-1)
     ?.replace(/^\d+ [a-z]+: /, "");
 
-describe("P2-A: every M13 command's party reply is the party's own line", () => {
+describe("every M13 command's party reply is the party's own line", () => {
   it("a far give into a container replies as the party's line, naming no container it never saw", async () => {
     const dir = campaign();
     await ok(
@@ -161,7 +161,7 @@ describe("P2-A: every M13 command's party reply is the party's own line", () => 
   });
 });
 
-describe("P2-B: a market's currency is its place's people as the view believes it", () => {
+describe("a market's currency is its place's people as the view believes it", () => {
   it("a --gm change of the inn's people reaches no party market view nor trade", async () => {
     const dir = campaign();
     market(dir);
@@ -181,7 +181,7 @@ describe("P2-B: a market's currency is its place's people as the view believes i
   });
 });
 
-describe("P2-C: the pack is the source of the exchange rates", () => {
+describe("the pack is the source of the exchange rates", () => {
   it("a pack edited after the economy goes on takes effect", async () => {
     const dir = campaign();
     market(dir);
@@ -202,7 +202,7 @@ describe("P2-C: the pack is the source of the exchange rates", () => {
 });
 
 describe("P3s", () => {
-  it("a neutral id keeps clear of a made id's shape (P3-2)", async () => {
+  it("a neutral id keeps clear of a made id's shape", async () => {
     const dir = campaign();
     const r = await ok(
       dir,
@@ -218,7 +218,7 @@ describe("P3s", () => {
     expect(r.stdout).toContain('"id":"rope-e40-x"');
   });
 
-  it("CONTAINER_FULL into a container the party does not perceive gives no bound (P3-3)", async () => {
+  it("CONTAINER_FULL into a container the party does not perceive gives no bound", async () => {
     const dir = campaign();
     await ok(dir, "add", "thing", "Box", "--at", "hollis", "--capacity", "1");
     await ok(dir, "add", "thing", "Note", "--at", "box");
@@ -234,7 +234,7 @@ describe("P3s", () => {
     expect(full.stdout).not.toMatch(/at most|too many/);
   });
 
-  it("SLOT_TAKEN names an NPC's gear in the GM's reply alone (P3-4)", async () => {
+  it("SLOT_TAKEN names an NPC's gear in the GM's reply alone", async () => {
     const dir = campaign();
     await ok(dir, "add", "thing", "Club", "--at", "hollis");
     await ok(dir, "add", "thing", "Ring", "--at", "hollis");
@@ -266,7 +266,7 @@ describe("P3s", () => {
     expect(gm.stdout).toContain("club");
   });
 
-  it("a trade line names the thing as the view knows it (P3-6)", async () => {
+  it("a trade line names the thing as the view knows it", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "economy");
     await ok(
@@ -285,7 +285,7 @@ describe("P3s", () => {
     expect(r.stdout).toContain("Tamsin sold 1 × Dull Coins");
   });
 
-  it("a thread's id is made from its event; a hand-made file under it refuses rather than steps (P3-7)", () => {
+  it("a thread's id is made from its event; a hand-made file under it refuses rather than steps", () => {
     const thread = {
       id: threadId(5, ""),
       text: "Made by hand.",

@@ -157,7 +157,7 @@ describe("long jumps and recurring consequences", () => {
   );
 
   it(
-    "review m15 P2-1: --until a GM-only consequence reads to the party as an unknown id; the GM's reply runs to it",
+    "--until a GM-only consequence reads to the party as an unknown id; the GM's reply runs to it",
     async () => {
       const dir = campaign();
       await ok(dir, "setup", "done");

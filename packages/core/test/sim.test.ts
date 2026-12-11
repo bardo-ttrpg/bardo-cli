@@ -677,15 +677,15 @@ describe("M16: the world's dice are the seed's", () => {
   });
 });
 
-describe("M16 review round 1", () => {
-  it("P1-1: the ticks move only the GM's clocks; a public faction clock is the GM's to tick", () => {
+describe("the ticks and the faction clocks", () => {
+  it("the ticks move only the GM's clocks; a public faction clock is the GM's to tick", () => {
     const pub = engine0({
       clocks: [clock("open", { faction: "hand", gm: undefined } as never)],
     });
     const r = run(pub, 365, world0({ resources: 5 }));
     expect(r?.clocks.find((c) => c.id === "open")?.value).toBe(0);
   });
-  it("P1-3: a hidden way next to a rumour's path never changes what reaches the party's place (twins, 60 seeds)", () => {
+  it("a hidden way next to a rumour's path never changes what reaches the party's place (twins, 60 seeds)", () => {
     const twin = (hidden: boolean) =>
       new Map(
         [
@@ -741,7 +741,7 @@ describe("M16 review round 1", () => {
     }
     expect(heard).toBeGreaterThan(10);
   });
-  it('P2-3: a rumour names a faction only as the party knows it, else "a faction"', () => {
+  it('a rumour names a faction only as the party knows it, else "a faction"', () => {
     const r = run(
       engine0(),
       365,
@@ -754,7 +754,7 @@ describe("M16 review round 1", () => {
     ).toBe(true);
     expect(texts.join(" ")).not.toMatch(/The Hand|\bc\b|\be\b/);
   });
-  it("P1-2: the world's rolls have ids of their own", () => {
+  it("the world's rolls have ids of their own", () => {
     const r = run(engine0(), 3);
     for (const x of r?.rolls ?? []) expect(x.id).toMatch(/^r-7-w\d+$/);
   });

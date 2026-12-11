@@ -146,8 +146,8 @@ export const sightReply = <O>(
 /**
  * A set the party was there for that shows them no change: one that changes nothing, a change
  * only the truth or a secret had, an unset of a fact none of them knows. All read alike, so the
- * reply never shows that the truth was otherwise (review m7-fixes P3-A, m7-fixes-2 P3-3); it
- * points the GM to where a change of the truth shows (review m7-fixes-2 P3-5).
+ * reply never shows that the truth was otherwise; it
+ * points the GM to where a change of the truth shows.
  */
 export const unchangedForParty = (name: string) =>
   `Unchanged as far as the party knows: nothing they see of ${name} changed. It may still have changed the truth: bardo history --gm shows it (never to the player).`;

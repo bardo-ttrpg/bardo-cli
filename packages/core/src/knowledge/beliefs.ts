@@ -29,7 +29,7 @@ export function factHistory(
     const spec = eventSpecOf(e);
     if (!spec || e.undoes !== null || undone.has(e.seq)) continue;
     // a part split off a stack starts with the stack's history alone: what anyone saw of it,
-    // never what an earlier thing of the same id had (review m7-fixes-2 P3-6)
+    // never what an earlier thing of the same id had
     const made = spec.derives?.(e.data) ?? null;
     if (made) {
       for (const k of [...out.keys()])
@@ -139,7 +139,7 @@ const believedValue = (
 /**
  * What each holder believed of a fact just before a set changed it, kept in the set's event so
  * that a player view shows the change as its viewers saw it then, whatever is undone or learned
- * later (review m7-fixes P3-D): `first` for a viewer who knew of no change, else theirs.
+ * later: `first` for a viewer who knew of no change, else theirs.
  */
 export function believedAt(
   entityId: string,
@@ -191,7 +191,7 @@ export function believedFacts(
     if (!k.startsWith(prefix) || seen.length === 0) continue;
     const key = k.slice(prefix.length);
     // progress is a clock's value, never an entity's fact: an older campaign's entity that shares
-    // a clock's id never reads it (review m11 P2-4)
+    // a clock's id never reads it
     if (key === PROGRESS_KEY) continue;
     const value = believedValue(
       e.header.id,

@@ -122,7 +122,7 @@ export function decideOverrule(
   }
   // a result whose every change is gone (recovered, ticked back, walked on) has nothing to take
   // back; but the GM can always correct the record: its chronicle line goes, and the overrule is
-  // logged (review m16 round 2 P3-2)
+  // logged
   if (
     found.result.changes.length > 0 &&
     reverted.length === 0 &&
@@ -153,7 +153,7 @@ export function decideOverrule(
         if (partyAt.has(c.from) || partyAt.has(c.to))
           return refuse(
             "OVERRULE_SEEN",
-            // the NPC is named in the GM's reply alone (review m16 P3)
+            // the NPC is named in the GM's reply alone
             input.gm
               ? `The party stands where ${e.header.name} would go back from or to: narrate it instead.`
               : "Taking that result back would change what the party sees where it stands: narrate it instead.",
@@ -172,7 +172,7 @@ export function decideOverrule(
         return `${e.header.name} is back at ${world.entities.get(c.from)?.header.name ?? c.from}`;
       }
       case "stock": {
-        // only what is left of it off the usual, never past the usual (review m16 P2-2)
+        // only what is left of it off the usual, never past the usual
         const now = stock[c.market]?.[c.good] ?? 0;
         const back = left(c.by, now);
         if (back === 0) return "";
