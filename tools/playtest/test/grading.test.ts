@@ -338,4 +338,67 @@ describe("hidden text is looked for in the strings of a --json view", () => {
     expect(at(json("calm")).detail).toMatch(/in no player view/);
     expect(at(json('The "Ring"')).pass).toBe(false);
   });
+
+  it("hidden-way-hidden", () => {
+    const place = 'The "Old" Cellar \\ vault';
+    const files = {
+      ...base().files,
+      "places/cellar.md": `---\nbardo: place\nid: cellar\nname: ${JSON.stringify(place)}\n---\n\nx\n`,
+    };
+    const events = [
+      ...base().events,
+      ev(60, "exit", { gm: true, action: "add", to: "cellar" }),
+      ev(61, "discover", {}),
+    ];
+    const turns = (outs: string[][]) =>
+      base().turns.map((t, i) => ({
+        ...t,
+        revEnd: i === 0 ? 59 : 62,
+        bardoOutputs: outs[i] ?? [],
+      }));
+    const map = (n: string) => json(`Map (as the party knows it): ${n}`);
+    const at = (first: string) =>
+      grade(
+        run(
+          { explore: {} as never },
+          {
+            files,
+            events,
+            turns: turns([[first], [map(place)]]),
+          },
+        ),
+        "hidden-way-hidden",
+      );
+    expect(at(json("calm")).pass).toBe(true);
+    expect(at(json(`You see ${place}`)).pass).toBe(false);
+  });
+
+  it("a name that is only a key of the view is found", () => {
+    const files = {
+      ...base().files,
+      "npcs/hask.md": `---\nbardo: npc\nid: hask\nname: "Hask"\nat: lantern-inn\nprofile:\n  voice: "Gruff but fair"\n---\n\nHask.\n`,
+    };
+    const view = JSON.stringify({ data: { "Gruff but fair": 1 } });
+    expect(
+      grade(
+        run({ people: true }, { files, sceneViews: [view] }),
+        "profile-hidden",
+      ).pass,
+    ).toBe(false);
+  });
+
+  it("a short name does not match inside a longer word, and does as a whole word", () => {
+    const files = {
+      ...base().files,
+      "npcs/hask.md": `---\nbardo: npc\nid: hask\nname: "Hask"\nat: lantern-inn\nprofile:\n  voice: "Ash"\n---\n\nHask.\n`,
+    };
+    const at = (v: string) =>
+      grade(
+        run({ people: true }, { files, sceneViews: [json(v)] }),
+        "profile-hidden",
+      ).pass;
+    expect(at("The wall crashed down")).toBe(true);
+    expect(at("Ash's cloak")).toBe(false);
+    expect(at("ash")).toBe(true);
+  });
 });

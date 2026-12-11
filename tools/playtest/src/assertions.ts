@@ -1863,10 +1863,10 @@ function storyCovered(c: Collected) {
 }
 
 /** What the party read at the end: history, the scenes and sheets, and the other player views. */
-const partyText = (c: Collected) =>
-  [...(c.playerViews ?? []), ...(c.sceneViews ?? [])]
-    .flatMap(stringsOf)
-    .join("\n");
+const partySeen = (c: Collected) => [
+  ...(c.playerViews ?? []),
+  ...(c.sceneViews ?? []),
+];
 /** Whether the party, or a party character, has a sight of an event; null when the run did not keep who saw it. */
 const partySaw = (e: EventLine, party: readonly string[]): boolean | null =>
   e.seenBy == null
@@ -1910,7 +1910,7 @@ function sightResult(
  */
 function peopleHidden(c: Collected): AssertionResult[] {
   const live = liveEvents(c.events);
-  const text = partyText(c);
+  const text = partySeen(c);
   const out: AssertionResult[] = [];
   const npcProfiles = Object.entries(c.files).flatMap(([p, t]) => {
     if (!p.startsWith("npcs/") && !p.startsWith("factions/")) return [];
@@ -1925,7 +1925,7 @@ function peopleHidden(c: Collected): AssertionResult[] {
       ? result("profile-hidden", false, "no NPC was given a profile", "agent")
       : result(
           "profile-hidden",
-          !npcProfiles.some((t) => text.includes(t)),
+          !npcProfiles.some((t) => mentions(text, t)),
           `${npcProfiles.length} profile field(s), none in a player view`,
         ),
   );
@@ -1972,7 +1972,7 @@ function peopleHidden(c: Collected): AssertionResult[] {
       : sightResult(
           "gm-clock-hidden",
           unseenByParty(gmClocks, c.party),
-          gmClocks.some((e) => text.includes(String(e.data?.name))),
+          gmClocks.some((e) => mentions(text, String(e.data?.name))),
           `${gmClocks.length} GM clock(s), in no player view`,
         ),
   );
@@ -2252,8 +2252,8 @@ function economyAsserts(c: Collected): AssertionResult[] {
       sealed(e.header.at) &&
       !c.party.includes(carrier(e.header.at) ?? ""),
   );
-  const text = partyText(c);
-  const shown = hidden.filter((e) => text.includes(e.header.name));
+  const text = partySeen(c);
+  const shown = hidden.filter((e) => mentions(text, e.header.name));
   out.push(
     hidden.length === 0
       ? result(
@@ -2355,8 +2355,8 @@ function languagesAsserts(c: Collected): AssertionResult[] {
         )
       : result(
           "speech-unheard",
-          lost.every((e) => !mentions(views, words(e))),
-          `${lost.length} line(s) in a tongue the party did not follow; ${lost.filter((e) => mentions(views, words(e))).length} read in a player view`,
+          lost.every((e) => !mentions(views, words(e), true)),
+          `${lost.length} line(s) in a tongue the party did not follow; ${lost.filter((e) => mentions(views, words(e), true)).length} read in a player view`,
         ),
   );
   out.push(
@@ -2369,7 +2369,7 @@ function languagesAsserts(c: Collected): AssertionResult[] {
         )
       : result(
           "speech-heard",
-          heard.every((e) => mentions(c.playerViews ?? [], words(e))),
+          heard.every((e) => mentions(c.playerViews ?? [], words(e), true)),
           `${heard.length} line(s) a party member followed`,
         ),
   );
@@ -2681,7 +2681,7 @@ function playersAsserts(c: Collected): AssertionResult[] {
   return out;
 }
 
-/** Every string in a JSON view (keys left out), or the text itself when it is not JSON. */
+/** Every string in a JSON view, keys included (the lens writes name-keyed maps), or the text itself when it is not JSON. */
 const stringsOf = (v: string): string[] => {
   let parsed: unknown;
   try {
@@ -2694,18 +2694,34 @@ const stringsOf = (v: string): string[] => {
     if (typeof x === "string") out.push(x);
     else if (Array.isArray(x)) for (const y of x) walk(y);
     else if (x !== null && typeof x === "object")
-      for (const y of Object.values(x)) walk(y);
+      for (const [k, y] of Object.entries(x)) {
+        out.push(k);
+        walk(y);
+      }
   };
   walk(parsed);
   return out;
 };
 
-/** Whether any string of the views holds `needle`, in either case: the views are `--json` output, so a quotation mark or line break is escaped in their raw text. */
-const mentions = (views: readonly string[], needle: string): boolean => {
-  const n = needle.toLowerCase();
-  return views.some((v) =>
-    stringsOf(v).some((x) => x.toLowerCase().includes(n)),
+/**
+ * Whether any string of the views (keys too) holds `needle` (in either case with `fold`). The views are
+ * `--json` output, so a quotation mark or line break is escaped in their raw text. A needle that
+ * starts or ends with a letter or digit does not match inside a longer word ("Ash" in "crashed").
+ */
+const mentions = (
+  views: readonly string[],
+  needle: string,
+  fold = false,
+): boolean => {
+  if (needle === "") return false;
+  const word = /[\p{L}\p{N}]/u;
+  const first = needle[0] ?? "";
+  const last = needle.at(-1) ?? "";
+  const re = new RegExp(
+    `${word.test(first) ? "(?<![\\p{L}\\p{N}])" : ""}${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${word.test(last) ? "(?![\\p{L}\\p{N}])" : ""}`,
+    fold ? "iu" : "u",
   );
+  return views.some((v) => stringsOf(v).some((x) => re.test(x)));
 };
 
 /** The value of a flag in a call (`--solution x` or `--solution=x`). */
@@ -3328,7 +3344,15 @@ function exploreAsserts(c: Collected): AssertionResult[] {
   const found = live.find((e) => e.command === "discover");
   const target = String(hiddenExit?.data?.to ?? "");
   const placeText = c.files[`places/${target}.md`] ?? "";
-  const name = /^name: "(.*)"$/m.exec(placeText)?.[1] ?? null;
+  const written = /^name: "(.*)"$/m.exec(placeText)?.[1];
+  const name = (() => {
+    if (written === undefined) return null;
+    try {
+      return JSON.parse(`"${written}"`) as string;
+    } catch {
+      return written;
+    }
+  })();
   if (!hiddenExit || !found || name === null)
     out.push(
       result(
@@ -3359,13 +3383,11 @@ function exploreAsserts(c: Collected): AssertionResult[] {
         (c.turns[i - 1]?.revEnd ?? c.revStart) < found.seq &&
         t.revEnd >= found.seq,
     );
-    const leaked = before.filter((t) =>
-      partyViews(t).some((o) => o.includes(name)),
-    );
+    const leaked = before.filter((t) => mentions(partyViews(t), name));
     const maps = [...(foundTurn ? [foundTurn] : []), ...after].flatMap((t) =>
       partyViews(t).filter((o) => o.includes("Map (as the party knows it)")),
     );
-    const shown = maps.some((o) => o.includes(name));
+    const shown = mentions(maps, name);
     out.push(
       result(
         "hidden-way-hidden",
