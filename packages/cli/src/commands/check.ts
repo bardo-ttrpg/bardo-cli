@@ -35,6 +35,7 @@ import {
   minutesPerDay,
   modulesOn,
   NOTES_HEADING,
+  namedInLog,
   openMainQuest,
   PACK_PATH,
   PLAY_SESSIONS_DIR,
@@ -81,7 +82,7 @@ import { Command, Flag } from "effect/cli";
 import { type BardoError, bardoError } from "../errors.ts";
 import { sizeText } from "../files.ts";
 import { sha256Hex } from "../hash.ts";
-import { viewLens } from "../lens.ts";
+import { checkPartyLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import {
   type RepairedLog,
@@ -200,6 +201,7 @@ const campaignReport = (store: Store, gm: boolean) =>
             dice: parseLog("", parseDiceLine),
           };
     const packText = yield* store.read(PACK_PATH);
+    const partyKnowledge = gm ? null : yield* partyKnown(store);
     const checked = checkCampaign({
       configText,
       files,
@@ -208,7 +210,12 @@ const campaignReport = (store: Store, gm: boolean) =>
       packText,
       gm,
       refused: refusedPaths,
-      ...(gm ? {} : { seen: yield* partySeen(store) }),
+      ...(partyKnowledge === null
+        ? {}
+        : {
+            seen: yield* partySeen(store, true),
+            partyKnown: partyKnowledge.ctx.ids,
+          }),
     } satisfies CheckInput);
     // a log that cannot be read is reported, never counted as empty (#125)
     const {
@@ -223,7 +230,7 @@ const campaignReport = (store: Store, gm: boolean) =>
     const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(store, events.lines, gm);
     const secret = gm ? yield* secretIssues(store) : [];
-    const party = gm ? null : yield* partyCounts(store, report.counts);
+    const party = partyKnowledge && partyCounts(partyKnowledge, report.counts);
     const ctx = party && {
       ...party.ctx,
       tables: new Set(
@@ -383,17 +390,20 @@ const secretIssues = (store: Store) =>
  * a hidden add, a hidden roll or an NPC's knowledge would move (review m10, noninterference).
  * Without a party lens none of the three is shown.
  */
-const partyCounts = (store: Store, counts: CheckReport["counts"]) => {
+const partyKnown = (store: Store) =>
+  Effect.map(Effect.result(partyContext(store)), (r) => ({
+    ctx: r._tag === "Success" ? r.success : NO_PARTY,
+  }));
+
+const partyCounts = (
+  { ctx }: { readonly ctx: PartyContext },
+  counts: CheckReport["counts"],
+) => {
   const { entities: _all, claims: _held, events: _logged, ...rest } = counts;
-  return Effect.result(partyContext(store)).pipe(
-    Effect.map((r) => {
-      const ctx = r._tag === "Success" ? r.success : NO_PARTY;
-      return {
-        counts: ctx.shown ? { ...ctx.shown, ...rest } : rest,
-        ctx,
-      };
-    }),
-  );
+  return {
+    counts: ctx.shown ? { ...ctx.shown, ...rest } : rest,
+    ctx,
+  };
 };
 
 interface PartyContext {
@@ -406,6 +416,8 @@ interface PartyContext {
   readonly ids: ReadonlySet<string>;
   readonly hidden: RegExp | null;
   readonly tables: ReadonlySet<string>;
+  /** What the party's events and claims name, and where its characters stand: known without any file. */
+  readonly named: ReadonlySet<string>;
 }
 const NO_PARTY: PartyContext = {
   shown: null,
@@ -413,6 +425,7 @@ const NO_PARTY: PartyContext = {
   ids: new Set(),
   hidden: null,
   tables: new Set(),
+  named: new Set(),
 };
 
 const WITHHELD_TEXT =
@@ -471,6 +484,14 @@ const safeIssue = (i: Issue) =>
   (i.code === "THREAD_STALLED" &&
     /^story\/threads\/[^/]+\.md$/.test(i.path ?? ""));
 
+/** A file that does not read, of an entity the party's own events, claims or characters name. */
+const unreadKnown = (i: Issue, ctx: PartyContext) => {
+  const m = /^(?:characters|npcs|places|things)\/([^/]+)\.md$/.exec(
+    i.path ?? "",
+  );
+  return i.code === "BAD_FILE" && m !== null && ctx.named.has(m[1] ?? "");
+};
+
 const pathShown = (path: string, ctx: PartyContext) =>
   ctx.tables.has(path) ||
   ctx.paths.has(path) ||
@@ -486,7 +507,11 @@ const pathShown = (path: string, ctx: PartyContext) =>
  * (when it has one) and nothing else, as generic text; HAND_EDIT's own text is fixed.
  */
 const partyIssue = (i: Issue, ctx: PartyContext): Issue | null => {
-  const shown = i.path === undefined || pathShown(i.path, ctx) || safeIssue(i);
+  const shown =
+    i.path === undefined ||
+    pathShown(i.path, ctx) ||
+    safeIssue(i) ||
+    unreadKnown(i, ctx);
   if (!shown) return null;
   if (i.code === "HAND_EDIT") return i;
   const entity = i.path !== undefined && isEntityPath(i.path);
@@ -506,12 +531,7 @@ const partyIssue = (i: Issue, ctx: PartyContext): Issue | null => {
 const partyContext = (store: Store) =>
   Effect.gen(function* () {
     // a file the store refuses is read as absent: the party's counts are those of the rest
-    const party =
-      (yield* viewLens(store, { kind: "party" }, "optional")) ??
-      (yield* Effect.orElseSucceed(
-        viewLens(store, { kind: "party" }, "tolerant"),
-        () => null,
-      ));
+    const party = yield* checkPartyLens(store);
     if (party === null) return NO_PARTY;
     const logs = yield* Effect.result(store.logs);
     if (logs._tag === "Failure")
@@ -555,6 +575,18 @@ const partyContext = (store: Store) =>
       ),
       hidden: hiddenTerms(party.entities, ids),
       tables: new Set<string>(),
+      named: new Set([
+        ...namedInLog(thatLog),
+        ...claims.flatMap((c) =>
+          c.about.kind === "place" || c.about.kind === "name"
+            ? [c.about.id]
+            : [],
+        ),
+        ...party.lens.viewers.flatMap((v) => {
+          const at = party.entities.get(v)?.header.at;
+          return at === null || at === undefined ? [] : [at];
+        }),
+      ]),
     } satisfies PartyContext;
   });
 
@@ -689,7 +721,7 @@ const storyIssues = (
     // a player view counts only the events it sees, from the latest of them that touched the
     // quest or thread: a hidden one neither moves a stall count nor starts one
     // the party's from its sight log alone (playerView/stall.ts)
-    const stalls = gm ? null : seenStalls(yield* partySightLog(store));
+    const stalls = gm ? null : seenStalls(yield* partySightLog(store, true));
     const eventsSince =
       stalls?.eventsSince ?? seenSince(events.lines, () => true);
     const touched = stalls ?? lastTouches(events.lines, () => true);

@@ -44,7 +44,7 @@ import { Command, Flag } from "effect/cli";
 import { emission, type Outcome, type Printed, protect } from "../boundary.ts";
 import { BardoError, bardoError, errorText, fromRefusal } from "../errors.ts";
 import { readBounded } from "../files.ts";
-import { viewLens } from "../lens.ts";
+import { checkPartyLens, viewLens } from "../lens.ts";
 import { emitFailure, emitSuccess, erased, type Success } from "../output.ts";
 import { readSeams } from "../seams.ts";
 import {
@@ -438,14 +438,19 @@ export const partyReply = (
     };
   });
 
+const tolerantParty = (store: Store, tolerant: boolean) =>
+  tolerant
+    ? checkPartyLens(store)
+    : viewLens(store, { kind: "party" }, "optional");
+
 /**
  * The party's sight log and how its view reads what it holds (readLine): what a player view of
  * the whole log reads (check's re-rolls). An empty log without a party lens or a log.
  */
-export const partySeen = (store: Store) =>
+export const partySeen = (store: Store, tolerant = false) =>
   Effect.gen(function* () {
-    const party = yield* viewLens(store, { kind: "party" }, "optional");
-    const log = yield* partySightLog(store);
+    const party = yield* tolerantParty(store, tolerant);
+    const log = yield* partySightLog(store, tolerant);
     return {
       log,
       read: (t: string) => (party === null ? t : readLine(t, party.lens)),
@@ -469,9 +474,9 @@ export const sightLogFor = (
   });
 
 /** The party's sight log (sightLogOf); empty without a party lens or a log. */
-export const partySightLog = (store: Store) =>
+export const partySightLog = (store: Store, tolerant = false) =>
   Effect.gen(function* () {
-    const party = yield* viewLens(store, { kind: "party" }, "optional");
+    const party = yield* tolerantParty(store, tolerant);
     const logs = yield* Effect.result(store.logs);
     if (party === null || logs._tag === "Failure") return [];
     return sightLogOf(party.lens, {

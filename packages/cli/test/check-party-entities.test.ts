@@ -321,7 +321,101 @@ SCENARIOS.stoppedEdited = {
   },
 };
 
+const NPC = HIDDEN[0] as Hidden;
+const reAt = (dir: string, path: string, at: string) =>
+  put(
+    dir,
+    path,
+    readFileSync(join(dir, path), "utf8").replace(/^at: .*$/m, `at: ${at}`),
+  );
+const HOLLOW = (id: string, kind: string, extra = "") =>
+  `---\nbardo: ${kind}\nid: ${id}\nname: "${id.toUpperCase()}"\n${extra}---\n\nText.\n`;
+SCENARIOS.rollsTwin = {
+  codes: ["BAD_FILE"],
+  events: true,
+  variants: [NPC, NPC, NPC],
+  build: (dir, v, i) => {
+    expect(bardoBin(dir, ["roll", "1d6", "--reason", "x"]).code).toBe(0);
+    const valid = file(v.kind, "mara-venn", "Mara Venn");
+    if (i === 0)
+      put(
+        dir,
+        "npcs/mara-venn.md",
+        valid.replace("at: old-mill", "at: [old-mill"),
+      );
+    else put(dir, "npcs/mara-venn.md", valid);
+    if (i === 2) put(dir, "npcs/mara-venn-2.md", valid);
+  },
+};
+SCENARIOS.visibleAtHiddenPlace = {
+  codes: ["UNKNOWN_REFERENCE"],
+  events: true,
+  variants: [NPC, NPC, NPC],
+  build: (dir, _v, i) => {
+    expect(bardoBin(dir, ["module", "on", "exploration"]).code).toBe(0);
+    reAt(dir, "npcs/hollis.md", "ghost-town");
+    expect(
+      bardoBin(dir, ["record", "Hollis nods to Wren.", "--at", "lantern-inn"])
+        .code,
+    ).toBe(0);
+    const made = bardoBin(dir, [
+      "add",
+      "place",
+      i === 0 ? "Other Place" : "Ghost Town",
+      "--id",
+      i === 0 ? "other-place" : "ghost-town",
+      "--gm",
+    ]);
+    expect(made.code, made.stderr).toBe(0);
+    if (i === 2)
+      put(
+        dir,
+        "places/ghost-town.md",
+        HOLLOW("ghost-town", "place", "exits: [x\n"),
+      );
+  },
+};
+SCENARIOS.visibleInHiddenContainer = {
+  codes: ["UNKNOWN_REFERENCE"],
+  events: true,
+  variants: [NPC, NPC, NPC],
+  build: (dir, _v, i) => {
+    reAt(dir, "things/brass-key.md", "strongbox");
+    expect(
+      bardoBin(dir, ["record", "The brass key glints.", "--at", "old-mill"])
+        .code,
+    ).toBe(0);
+    const box = (extra: string) =>
+      put(
+        dir,
+        "things/strongbox.md",
+        HOLLOW("strongbox", "thing", `at: old-mill\n${extra}`),
+      );
+    if (i === 1) box("capacity: 5\n");
+    if (i === 2) box("capacity: [5\n");
+  },
+};
+SCENARIOS.hiddenWayBrokenPlace = {
+  codes: ["BAD_FILE"],
+  events: true,
+  variants: [NPC, NPC],
+  build: (dir, _v, i) => {
+    for (const a of [
+      ["module", "on", "exploration"],
+      ["add", "place", "The Cellar", "--id", "cellar"],
+      ["exit", "lantern-inn", "cellar", "--minutes", "1", "--gm"],
+    ])
+      expect(bardoBin(dir, a).code, a.join(" ")).toBe(0);
+    if (i === 0)
+      put(dir, "places/cellar.md", HOLLOW("cellar", "place", "exits: [x\n"));
+  },
+};
+
 const SOLO = new Set([
+  "rollsTwin",
+  "visibleAtHiddenPlace",
+  "visibleInHiddenContainer",
+  "hiddenWayBrokenPlace",
   "tornLog",
   "stoppedCommand",
   "stoppedEdited",
@@ -529,4 +623,31 @@ describe("check's party view and entity files the party does not know", () => {
       },
       120_000 * SLOW,
     );
+  it(
+    "a broken place the party's characters stand in keeps its error in the party view; one nothing names does not",
+    async () => {
+      const dir = copyExample();
+      made.push(join(dir, ".."));
+      const was = readFileSync(join(dir, "places/lantern-inn.md"), "utf8");
+      put(dir, "places/lantern-inn.md", was.replace("name:", "name: [broken"));
+      put(dir, "places/old-mill.md", "---\nbardo: place\nid: [old\n---\n");
+      const party = await bardoIn(dir, "check", "--json");
+      expect(party.code).toBe(2);
+      expect(party.json).toMatchObject({
+        data: {
+          errors: [
+            {
+              code: "ENTITY_FILE_ISSUE",
+              path: "places/lantern-inn.md",
+            },
+          ],
+        },
+      });
+      expect(JSON.stringify(party.json)).not.toContain("old-mill");
+      const gm = await bardoIn(dir, "check", "--gm");
+      expect(gm.stdout).toContain("places/lantern-inn.md");
+      expect(gm.stdout).toContain("places/old-mill.md");
+    },
+    60_000 * SLOW,
+  );
 });

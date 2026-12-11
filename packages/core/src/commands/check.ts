@@ -146,6 +146,12 @@ export interface CheckInput {
    * reads (playerView/rerolls.ts seenRerolls), `read` naming and redacting what the log holds as
    * the party's view does. Without it, a player's report flags none.
    */
+  /**
+   * A player's report: the ids of the entities the party knows. A file may name any other id (a
+   * place, a container, a holder): the party cannot tell whether it is absent, unread or hidden,
+   * so such a reference is never an error there, and no hidden header decides anything.
+   */
+  readonly partyKnown?: ReadonlySet<string>;
   readonly seen?: {
     readonly log: readonly SeenEvent[];
     readonly read: (text: string) => string;
@@ -416,10 +422,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
   const refusedEntities = unreadOf(refused, input.events.lines);
   for (const [id, kind] of refusedEntities.ids) unread.set(id, kind);
   const unreadAll: Unread = { ids: unread, folders: refusedEntities.folders };
+  /** An id a player's report does not know: nothing about it is read from the files. */
+  const aside = (id: string) =>
+    input.partyKnown !== undefined && !input.partyKnown.has(id);
   /** Whether an id no file names may be an entity of one of `kinds` check could not read. */
   const mayBe = (id: string, ...kinds: EntityKind[]) =>
     kindOf(id) === undefined &&
-    mayBeUnread(unreadAll, id, kinds.length ? kinds : undefined);
+    (aside(id) || mayBeUnread(unreadAll, id, kinds.length ? kinds : undefined));
   if (entities.size > MAX_ENTITIES)
     err(
       "TOO_MANY_ENTITIES",
@@ -427,7 +436,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
     );
   // an id whose file does not parse is of its folder's kind: what names it is no error of its own
   const kindOf = (id: string): EntityKind | undefined =>
-    entities.get(id)?.header.kind ?? unread.get(id);
+    aside(id) ? undefined : (entities.get(id)?.header.kind ?? unread.get(id));
+  /** The entity `id` for what lies on a chain of containers: none the party does not know. */
+  const holderOf = (id: string) => (aside(id) ? undefined : entities.get(id));
   // what tells a hidden name is also an ordinary word: the words of the campaign's text and log
   const clashOf = nameClashes(
     [...entities.values()].map((e) => e.header),
@@ -476,9 +487,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
       const seen = new Set([h.id]);
       let depth = 0;
       for (
-        let up = h.at === null ? undefined : entities.get(h.at);
+        let up = h.at === null ? undefined : holderOf(h.at);
         up?.header.kind === "thing";
-        up = up.header.at === null ? undefined : entities.get(up.header.at)
+        up = up.header.at === null ? undefined : holderOf(up.header.at)
       ) {
         if (seen.has(up.header.id)) {
           err(
