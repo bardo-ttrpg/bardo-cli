@@ -66,7 +66,7 @@ describe("review #3: check and a file whose header does not parse", () => {
       for (const args of [["check"], ["check", "--json"]]) {
         const r = await bardoIn(dir, ...args);
         expect(r.stdout + r.stderr, args.join(" ")).not.toMatch(/Sister|Ide/);
-        expect(r.stdout, args.join(" ")).toContain("a hooded pilgrim.md");
+        expect(r.stdout, args.join(" ")).toContain("ENTITY_FILE_ISSUE");
       }
     });
   it("the party report withholds the path, in text and JSON; check --gm still shows it", async () => {
@@ -75,13 +75,13 @@ describe("review #3: check and a file whose header does not parse", () => {
       const r = await bardoIn(dir, ...args);
       expect(r.code, args.join(" ")).toBe(2);
       expect(r.stdout + r.stderr, args.join(" ")).not.toMatch(/Sister|Ide/);
-      expect(r.stdout, args.join(" ")).toContain("BAD_FILE");
+      expect(r.stdout, args.join(" ")).toContain("ENTITY_FILE_ISSUE");
     }
     const party = await bardoIn(dir, "check", "--json");
     expect(party.json).toMatchObject({
-      warnings: expect.arrayContaining([
-        expect.objectContaining({ code: "PATHS_HIDDEN" }),
-      ]),
+      data: {
+        errors: [{ code: "ENTITY_FILE_ISSUE", path: "an entity file" }],
+      },
     });
     for (const args of [
       ["check", "--gm"],

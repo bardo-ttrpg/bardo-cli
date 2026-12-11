@@ -184,9 +184,11 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     for (const mode of [[], ["--gm"], ["--accept"], ["--fix"]]) {
       const json = sound(await bardoIn(broken(), "check", ...mode, "--json"));
       expect(json.error?.code, mode.join(" ")).toBe("CHECK_FAILED");
-      expect(errorCodes(json), mode.join(" ")).toContain("UNKNOWN_REFERENCE");
+      expect(errorCodes(json), mode.join(" ")).toContain(
+        mode.includes("--gm") ? "UNKNOWN_REFERENCE" : "ENTITY_FILE_ISSUE",
+      );
     }
-    const text = await bardoIn(broken(), "check");
+    const text = await bardoIn(broken(), "check", "--gm");
     expect(text.code).toBe(2);
     expect(text.stdout).toContain("UNKNOWN_REFERENCE");
   });

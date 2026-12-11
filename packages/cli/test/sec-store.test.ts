@@ -1149,7 +1149,7 @@ describe("final round N-P2-1: a hand-named entity file is BAD_INPUT, not INTERNA
   ])
     it(`${args.slice(0, 2).join(" ")} on npcs/Hollis.md is the old BAD_INPUT and writes nothing`, async () => {
       const dir = renamed();
-      const c = await bardoIn(dir, "--json", "check");
+      const c = await bardoIn(dir, "--json", "check", "--gm");
       expect(JSON.stringify(c.json)).toContain("ID_MISMATCH");
       const before = snapshot(dir, false);
       const r = await bardoIn(dir, "--json", ...args);

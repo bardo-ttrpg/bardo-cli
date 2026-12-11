@@ -347,14 +347,14 @@ describe("P3s", () => {
     );
     const a = join(dir, "things/box-a.md");
     writeFileSync(a, readFileSync(a, "utf8").replace("at: wren", "at: box-b"));
-    const r = await bardoIn(dir, "check", "--json");
+    const r = await bardoIn(dir, "check", "--gm", "--json");
     expect(r.stdout).toContain("CONTAINER_LOOP");
     writeFileSync(a, readFileSync(a, "utf8").replace("at: box-b", "at: wren"));
     await ok(dir, "check", "--accept");
     await ok(dir, "add", "thing", "Pin", "--at", "wren");
     const p = join(dir, "things/pin.md");
     writeFileSync(p, readFileSync(p, "utf8").replace("at: wren", "at: box-a"));
-    expect((await bardoIn(dir, "check", "--json")).stdout).toContain(
+    expect((await bardoIn(dir, "check", "--gm", "--json")).stdout).toContain(
       "CONTAINER_OVERFULL",
     );
   });

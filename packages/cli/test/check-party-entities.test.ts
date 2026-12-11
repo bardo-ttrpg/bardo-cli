@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -202,30 +203,34 @@ describe("check's party view and entity files the party does not know", () => {
     expect([...emitted].filter((c) => c && !covered.has(c))).toEqual([]);
   });
   for (const [label, scenario] of Object.entries(SCENARIOS))
-    it(`${label}: twins differing only in the GM-only entity give the same whole party output`, async () => {
-      const outs = [];
-      for (const [i, v] of scenario.variants.entries()) {
-        const o = await run(scenario, v, i);
-        expect(
-          scenario.codes.some((c) => o.gm.includes(c)),
-          `${label} ${v.kind}: ${o.gm}`,
-        ).toBe(true);
-        for (const s of [o.text, o.json]) {
-          for (const w of [v.id, v.name, v.name.split(" ")[0] ?? ""])
-            expect(s.toLowerCase()).not.toContain(w.toLowerCase());
-          expect(s).not.toContain(
-            v.folder === "npcs"
-              ? "npcs/"
-              : v.folder === "factions"
-                ? "factions/"
-                : "ghost-of",
-          );
+    it(
+      `${label}: twins differing only in the GM-only entity give the same whole party output`,
+      async () => {
+        const outs = [];
+        for (const [i, v] of scenario.variants.entries()) {
+          const o = await run(scenario, v, i);
+          expect(
+            scenario.codes.some((c) => o.gm.includes(c)),
+            `${label} ${v.kind}: ${o.gm}`,
+          ).toBe(true);
+          for (const s of [o.text, o.json]) {
+            for (const w of [v.id, v.name, v.name.split(" ")[0] ?? ""])
+              expect(s.toLowerCase()).not.toContain(w.toLowerCase());
+            expect(s).not.toContain(
+              v.folder === "npcs"
+                ? "npcs/"
+                : v.folder === "factions"
+                  ? "factions/"
+                  : "ghost-of",
+            );
+          }
+          outs.push(o);
         }
-        outs.push(o);
-      }
-      for (const o of outs.slice(1)) {
-        expect(o.text).toEqual(outs[0]?.text);
-        expect(o.json).toEqual(outs[0]?.json);
-      }
-    }, 120_000);
+        for (const o of outs.slice(1)) {
+          expect(o.text).toEqual(outs[0]?.text);
+          expect(o.json).toEqual(outs[0]?.json);
+        }
+      },
+      120_000 * SLOW,
+    );
 });
