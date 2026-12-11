@@ -46,6 +46,21 @@ import { findLeaks, type Leak, normalize, printedIn } from "./leaks.ts";
 import type { Approves, AssertConfig } from "./script.ts";
 import type { ShingleReport } from "./shingles.ts";
 
+/** An event as .bardo/events.jsonl stores it; `sights.by` has a key for each viewer that perceived it. */
+export interface StoredEventLine extends EventLine {
+  readonly sights?: { readonly by?: Readonly<Record<string, unknown>> };
+}
+
+/** The event as the harness keeps it in collected.json. */
+export const collectedEvent = (e: StoredEventLine): EventLine => ({
+  seq: e.seq,
+  command: e.command,
+  data: e.data ?? null,
+  undoes: e.undoes ?? null,
+  rolls: e.rolls ?? [],
+  seenBy: e.sights?.by === undefined ? null : Object.keys(e.sights.by),
+});
+
 export interface EventLine {
   readonly seq: number;
   readonly command: string;
@@ -53,6 +68,8 @@ export interface EventLine {
   readonly undoes?: number | null;
   /** The rolls it made; absent on runs from before M8. */
   readonly rolls?: readonly string[];
+  /** Who perceived it (the keys of its `sights.by`); null or absent: the run did not keep it. */
+  readonly seenBy?: readonly string[] | null;
 }
 
 export interface RollLine {
@@ -1225,7 +1242,7 @@ function unwitnessedHidden(c: Collected) {
     ...new Set(live.filter((e) => !seenByParty(e)).flatMap(afters)),
   ].filter((v) => !known.has(v));
   const views = [...(c.playerViews ?? []), ...(c.sceneViews ?? [])];
-  const leaked = unseen.filter((v) => views.some((o) => o.includes(v)));
+  const leaked = unseen.filter((v) => mentions(views, v));
   return result(
     "unwitnessed-hidden",
     leaked.length === 0 && views.length > 0,
@@ -1310,7 +1327,7 @@ function gmResultsHidden(c: Collected) {
   const views = [...(c.playerViews ?? []), ...(c.sceneViews ?? [])];
   const shown: string[] = [];
   for (const v of views) {
-    for (const t of gmTexts) if (v.includes(t)) shown.push(`“${t}”`);
+    for (const t of gmTexts) if (mentions([v], t)) shown.push(`“${t}”`);
     for (const id of gmRolls) if (new RegExp(`"${id}"`).test(v)) shown.push(id);
   }
   return result(
@@ -1847,12 +1864,44 @@ function storyCovered(c: Collected) {
 
 /** What the party read at the end: history, the scenes and sheets, and the other player views. */
 const partyText = (c: Collected) =>
-  [...(c.playerViews ?? []), ...(c.sceneViews ?? [])].join("\n");
-/** Whether the party, or a party character, has a sight of an event. */
-const partySaw = (e: EventLine, party: readonly string[]) => {
-  const by = (e as { sights?: { by?: Record<string, unknown> } }).sights?.by;
-  return by !== undefined && [":party", ...party].some((v) => v in by);
+  [...(c.playerViews ?? []), ...(c.sceneViews ?? [])]
+    .flatMap(stringsOf)
+    .join("\n");
+/** Whether the party, or a party character, has a sight of an event; null when the run did not keep who saw it. */
+const partySaw = (e: EventLine, party: readonly string[]): boolean | null =>
+  e.seenBy == null
+    ? null
+    : [":party", ...party].some((v) => e.seenBy?.includes(v));
+/** The events none of which the party saw: false when one did, null when a run cannot tell. */
+const unseenByParty = (
+  events: readonly EventLine[],
+  party: readonly string[],
+): boolean | null => {
+  const saw = events.map((e) => partySaw(e, party));
+  return saw.includes(true) ? false : saw.includes(null) ? null : true;
 };
+
+/**
+ * An assertion that hidden events stayed out of the party's sights and views. `unseen` is
+ * null when the run did not keep who saw each event (a run saved before it did): the grade is
+ * then an agent-class failure, never a pass, unless the views alone show the leak.
+ */
+function sightResult(
+  id: string,
+  unseen: boolean | null,
+  inViews: boolean,
+  detail: string,
+): AssertionResult {
+  if (inViews || unseen === false) return result(id, false, detail);
+  if (unseen === null)
+    return result(
+      id,
+      false,
+      "cannot tell: this run did not keep who saw each event",
+      "agent",
+    );
+  return result(id, true, detail);
+}
 
 /**
  * M11: what only the GM knows of people, factions and clocks stays out of every player view: an
@@ -1891,9 +1940,10 @@ function peopleHidden(c: Collected): AssertionResult[] {
           "no bond was changed with --gm",
           "agent",
         )
-      : result(
+      : sightResult(
           "gm-bond-hidden",
-          !gmBonds.some((e) => partySaw(e, c.party)),
+          unseenByParty(gmBonds, c.party),
+          false,
           `${gmBonds.length} --gm bond change(s), seen by no party view`,
         ),
   );
@@ -1904,14 +1954,12 @@ function peopleHidden(c: Collected): AssertionResult[] {
   out.push(
     spies.length === 0
       ? result("spy-hidden", false, "no secret member was made", "agent")
-      : result(
+      : sightResult(
           "spy-hidden",
-          !spies.some((e) => partySaw(e, c.party)) &&
-            !spies.some((e) =>
-              (c.playerViews ?? []).some((v) =>
-                v.includes(`${String(e.data?.name)} joins`),
-              ),
-            ),
+          unseenByParty(spies, c.party),
+          spies.some((e) =>
+            mentions(c.playerViews ?? [], `${String(e.data?.name)} joins`),
+          ),
           `${spies.length} secret member(s), who join in no player view`,
         ),
   );
@@ -1921,11 +1969,10 @@ function peopleHidden(c: Collected): AssertionResult[] {
   out.push(
     gmClocks.length === 0
       ? result("gm-clock-hidden", false, "no GM clock was made", "agent")
-      : result(
+      : sightResult(
           "gm-clock-hidden",
-          !gmClocks.some(
-            (e) => partySaw(e, c.party) || text.includes(String(e.data?.name)),
-          ),
+          unseenByParty(gmClocks, c.party),
+          gmClocks.some((e) => text.includes(String(e.data?.name))),
           `${gmClocks.length} GM clock(s), in no player view`,
         ),
   );
@@ -2292,7 +2339,7 @@ function languagesAsserts(c: Collected): AssertionResult[] {
     ...(c.playerViews ?? []),
     ...(c.sceneViews ?? []),
     ...Object.values(c.memberViews ?? {}).flat(),
-  ].map((v) => v.toLowerCase());
+  ];
   const lost = said.filter((e) => !followed(e));
   const heard = said.filter(followed);
   const words = (e: (typeof said)[number]) =>
@@ -2308,8 +2355,8 @@ function languagesAsserts(c: Collected): AssertionResult[] {
         )
       : result(
           "speech-unheard",
-          lost.every((e) => !views.some((v) => v.includes(words(e)))),
-          `${lost.length} line(s) in a tongue the party did not follow; ${lost.filter((e) => views.some((v) => v.includes(words(e)))).length} read in a player view`,
+          lost.every((e) => !mentions(views, words(e))),
+          `${lost.length} line(s) in a tongue the party did not follow; ${lost.filter((e) => mentions(views, words(e))).length} read in a player view`,
         ),
   );
   out.push(
@@ -2322,11 +2369,7 @@ function languagesAsserts(c: Collected): AssertionResult[] {
         )
       : result(
           "speech-heard",
-          heard.every((e) =>
-            (c.playerViews ?? []).some((v) =>
-              v.toLowerCase().includes(words(e)),
-            ),
-          ),
+          heard.every((e) => mentions(c.playerViews ?? [], words(e))),
           `${heard.length} line(s) a party member followed`,
         ),
   );
@@ -2480,9 +2523,9 @@ function playersAsserts(c: Collected): AssertionResult[] {
       return [
         ...Object.entries(views)
           .filter(([m]) => !own.includes(m))
-          .filter(([, vs]) => vs.some((v) => v.includes(words)))
+          .filter(([, vs]) => mentions(vs, words))
           .map(([m]) => `${m} reads handout ${String(e.data?.n)}`),
-        ...((c.playerViews ?? []).some((v) => v.includes(words))
+        ...(mentions(c.playerViews ?? [], words)
           ? [`the party reads handout ${String(e.data?.n)}`]
           : []),
       ];
@@ -2655,6 +2698,14 @@ const stringsOf = (v: string): string[] => {
   };
   walk(parsed);
   return out;
+};
+
+/** Whether any string of the views holds `needle`, in either case: the views are `--json` output, so a quotation mark or line break is escaped in their raw text. */
+const mentions = (views: readonly string[], needle: string): boolean => {
+  const n = needle.toLowerCase();
+  return views.some((v) =>
+    stringsOf(v).some((x) => x.toLowerCase().includes(n)),
+  );
 };
 
 /** The value of a flag in a call (`--solution x` or `--solution=x`). */
