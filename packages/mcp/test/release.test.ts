@@ -117,6 +117,32 @@ describe("the MCP server's release", () => {
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
+  it("attaches nothing to a release, in either workflow, before ci-ok passed on the tagged commit", () => {
+    const STANDALONE = read(".github/workflows/standalone.yml");
+    const gate = "bash packages/cli/scripts/ci-passed.sh";
+    const release = STANDALONE.slice(STANDALONE.indexOf("\n  release:"));
+    const mcpb = WORKFLOW.slice(
+      WORKFLOW.indexOf("\n  mcpb:"),
+      WORKFLOW.indexOf("\n  latest:"),
+    );
+    for (const job of [release, mcpb]) {
+      expect(job).toMatch(
+        /permissions:\n {6}contents: write\n {6}checks: read\n/,
+      );
+      expect(job.indexOf(gate)).toBeGreaterThan(0);
+      expect(job.indexOf(gate)).toBeLessThan(job.indexOf("gh release"));
+    }
+  });
+  it("waits for the CLI on npm longer than Publish waits for CI, with room for its build", () => {
+    const wait = Number(
+      /seq 1 (\d+)/.exec(read("packages/cli/scripts/ci-passed.sh"))?.[1],
+    );
+    const npm = WORKFLOW.slice(0, WORKFLOW.indexOf("\n  mcpb:"));
+    const here = Number(
+      /seq 1 (\d+)/.exec(npm.slice(npm.indexOf("is on npm")))?.[1],
+    );
+    expect(here).toBeGreaterThanOrEqual(wait + 15);
+  });
   it("pins every action to the commit SHA CI uses", () => {
     const used = pins(WORKFLOW);
     expect(used.size).toBe(3);

@@ -60,7 +60,7 @@ describe("the npm publish workflow", () => {
       "pnpm install --frozen-lockfile",
       'test "$GITHUB_REF_NAME" = "v$(node -p',
       "node packages/cli/scripts/release.ts --check",
-      "check_name=ci-ok",
+      "bash packages/cli/scripts/ci-passed.sh",
       "pnpm build",
       "scripts/smoke.ts",
       "pnpm publish --access public --no-git-checks",
@@ -74,17 +74,14 @@ describe("the npm publish workflow", () => {
   it("does not run the suite again: CI's ci-ok on the tagged commit must have succeeded, and the job's time fits what it runs", () => {
     // the whole suite in one job takes 26+ minutes of CI time and outgrew a 30-minute limit (#210)
     expect(WORKFLOW).not.toMatch(/pnpm check|vitest|pnpm test/);
-    const gate = WORKFLOW.slice(
-      WORKFLOW.indexOf("CI passed on the tagged commit"),
-    );
-    const script = gate.slice(0, gate.indexOf("\n      - run: pnpm build"));
+    const script = read("../scripts/ci-passed.sh");
     expect(script).toContain(
       "commits/$GITHUB_SHA/check-runs?check_name=ci-ok&filter=latest",
     );
     expect(script).toMatch(/"completed success"\) exit 0/);
     // anything else that has completed, failed or cancelled or skipped, stops the job
     expect(script).toMatch(/"completed "\*\).*exit 1/);
-    expect(script).toMatch(/\n {10}exit 1$/);
+    expect(script).toMatch(/\nexit 1\n$/);
     const minutes = Number(/timeout-minutes: (\d+)/.exec(WORKFLOW)?.[1]);
     const waited = Number(/seq 1 (\d+)/.exec(script)?.[1]);
     // the wait for CI, with the install, build and smoke test at ten minutes, fits with room to spare

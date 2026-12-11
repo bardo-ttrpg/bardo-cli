@@ -39,19 +39,7 @@ jobs:
       - name: CI passed on the tagged commit (the tests run there, in parts, not again here)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # ci-ok is the check a merge needs: every CI job passed, or documentation alone changed.
-          # The tag may be pushed before CI on main finishes: wait for it, up to 45 minutes.
-          for i in $(seq 1 45); do
-            r="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=ci-ok&filter=latest" --jq '.check_runs[0] | "\(.status) \(.conclusion)"')"
-            case "$r" in
-              "completed success") exit 0 ;;
-              "completed "*) echo "ci-ok on $GITHUB_SHA: $r" >&2; exit 1 ;;
-            esac
-            sleep 60
-          done
-          echo "ci-ok on $GITHUB_SHA did not finish in 45 minutes" >&2
-          exit 1
+        run: bash packages/cli/scripts/ci-passed.sh
       - run: pnpm build
       - name: The built program plays
         run: node packages/cli/scripts/smoke.ts "$(node -p process.execPath)" packages/cli/dist/bardo.mjs
