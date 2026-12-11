@@ -86,7 +86,12 @@ import {
   type Store,
   secretInvalid,
 } from "../store.ts";
-import { GUIDE_PATH, guideBody, readGuideFile } from "../templates/guide.ts";
+import {
+  GUIDE_PATH,
+  guideBody,
+  POINTER_FILES,
+  readGuideFile,
+} from "../templates/guide.ts";
 import { limitsOfCampaign } from "./safetyLines.ts";
 import {
   calendarOf,
@@ -217,6 +222,7 @@ const campaignReport = (store: Store, gm: boolean) =>
         ...state,
         ...secret,
         ...(yield* guideIssues(store, configText)),
+        ...(yield* pointerIssues(store)),
       ],
     };
   });
@@ -358,6 +364,20 @@ const knownCounts = (store: Store) =>
       claims: claims.length,
       events: thatLog.filter((e) => e.sight.line !== null).length,
     };
+  });
+
+/** CLAUDE.md or GEMINI.md missing: a warning, never an error, as the owner may have left it out. */
+const pointerIssues = (store: Store) =>
+  Effect.gen(function* () {
+    const issues = [];
+    for (const [file, agent] of POINTER_FILES)
+      if ((yield* store.readRaw(file)) === null)
+        issues.push({
+          code: "POINTER_MISSING",
+          message: `${file} is missing, so ${agent} loads no guide: run bardo guide --write, which writes it again and never over one that is there. Ignore this if you left it out on purpose.`,
+          path: file,
+        });
+    return issues;
   });
 
 /**

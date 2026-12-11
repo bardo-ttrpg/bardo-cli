@@ -1077,6 +1077,10 @@ After the guide, \`bardo guide <topic>\` prints one part of the rest (its topics
 /** CLAUDE.md and GEMINI.md: one line that points Claude Code and Gemini CLI at AGENTS.md. */
 export const claudeGuide = "@AGENTS.md\n";
 export const geminiGuide = claudeGuide;
+export const POINTER_FILES = [
+  ["CLAUDE.md", "Claude Code"],
+  ["GEMINI.md", "Gemini CLI"],
+] as const;
 
 export function readme(campaignName: string): string {
   return `# ${markdownText(campaignName)}
