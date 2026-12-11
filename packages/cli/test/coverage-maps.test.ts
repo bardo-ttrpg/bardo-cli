@@ -5,13 +5,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT, report } from "../../../tools/coverage-report.ts";
-import { BIN, cleanup, hasBin, spawnBounded, tempDir } from "./helpers.ts";
+import {
+  BIN,
+  cleanup,
+  noBinUnderStryker,
+  spawnBounded,
+  tempDir,
+} from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const read = (file: string) =>
   readFileSync(new URL(`../dist-test/${file}`, import.meta.url), "utf8");
 
-describe.skipIf(!hasBin())("the test bundle", () => {
+describe.skipIf(noBinUnderStryker)("the test bundle", () => {
   it("has source maps back to packages/*/src, which it does not name", () => {
     for (const [bundle, source] of [
       ["main.mjs", "../../core/src/guards.ts"],

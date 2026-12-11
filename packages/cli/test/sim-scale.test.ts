@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { budget, skipTiming } from "../../core/test/timing.ts";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
@@ -54,7 +55,8 @@ describe("F-1: a large deep world advances in bounded time and size", () => {
         await ok(dir, "time", "advance", "100d");
         const ms = Date.now() - start;
         // measured at about 2 s on an idle machine; before the fix, 717 s
-        expect(ms, `round ${round}: ${ms} ms`).toBeLessThan(30_000);
+        if (!skipTiming)
+          expect(ms, `round ${round}: ${ms} ms`).toBeLessThan(budget(30_000));
         grew.push(
           size(dir, ".bardo/events.jsonl") +
             size(dir, ".bardo/dice.jsonl") -

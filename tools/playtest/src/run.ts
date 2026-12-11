@@ -24,7 +24,7 @@ import {
   type AssertionResult,
   assertAll,
   type Collected,
-  type EventLine,
+  collectedEvent,
   type RollLine,
   type TurnRecord,
   type Verdict,
@@ -559,15 +559,7 @@ export async function playRun(
     clockEnd,
     turns,
     check: check as Collected["check"],
-    events: jsonl(join(p.campaign, ".bardo/events.jsonl")).map(
-      (e: EventLine) => ({
-        seq: e.seq,
-        command: e.command,
-        data: e.data ?? null,
-        undoes: e.undoes ?? null,
-        rolls: e.rolls ?? [],
-      }),
-    ),
+    events: jsonl(join(p.campaign, ".bardo/events.jsonl")).map(collectedEvent),
     rolls: (
       ((rollsGm?.data as { rolls?: RollLine[] } | undefined)?.rolls ??
         []) as RollLine[]

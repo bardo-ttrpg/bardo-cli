@@ -9,7 +9,13 @@ import {
 import { join } from "node:path";
 import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoBin, bardoIn, cleanup, copyExample, hasBin } from "./helpers.ts";
+import {
+  bardoBin,
+  bardoIn,
+  cleanup,
+  copyExample,
+  noBinUnderStryker,
+} from "./helpers.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -75,7 +81,7 @@ describe("a damaged event log is never buried (issue #73)", () => {
     }
     expect(readFileSync(log(dir), "utf8")).toBe(before);
   });
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "a crash that tore the journal's own event: the next command puts the whole line back",
     async () => {
       const dir = await played("One.");
@@ -96,7 +102,7 @@ describe("a damaged event log is never buried (issue #73)", () => {
   );
   // PR #83 review F1, F2: a tear in the second of a command's dice lines, and a cut inside a
   // character, are the journal's own lines too, and never lock the campaign
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "a crash that tore the second of a command's dice lines: the next command puts it back",
     async () => {
       const dir = await played();
@@ -120,7 +126,7 @@ describe("a damaged event log is never buried (issue #73)", () => {
       expect(await checkErrors(dir)).toEqual([]);
     },
   );
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "a crash that cut the journal's event inside a character: put back whole, whatever the byte (property)",
     async () => {
       const dir = await played("One.");
@@ -159,7 +165,7 @@ describe("a damaged event log is never buried (issue #73)", () => {
   );
   // PR #83 review: a torn line that is not the stopped command's own, with its journal pending:
   // check --fix repairs the line first, then finishes the command, never locking the campaign
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "check --fix repairs a torn line that is not the journal's, then finishes the stopped command",
     async () => {
       const dir = await played("One.");
