@@ -2,7 +2,6 @@ export * from "./campaign/config.ts";
 export * from "./campaign/fileKinds.ts";
 export * from "./campaign/guideFile.ts";
 export * from "./campaign/path.ts";
-export { splitId } from "./campaign/path.ts";
 export * from "./commands/add.ts";
 export * from "./commands/advance.ts";
 export * from "./commands/bond.ts";

@@ -1,5 +1,7 @@
 import type { CampaignConfig } from "../src/campaign/config.ts";
 import { sceneView } from "../src/commands/scene.ts";
+import type { DiceSpec, RollResult } from "../src/dice/dice.ts";
+import { parseExpr } from "../src/dice/expr.ts";
 import { isRefusal } from "../src/errors.ts";
 import type { Claim } from "../src/knowledge/knowledge.ts";
 import { type FileWrite, isRemoval } from "../src/plan.ts";
@@ -40,3 +42,21 @@ export const lcgRng = (seed: number): Rng => {
     },
   };
 };
+
+/** A single dice term, with its trailing `+n`/`-n` as the modifier, through the parser the commands use. */
+export const diceSpec = (notation: string): DiceSpec => {
+  const r = parseExpr(notation);
+  if (!r.ok) throw new Error(r.code);
+  let modifier = 0;
+  let spec: DiceSpec | undefined;
+  for (const t of r.expr.terms) {
+    if (t.kind === "dice") spec = t.spec;
+    else if (t.kind === "number") modifier += t.sign * t.value;
+  }
+  if (!spec) throw new Error(notation);
+  return { ...spec, modifier };
+};
+
+/** The faces `r.kept` points at. */
+export const keptFaces = (r: RollResult): number[] =>
+  r.kept.map((i) => r.dice[i] as number);

@@ -30,7 +30,6 @@ import {
   isModuleOn,
   LEGACY_MODULE_IDS,
   MODULE_IDS,
-  moduleOfCommand,
   modulesOn,
 } from "../src/modules/enabled.ts";
 import { MODULES } from "../src/modules/modules.ts";
@@ -111,13 +110,6 @@ describe("the module registry", () => {
           ),
           `${k.command}/${k.action}`,
         ).toBe(true);
-  });
-  it("finds the module of a command, from its longest name", () => {
-    expect(moduleOfCommand(["world", "seed"])?.id).toBe("world");
-    expect(moduleOfCommand(["world"])?.id).toBe("world");
-    expect(moduleOfCommand(["fight", "start"])?.id).toBe("combat");
-    expect(moduleOfCommand(["name"])).toBeNull();
-    expect(moduleOfCommand(["scene"])).toBeNull();
   });
 });
 

@@ -2,7 +2,6 @@ import {
   believedFacts,
   bondsIn,
   bondText,
-  type Claim,
   defaultEngine,
   type ErrorCode,
   eventContext,
@@ -47,7 +46,7 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
       : sightLogOf(lens, {
           events: events.lines,
           dice: dice.lines,
-          claims: claims as readonly Claim[],
+          claims: claims,
         });
     const known = gm
       ? new Set(map.keys())
@@ -56,8 +55,8 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
             entities: standingAt(map, calendar, engine.clock),
             events: events.lines,
             log,
-            context: eventContext(events.lines, claims as readonly Claim[]),
-            claims: claims as readonly Claim[],
+            context: eventContext(events.lines, claims),
+            claims: claims,
           },
           lens,
         ).known;
@@ -75,7 +74,7 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
     };
     return {
       lens,
-      claims: claims as readonly Claim[],
+      claims: claims,
       config,
       entities: map,
       gm,

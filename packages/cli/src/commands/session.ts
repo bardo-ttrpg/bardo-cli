@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import {
-  type Claim,
   decideSessionEnd,
   decideSessionStart,
   eventContext,
@@ -205,7 +204,7 @@ const sessionDraftCommand = Command.make("draft", { gm: gmFlag }, (input) =>
           entities,
         },
         lens,
-        eventContext(events.lines, claims as readonly Claim[]),
+        eventContext(events.lines, claims),
         party,
       );
       return {

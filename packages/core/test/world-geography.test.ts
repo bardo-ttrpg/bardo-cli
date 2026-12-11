@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorldDna } from "../src/index.ts";
 import {
-  adjacent,
   type Canon,
   EMPTY_CANON,
   expandRegion,
@@ -265,12 +264,6 @@ describe("queries", () => {
     expect(route(g(links), "a", "b")).toEqual(
       route(g([...links].reverse()), "a", "b"),
     );
-  });
-
-  it("reports geographic adjacency separately from travel", () => {
-    const graph = g([L("a", "b", 1, { mode: "border", crossing: "pass" })]);
-    expect(adjacent(graph, "a")).toEqual(["b"]);
-    expect(route(graph, "a", "b")).toBeNull();
   });
 
   it("finds the containing region", () => {

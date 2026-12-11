@@ -1,7 +1,6 @@
 import {
   amountText,
   believedFacts,
-  type Claim,
   type Currency,
   clockView,
   convert,
@@ -95,11 +94,8 @@ const viewOf = (input: {
             entities: standing,
             events: logs.events.lines,
             log,
-            context: eventContext(
-              logs.events.lines,
-              claims as readonly Claim[],
-            ),
-            claims: claims as readonly Claim[],
+            context: eventContext(logs.events.lines, claims),
+            claims: claims,
           },
           lens,
         ).known;
@@ -110,7 +106,7 @@ const viewOf = (input: {
       lens,
       config,
       entities,
-      claims: claims as readonly Claim[],
+      claims: claims,
       standing,
       engine,
       st,

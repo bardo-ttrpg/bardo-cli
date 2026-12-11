@@ -305,13 +305,6 @@ export function classifyCommand(
   return spoken === calls ? "gm" : "unsure";
 }
 
-/**
- * Whether a tool call's input names Bardo other than as a file (`bardo.json`): the call of a
- * tool this cannot read as a command may still have run it.
- */
-export const mentionsBardo = (input: unknown): boolean =>
-  /bardo/i.test((JSON.stringify(input) ?? "").replace(FILE_MENTION, " "));
-
 /** The results of the bardo commands of a stream: each call by id, null until its result came. */
 class BardoCalls {
   private readonly calls = new Map<string, string | null>();

@@ -473,7 +473,7 @@ export const partySightLog = (store: Store) =>
     return sightLogOf(party.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
   });
 
@@ -495,7 +495,7 @@ const partyRerollOf = (
     const log = sightLogOf(party.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
     const of = seenRerollOf(log, id, (t) => readLine(t, party.lens));
     if (of === null) return null;

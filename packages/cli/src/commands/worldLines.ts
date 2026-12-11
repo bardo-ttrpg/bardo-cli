@@ -1,7 +1,6 @@
 import {
   ATLAS_PATH,
   CALENDAR_PATH,
-  type Claim,
   DEFAULT_PACK,
   defaultEngine,
   type Entity,
@@ -162,8 +161,8 @@ export const viewMap = (store: Store, spec: ViewSpec) =>
         entities: standing,
         events: events.lines,
         log,
-        context: eventContext(events.lines, claims as readonly Claim[]),
-        claims: claims as readonly Claim[],
+        context: eventContext(events.lines, claims),
+        claims: claims,
       },
       lens,
     ).known;

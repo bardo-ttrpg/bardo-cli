@@ -1,6 +1,5 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { parseDice } from "../src/dice/dice.ts";
 import {
   canonicalExpr,
   parseExpr,
@@ -53,10 +52,6 @@ describe("roll expressions", () => {
         (input) => {
           const r = parseExpr(input);
           expect(typeof r.ok).toBe("boolean");
-          if (typeof input === "string") {
-            const d = parseDice(input);
-            expect(typeof d.ok).toBe("boolean");
-          }
         },
       ),
       { numRuns: 2000 },

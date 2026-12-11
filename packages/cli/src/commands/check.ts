@@ -5,7 +5,6 @@ import {
   type CheckInput,
   type CheckReport,
   CLUES_DIR,
-  type Claim,
   checkCampaign,
   clockWarnings,
   decideAccept,
@@ -333,7 +332,7 @@ const knownCounts = (store: Store) =>
     if (party === null || logs._tag === "Failure") return null;
     const { clock } = parseEngine(yield* store.state) ?? defaultEngine;
     const { calendar } = yield* calendarOf(store);
-    const claims = (party.claims as readonly Claim[]).filter(
+    const claims = party.claims.filter(
       (c) => party.lens.viewers.includes(c.holder) && !c.gmOnly,
     );
     const events = logs.success.events.lines;
@@ -351,7 +350,7 @@ const knownCounts = (store: Store) =>
     const thatLog = sightLogOf(party.lens, {
       events,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
     return {
       entities: known.size,

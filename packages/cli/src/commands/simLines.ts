@@ -1,6 +1,5 @@
 import {
   CHRONICLE_PATH,
-  type Claim,
   currenciesOf,
   defaultEngine,
   eventContext,
@@ -108,8 +107,8 @@ export const partyNamer = (store: Store) =>
           entities,
           events: logs.events.lines,
           log,
-          context: eventContext(logs.events.lines, claims as readonly Claim[]),
-          claims: claims as readonly Claim[],
+          context: eventContext(logs.events.lines, claims),
+          claims: claims,
         },
         lens,
       ).known;

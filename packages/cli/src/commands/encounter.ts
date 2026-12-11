@@ -1,5 +1,4 @@
 import {
-  type Claim,
   decideEncounterRoll,
   decideTableAdd,
   ENCOUNTER_STARTERS,
@@ -248,7 +247,7 @@ const encounterRoll = Command.make(
                 truth.entities,
                 party.lens.viewers,
                 factHistory(before.events.lines),
-                party.claims as readonly Claim[],
+                party.claims,
               ),
             }
           : truth;
