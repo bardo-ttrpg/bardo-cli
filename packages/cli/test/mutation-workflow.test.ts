@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { FLOORS, scoreOf, verdict } from "../scripts/mutation-floor.ts";
+import { mutationOverrides } from "../scripts/mutation-tests.ts";
 
 const root = (p: string) =>
   fileURLToPath(new URL(`../../../${p}`, import.meta.url));
@@ -13,6 +15,58 @@ const STRYKER: { mutate: string[]; vitest: { configFile: string } } =
 const TESTS: Record<string, string[]> = JSON.parse(
   read("packages/cli/scripts/mutation-tests.json"),
 );
+
+/** Every src file that calls `file`, itself included: those that import it, and so on up. */
+const callers = (file: string) => {
+  const srcDir = root("packages/cli/src");
+  const graph = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".ts"))
+    .map((f) => {
+      const imports = [
+        ...read(`packages/cli/src/${f}`).matchAll(
+          /from "(\.[^"]+)"|import\("(\.[^"]+)"\)/g,
+        ),
+      ].map((m) =>
+        join("packages/cli/src", dirname(f), m[1] ?? m[2] ?? "").replace(
+          /\.js$/,
+          ".ts",
+        ),
+      );
+      return [join("packages/cli/src", f), imports] as const;
+    });
+  const found = new Set([file]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [f, imports] of graph)
+      if (!found.has(f) && imports.some((i) => found.has(i))) {
+        found.add(f);
+        grew = true;
+      }
+  }
+  return found;
+};
+
+/** Tests that name a module that calls `file` in an import, and so run it in this process. */
+const importers = (file: string) => {
+  const modules = [...callers(file)].map((f) =>
+    f.replace("packages/cli/", "../").replace(/\.ts$/, ""),
+  );
+  return readdirSync(root("packages/cli/test"))
+    .filter((t) => t.endsWith(".test.ts"))
+    .filter((t) => {
+      const text = read(`packages/cli/test/${t}`);
+      return modules.some((m) => text.includes(`from "${m}.ts"`));
+    })
+    .map((t) => `packages/cli/test/${t}`);
+};
+
+/** In-process importers a list leaves out, and why: they only spawn the built bin otherwise. */
+const BIN_ONLY: Record<string, string[]> = {
+  "packages/cli/src/store.ts": ["packages/cli/test/process.test.ts"],
+  "packages/cli/src/journal.ts": ["packages/cli/test/process.test.ts"],
+  "packages/cli/src/guideSync.ts": ["packages/cli/test/process.test.ts"],
+  "packages/cli/src/recovery.ts": ["packages/cli/test/process.test.ts"],
+};
 
 const report = (statuses: string[]) => ({
   files: { "a.ts": { mutants: statuses.map((status) => ({ status })) } },
@@ -90,6 +144,45 @@ describe("the test files a job runs", () => {
       f.startsWith("packages/cli/"),
     );
     expect(Object.keys(TESTS).sort()).toEqual(cli.sort());
+  });
+});
+
+describe("a test list", () => {
+  const cli = Object.keys(FLOORS).filter((f) => f.startsWith("packages/cli/"));
+  it.each(cli)("%s has every test that runs it in this process", (file) => {
+    const left = BIN_ONLY[file] ?? [];
+    const missing = importers(file).filter(
+      (t) => !TESTS[file]?.includes(t) && !left.includes(t),
+    );
+    expect(missing).toEqual([]);
+  });
+  it("leaves out only tests that import the file", () => {
+    for (const [file, left] of Object.entries(BIN_ONLY))
+      for (const t of left)
+        expect(importers(file), `${file} ${t}`).toContain(t);
+  });
+});
+
+describe("the mutation vitest config", () => {
+  const tests = { "packages/cli/src/a.ts": ["packages/cli/test/a.test.ts"] };
+  it("changes nothing outside a mutation job, keeping the build and tallies of a full run", () => {
+    expect(mutationOverrides(undefined, tests)).toEqual({});
+  });
+  it("drops the global setup and narrows the include in a job", () => {
+    expect(mutationOverrides("packages/cli/src/a.ts", tests)).toEqual({
+      globalSetup: [],
+      include: ["packages/cli/test/a.test.ts"],
+    });
+  });
+  it("keeps the full include for a core file, still without the global setup", () => {
+    expect(mutationOverrides("packages/core/src/x.ts", tests)).toEqual({
+      globalSetup: [],
+    });
+  });
+  it("refuses a cli file with no list rather than run every test", () => {
+    expect(() => mutationOverrides("packages/cli/src/b.ts", tests)).toThrow(
+      /no entry/,
+    );
   });
 });
 
