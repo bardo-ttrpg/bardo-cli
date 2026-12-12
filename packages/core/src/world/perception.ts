@@ -1,3 +1,4 @@
+import { isPerson } from "../entity/entityFile.ts";
 import { sealOf } from "../entity/inventory.ts";
 import { inFight } from "../fight/tracker.ts";
 import type { Fight } from "../state.ts";
@@ -14,8 +15,6 @@ import { standingAt } from "./whereabouts.ts";
  */
 type Standing = ReadonlyMap<string, Entity>;
 
-const isPerson = (e: Entity | undefined): e is Entity =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 const isPlace = (standing: Standing, id: string | null) =>
   id !== null && standing.get(id)?.header.kind === "place";
 

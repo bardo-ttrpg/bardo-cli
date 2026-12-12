@@ -5,7 +5,7 @@ import {
   makeChecks,
 } from "../encounters/encounter.ts";
 import type { Exit } from "../entity/entityFile.ts";
-import { serializeEntityFile } from "../entity/entityFile.ts";
+import { isPerson, serializeEntityFile } from "../entity/entityFile.ts";
 import type { FileWrite, RollDraft } from "../plan.ts";
 import type { Attitude } from "../playerView/bonds.ts";
 import type { EngineState } from "../state.ts";
@@ -219,7 +219,7 @@ export function runTicks(input: {
     return m;
   };
   const persons = [...entities.values()]
-    .filter((e) => e.header.kind === "character" || e.header.kind === "npc")
+    .filter(isPerson)
     .map((e) => e.header.id);
   // who stands where at a minute, as the ticks have moved them so far
   const occupied = new Map<string, Set<string>>();

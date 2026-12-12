@@ -1,5 +1,5 @@
 import { isValidId } from "./campaign/path.ts";
-import { isRecord } from "./guards.ts";
+import { isNat, isRecord } from "./guards.ts";
 import { sha256Hex } from "./hash.ts";
 import {
   isEmptySim,
@@ -171,9 +171,9 @@ function parseTimer(x: unknown): Timer | null {
     !CONDITION_NAME.test(x.condition)
   )
     return null;
-  if (nat(x.minute, MAX_CLOCK_MINUTES) && x.round === undefined)
+  if (isNat(x.minute, MAX_CLOCK_MINUTES) && x.round === undefined)
     return { holder: x.holder, condition: x.condition, minute: x.minute };
-  if (nat(x.round) && x.round >= 1 && x.minute === undefined)
+  if (isNat(x.round) && x.round >= 1 && x.minute === undefined)
     return { holder: x.holder, condition: x.condition, round: x.round };
   return null;
 }
@@ -191,9 +191,9 @@ function parseMask(x: unknown): Mask | null {
   const base = { holder: x.holder, condition: x.condition, held: x.held };
   if (x.minute === undefined && x.round === undefined) return base;
   if (!x.held) return null;
-  if (nat(x.minute, MAX_CLOCK_MINUTES) && x.round === undefined)
+  if (isNat(x.minute, MAX_CLOCK_MINUTES) && x.round === undefined)
     return { ...base, minute: x.minute };
-  if (nat(x.round) && x.round >= 1 && x.minute === undefined)
+  if (isNat(x.round) && x.round >= 1 && x.minute === undefined)
     return { ...base, round: x.round };
   return null;
 }
@@ -216,17 +216,15 @@ function parseTold(x: unknown): Told | null {
     condition: x.condition,
     learners: x.learners as string[],
   };
-  if (nat(x.minute, MAX_CLOCK_MINUTES) && x.round === undefined)
+  if (isNat(x.minute, MAX_CLOCK_MINUTES) && x.round === undefined)
     return { ...base, minute: x.minute };
-  if (nat(x.round) && x.round >= 1 && x.minute === undefined)
+  if (isNat(x.round) && x.round >= 1 && x.minute === undefined)
     return { ...base, round: x.round };
   return null;
 }
 
 const isObj = isRecord;
 const isInt = (x: unknown): x is number => Number.isSafeInteger(x);
-const nat = (x: unknown, max = Number.MAX_SAFE_INTEGER): x is number =>
-  isInt(x) && x >= 0 && x <= max;
 const line = (x: unknown, max: number): x is string =>
   typeof x === "string" &&
   x.length > 0 &&
@@ -245,25 +243,25 @@ function parseConsequence(x: unknown): Consequence | null {
     !CONSEQUENCE_ID.test(x.id) ||
     (x.id.startsWith("g") && x.gm !== true) ||
     !line(x.text, 500) ||
-    !nat(x.due, MAX_CLOCK_MINUTES) ||
+    !isNat(x.due, MAX_CLOCK_MINUTES) ||
     !(x.at === null || (typeof x.at === "string" && isValidId(x.at))) ||
     typeof x.gm !== "boolean" ||
-    !nat(x.made)
+    !isNat(x.made)
   )
     return null;
   const recurring =
     x.every !== undefined || x.until !== undefined || x.left !== undefined;
   if (
     recurring &&
-    (!nat(x.every, MAX_EVERY_MINUTES) ||
+    (!isNat(x.every, MAX_EVERY_MINUTES) ||
       (x.every as number) < 1 ||
       !(
         x.until === undefined ||
-        (nat(x.until, MAX_CLOCK_MINUTES) && (x.until as number) >= x.due)
+        (isNat(x.until, MAX_CLOCK_MINUTES) && (x.until as number) >= x.due)
       ) ||
       !(
         x.left === undefined ||
-        (nat(x.left, MAX_OCCURRENCES) && (x.left as number) >= 1)
+        (isNat(x.left, MAX_OCCURRENCES) && (x.left as number) >= 1)
       ))
   )
     return null;
@@ -320,14 +318,14 @@ function parseFight(x: unknown): Fight | null {
   }
   if (new Set(order.map((c) => c.id)).size !== order.length) return null;
   if (
-    !nat(x.started) ||
-    !nat(x.startedAt, MAX_CLOCK_MINUTES) ||
-    !nat(x.round) ||
+    !isNat(x.started) ||
+    !isNat(x.startedAt, MAX_CLOCK_MINUTES) ||
+    !isNat(x.round) ||
     x.round < 1 ||
-    !nat(x.turns) ||
-    !nat(x.current) ||
+    !isNat(x.turns) ||
+    !isNat(x.current) ||
     (order.length > 0 && x.current >= order.length) ||
-    !(x.carry === undefined || nat(x.carry, 59))
+    !(x.carry === undefined || isNat(x.carry, 59))
   )
     return null;
   return {
@@ -337,21 +335,22 @@ function parseFight(x: unknown): Fight | null {
     current: x.current,
     turns: x.turns,
     order,
-    ...(nat(x.carry, 59) && x.carry > 0 ? { carry: x.carry } : {}),
+    ...(isNat(x.carry, 59) && x.carry > 0 ? { carry: x.carry } : {}),
   };
 }
 
 /** The engine part of a parsed state.json (or of an undo image); null when it is invalid. */
 export function parseEngine(o: unknown): EngineState | null {
-  if (!isObj(o) || !nat(o.clock, MAX_CLOCK_MINUTES)) return null;
+  if (!isObj(o) || !isNat(o.clock, MAX_CLOCK_MINUTES)) return null;
   const fight =
     o.fight === undefined || o.fight === null ? null : parseFight(o.fight);
   if (o.fight !== undefined && o.fight !== null && fight === null) return null;
   let schedule = EMPTY_SCHEDULE;
   if (o.schedule !== undefined) {
     const s = o.schedule;
-    if (!isObj(s) || !nat(s.next) || s.next < 1) return null;
-    if (s.nextGm !== undefined && (!nat(s.nextGm) || s.nextGm < 2)) return null;
+    if (!isObj(s) || !isNat(s.next) || s.next < 1) return null;
+    if (s.nextGm !== undefined && (!isNat(s.nextGm) || s.nextGm < 2))
+      return null;
     if (!Array.isArray(s.pending) || s.pending.length > 2 * MAX_PENDING)
       return null;
     const pending: Consequence[] = [];
@@ -363,7 +362,7 @@ export function parseEngine(o: unknown): EngineState | null {
     if (new Set(pending.map((c) => c.id)).size !== pending.length) return null;
     schedule = {
       next: s.next,
-      ...(nat(s.nextGm) ? { nextGm: s.nextGm } : {}),
+      ...(isNat(s.nextGm) ? { nextGm: s.nextGm } : {}),
       pending,
     };
   }
@@ -428,7 +427,7 @@ export function parseEngine(o: unknown): EngineState | null {
       weather.push(p);
     }
   }
-  if (o.supplied !== undefined && !nat(o.supplied)) return null;
+  if (o.supplied !== undefined && !isNat(o.supplied)) return null;
   const puzzles: Puzzle[] = [];
   if (o.puzzles !== undefined) {
     if (!Array.isArray(o.puzzles) || o.puzzles.length > MAX_PUZZLES)

@@ -1,4 +1,4 @@
-import { isNewId, isValidId } from "../campaign/path.ts";
+import { ID_SOURCE, isNewId, isValidId } from "../campaign/path.ts";
 import {
   canonicalExpr,
   type Expr,
@@ -72,7 +72,7 @@ export type TableParse =
 const ENTRY_WITH_RANGE = /^(\d{1,4})(?:-(\d{1,4}))?:\s+(.*)$/;
 const ENTRY_WITH_WEIGHT = /^(\d{1,4}):\s+(.*)$/;
 const PLACEHOLDER = /\{([^{}]*)\}/g;
-const TABLE_REF = /^table:([a-z][a-z0-9_-]{0,63})$/;
+const TABLE_REF = new RegExp(`^table:(${ID_SOURCE})$`);
 
 /** The pieces of an entry's text, or the issue with one of its placeholders. */
 export function entryPieces(text: string): readonly Piece[] | string {

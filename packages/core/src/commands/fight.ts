@@ -6,6 +6,7 @@ import {
   roundSeconds,
   serializeConfig,
 } from "../campaign/config.ts";
+import { isIdShape } from "../campaign/path.ts";
 import { canonicalExpr, parseExpr, rollExpr, statNames } from "../dice/expr.ts";
 import { own } from "../entity/entityFile.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
@@ -1192,10 +1193,7 @@ export function decideFightSettings(
   _ctx: CommitContext,
 ): Plan<FightSettingsOutput> | Noop<FightSettingsOutput> | Refusal {
   const now = fightSettings(config);
-  if (
-    input.rule !== null &&
-    !(input.rule === "none" || /^[a-z][a-z0-9_-]{0,63}$/.test(input.rule))
-  )
+  if (input.rule !== null && !(input.rule === "none" || isIdShape(input.rule)))
     return refuse("USAGE", "--rule is a rule id or none.");
   if (
     input.round !== null &&

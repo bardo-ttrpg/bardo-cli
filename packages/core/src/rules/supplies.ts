@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 import { isManagedKey, validKey } from "../entity/entityFile.ts";
 import { groupAt } from "../guards.ts";
 import { type GrowthParse, headerOf } from "./growth.ts";
@@ -20,7 +21,6 @@ export interface SuppliesRule {
 export const MAX_SUPPLY_COUNTERS = 8;
 export const MAX_SUPPLY_SPEND = 1000;
 export const MAX_SUPPLY_LOW = 30;
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
 
 export const SUPPLIES_ISSUE_TEXT: Readonly<Record<string, string>> = {
   BAD_STOCK: "stock is the id of the thing or character that holds them",
@@ -43,10 +43,10 @@ export function parseSupplies(text: string): GrowthParse<SuppliesRule> {
   if (values.get("bardo")?.value !== "supplies")
     return { ok: false, issue: "BAD_HEADER" };
   const id = values.get("id")?.value ?? "";
-  if (!ID.test(id))
+  if (!isIdShape(id))
     return { ok: false, issue: "BAD_ID", line: values.get("id")?.line };
   const stock = values.get("stock");
-  if (!stock || !ID.test(stock.value))
+  if (!stock || !isIdShape(stock.value))
     return { ok: false, issue: "BAD_STOCK", line: stock?.line };
   const low = values.get("low");
   const lowN = low === undefined ? 2 : Number(low.value);

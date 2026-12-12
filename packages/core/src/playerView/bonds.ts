@@ -1,3 +1,4 @@
+import { ID_SOURCE } from "../campaign/path.ts";
 /**
  * Bonds: how one person (or faction) feels about another, on a fixed scale. A bond is a fact of
  * its holder, under the reserved key `relationship.<toward>` (its attitude word) and
@@ -47,10 +48,9 @@ export const bondKey = (toward: string, part: BondPart = "attitude") =>
 export function parseBondKey(
   key: string,
 ): { readonly toward: string; readonly part: BondPart } | null {
-  const m =
-    /^relationship\.([a-z][a-z0-9_-]{0,63}|_party)(?:\.(note|member))?$/.exec(
-      key,
-    );
+  const m = new RegExp(
+    `^relationship\\.(${ID_SOURCE}|_party)(?:\\.(note|member))?$`,
+  ).exec(key);
   if (!m || m[1] === undefined) return null;
   return {
     toward: m[1],

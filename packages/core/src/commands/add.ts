@@ -1,6 +1,7 @@
 import { type CampaignConfig, serializeConfig } from "../campaign/config.ts";
 import {
   AGENT_FILE_STEMS_TEXT,
+  ID_SOURCE,
   isAgentFileName,
   isNewId,
   isValidId,
@@ -15,6 +16,7 @@ import {
   folderFor,
   isHeaderField,
   isManagedKey,
+  isPerson,
   MAX_CAPACITY,
   MAX_ENTITIES,
   MAX_ENTITY_FILE_BYTES,
@@ -181,7 +183,7 @@ export function parseExits(items: readonly string[]): Exit[] | Refusal {
   const out: Exit[] = [];
   for (const item of items) {
     const [, to, mins] =
-      /^([a-z][a-z0-9_-]{0,63})(?::(\d{1,6}))?$/.exec(item.trim()) ?? [];
+      new RegExp(`^(${ID_SOURCE})(?::(\\d{1,6}))?$`).exec(item.trim()) ?? [];
     if (to === undefined || !isValidId(to))
       return refuse(
         "USAGE",
@@ -403,10 +405,7 @@ export function decideAdd(
       return refuse("UNKNOWN_ENTITY", `Nothing has the id “${input.at}”.`);
     const ok =
       target.header.kind === "place" ||
-      (input.kind === "thing" &&
-        (target.header.kind === "character" ||
-          target.header.kind === "npc" ||
-          isContainer(target)));
+      (input.kind === "thing" && (isPerson(target) || isContainer(target)));
     if (!ok)
       return refuse(
         "BAD_LOCATION",
