@@ -27,13 +27,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      exclude: ${{ steps.only.outputs.exclude }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Only
+        id: only
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const names = [...fs.readFileSync(".github/workflows/mutation.yml", "utf8").matchAll(/^ {12}name: (\S+)$/gm)].map((m) => m[1]);
+            const only = (process.env.ONLY ?? "").split(",").map((n) => n.trim()).filter(Boolean);
+            const unknown = only.filter((n) => !names.includes(n));
+            if (unknown.length > 0) throw new Error("no job named " + unknown.join(", ") + "; the names are " + names.join(", "));
+            const exclude = only.length === 0 ? [] : names.filter((n) => !only.includes(n)).map((name) => ({ name }));
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "exclude=" + JSON.stringify(exclude) + "\n");
+          '
   mutate:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == '' || contains(format(',{0},', inputs.only), format(',{0},', matrix.name)) }}
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
+        exclude: ${{ fromJSON(needs.plan.outputs.exclude) }}
         include:
           - file: packages/core/src/views/lens.ts
             mutate: packages/core/src/views/lens.ts

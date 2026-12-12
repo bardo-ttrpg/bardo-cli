@@ -128,7 +128,11 @@ describe("the mutation workflow", () => {
     expect(WORKFLOW).toMatch(
       /concurrency:\n {2}group: mutation\n {2}cancel-in-progress: false\n/,
     );
-    const job = Number(WORKFLOW.match(/\n {4}timeout-minutes: (\d+)/)?.[1]);
+    const job = Number(
+      WORKFLOW.match(
+        /\n {2}mutate:(?:\n {4}.+)*?\n {4}timeout-minutes: (\d+)/,
+      )?.[1],
+    );
     const stryker = Number(
       WORKFLOW.match(/name: Stryker\n {8}timeout-minutes: (\d+)/)?.[1],
     );
@@ -155,9 +159,12 @@ describe("the mutation workflow", () => {
     expect(WORKFLOW).toMatch(
       /workflow_dispatch:\n {4}inputs:\n {6}only:\n(?: {8}.+\n)*? {8}default: ""\n/,
     );
-    expect(WORKFLOW).toMatch(
-      /\n {2}mutate:\n {4}if: \$\{\{ github\.event_name != 'workflow_dispatch' \|\| inputs\.only == '' \|\| contains\(format\(',\{0\},', inputs\.only\), format\(',\{0\},', matrix\.name\)\) \}\}\n/,
+    expect(WORKFLOW).toMatch(/\n {2}mutate:\n {4}needs: plan\n/);
+    expect(WORKFLOW).toContain(
+      "exclude: $" + "{{ fromJSON(needs.plan.outputs.exclude) }}",
     );
+    expect(WORKFLOW).toContain("ONLY: $" + "{{ inputs.only }}");
+    expect(WORKFLOW).not.toMatch(/if: .*matrix\./);
   });
 
   it("splits store.ts by lines: parts that meet, from line 1 to past its last", () => {
