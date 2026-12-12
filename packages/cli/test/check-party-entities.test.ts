@@ -641,7 +641,7 @@ describe("check's party view and entity files the party does not know", () => {
           if (owner !== null)
             appendFileSync(
               join(dir, "story/quests.md"),
-              `\n## Shade's fear\n<!-- quest:q5e1ab0c7f3d2 personal open made:1 moved:1 at:0 owner:${owner} -->\n`,
+              `\n## Shade's fear\n<!-- quest:q5e1ab0c7f3d2 personal open made:1 moved:1 at:0 owner:${owner} -->\nGoal: A goal.\nStakes: Some stakes.\n- [ ] A step\n`,
             );
           expect(bardoBin(dir, ["time", "advance", "8d"]).code).toBe(0);
         }),
