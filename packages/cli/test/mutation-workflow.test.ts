@@ -2,7 +2,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { FLOORS, scoreOf, verdict } from "../scripts/mutation-floor.ts";
+import {
+  FLOORS,
+  parseSpec,
+  scoreOf,
+  verdict,
+} from "../scripts/mutation-floor.ts";
 import { mutationOverrides } from "../scripts/mutation-tests.ts";
 
 const root = (p: string) =>
@@ -68,9 +73,28 @@ const BIN_ONLY: Record<string, string[]> = {
   "packages/cli/src/recovery.ts": ["packages/cli/test/process.test.ts"],
 };
 
-const report = (statuses: string[]) => ({
-  files: { "a.ts": { mutants: statuses.map((status) => ({ status })) } },
+const report = (statuses: string[], lines: number[] = []) => ({
+  files: {
+    "a.ts": {
+      mutants: statuses.map((status, i) => ({
+        status,
+        location: { start: { line: lines[i] ?? 1 } },
+      })),
+    },
+  },
 });
+
+/** Pending: floors not yet filled in from a run, so they may have no score. Empty it once they are. */
+const PENDING = [
+  "packages/cli/src/store.ts:1-1243",
+  "packages/cli/src/store.ts:1244-99999",
+];
+
+const jobs = [
+  ...WORKFLOW.matchAll(
+    /^ {10}- file: (\S+)\n {12}mutate: (\S+)\n {12}name: (\S+)$/gm,
+  ),
+].map(([, file = "", mutate = "", name = ""]) => ({ file, mutate, name }));
 
 describe("the mutation workflow", () => {
   it("runs on a schedule and by hand, never on a pull request or push", () => {
@@ -90,13 +114,13 @@ describe("the mutation workflow", () => {
 
   it("runs Stryker on one file a job with the lessons of #60, then the floor", () => {
     expect(WORKFLOW).toMatch(
-      /stryker run --mutate \$\{\{ matrix\.file \}\} --ignoreStatic --dryRunTimeoutMinutes 30 --concurrency 3 /,
+      /stryker run --mutate \$\{\{ matrix\.mutate \}\} --ignoreStatic --dryRunTimeoutMinutes 30 --concurrency 3 /,
     );
     expect(WORKFLOW).toContain("fail-fast: false");
     expect(WORKFLOW).toMatch(
       /env:\n {10}BARDO_MUTATION_FILE: \$\{\{ matrix\.file \}\}\n {8}run: pnpm exec stryker/,
     );
-    expect(WORKFLOW).toMatch(/mutation-floor\.ts \$\{\{ matrix\.file \}\}/);
+    expect(WORKFLOW).toMatch(/mutation-floor\.ts \$\{\{ matrix\.mutate \}\}/);
     expect(WORKFLOW).not.toMatch(/\|\| *true|continue-on-error/);
   });
 
@@ -116,12 +140,47 @@ describe("the mutation workflow", () => {
     );
   });
 
-  it("has a job for each file in the floor table, and the table has each mutated file", () => {
-    const matrix = [...WORKFLOW.matchAll(/^ {10}- file: (\S+)$/gm)].map(
-      (m) => m[1],
+  it("has a job for each entry in the floor table, and the table has each mutated file", () => {
+    expect(jobs.map((j) => j.mutate).sort()).toEqual(
+      Object.keys(FLOORS).sort(),
     );
-    expect(matrix.sort()).toEqual(Object.keys(FLOORS).sort());
-    expect(Object.keys(FLOORS).sort()).toEqual([...STRYKER.mutate].sort());
+    expect(new Set(jobs.map((j) => j.name)).size).toBe(jobs.length);
+    for (const j of jobs) expect(parseSpec(j.mutate).file, j.name).toBe(j.file);
+    expect([...new Set(jobs.map((j) => j.file))].sort()).toEqual(
+      [...STRYKER.mutate].sort(),
+    );
+  });
+
+  it("runs by hand one job or a list of them, and the schedule runs all", () => {
+    expect(WORKFLOW).toMatch(
+      /workflow_dispatch:\n {4}inputs:\n {6}only:\n(?: {8}.+\n)*? {8}default: ""\n/,
+    );
+    expect(WORKFLOW).toMatch(
+      /\n {2}mutate:\n {4}if: \$\{\{ github\.event_name != 'workflow_dispatch' \|\| inputs\.only == '' \|\| contains\(format\(',\{0\},', inputs\.only\), format\(',\{0\},', matrix\.name\)\) \}\}\n/,
+    );
+  });
+
+  it("splits store.ts by lines: parts that meet, from line 1 to past its last", () => {
+    const lines = read("packages/cli/src/store.ts").split("\n").length;
+    const parts = jobs
+      .filter((j) => j.file === "packages/cli/src/store.ts")
+      .map((j) => parseSpec(j.mutate).range);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts[0]?.[0]).toBe(1);
+    parts.forEach((r, i) => {
+      expect(r, `part ${i + 1}`).toBeDefined();
+      const next = parts[i + 1];
+      if (next !== undefined) expect(next[0]).toBe((r?.[1] ?? 0) + 1);
+    });
+    expect(parts.at(-1)?.[1]).toBeGreaterThanOrEqual(lines);
+  });
+
+  it("gives every part of store.ts the one test list of the file", () => {
+    for (const j of jobs.filter((j) => j.file.endsWith("store.ts")))
+      expect(TESTS[j.file], j.name).toBeDefined();
+    expect(Object.keys(TESTS)).not.toContain(
+      "packages/cli/src/store.ts:1-1243",
+    );
   });
 });
 
@@ -133,14 +192,17 @@ describe("the test files a job runs", () => {
 
   it("are listed only for mutated files, and exist, so a rename cannot empty a job", () => {
     for (const [file, tests] of Object.entries(TESTS)) {
-      expect(Object.keys(FLOORS), file).toContain(file);
+      expect(
+        jobs.map((j) => j.file),
+        file,
+      ).toContain(file);
       expect(tests.length, file).toBeGreaterThan(0);
       for (const t of tests) expect(() => read(t), t).not.toThrow();
     }
   });
 
   it("name every cli file, whose process tests would otherwise all run", () => {
-    const cli = Object.keys(FLOORS).filter((f) =>
+    const cli = [...new Set(jobs.map((j) => j.file))].filter((f) =>
       f.startsWith("packages/cli/"),
     );
     expect(Object.keys(TESTS).sort()).toEqual(cli.sort());
@@ -148,7 +210,9 @@ describe("the test files a job runs", () => {
 });
 
 describe("a test list", () => {
-  const cli = Object.keys(FLOORS).filter((f) => f.startsWith("packages/cli/"));
+  const cli = [...new Set(jobs.map((j) => j.file))].filter((f) =>
+    f.startsWith("packages/cli/"),
+  );
   it.each(cli)("%s has every test that runs it in this process", (file) => {
     const left = BIN_ONLY[file] ?? [];
     const missing = importers(file).filter(
@@ -189,13 +253,17 @@ describe("the mutation vitest config", () => {
 describe("the floor table", () => {
   it("names only files that exist, with a floor at or below the score reached", () => {
     for (const [file, { reached, floor }] of Object.entries(FLOORS)) {
-      expect(() => read(file), file).not.toThrow();
+      expect(() => read(parseSpec(file).file), file).not.toThrow();
       if (reached !== null) expect(floor, file).toBeLessThanOrEqual(reached);
     }
   });
 
-  it("has a measured score for each file, and a floor in the whole percent under it", () => {
+  it("has a measured score for each entry but the pending ones, and a floor in the whole percent under it", () => {
     for (const [file, { reached, floor }] of Object.entries(FLOORS)) {
+      if (PENDING.includes(file)) {
+        expect(reached, file).toBeNull();
+        continue;
+      }
       expect(reached, file).not.toBeNull();
       expect(floor, file).toBe(Math.floor(reached ?? 0));
     }
@@ -203,6 +271,26 @@ describe("the floor table", () => {
 });
 
 describe("the score check", () => {
+  it("scores a range of lines by the mutants that start in it", () => {
+    const r = report(["Killed", "Survived", "Killed", "Killed"], [1, 5, 6, 9]);
+    expect(scoreOf(r, "a.ts")).toBe(75);
+    expect(scoreOf(r, "a.ts:1-5")).toBe(50);
+    expect(scoreOf(r, "a.ts:6-99999")).toBe(100);
+    expect(() => scoreOf(r, "a.ts:20-30")).toThrow(/no scored mutants/);
+  });
+  it("passes an entry not measured yet, saying so", () => {
+    const pending = { "a.ts": { reached: null, floor: 0 } };
+    const v = verdict(report(["Survived"]), "a.ts", pending);
+    expect(v.ok).toBe(true);
+    expect(v.pending).toBe(true);
+  });
+  it("splits a spec into a file and a range", () => {
+    expect(parseSpec("a/b.ts")).toEqual({ file: "a/b.ts", range: undefined });
+    expect(parseSpec("a/b.ts:3-40")).toEqual({
+      file: "a/b.ts",
+      range: [3, 40],
+    });
+  });
   const floors = { "a.ts": { reached: 50, floor: 50 } };
   it("counts killed and timed out mutants as caught, ignored and uncompilable ones not at all", () => {
     const r = report([

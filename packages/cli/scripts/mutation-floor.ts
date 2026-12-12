@@ -1,7 +1,9 @@
 // Fails when a file's mutation score is below its floor in mutation-floors.json (the scores
-// mutation.yml reached in its run 48904274960, with --ignoreStatic). mutation.yml runs it after
-// Stryker, one file a job:
-//   node scripts/mutation-floor.ts <source file> [reports/mutation/mutation.json]
+// mutation.yml reached in its run 48956290706 at afc63d02, with --ignoreStatic). mutation.yml runs it
+// after Stryker, one file or one line range of a file a job:
+//   node scripts/mutation-floor.ts <source file>[:<first line>-<last line>] [reports/mutation/mutation.json]
+// A range scores only the mutants that start on those lines, as Stryker's --mutate does. An entry
+// with a null `reached` is not measured yet: it passes and prints the score to put in.
 // The score is Stryker's own: killed and timed out mutants over those and the survivors and the ones
 // no test covers. Mutants Stryker ignored (static ones) and ones that did not compile are left out.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
@@ -9,21 +11,42 @@ import { fileURLToPath } from "node:url";
 
 export type Floors = Record<string, { reached: number | null; floor: number }>;
 type Report = {
-  files: Record<string, { mutants: { status: string }[] }>;
+  files: Record<
+    string,
+    { mutants: { status: string; location: { start: { line: number } } }[] }
+  >;
 };
 
 export const FLOORS: Floors = JSON.parse(
   readFileSync(new URL("./mutation-floors.json", import.meta.url), "utf8"),
 );
 
-export const scoreOf = (report: Report, file: string): number => {
-  const mutants = report.files[file]?.mutants;
-  if (mutants === undefined) throw new Error(`${file} is not in the report`);
+export const parseSpec = (spec: string) => {
+  const [, file = spec, from, to] = /^(.*?)(?::(\d+)-(\d+))?$/.exec(spec) ?? [];
+  return {
+    file,
+    range:
+      from === undefined ? undefined : ([Number(from), Number(to)] as const),
+  };
+};
+
+export const scoreOf = (report: Report, spec: string): number => {
+  const { file, range } = parseSpec(spec);
+  const all = report.files[file]?.mutants;
+  if (all === undefined) throw new Error(`${file} is not in the report`);
+  const mutants =
+    range === undefined
+      ? all
+      : all.filter(
+          (m) =>
+            m.location.start.line >= range[0] &&
+            m.location.start.line <= range[1],
+        );
   const count = (...s: string[]) =>
     mutants.filter((m) => s.includes(m.status)).length;
   const caught = count("Killed", "Timeout");
   const scored = caught + count("Survived", "NoCoverage");
-  if (scored === 0) throw new Error(`${file} has no scored mutants`);
+  if (scored === 0) throw new Error(`${spec} has no scored mutants`);
   return (caught / scored) * 100;
 };
 
@@ -31,7 +54,13 @@ export const verdict = (report: Report, file: string, floors = FLOORS) => {
   const entry = floors[file];
   if (entry === undefined) throw new Error(`${file} has no floor`);
   const score = scoreOf(report, file);
-  return { score, floor: entry.floor, ok: score >= entry.floor };
+  const pending = entry.reached === null;
+  return {
+    score,
+    floor: entry.floor,
+    pending,
+    ok: pending || score >= entry.floor,
+  };
 };
 
 if (
@@ -44,12 +73,12 @@ if (
     console.log(`${file}: no report at ${path}: Stryker did not finish`);
     process.exit(1);
   }
-  const { score, floor, ok } = verdict(
+  const { score, floor, ok, pending } = verdict(
     JSON.parse(readFileSync(path, "utf8")),
     file,
   );
   console.log(
-    `${file}: ${score.toFixed(2)}% against a floor of ${floor}%: ${ok ? "ok" : "BELOW THE FLOOR"}`,
+    `${file}: ${score.toFixed(2)}% against a floor of ${floor}%: ${pending ? "NOT MEASURED YET: put this score in mutation-floors.json as reached, and its whole percent as the floor" : ok ? "ok" : "BELOW THE FLOOR"}`,
   );
   process.exit(ok ? 0 : 1);
 }

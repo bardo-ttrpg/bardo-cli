@@ -4,12 +4,20 @@ name: Mutation floors
 # packages/cli/scripts/mutation-floors.json. A run of one file takes up to hours, so this runs on a
 # schedule and by hand, never on a pull request. vitest.mutation.config.ts runs only the test files
 # that exercise the file (packages/cli/scripts/mutation-tests.json), as #60 did: the whole suite
-# took longer than the dry run's limit. --ignoreStatic skips module-level mutants, which
+# took longer than the dry run's limit. store.ts is two jobs, each the mutants in a range of its
+# lines, since the whole file passed the step's limit. A run by hand can take `only`: matrix names
+# separated by commas, empty for all. --ignoreStatic skips module-level mutants, which
 # each re-run the whole suite (issue #60). Raise a floor when a change lifts a file's score.
 on:
   schedule:
     - cron: "43 3 * * 0"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Matrix names to run, separated by commas (for example store-1,store-2); empty for all"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -20,6 +28,7 @@ concurrency:
 
 jobs:
   mutate:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == '' || contains(format(',{0},', inputs.only), format(',{0},', matrix.name)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -27,20 +36,31 @@ jobs:
       matrix:
         include:
           - file: packages/core/src/views/lens.ts
+            mutate: packages/core/src/views/lens.ts
             name: lens
           - file: packages/core/src/secrets.ts
+            mutate: packages/core/src/secrets.ts
             name: secrets
           - file: packages/cli/src/boundary.ts
+            mutate: packages/cli/src/boundary.ts
             name: boundary
           - file: packages/cli/src/store.ts
-            name: store
+            mutate: packages/cli/src/store.ts:1-1243
+            name: store-1
+          - file: packages/cli/src/store.ts
+            mutate: packages/cli/src/store.ts:1244-99999
+            name: store-2
           - file: packages/cli/src/journal.ts
+            mutate: packages/cli/src/journal.ts
             name: journal
           - file: packages/cli/src/guideSync.ts
+            mutate: packages/cli/src/guideSync.ts
             name: guideSync
           - file: packages/cli/src/lock.ts
+            mutate: packages/cli/src/lock.ts
             name: lock
           - file: packages/cli/src/recovery.ts
+            mutate: packages/cli/src/recovery.ts
             name: recovery
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,10 +77,10 @@ jobs:
         timeout-minutes: 320
         env:
           BARDO_MUTATION_FILE: ${{ matrix.file }}
-        run: pnpm exec stryker run --mutate ${{ matrix.file }} --ignoreStatic --dryRunTimeoutMinutes 30 --concurrency 3 --reporters json,clear-text
+        run: pnpm exec stryker run --mutate ${{ matrix.mutate }} --ignoreStatic --dryRunTimeoutMinutes 30 --concurrency 3 --reporters json,clear-text
       - name: Floor
         if: ${{ !cancelled() }}
-        run: node packages/cli/scripts/mutation-floor.ts ${{ matrix.file }}
+        run: node packages/cli/scripts/mutation-floor.ts ${{ matrix.mutate }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
