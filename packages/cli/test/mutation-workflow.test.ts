@@ -8,7 +8,11 @@ const root = (p: string) =>
 const read = (p: string) =>
   readFileSync(root(p), "utf8").replace(/\r\n/g, "\n");
 const WORKFLOW = read(".github/workflows/mutation.yml");
-const STRYKER: { mutate: string[] } = JSON.parse(read("stryker.config.json"));
+const STRYKER: { mutate: string[]; vitest: { configFile: string } } =
+  JSON.parse(read("stryker.config.json"));
+const TESTS: Record<string, string[]> = JSON.parse(
+  read("packages/cli/scripts/mutation-tests.json"),
+);
 
 const report = (statuses: string[]) => ({
   files: { "a.ts": { mutants: statuses.map((status) => ({ status })) } },
@@ -32,9 +36,12 @@ describe("the mutation workflow", () => {
 
   it("runs Stryker on one file a job with the lessons of #60, then the floor", () => {
     expect(WORKFLOW).toMatch(
-      /stryker run --mutate \$\{\{ matrix\.file \}\} --ignoreStatic --dryRunTimeoutMinutes 30 /,
+      /stryker run --mutate \$\{\{ matrix\.file \}\} --ignoreStatic --dryRunTimeoutMinutes 30 --concurrency 3 /,
     );
     expect(WORKFLOW).toContain("fail-fast: false");
+    expect(WORKFLOW).toMatch(
+      /env:\n {10}BARDO_MUTATION_FILE: \$\{\{ matrix\.file \}\}\n {8}run: pnpm exec stryker/,
+    );
     expect(WORKFLOW).toMatch(/mutation-floor\.ts \$\{\{ matrix\.file \}\}/);
     expect(WORKFLOW).not.toMatch(/\|\| *true|continue-on-error/);
   });
@@ -61,6 +68,28 @@ describe("the mutation workflow", () => {
     );
     expect(matrix.sort()).toEqual(Object.keys(FLOORS).sort());
     expect(Object.keys(FLOORS).sort()).toEqual([...STRYKER.mutate].sort());
+  });
+});
+
+describe("the test files a job runs", () => {
+  it("run through the mutation vitest config, which Stryker is pointed at", () => {
+    expect(STRYKER.vitest.configFile).toBe("vitest.mutation.config.ts");
+    expect(read("vitest.mutation.config.ts")).toContain("BARDO_MUTATION_FILE");
+  });
+
+  it("are listed only for mutated files, and exist, so a rename cannot empty a job", () => {
+    for (const [file, tests] of Object.entries(TESTS)) {
+      expect(Object.keys(FLOORS), file).toContain(file);
+      expect(tests.length, file).toBeGreaterThan(0);
+      for (const t of tests) expect(() => read(t), t).not.toThrow();
+    }
+  });
+
+  it("name every cli file, whose process tests would otherwise all run", () => {
+    const cli = Object.keys(FLOORS).filter((f) =>
+      f.startsWith("packages/cli/"),
+    );
+    expect(Object.keys(TESTS).sort()).toEqual(cli.sort());
   });
 });
 

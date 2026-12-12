@@ -2,7 +2,9 @@ name: Mutation floors
 
 # Stryker on the files that guard secrecy and durability, one file a job, against the floors in
 # packages/cli/scripts/mutation-floors.json. A run of one file takes up to hours, so this runs on a
-# schedule and by hand, never on a pull request. --ignoreStatic skips module-level mutants, which
+# schedule and by hand, never on a pull request. vitest.mutation.config.ts runs only the test files
+# that exercise the file (packages/cli/scripts/mutation-tests.json), as #60 did: the whole suite
+# took longer than the dry run's limit. --ignoreStatic skips module-level mutants, which
 # each re-run the whole suite (issue #60). Raise a floor when a change lifts a file's score.
 on:
   schedule:
@@ -53,7 +55,9 @@ jobs:
       - run: pnpm build
       - name: Stryker
         timeout-minutes: 320
-        run: pnpm exec stryker run --mutate ${{ matrix.file }} --ignoreStatic --dryRunTimeoutMinutes 30 --reporters json,clear-text
+        env:
+          BARDO_MUTATION_FILE: ${{ matrix.file }}
+        run: pnpm exec stryker run --mutate ${{ matrix.file }} --ignoreStatic --dryRunTimeoutMinutes 30 --concurrency 3 --reporters json,clear-text
       - name: Floor
         if: ${{ !cancelled() }}
         run: node packages/cli/scripts/mutation-floor.ts ${{ matrix.file }}
