@@ -53,12 +53,15 @@ export const DEFAULT_MODELS: Readonly<Record<Agent, string | null>> = {
   scripted: null,
 };
 
-/** OpenCode runs free models only: an OpenCode Zen model whose id ends in "-free". */
 /** Claude Code's reasoning effort levels (`claude --effort`). */
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
+/**
+ * OpenCode runs free models only: an OpenCode Zen model whose id ends in "-free", or one the local
+ * Strata server serves (the `strata` provider of the user's OpenCode config, on 127.0.0.1).
+ */
 export const FREE_OPENCODE_MODEL =
-  /^opencode\/[a-z0-9][a-z0-9.]*(?:-[a-z0-9.]+)*-free$/;
+  /^(?:opencode\/[a-z0-9][a-z0-9.]*(?:-[a-z0-9.]+)*-free|strata\/[a-z0-9][a-z0-9.-]*)$/;
 
 export interface Options {
   readonly agent: Agent;
@@ -167,7 +170,7 @@ export function parseOptions(argv: readonly string[]): Parsed {
   if (agent === "opencode" && !FREE_OPENCODE_MODEL.test(model ?? ""))
     return {
       ok: false,
-      error: `OpenCode runs free models only (opencode/<name>-free), not "${model}".`,
+      error: `OpenCode runs free models only (opencode/<name>-free, or a local strata/<name>), not "${model}".`,
     };
   const effort = (values.effort as string | undefined) ?? null;
   if (effort !== null && agent !== "claude")
