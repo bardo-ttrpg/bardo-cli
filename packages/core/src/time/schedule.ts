@@ -37,7 +37,7 @@ import {
 /**
  * The public schedule and the GM's are kept apart: each has its own ids (c1, c2 and g1, g2), its
  * own cap of fires per advance and its own pending limit, so the public one behaves exactly as if
- * no GM-only consequence existed (review m10-fixes-2 P1-1, P2-1, P3-1). A campaign made before
+ * no GM-only consequence existed. A campaign made before
  * keeps its ids: a GM-only consequence it numbered c<N> stays GM-only by its gm mark.
  */
 export { MAX_PENDING };
@@ -105,7 +105,7 @@ export function afterFiring(c: Consequence, fired: number): Consequence | null {
  * ones first) and every clock tick; each recurring consequence's times, one by one up to
  * MAX_FIRED_PER_ADVANCE in each schedule (the public one, the GM's) in time order, and the rest of
  * each one's times summed into one firing at the last of them. Nothing due waits for a later
- * advance (review m15 P2-2).
+ * advance.
  */
 export function dueBy(
   pending: readonly Consequence[],
@@ -344,7 +344,7 @@ const isWorldRumour = (c: Claim) =>
 export const MAX_RUMOURS_HELD = 50;
 
 /**
- * What a witness of firings learns (review m16 P1-4, round 2 P3-1, P3-2, round 3 F-2). It never
+ * What a witness of firings learns. It never
  * refuses: time passing is never stopped by a witness's knowledge file. The world's rumours are
  * bounded by what a player view can show, never by what it cannot: a rumour the holder already
  * holds (the same words, a rumour of the world's it can see) adds nothing; past MAX_RUMOURS_HELD

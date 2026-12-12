@@ -1333,7 +1333,7 @@ export function perceiveFight(
 }
 
 /**
- * A player view's map as its characters' live claims see it now (review m14 round 2 P2-2): every
+ * A player view's map as its characters' live claims see it now: every
  * way and place `playerMap` folded from its sights, but a hidden way or a secret place only while
  * one of its characters holds a live claim to it, by the one rule scene, route and move read
  * (world/ways.ts seesExit, seesPlace), or stands in it now. A way the party saw that is public
@@ -1349,7 +1349,7 @@ export function mapSeen(
 ): PresentMap {
   const k = wayKnowledge(world.claims, lens.viewers);
   const { entities } = world;
-  // what the party stands in it sees, a claim or none (review m14 round 3 P2-1): the present's
+  // what the party stands in it sees, a claim or none: the present's
   // exits from there are already the ones it sees (exitsSeen)
   const places = map.places.filter(
     (p) => p.here || seesPlace(entities, p.id, k),
@@ -1370,7 +1370,7 @@ export function mapSeen(
 /**
  * The GM's map (bardo map --gm): every place and exit, the hidden ones marked, and where the party
  * stands. A player view's map is no reading of the world: playerView/map.ts playerMap folds it
- * from the view's sight log (review m14 P2-1).
+ * from the view's sight log.
  */
 export function gmMap(world: {
   readonly config: CampaignConfig;

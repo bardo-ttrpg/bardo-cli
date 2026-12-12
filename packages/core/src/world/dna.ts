@@ -8,37 +8,6 @@ export interface WorldDna {
   readonly constraints: Readonly<Record<string, string | number | boolean>>;
 }
 
-export type DnaIssue =
-  | "SEED_INVALID"
-  | "MODULE_INVALID"
-  | "VERSION_INVALID"
-  | "CONSTRAINT_INVALID";
-
-const ID = /^[a-z][a-z0-9_]{0,31}$/;
-
-export function validateDna(dna: WorldDna): DnaIssue[] {
-  const issues: DnaIssue[] = [];
-  if (
-    typeof dna.seed !== "string" ||
-    dna.seed.length === 0 ||
-    dna.seed.length > 64
-  )
-    issues.push("SEED_INVALID");
-  for (const [module, version] of Object.entries(dna.generators)) {
-    if (!ID.test(module)) issues.push("MODULE_INVALID");
-    if (!Number.isSafeInteger(version) || version < 1)
-      issues.push("VERSION_INVALID");
-  }
-  for (const [key, value] of Object.entries(dna.constraints)) {
-    const scalar =
-      typeof value === "boolean" ||
-      (typeof value === "number" && Number.isFinite(value)) ||
-      (typeof value === "string" && value.length <= 200);
-    if (!ID.test(key) || !scalar) issues.push("CONSTRAINT_INVALID");
-  }
-  return issues;
-}
-
 const digest = (parts: readonly unknown[]) =>
   sha256(utf8ToBytes(JSON.stringify(parts)));
 

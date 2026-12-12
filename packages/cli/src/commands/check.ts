@@ -5,7 +5,6 @@ import {
   type CheckInput,
   type CheckReport,
   CLUES_DIR,
-  type Claim,
   checkCampaign,
   clockWarnings,
   decideAccept,
@@ -292,7 +291,7 @@ const STATE_CHECK_EVENTS = 25;
  * STATE_EDITED when .bardo/state.json changed outside Bardo within the latest STATE_CHECK_EVENTS
  * events, as the state hashes they log show it (and, for an event logged before Bardo logged
  * them, its undo image; stateEditedAt): what makes undo refuse, and what INTERNAL_STATE's hint
- * sends the agent here to find (review m10-fixes-5 P3-2). An older edit is no longer reported,
+ * sends the agent here to find. An older edit is no longer reported,
  * nor one check --accept adopted. UNDO_EDITED for each of those events' images, of an event not
  * undone, that does not hold what the log says its event changed (imageMatches), which undo
  * refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
@@ -401,7 +400,7 @@ const secretIssues = (store: Store) =>
 /**
  * The counts a player view of check prints: the entities the party knows of, the claims its
  * members hold, and the events its sight log holds (#96), never how many there are in all, which
- * a hidden add, a hidden roll or an NPC's knowledge would move (review m10, noninterference).
+ * a hidden add, a hidden roll or an NPC's knowledge would move.
  * Without a party lens none of the three is shown.
  */
 const partyKnown = (store: Store) =>
@@ -566,7 +565,7 @@ const partyContext = (store: Store) =>
       return { ...NO_PARTY, hidden: hiddenTerms(party.entities, new Set()) };
     const { clock } = parseEngine(yield* store.state) ?? defaultEngine;
     const { calendar } = yield* calendarOf(store);
-    const claims = (party.claims as readonly Claim[]).filter(
+    const claims = party.claims.filter(
       (c) => party.lens.viewers.includes(c.holder) && !c.gmOnly,
     );
     const events = logs.success.events.lines;
@@ -585,7 +584,7 @@ const partyContext = (store: Store) =>
     const thatLog = sightLogOf(party.lens, {
       events,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
     const ids = new Set([...known].filter((id) => !nameOnly.has(id)));
     return {
@@ -765,7 +764,7 @@ const storyIssues = (
     const unseen = (q: Quest) =>
       party === null
         ? q.kind !== "main" && q.kind !== "side"
-        : !questVisible(q, party.lens, party.claims as readonly Claim[]);
+        : !questVisible(q, party.lens, party.claims);
     const issues = (
       questsUnread
         ? []
@@ -825,7 +824,7 @@ const storyIssues = (
           beliefs.push(
             ...beliefWithoutTruthWarnings(e.header.id, k.success.claims, map),
           );
-          // a full file learns nothing more of what it witnesses (round 3 F-2): the GM's alone
+          // a full file learns nothing more of what it witnesses: the GM's alone
           if (
             k.success.claims.length >= MAX_CLAIMS_PER_HOLDER ||
             Buffer.byteLength(k.success.text ?? "", "utf8") >=

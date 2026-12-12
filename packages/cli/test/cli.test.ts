@@ -942,7 +942,7 @@ describe("player views", () => {
     expect(await history()).not.toContain("cellar key");
   });
 
-  it("warn when a learned secret stays hidden because another NPC keeps the same words (review m5-reveal F2)", async () => {
+  it("warn when a learned secret stays hidden because another NPC keeps the same words", async () => {
     const dir = campaign();
     expect(
       (
@@ -1474,7 +1474,7 @@ describe("short and typed secrets stay hidden", () => {
       "The code is XY, pin 42, and answer true.",
     );
     expect(added.code, added.stdout).toBe(0);
-    // A boolean secret is kept, hidden by its key only: add says so (review m2 r2 R7).
+    // A boolean secret is kept, hidden by its key only: add says so.
     expect(added.stdout).toContain("SECRET_NOT_HIDEABLE");
     for (const args of [["scene"], ["scene", "--as", "wren"]])
       for (const json of [[], ["--json"]]) {

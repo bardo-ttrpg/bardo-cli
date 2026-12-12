@@ -225,7 +225,7 @@ describe("bardo create", () => {
     ).toContain("NOT_PLACEABLE");
   });
 
-  it("the placing's reply and --json are the party's sight, never a --gm value (review m12 P2-2)", async () => {
+  it("the placing's reply and --json are the party's sight, never a --gm value", async () => {
     const dir = withRule();
     let id = "";
     let g = 0;
@@ -241,7 +241,7 @@ describe("bardo create", () => {
     expect(g).not.toBe(w);
     expect((await bardoIn(dir, "set", id, "grit=99", "--gm")).code).toBe(0);
     // placed where the party already believed them: the party there saw no change, and the reply
-    // says so as set does, never that no party member saw it (review m12-fixes-1 P3-3)
+    // says so as set does, never that no party member saw it
     const same = await bardoIn(
       dir,
       "create",

@@ -218,7 +218,7 @@ export function decideLearn(
       return refuse("USAGE", "--secret takes <entity>:<key>.");
     // a public progress clock's value is a fact of the clock (<clock>:progress); a GM clock is
     // no player view's, and nobody learns it. progress is a key no entity holds, so it reaches
-    // the clock even where an older campaign's entity shares the clock's id (review m11 P2-4)
+    // the clock even where an older campaign's entity shares the clock's id
     const clock =
       key === PROGRESS_KEY
         ? (world.clocks ?? []).find((c) => c.id === owner && c.gm !== true)
@@ -269,7 +269,7 @@ export function decideLearn(
         "--believes takes <entity>:<key>=<value>, such as vask:loyalty=loyal.",
       );
     // no entity holds a key Bardo manages, so no truth stands behind such a belief and no
-    // command could set one: refused from the key alone (review m11-fixes-1 P3-6)
+    // command could set one: refused from the key alone
     if (isManagedKey(key) && parseBondKey(key) === null)
       return refuse(
         "USAGE",
@@ -280,7 +280,7 @@ export function decideLearn(
           ? `Teach the true value with bardo learn <who> "…" --secret ${owner}:progress, or record the rumour with a plain bardo learn.`
           : `Use a fact of your own: --believes ${owner}:fate=${value}, with the truth bardo set ${owner} fate=<the truth> --gm, or a plain bardo learn.`,
       );
-    // the tip names bardo set, which takes only a valid fact name (review m11-fixes-2 P3-C)
+    // the tip names bardo set, which takes only a valid fact name
     if (!validKey(key))
       return refuse(
         "USAGE",
@@ -417,7 +417,7 @@ export function decideLearn(
       ],
     };
   // the same sentence told again of a condition they believe otherwise of: the claim they hold
-  // stays one claim, and the event teaches the condition (review m9-fixes-2 P3)
+  // stays one claim, and the event teaches the condition
   const claim: Claim = already ?? {
     id: claimIdFor(
       input,

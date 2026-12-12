@@ -1,5 +1,4 @@
 import {
-  type Claim,
   type ClueView,
   clueList,
   decideClueAdd,
@@ -48,7 +47,7 @@ const storyInView = (
       threads: yield* threadsOf(store),
       clues: yield* cluesOf(store),
       quests: yield* questsOf(store),
-      claims: claims as readonly Claim[],
+      claims: claims,
     };
     return { lens, revision: st.revision, world };
   });

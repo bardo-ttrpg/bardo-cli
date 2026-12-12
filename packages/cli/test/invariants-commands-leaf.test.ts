@@ -50,6 +50,9 @@ describe("commands/ imports", () => {
           )
           .map((dep) => `${file}.ts imports the command file ${dep}.ts`),
       );
-    expect(bad).toEqual([]);
+    expect(
+      bad,
+      "Move what the two commands share into a helper module (shared.ts, people.ts, clockLines.ts, ...) and import that. Never add to COMPOSED to make this pass.",
+    ).toEqual([]);
   });
 });

@@ -334,7 +334,7 @@ export function undoTarget(events: readonly EventLine[]): EventLine | null {
  * The files that are Bardo's, by Bardo's own record: the last event that wrote each left it there.
  * Recording a file it found (the first event's baseline, check --accept) writes nothing, so an
  * older campaign's own notes are never Bardo's; a file Bardo wrote stays Bardo's whatever a hand
- * edit did to it (review m12-fixes-2 P2-1). One pass over the log for every file at once.
+ * edit did to it. One pass over the log for every file at once.
  */
 export function bardoWritten(events: readonly EventLine[]): Set<string> {
   const wrote = new Set<string>();
@@ -485,7 +485,7 @@ export function rerollsOf(
 /**
  * The GM's re-rolls a label alone parts: two rolls alike in all but their `--label`, with nothing
  * between them. A label marks a separate roll for every view, but a label the party never reads
- * (a --gm roll's) must not hide a peek from the GM (review m10-fixes-9 P3-3).
+ * (a --gm roll's) must not hide a peek from the GM.
  */
 export function labelledRepeatsOf(
   dice: readonly DiceLine[],
@@ -505,11 +505,11 @@ export function labelledRepeatsOf(
 }
 
 /**
- * The events that part a roll from the same roll made again, as the GM reads the log: every
- * story event no undo took back, but a change by hand (EventSpec.handChange) that puts a counter
- * or a condition back as it was before a check's effect changed it, since the last parting event.
- * A check, a hand fix of what it did, and the same check again is still a re-roll (review
- * m9-effects P2-3). A player view reads its own from its sights (playerView/rerolls.ts).
+ * The events that part a roll from the same roll made again, as the GM reads the log: every story
+ * event no undo took back, but a change by hand (EventSpec.handChange) that puts a counter or a
+ * condition back as it was before a check's effect changed it, since the last parting event. A
+ * check, a hand fix of what it did, and the same check again is still a re-roll. A player view
+ * reads its own from its sights (playerView/rerolls.ts).
  */
 function partingEvents(events: readonly EventLine[]): {
   parting: number[];

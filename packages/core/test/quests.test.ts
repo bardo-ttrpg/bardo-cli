@@ -203,7 +203,7 @@ describe("the quests file", () => {
 });
 
 describe("quest decisions", () => {
-  it("never reuses an id a hand-written file already holds: it refuses, never stepping past it (review m13 fixes 1 P3-7)", () => {
+  it("never reuses an id a hand-written file already holds: it refuses, never stepping past it", () => {
     const hand = add([], 4, { kind: "side" });
     const r = decideQuestAdd(
       {
@@ -356,10 +356,10 @@ describe("quest decisions", () => {
       { kind: "text", text: "Mud on the stairs", gm: false },
       { kind: "text", text: "The miller lies", gm: true },
     ]);
-    // a GM-only clue leaves where the quest last moved as it was (review m10-fixes-5 P1-1)
+    // a GM-only clue leaves where the quest last moved as it was
     expect([qs[0]?.moved, qs[0]?.movedAt]).toEqual([4, 0]);
   });
-  it("a GM-only clue on a public quest shows in the GM's view alone (review m10-fixes-5 P1-1)", () => {
+  it("a GM-only clue on a public quest shows in the GM's view alone", () => {
     const qs = add([], 2, { kind: "main" });
     const asEvent = (p: Plan, seq: number): EventLine => ({
       v: 1,

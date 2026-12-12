@@ -199,7 +199,7 @@ export const bond = Command.make(
                   : (storedSight(e, PARTY_VIEWER, party) ?? null),
                 lens,
               );
-        // a --gm step stops at the scale's end: the GM's reply says so (review m11 P2-2)
+        // a --gm step stops at the scale's end: the GM's reply says so
         const atEnd = lens.kind === "gm" && o.atEnd;
         const data:
           | UnseenReply

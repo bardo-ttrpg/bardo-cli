@@ -73,7 +73,7 @@ export const timesIn = (days: number, percent: number, d100: number) =>
 /**
  * The id of the world's `n`th roll (0-based) in event `seq`: `r-<seq>-w<n+1>`, a space of its own,
  * so no roll id of the event's own (a downtime's checks, which the party reads) counts the world's
- * GM-only dice (review m16 P1-2).
+ * GM-only dice.
  */
 export const tickRollId = (seq: number, n: number) => `r-${seq}-w${n + 1}`;
 

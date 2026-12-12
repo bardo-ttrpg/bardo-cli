@@ -1,4 +1,4 @@
-// What the world is, as every command sees it (refactor m5-world-reader): pinned before the
+// What the world is, as every command sees it: pinned before the
 // four readings of the world's files become one. For each file of a seeded world that stops
 // reading it pins what the views warn, what check reports and with which severity, and what
 // `world seed` and `world pack use` do with it.

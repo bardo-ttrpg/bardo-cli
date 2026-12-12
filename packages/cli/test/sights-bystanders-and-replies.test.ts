@@ -1,6 +1,6 @@
-// Review m10b-sight-log round 1 (docs/perception.md). P2-1: a sight's names hold only what its
+// (docs/perception.md). A sight's names hold only what its
 // viewer perceived at the event, so a far bystander or a far giver or teller is known to no one.
-// P2-2: the replies of time advance, move and travel list only the firings the party's sight
+// the replies of time advance, move and travel list only the firings the party's sight
 // shows, with the witnesses it names, and never the GM's reason.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -57,7 +57,7 @@ const views = async (dir: string) => {
   return out.map((s) => s.replace(/"ts":"[^"]*"/g, ""));
 };
 
-describe("P2-1: a far bystander, giver or teller is known to no one", () => {
+describe("a far bystander, giver or teller is known to no one", () => {
   it(
     "twins: Ula beside Vask at the mill, or at the ford; a forced give of his ring to Bram (r22)",
     async () => {
@@ -254,7 +254,7 @@ describe("P2-1: a far bystander, giver or teller is known to no one", () => {
   );
 });
 
-describe("P2-2: a reply lists only the firings the party's sight shows (r15, r20, r6)", () => {
+describe("a reply lists only the firings the party's sight shows (r15, r20, r6)", () => {
   const mill = (who = "vask") =>
     example(
       ["npc", who === "vask" ? "Vask" : "Ula", "--id", who, "--at", "old-mill"],
@@ -418,7 +418,7 @@ describe("P2-2: a reply lists only the firings the party's sight shows (r15, r20
   );
 });
 
-describe("P3-1: a damaged stored sight is a damaged line (r10)", () => {
+describe("a damaged stored sight is a damaged line (r10)", () => {
   it(
     "check reports it, and scene, history and check end without INTERNAL",
     async () => {
@@ -474,7 +474,7 @@ const asPreM10Wrote = (dir: string) => {
   writeFileSync(file, `${out.join("\n")}\n`);
 };
 
-describe("P3-2: an old check that may have been forced keeps the safe reading (r12)", () => {
+describe("an old check that may have been forced keeps the safe reading (r12)", () => {
   const glare = async () => {
     const dir = await example([
       "npc",

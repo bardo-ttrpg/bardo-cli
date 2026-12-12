@@ -1,4 +1,4 @@
-// Review m9-fixes-2: a player view's output depends only on what the view believes, never on the
+// a player view's output depends only on what the view believes, never on the
 // truth. Differential secrecy (noninterference): random play runs twice from the same campaign,
 // once as it is and once with random --gm condition changes put in between its steps (--gm checks
 // whose effects add and remove conditions, timed or not, on anyone). After every step, every
@@ -143,7 +143,7 @@ const step = fc.oneof(
     who: fc.constantFrom("wren", "tamsin"),
     holder: fc.constantFrom("hollis", "wren", "mira"),
   }),
-  // a belief about a fact the second run's --gm set may give a truth (review m10-fixes P2-2)
+  // a belief about a fact the second run's --gm set may give a truth
   fc.record({
     kind: fc.constant("believe" as const),
     who: fc.constantFrom("wren", "tamsin"),
@@ -204,7 +204,7 @@ const step = fc.oneof(
     by: fc.constantFrom("wren", "tamsin", "hollis"),
   }),
   // M11: a bond changed in front of the party, by the attitude it names; a public step moves
-  // the truth, so it is refused in both runs alike, whatever the truth (review m11 P2-2)
+  // the truth, so it is refused in both runs alike, whatever the truth
   fc.record({
     kind: fc.constant("bond" as const),
     holder: fc.constantFrom("hollis", "wren"),
@@ -225,7 +225,7 @@ const step = fc.oneof(
     who: fc.constantFrom("wren", "tamsin"),
   }),
   // an NPC's advance beside the party (hollis) refuses in both twins, whatever experience the
-  // GM's nearxp gave it, and its refusal must hold none of it (review m12 P3-A). A far NPC's is
+  // GM's nearxp gave it, and its refusal must hold none of it. A far NPC's is
   // a GM insertion (faradvance).
   fc.record({
     kind: fc.constant("advance" as const),
@@ -247,7 +247,7 @@ const step = fc.oneof(
       "market" as const,
     ),
   }),
-  // M13 fixes: an item rolled for Wren on Bardo's gear table (review m13 P2-5)
+  // an item rolled for Wren on Bardo's gear table
   fc.constant({ kind: "item" as const }),
   // M13: Wren's knife, worn or put away, and in and out of her open satchel
   fc.record({
@@ -260,7 +260,7 @@ const step = fc.oneof(
     ),
   }),
   // a public consequence, due soon like the GM's: its id, its fire and any deferral are the
-  // party's (review m10-fixes-2 P1-1, P2-1)
+  // party's
   fc.record({
     kind: fc.constant("schedule" as const),
     delay: fc.constantFrom("1m" as const, "20m" as const),
@@ -281,7 +281,7 @@ const step = fc.oneof(
     kind: fc.constant("downtime" as const),
     who: fc.constantFrom("wren", "tamsin", "hollis"),
   }),
-  // review m14 round 3 P1-1: Hollis's day of a costless activity whose only result is a success:
+  // Hollis's day of a costless activity whose only result is a success:
   // his file changes only when his GM-only roll succeeds
   fc.constant({ kind: "nap" as const }),
   // M14: an answer tried on the public puzzle (one neither twin's solution takes), and a hint
@@ -297,11 +297,11 @@ type Step =
   | (typeof step extends fc.Arbitrary<infer S> ? S : never)
   | { readonly kind: "wait" }
   // M14, pinned plays alone: a journey to the second run's secret place, refused as no place at
-  // all (review m14 P2-3; a random one only spread the plays thinner, round 2 P3-3); Vask walking
-  // from the mill to the ford and back, by a way the second run may have hidden (round 2 P2-1)
+  // all (a random one only spread the plays thinner); Vask walking
+  // from the mill to the ford and back, by a way the second run may have hidden
   | { readonly kind: "travel"; readonly to: "smugglers" }
   | { readonly kind: "vaskwalk"; readonly to: "ford" | "old-mill" }
-  // round 3: the party forced through a trapdoor into the secret undercroft, and climbing out
+  // the party forced through a trapdoor into the secret undercroft, and climbing out
   | { readonly kind: "trapdoor" }
   | { readonly kind: "climbout" };
 
@@ -323,27 +323,25 @@ const gmStory = fc.constantFrom(
   { kind: "quest" as const },
   // due long after any play the test makes: it never fires, it only waits
   { kind: "schedule" as const },
-  // due within the next round, move or leg, or within a long wait: it fires in play (review
-  // m10-fixes P1-1)
+  // due within the next round, move or leg, or within a long wait: it fires in play
   { kind: "soon" as const, delay: "1m" as const },
   { kind: "soon" as const, delay: "20m" as const },
   // M15: a GM-only consequence that recurs within play, and fires in it again and again
   { kind: "drip" as const },
-  // a place and an NPC there the party never meets (review m10 P2-4)
+  // a place and an NPC there the party never meets
   { kind: "crypt" as const },
   { kind: "vesper" as const },
-  // a secret fact, and a public clue no one has found: neither shows to the party (review
-  // m10-fixes-4 P2-1)
+  // a secret fact, and a public clue no one has found: neither shows to the party
   { kind: "hush" as const },
   { kind: "wetsand" as const },
-  // a GM-only clue on the party's public quest (review m10-fixes-5 P1-1)
+  // a GM-only clue on the party's public quest
   { kind: "questclue" as const },
   // M11: an NPC's profile, which is the GM's
   { kind: "profile" as const },
   // M11: bonds only the GM knows of, beside the party and far off
   { kind: "bondgm" as const },
   { kind: "bondfar" as const },
-  // M11: --gm steps of a bond beside the party and of a reputation (review m11 P2-2)
+  // M11: --gm steps of a bond beside the party and of a reputation
   { kind: "bondstep" as const },
   { kind: "reputestep" as const },
   // M11: a spy (a secret member) beside the party, a far one, and a secret reputation
@@ -355,7 +353,7 @@ const gmStory = fc.constantFrom(
   { kind: "gmclock" as const },
   { kind: "gmuntick" as const },
   // a faction only the GM knows of, the bonds it holds and that are held toward it, and its
-  // secret member: no player view names it or tells it from an id nothing has (review m11 P2-1)
+  // secret member: no player view names it or tells it from an id nothing has
   { kind: "pale" as const },
   { kind: "palerepute" as const },
   { kind: "palebond" as const },
@@ -371,9 +369,9 @@ const gmStory = fc.constantFrom(
   { kind: "knifevalue" as const },
   // M13: an NPC's purse beside the party and far off, a payment and a trade far off
   { kind: "hollispurse" as const },
-  // M13 fixes: at the far camp, which no step reaches: a payment, a trade, a hidden thing named
-  // like what the party buys and rolls (review m13 P2-2), a far forced give out of a pack and
-  // into it (P2-5), and a --gm item roll
+  // at the far camp, which no step reaches: a payment, a trade, a hidden thing named
+  // like what the party buys and rolls, a far forced give out of a pack and
+  // into it, and a --gm item roll
   { kind: "farpay" as const },
   { kind: "farbuy" as const },
   { kind: "hiddenale" as const },
@@ -381,7 +379,7 @@ const gmStory = fc.constantFrom(
   { kind: "farout" as const },
   { kind: "farinto" as const },
   { kind: "gmitem" as const },
-  // M13 fixes 1 P2-B: the inn market's people changed in secret: its currency in every party
+  // the inn market's people changed in secret: its currency in every party
   // view and trade stays the one the party believes
   { kind: "innpeople" as const },
   // M14: a secret place by the square and a way into it, a hidden way from the inn to the crypt
@@ -390,8 +388,8 @@ const gmStory = fc.constantFrom(
   { kind: "secretway" as const },
   { kind: "hiddenway" as const },
   { kind: "hidecrypt" as const },
-  // review m14 round 1: the way into the secret place removed, alone and with the way back (P1-1);
-  // a far way changed and added where no party character ever stands, and a far storm (P2-1, P2-4)
+  // the way into the secret place removed, alone and with the way back;
+  // a far way changed and added where no party character ever stands, and a far storm
   { kind: "secretunway" as const },
   { kind: "secretunboth" as const },
   { kind: "farexit" as const },
@@ -421,17 +419,17 @@ const gmChange = fc.oneof(
 );
 /**
  * The --gm changes a random play may make, and those only a pinned play makes: an exit change at
- * the inn while the party stands elsewhere, which no party character sees then (review m14 P2-1);
+ * the inn while the party stands elsewhere, which no party character sees then;
  * a random play could make it while they stand there.
  */
 type GmChange =
   | (typeof gmChange extends fc.Arbitrary<infer G> ? G : never)
   | { readonly kind: "innway" }
-  // round 2: the mill's way to the ford hidden (P2-1), and a shortcut from the square to the
-  // mill, both made while no party character stands there (P2-3)
+  // the mill's way to the ford hidden, and a shortcut from the square to the
+  // mill, both made while no party character stands there
   | { readonly kind: "hidemillford" }
   | { readonly kind: "shortcut" }
-  // round 3 P2-1: the way out of the undercroft hidden while the party stands in it: refused
+  // the way out of the undercroft hidden while the party stands in it: refused
   // (PARTY_KNOWS), so both twins climb out alike
   | { readonly kind: "hideout" };
 
@@ -650,7 +648,7 @@ export const VIEWS = (ids: Ids): string[][] => [
   ["search", "vask loyal"],
   ["search", "smugglers tunnel"],
   ["search", "the", "--limit", "50"],
-  // M10 fixes: the words of every --gm insertion, and the views the review found left out
+  // the words of every --gm insertion, and the views the review found left out
   ["search", "traitor"],
   ["search", "cult"],
   ["search", "nightshade"],
@@ -671,7 +669,7 @@ export const VIEWS = (ids: Ids): string[][] => [
   ["clock"],
   ["clock", "--as", "wren"],
   ["search", "the", "--kind", "clock"],
-  // a faction only the GM knows of reads as an id nothing has (review m11 P2-1)
+  // a faction only the GM knows of reads as an id nothing has
   ["bond", "pale"],
   ["bond", "pale", "--as", "wren"],
   ["bond", "wren", "pale"],
@@ -692,7 +690,7 @@ export const VIEWS = (ids: Ids): string[][] => [
   ["map", "--as", "wren"],
   ["map", "--svg", "ni-map.svg"],
   ["route", "wren", "tamsin", "--to", "old-mill"],
-  // a secret place, and a mode that is wrong too: refused as no place at all (review m14 P2-3)
+  // a secret place, and a mode that is wrong too: refused as no place at all
   ["route", "wren", "tamsin", "--to", "smugglers", "--by", "camel"],
   ["weather"],
   ["search", "smugglers"],
@@ -733,7 +731,7 @@ export const VIEWS = (ids: Ids): string[][] => [
 export const M13_VIEWS: readonly string[][] = [
   ["thing", "tunnel-map"],
   ["purse", "hollis"],
-  // M13 fixes: the markets the party knows (the inn's), and what Rook's pack held
+  // the markets the party knows (the inn's), and what Rook's pack held
   ["market"],
   ["thing", "note"],
 ];
@@ -1003,7 +1001,7 @@ const setup = async (r: Run, mixed: boolean, second = false, market = true) => {
       readFileSync(path, "utf8").replace(after, after + purse),
     );
   }
-  // M13 fixes: a far camp no step reaches, with Rook, Jory, Rook's pack and the note in it; a
+  // a far camp no step reaches, with Rook, Jory, Rook's pack and the note in it; a
   // market at the inn (a seed and a market file); Bardo's gear table
   const file = (path: string, text: string) =>
     writeFileSync(join(r.dir, path), text);
@@ -1044,7 +1042,7 @@ const setup = async (r: Run, mixed: boolean, second = false, market = true) => {
   // M16: the world moves on its own as days pass, at the inn's market too (its stock, its rumours)
   if (market) await must("module", "on", "simulation");
   // M14: hidden ways, travel by road and weather, and the map; a secret undercroft under the
-  // inn, with a way up into it, that no one has discovered (review m14 round 3)
+  // inn, with a way up into it, that no one has discovered
   await must("module", "on", "exploration");
   await must(
     "add",
@@ -1066,7 +1064,7 @@ const setup = async (r: Run, mixed: boolean, second = false, market = true) => {
   await must("player", "add", "Bo", "--plays", "tamsin");
   // M17: a deep world, seeded in both twins alike. Its pack's travel tuning lets no weather slow a
   // leg of any kind of way, so the twins' unseen journeys, which differ in where they go, take the
-  // same time by construction (a seeded world has weather at every place, review m17)
+  // same time by construction (a seeded world has weather at every place)
   const still = Object.fromEntries(
     Object.entries({
       ...TRAVEL_DEFAULTS.kinds,
@@ -1102,7 +1100,7 @@ const setup = async (r: Run, mixed: boolean, second = false, market = true) => {
   for (const who of ["wren", "tamsin", "hollis"])
     await must("counter", who, "rations", "=40", "--gm-reply");
   // a success rolls a die, so an NPC's downtime rolls as many dice as his GM-only wits let him
-  // succeed (review m14 P1-2)
+  // succeed
   for (const who of ["wren", "tamsin", "hollis"])
     await must("counter", who, "knack", "=0", "--gm-reply");
   await must("set", "hollis", "wits=1", "--gm");
@@ -1119,7 +1117,7 @@ const setup = async (r: Run, mixed: boolean, second = false, market = true) => {
   );
   // M14: a public encounter table that fits anywhere, checked as time passes and on travel, at
   // chance 0: its checks roll no die, so a GM-only table that fits better (encgm) makes the
-  // twins roll different numbers of dice, which no view, undo's included, may count (review m14 P1-1)
+  // twins roll different numbers of dice, which no view, undo's included, may count
   await must("module", "on", "encounters");
   await must(
     "encounter",
@@ -1630,7 +1628,7 @@ const TIME: Step = { kind: "time", span: "15m" };
 const JAB: Step = { kind: "check", rule: "jab", target: "hollis" };
 /** Pinned plays, one for each way a --gm change has shown so far: they run every time. */
 const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
-  // P2-1, P2-2: a condition change, and its undo, whatever the truth was
+  // a condition change, and its undo, whatever the truth was
   [
     [
       after(cond("hollis", "add", "cursed"), gm("hollis", "gains", "cursed")),
@@ -1644,7 +1642,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       after(cond("hollis", "add", "cursed"), gm("hollis", "loses", "cursed")),
     ],
   ],
-  // P2-4: a round trip, and a party member's walk-in, after a --gm curse
+  // a round trip, and a party member's walk-in, after a --gm curse
   [
     [
       after({ kind: "travel", to: "square" }, gm("hollis", "gains", "cursed")),
@@ -1746,7 +1744,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain({ kind: "thread", action: "reopen" }),
     ],
   ],
-  // M10 fixes: every kind of --gm story material, an unmet place and NPC, and a GM recap
+  // every kind of --gm story material, an unmet place and NPC, and a GM recap
   [
     [
       after(
@@ -1769,7 +1767,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain({ kind: "session", action: "start" }),
     ],
   ],
-  // M10 fixes 2 (P2-2): a belief reads alike, its truth set by --gm or not there at all
+  // a belief reads alike, its truth set by --gm or not there at all
   [
     [
       after({ kind: "believe", who: "wren" }, { kind: "debt" }),
@@ -1778,7 +1776,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain({ kind: "tell", teller: "wren", listener: "tamsin" }),
     ],
   ],
-  // M10 fixes 2 (P1-1): a GM-only consequence fires during time, travel, a move and a new round
+  // a GM-only consequence fires during time, travel, a move and a new round
   [
     [
       after(TIME, { kind: "soon", delay: "1m" }),
@@ -1794,7 +1792,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain(UNDO),
     ],
   ],
-  // M10 fixes 3 (P1-1, P2-1): public consequences scheduled after GM-only ones keep their ids,
+  // public consequences scheduled after GM-only ones keep their ids,
   // and four of each due at once fire as each schedule's own cap says, the party warned only of
   // its own deferral
   [
@@ -1817,7 +1815,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       after({ kind: "schedule", delay: "20m" }, { kind: "soon", delay: "1m" }),
     ],
   ],
-  // M10 fixes 4 (P2-2, seed 550158290): a secret quest added between two identical checks parts
+  // a secret quest added between two identical checks parts
   // nothing in a party view, so the second is a re-roll in both runs
   [
     [
@@ -1828,7 +1826,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       ),
     ],
   ],
-  // M10 fixes 5 (review m10-fixes-4 P2-1): an add of a place, an add of an NPC whose name the party
+  // an add of a place, an add of an NPC whose name the party
   // has not learned, a secret set and a public clue no one found, each between two identical
   // checks, part nothing in a player view: the party's view does not show them
   [
@@ -1853,7 +1851,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain(UNDO),
     ],
   ],
-  // M10 fixes 6 (review m10-fixes-5 P1-1): a GM-only clue on the public main quest between two
+  // a GM-only clue on the public main quest between two
   // identical checks parts nothing for the party, and moves no stall count the party's check reads
   [
     [
@@ -1881,7 +1879,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
     ],
   ],
   // M11: --gm steps, then public steps the party would read the truth from: refused alike in
-  // both runs, and the attitude named in front of the party reads alike (review m11 P2-2)
+  // both runs, and the attitude named in front of the party reads alike
   [
     [
       after(TIME, { kind: "bondstep" }, { kind: "reputestep" }),
@@ -1919,7 +1917,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
     ],
   ],
   // M11: a faction only the GM knows of, its bonds and its secret member, beside the party:
-  // every player view reads its id as one nothing has (review m11 P2-1)
+  // every player view reads its id as one nothing has
   [
     [
       after(
@@ -1943,7 +1941,6 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain(UNDO),
     ],
   ], // M12: an NPC's advance refusal holds none of the experience the GM gave it, nor its level
-  // (review m12 P3-A)
   [
     [
       after(
@@ -2037,7 +2034,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain(UNDO),
     ],
   ],
-  // review m14 round 1: the party at the square sees nothing of the inn's new way, nor of the way
+  // the party at the square sees nothing of the inn's new way, nor of the way
   // into the secret place removed (alone, then with the way back), a far way's change, a far way
   // added or a far storm; it travels to the secret place's id and reads no place at all
   [
@@ -2059,7 +2056,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain({ kind: "travel", to: "old-mill" }),
     ],
   ],
-  // review m14 round 2 P2-1: the mill's way to the ford hidden while the party is at the inn,
+  // the mill's way to the ford hidden while the party is at the inn,
   // and a GM consequence due inside Vask's walk along it: one clock, the same in both twins
   [
     [
@@ -2069,10 +2066,10 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain(TIME),
     ],
   ],
-  // round 2 P2-3: a shortcut from the square to the mill, made while the party is at the inn: its
+  // a shortcut from the square to the mill, made while the party is at the inn: its
   // route to the mill (a view) plans over its map, and reads alike
   [[after(TIME, { kind: "shortcut" }), plain(TIME)]],
-  // round 3 P2-1: what the party stands in it sees. Forced into the secret undercroft, it holds no
+  // what the party stands in it sees. Forced into the secret undercroft, it holds no
   // claim to it, yet its map shows it and the way out, and hiding that way is refused
   [
     [
@@ -2081,7 +2078,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain({ kind: "climbout" }),
     ],
   ],
-  // review m14 P1-1: a journey whose encounter checks roll dice in the second twin alone, and its
+  // a journey whose encounter checks roll dice in the second twin alone, and its
   // undo
   [
     [
@@ -2091,7 +2088,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain(UNDO),
     ],
   ],
-  // review m14 round 3 P1-1: a public consequence due at the party's place fires in front of them
+  // a public consequence due at the party's place fires in front of them
   // during Hollis's costless day, which changes his file in the second twin alone, and its undo
   [
     [
@@ -2100,7 +2097,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
       plain(UNDO),
     ],
   ],
-  // review m14 P1-2: an NPC's downtime that succeeds, and rolls, in one twin alone, and its undo
+  // an NPC's downtime that succeeds, and rolls, in one twin alone, and its undo
   [
     [
       after({ kind: "downtime", who: "hollis" }, { kind: "hollisw" }),
@@ -2125,7 +2122,7 @@ const EXAMPLES: [{ step: Step; hidden: GmChange[] }[]][] = [
 /**
  * How long a part of a property may take: each of its plays at three times the longest one takes
  * beside the other test files under pnpm check, so a hang fails within minutes, a busy machine
- * does not, and more runs get more time (review m10-fixes-8 P3-4, perf-log P2-2). Times SLOW on
+ * does not, and more runs get more time. Times SLOW on
  * a slower platform, and at least twice on Linux: on shared Ubuntu CI runners passes took up to
  * 0.86 of the plain budget (an unseen part 599 s of its 700 s in CI run 48628627640) and one part
  * ran past it (48598164928; issue #177), while macOS and Windows have 3 and 10 times already.
@@ -2139,7 +2136,7 @@ const budget = (plays: number, perPlay: number) =>
 const PLAY_MS = 48_000;
 const UNSEEN_PLAY_MS = 140_000;
 
-// Review m10-fixes-6: unseen-detail noninterference. Twins play the same random steps, and differ
+// unseen-detail noninterference. Twins play the same random steps, and differ
 // only in details no party member perceives: where an NPC starts and where he goes, out of the
 // party's sight; the route and legs of his journey (as long, so the clock reads alike); the GM's
 // --reason on events about people outside the party; the counters, conditions and facts of a
@@ -2147,9 +2144,9 @@ const UNSEEN_PLAY_MS = 140_000;
 // party has never heard of (the second twin's own insertions). Every player view the property
 // above compares must read the same in both, text and --json, with only event numbers, revisions
 // and sequence numbers normalized. The replies of the steps that differ are player views too
-// (m10b-sight-log): a step both twins took replies alike in both, and so do the views after it.
+//: a step both twins took replies alike in both, and so do the views after it.
 //
-// Review m10-fixes-7 adds: a thing an NPC carries, with timed conditions, later given to the
+// It plays: a thing an NPC carries, with timed conditions, later given to the
 // party; an NPC who arrives carrying one; a fight far off (the second twin's alone, started after a
 // step and ended before the next, so no step of the play meets it); the GM's reasons drawn per
 // occurrence in the second twin, so that two of them match in one twin and differ in the other; an
@@ -2157,28 +2154,26 @@ const UNSEEN_PLAY_MS = 140_000;
 // clock alike in both; searches for the property's own words; and a count of unseen steps that
 // succeeded in both twins, so that a play cannot pass by refusing them all.
 //
-// Review m10-fixes-8 adds: the far fight runs new rounds (a round lasts 1m) while the first twin
-// passes the same minutes with `time advance`, each under the same name, so the two lines must read
-// as one; it may run on into later steps of play, which then meet it (a duration in rounds, a check
-// whose effect lasts rounds); it may be started in both twins, the second alone running unseen
-// rounds, and Wren may walk in on it there (the twins' views count it from her first sight); a far
-// NPC's journey against the first twin's `time advance` of its length; an NPC's labelled plain
-// rolls and table rolls in front of the party. Review m10-fixes-9 adds durations in rounds on the
-// place where Wren stands and on the lamp she carries, whose replies must read alike (a place or a
-// thing takes part in a fight held where it is), and pins Wren walking out of a fight both twins
-// have, the second alone running a round while she is away, and an undo of a turn she watched
-// after walking in: the party's views count only the rounds and turns they were shown. A fight
-// is ended before a step of the party's own
-// fight, an undo, or anything that would show the second twin's alone to the party. Review
-// m10-fixes-10 pins Wren's lamp leaving that fight in her hands, as she walks back from it and
-// after she has joined it and left, before the second twin alone runs a round. Review
-// m10-fixes-11 adds Hollis's forced rolls and checks about party characters, whose reasons are
-// the GM's, two in a row, and Bram leaving the fight both twins have and joining it again behind
-// Orla, which the party must not read as a round it could not see pass. Review m10-fixes-12 adds
-// forced rolls whose targets differ between the twins where the party cannot tell them apart:
-// two people it never met, and two hidden ones beside it shown alike. Review m10-fixes-13 adds
-// forced checks with effects at someone far, a hidden-name NPC or one never met, and by someone
-// far at a party character, and the party learning that hidden name later.
+// It plays: the far fight runs new rounds (a round lasts 1m) while the first twin passes the same
+// minutes with `time advance`, each under the same name, so the two lines must read as one; it may
+// run on into later steps of play, which then meet it (a duration in rounds, a check whose effect
+// lasts rounds); it may be started in both twins, the second alone running unseen rounds, and Wren
+// may walk in on it there (the twins' views count it from her first sight); a far NPC's journey
+// against the first twin's `time advance` of its length; an NPC's labelled plain rolls and table
+// rolls in front of the party. The same fight gets durations in rounds on the place where Wren
+// stands and on the lamp she carries, whose replies must read alike (a place or a thing takes part
+// in a fight held where it is), and pins Wren walking out of a fight both twins have, the second
+// alone running a round while she is away, and an undo of a turn she watched after walking in: the
+// party's views count only the rounds and turns they were shown. A fight is ended before a step of
+// the party's own fight, an undo, or anything that would show the second twin's alone to the party.
+// It pins Wren's lamp leaving that fight in her hands, as she walks back from it and after she has
+// joined it and left, before the second twin alone runs a round. It adds Hollis's forced rolls and
+// checks about party characters, whose reasons are the GM's, two in a row, and Bram leaving the
+// fight both twins have and joining it again behind Orla, which the party must not read as a round
+// it could not see pass. It adds forced rolls whose targets differ between the twins where the
+// party cannot tell them apart: two people it never met, and two hidden ones beside it shown alike.
+// It adds forced checks with effects at someone far, a hidden-name NPC or one never met, and by
+// someone far at a party character, and the party learning that hidden name later.
 type Twin = "a" | "b";
 /** The command a step's arguments run: `fight turn`, `move`, `time advance`. */
 const SUBCOMMANDS = new Set([
@@ -2217,38 +2212,38 @@ const unseenStep = fc.oneof(
   fc.constant({ kind: "npc-give" as const }),
   fc.constant({ kind: "far-move" as const }),
   fc.constant({ kind: "walk-or-wait" as const }),
-  // walking in and out, the more often for fights both twins have (m10-fixes-9 P3-6)
+  // walking in and out, the more often for fights both twins have
   { weight: 2, arbitrary: fc.constant({ kind: "wren-in" as const }) },
   { weight: 2, arbitrary: fc.constant({ kind: "wren-back" as const }) },
   fc.constant({ kind: "npc-roll-label" as const }),
   fc.constant({ kind: "npc-table" as const }),
   fc.constant({ kind: "rounds-place" as const }),
   fc.constant({ kind: "rounds-thing" as const }),
-  // m10-fixes-11 P2-1 and P3-1: forced rolls about a party character, whose reasons are the GM's,
+  // forced rolls about a party character, whose reasons are the GM's,
   // and Bram leaving the far fight both twins have and joining it again behind Orla
   fc.constant({ kind: "forced-roll" as const }),
   fc.constant({ kind: "forced-check" as const }),
   fc.constant({ kind: "bram-behind" as const }),
-  // m10-fixes-12 P2-1: forced rolls whose targets differ between the twins where no player view
+  // forced rolls whose targets differ between the twins where no player view
   // can tell them apart: two people the party never met, or two hidden ones shown alike
   fc.constant({ kind: "forced-far" as const }),
   fc.constant({ kind: "forced-hooded" as const }),
-  // m10-fixes-13 P1-1 and P2-1: a forced roll or check about the far veiled woman (a hidden name)
+  // a forced roll or check about the far veiled woman (a hidden name)
   // or Ansel (never met), a far one of them at Tamsin, and the party learning her name
   fc.constant({ kind: "forced-veiled" as const }),
   fc.constant({ kind: "forced-far-check" as const }),
   fc.constant({ kind: "far-roller" as const }),
   fc.constant({ kind: "learn-veiled" as const }),
-  // m10b-fixes-1 P2-1 (r22, r6, r13): events in front of the party with someone far at their
+  // events in front of the party with someone far at their
   // other end, beside whom Pell stands in the first twin alone; the ring's far giver differs
   fc.constant({ kind: "ring-to-hollis" as const }),
   fc.constant({ kind: "cup-to-far" as const }),
   fc.constant({ kind: "far-fight-start" as const }),
-  // and P2-2 (r15, r20): consequences that fire at the tor, where Pell stands in the first twin
+  // and consequences that fire at the tor, where Pell stands in the first twin
   // alone, and at the inn, on the next steps that run the clock
   fc.constant({ kind: "tor-bell" as const }),
   fc.constant({ kind: "inn-bell" as const }),
-  // M13 fixes 1 P2-A: Tamsin's spoon forced into Ansel's bag at the tor
+  // Tamsin's spoon forced into Ansel's bag at the tor
   fc.constant({ kind: "spoon-into-far" as const }),
   // M17: speech in the hill tongue, which no party member speaks, whose words differ between the
   // twins: a record they witness, and Hollis telling Wren what he believes of the Brass Key
@@ -2257,7 +2252,7 @@ const unseenStep = fc.oneof(
 );
 /**
  * Unseen-detail steps that are the same command in both twins and whose replies must read alike:
- * a duration in rounds on Wren's place and on her lamp (m10-fixes-9 P2-3).
+ * a duration in rounds on Wren's place and on her lamp.
  */
 const SAME_REPLY = new Set<string>([
   "spoon-into-far",
@@ -2273,7 +2268,7 @@ const SAME_REPLY = new Set<string>([
 ]);
 /**
  * Steps only the pinned plays take: Bram, in the far fight, takes a condition lasting rounds, and
- * leaves the fight (m10-fixes-9 decision 1). Random plays could start them in one twin alone.
+ * leaves the fight. Random plays could start them in one twin alone.
  */
 type PinnedUnseen = {
   readonly kind: // the veiled woman comes to the inn, Hollis rolls about her there, and she goes back
@@ -2304,14 +2299,14 @@ const unseenEvent = fc.constantFrom(
   "far-tell",
   "vale",
   "npc-mark",
-  // M17: who follows the hill tongue is the GM's secret (review m17 P1-1, P1-2)
+  // M17: who follows the hill tongue is the GM's secret
   "npc-tongue",
 );
 type UnseenEvent = typeof unseenEvent extends fc.Arbitrary<infer U> ? U : never;
 /**
  * The GM's note on an event about people outside the party, unlike in the twins: the first's is
  * one per kind, the second's drawn per occurrence (`v`), so two notes may match in one twin and
- * differ in the other (review m10-fixes-7 P2-1).
+ * differ in the other.
  */
 const why = (t: Twin, what: string, v = 0) =>
   t === "a"
@@ -2354,7 +2349,7 @@ const unseenArgs = (
       return ["condition", "bram", "add", "dazed", "--for", "2r"];
     case "bram-leaves":
       return ["fight", "leave", "bram"];
-    // Wren, walked in, joins the fight both twins have and leaves it (m10-fixes-10 P2-1)
+    // Wren, walked in, joins the fight both twins have and leaves it
     case "wren-joins":
       return ["fight", "join", "wren"];
     case "wren-leaves":
@@ -2362,7 +2357,7 @@ const unseenArgs = (
     // the turn Bram had passes on in both twins, so each is Orla's
     case "far-turn":
       return ["fight", "turn"];
-    // the first twin passes the time that Ula's walk between the weirs takes the second (P1-1)
+    // the first twin passes the time that Ula's walk between the weirs takes the second
     case "walk-or-wait":
       return t === "a"
         ? ["time", "advance", "10m"]
@@ -2584,7 +2579,7 @@ const unseenArgs = (
         "--reason",
         why(t, "oath", v),
       ];
-    // Wren walks in where the far fight is, and back (P2-2)
+    // Wren walks in where the far fight is, and back
     case "wren-in":
       return [
         "move",
@@ -2605,7 +2600,7 @@ const unseenArgs = (
         "--reason",
         "walks back",
       ];
-    // a separate roll the party sees as one, and an NPC's table roll in front of them (P3-1, P3-2)
+    // a separate roll the party sees as one, and an NPC's table roll in front of them
     case "npc-roll-label":
       return [
         "roll",
@@ -2633,7 +2628,7 @@ const unseenArgs = (
       return ["travel", "orla", "--to", "lantern-inn"];
     case "charm-to-wren":
       return ["give", "charm", "--to", "wren"];
-    // an NPC's plain roll, and a modifier's reason, in front of the party (P2-2, P3-2)
+    // an NPC's plain roll, and a modifier's reason, in front of the party
     case "npc-roll":
       return [
         "roll",
@@ -2656,7 +2651,7 @@ const unseenArgs = (
         "--reason",
         why(t, "grudge", v),
       ];
-    // Ivo walks to one far place or another, as far: the clock runs alike (P3-3)
+    // Ivo walks to one far place or another, as far: the clock runs alike
     case "far-walk":
       return ["travel", "ivo", "--to", t === "a" ? "sanctum" : "barrow"];
     case "scar-travel":
@@ -2940,7 +2935,7 @@ const unseenSetup = async (r: Run, t: Twin) => {
       "pow=20",
     );
   // Pell, never met, stands at the tor in the first twin and at the mire in the second; the ring
-  // is Ansel's in the first and Pell's in the second; Tamsin carries a cup (m10b-fixes-1)
+  // is Ansel's in the first and Pell's in the second; Tamsin carries a cup
   await must(
     "add",
     "npc",
@@ -2960,7 +2955,7 @@ const unseenSetup = async (r: Run, t: Twin) => {
     t === "a" ? "ansel" : "pell",
   );
   await must("add", "thing", "Copper Cup", "--id", "cup", "--at", "tamsin");
-  // M13 fixes 1 P2-A: Ansel's bag at the tor, named otherwise in each twin, and Tamsin's spoon,
+  // Ansel's bag at the tor, named otherwise in each twin, and Tamsin's spoon,
   // which a far forced give puts into it: its reply must name no container the party never saw
   await must(
     "add",
@@ -3059,7 +3054,7 @@ const unseenSetup = async (r: Run, t: Twin) => {
       "square:3",
     );
     await must("exit", "square", "nook", "--minutes", "3");
-    // review m14 P1-1: a way into the secret nook removed, with the way back, and made again
+    // a way into the secret nook removed, with the way back, and made again
     await must("exit", "square", "nook", "--remove", "--both");
     await must("exit", "square", "nook", "--minutes", "3", "--both");
     await must("exit", "lantern-inn", "tor", "--minutes", "9", "--gm");
@@ -3240,7 +3235,7 @@ const unseenPlay = async (play: readonly Mixed[]) => {
       await setup(r.seed(7), false, t === "b");
       await unseenSetup(r, t);
       // one weather everywhere, so the twins' far routes stay of one length with the seed's
-      // market and weather in play (review m13 fixes 1 P3-5)
+      // market and weather in play
       await r.must("setup", "weather", "set", "clear", "--for", "31d");
     }
     expect(b.ids, "the twins' setups gave the same ids").toEqual(a.ids);
@@ -3369,8 +3364,8 @@ const unseenPlay = async (play: readonly Mixed[]) => {
         if (m.unseen.kind === "wren-in" && farIn(a.dir) && farIn(b.dir))
           unseenTally.walkIns++;
       }
-      // a fight far off while the views are compared (P1-2): the second twin's alone, or both
-      // twins', with rounds no party member sees in the second alone (P1-1, P2-2)
+      // a fight far off while the views are compared: the second twin's alone, or both
+      // twins', with rounds no party member sees in the second alone
       if (m.fight) {
         const f = m.fight;
         if (!farIn(b.dir)) {
@@ -3435,7 +3430,7 @@ const unseen = (kind: UnseenStep["kind"], ...hidden: UnseenEvent[]): Mixed => ({
 /** The same, with the second twin's other notes (`v`) or a far fight after it. */
 const withV = (m: Mixed, v: number): Mixed => ({ ...m, v });
 const withFight = (m: Mixed, fight: FarFight): Mixed => ({ ...m, fight });
-/** The far fights of m10-fixes-7: its start, or its start and a turn, ended before the next step. */
+/** The far fights of the unseen plays: its start, or its start and a turn, ended before the next step. */
 const START: FarFight = { both: false, rounds: 0, turn: false, keep: false };
 const START_TURN: FarFight = { ...START, turn: true };
 /** A far fight that runs `rounds` unseen rounds and on into the next steps. */
@@ -3447,7 +3442,7 @@ const running = (rounds: number, both = false): FarFight => ({
 });
 /** Pinned plays: the review's two repros, and each kind of unseen detail once. */
 const UNSEEN_EXAMPLES: [Mixed[]][] = [
-  // P1-1: Orsk comes to the inn from a far place by his own road, and leaves for another with the
+  // Orsk comes to the inn from a far place by his own road, and leaves for another with the
   // GM's reason; the party's views read that he arrives and leaves, and nothing more
   [
     [
@@ -3461,7 +3456,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(UNDO),
     ],
   ],
-  // P1-2: a counter of the amulet Hollis carries changes in front of the party, with the GM's
+  // a counter of the amulet Hollis carries changes in front of the party, with the GM's
   // reason; it shows in no player view, nor do its condition and its fact
   [
     [
@@ -3508,7 +3503,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       unseen("scar-travel"),
     ],
   ],
-  // review m10-fixes-7 P1-1, walking in: the amulet in Hollis's pack glows (or hums) for a while;
+  // walking in: the amulet in Hollis's pack glows (or hums) for a while;
   // Wren and Tamsin step out and back in, Hollis hands it to Wren, and its time runs out
   [
     [
@@ -3521,7 +3516,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(UNDO),
     ],
   ],
-  // P1-1, an arrival: Orla's charm glows far off in the second twin alone; she walks to the inn
+  // an arrival: Orla's charm glows far off in the second twin alone; she walks to the inn
   // and hands it to Wren, and its time runs out in Wren's hands
   [
     [
@@ -3531,7 +3526,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(TIME),
     ],
   ],
-  // P1-2: a fight far off, its start and a turn, in the second twin alone, between steps of play;
+  // a fight far off, its start and a turn, in the second twin alone, between steps of play;
   // the party's own fight begins once it has ended
   [
     [
@@ -3543,8 +3538,8 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       withFight(seenStep(UNDO), START),
     ],
   ],
-  // P2-1: the GM's notes on two checks between NPCs match in one twin and differ in the other;
-  // P2-2: an NPC's plain roll in front of the party, twice, the same way; P3-2: a modifier's reason
+  // the GM's notes on two checks between NPCs match in one twin and differ in the other;
+  // an NPC's plain roll in front of the party, twice, the same way; and a modifier's reason
   [
     [
       unseen("npc-check"),
@@ -3556,7 +3551,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(UNDO),
     ],
   ],
-  // P3-3: Tamsin is dazed for 10m; Ivo walks to a far place, as far in each twin, out of sight
+  // Tamsin is dazed for 10m; Ivo walks to a far place, as far in each twin, out of sight
   [
     [
       seenStep(cond("tamsin", "add", "dazed", "10m")),
@@ -3564,7 +3559,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       unseen("far-walk"),
     ],
   ],
-  // m10-fixes-8 P1-1 and P2-1: the second twin's far fight runs rounds while the first passes
+  // the second twin's far fight runs rounds while the first passes
   // their minutes, and runs on into steps of play: a duration in rounds and a check whose effect
   // lasts rounds, on people outside it, refuse alike; Ula's walk against the first twin's wait
   // ends Tamsin's daze in both
@@ -3582,7 +3577,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(UNDO),
     ],
   ],
-  // m10-fixes-8 P2-2: the far fight in both twins, the second running two unseen rounds; Wren walks
+  // the far fight in both twins, the second running two unseen rounds; Wren walks
   // in, watches a turn, refuses a duration in rounds, walks back, and the fight ends
   [
     [
@@ -3605,7 +3600,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       unseen("charm-to-wren"),
     ],
   ],
-  // m10-fixes-9 decision 1: in a far fight both twins have, Bram takes a daze for two rounds and
+  // in a far fight both twins have, Bram takes a daze for two rounds and
   // leaves; the daze ends as he leaves, in both, so the far rounds the second twin alone runs
   // after it end nothing, and Wren, walking in, finds Bram alike
   [
@@ -3618,7 +3613,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       unseen("wren-in"),
     ],
   ],
-  // m10-fixes-8 P3-1 and P3-2: Hollis's labelled blows and his table rolls in front of the party,
+  // Hollis's labelled blows and his table rolls in front of the party,
   // the second twin's reasons differing where the first's match
   [
     [
@@ -3630,7 +3625,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(UNDO),
     ],
   ],
-  // m10-fixes-9 P2-1: the fight in both twins; Wren walks in, watches a turn and walks out; the
+  // the fight in both twins; Wren walks in, watches a turn and walks out; the
   // second twin alone runs a round while she is away; she walks back in, and the party's views
   // count only the turns they were shown; a duration in rounds on the moor and on her lamp, a seen
   // turn that ends them, and the end
@@ -3648,7 +3643,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep({ kind: "fight", action: "end" }),
     ],
   ],
-  // m10-fixes-9 P2-2: play 12's first three steps, then an undo, which takes back the turn Wren
+  // play 12's first three steps, then an undo, which takes back the turn Wren
   // watched after walking in: the undone line keeps the count it was shown with
   [
     [
@@ -3658,7 +3653,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(UNDO),
     ],
   ],
-  // m10-fixes-9 P2-3: durations in rounds on the inn and on Wren's lamp in the party's own fight;
+  // durations in rounds on the inn and on Wren's lamp in the party's own fight;
   // then, with a fight far off in the second twin alone, refused alike
   [
     [
@@ -3672,7 +3667,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       unseen("rounds-thing"),
     ],
   ],
-  // m10-fixes-10 P2-1 (k2-away-timers.sh): Wren walks in on the fight both twins have, and her
+  // Wren walks in on the fight both twins have, and her
   // lamp flickers for a round there; she walks back, which ends it, and the second twin alone
   // runs a round while she is away: the far round ends nothing she sees
   [
@@ -3685,7 +3680,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(TIME),
     ],
   ],
-  // m10-fixes-10 P2-1 (k2b-leaver-lamp.sh): Wren walks in, joins that fight, her lamp flickers
+  // Wren walks in, joins that fight, her lamp flickers
   // for a round, and she leaves it, the lamp still at the fight's place; she walks back, and the
   // second twin alone runs a round while she is away
   [
@@ -3700,7 +3695,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep(TIME),
     ],
   ],
-  // m10-fixes-11 P2-1 (z5-forced-reroll-key.sh): Hollis's forced rolls and checks about Wren and
+  // Hollis's forced rolls and checks about Wren and
   // Tamsin, twice each; the first twin's reasons match, the second's differ, and no player view
   // shows either, so their re-roll marks read alike
   [
@@ -3711,7 +3706,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       withV(unseen("forced-check"), 1),
     ],
   ],
-  // m10-fixes-12 P2-1 (r2b-far-target-met.sh, r3b-forced-party-target.sh): Hollis's forced rolls
+  // Hollis's forced rolls
   // about Wren, then about someone the party never met (the same one in the first twin, two in
   // the second), then about a hidden one beside it (likewise), then Wren again: a known and an
   // unknown target, two unknown ones and two known ones the party reads alike
@@ -3726,7 +3721,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep({ kind: "session", action: "end" }),
     ],
   ],
-  // m10-fixes-13 P1-1 and P2-1 (r15b, r10, r13, r16): the veiled woman visits the inn, where
+  // the veiled woman visits the inn, where
   // Hollis rolls about her, and goes back to the tor; forced rolls and checks about her or, in the
   // second twin, about Ansel, whom the party never met; checks by one of them at Tamsin; then the
   // party learns her name, and it all comes again
@@ -3749,7 +3744,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep({ kind: "session", action: "end" }),
     ],
   ],
-  // m10b-fixes-1 P2-1 (r22, r6, r13): the ring forced from Ansel or Pell, far, into Hollis's
+  // the ring forced from Ansel or Pell, far, into Hollis's
   // hands; Tamsin's cup forced to Ansel, beside whom Pell stands in the first twin alone; a fight
   // forced on Tamsin and Ansel there, which he leaves
   [
@@ -3773,7 +3768,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       unseen("foreign-tell"),
       seenStep(UNDO),
       unseen("foreign-speech"),
-      // review m17 P1-1, P1-2: an NPC hearer follows the hill tongue in the second twin alone,
+      // an NPC hearer follows the hill tongue in the second twin alone,
       // by a --gm set; a telling repeated, and an undo of a telling and of a record
       unseen("foreign-tell", "npc-tongue"),
       unseen("foreign-tell"),
@@ -3783,7 +3778,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep({ kind: "session", action: "end" }),
     ],
   ],
-  // m10b-fixes-1 P2-2 (r15, r20): a bell at the tor, where Pell stands in the first twin alone,
+  // a bell at the tor, where Pell stands in the first twin alone,
   // fires as time passes, as the party travels, and in a round of the party's fight, beside one
   // at the inn
   [
@@ -3801,7 +3796,7 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       seenStep({ kind: "fight", action: "end" }),
     ],
   ],
-  // m10-fixes-11 P3-1 (z7-round-rejoin.sh): Orsk joins the fight both twins have, Bram, Orla and
+  // Orsk joins the fight both twins have, Bram, Orla and
   // a scarred man; Wren walks in, joins and leaves it at Bram's turn, and walks back; the turn
   // passes to Orla, the second twin alone runs two whole rounds, and Bram leaves and joins again
   // behind the scarred man, whose turn comes next; Wren walks in again to his turn in the same

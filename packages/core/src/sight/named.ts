@@ -37,7 +37,7 @@ export const wentOn = (e: EventLine, viewers: readonly string[]) =>
  * The entities an event names in its data (who, where, what), its travel legs' places included.
  * A move's `from` maps each mover to where they left: the places `viewers` left (as world's
  * visited places read it), none without them. A move or a journey none of `viewers` went on names
- * its movers alone: those who only watched it saw no other place (review m10-fixes-6 P1-1).
+ * its movers alone: those who only watched it saw no other place.
  */
 export const namedIn = (
   e: EventLine,

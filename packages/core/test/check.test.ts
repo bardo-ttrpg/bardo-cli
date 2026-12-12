@@ -104,7 +104,7 @@ describe("check", () => {
   });
   // Review r3 F4: a short secret repeated in prose is warned about, and a 1-character secret,
   // which cannot be redacted, gets SECRET_TOO_SHORT. Numbers and booleans are never searched for
-  // (issue #67, review m2 r2 R7), so they are SECRET_NOT_HIDEABLE wherever they appear.
+  // (issue #67), so they are SECRET_NOT_HIDEABLE wherever they appear.
   it("warns about short secrets in prose, about number and boolean ones it cannot search, and refuses 1-character secrets", () => {
     const npc = (id: string, secret: string, prose: string) =>
       file(

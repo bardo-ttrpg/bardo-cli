@@ -351,7 +351,7 @@ export const route = Command.make(
             display: (id) => lens.display(id),
             gmView: lens.kind === "gm",
             ...explore,
-            // the party plans over its map; the GM over the world (review m14 round 2 P2-3)
+            // the party plans over its map; the GM over the world
             ...(lens.kind === "gm"
               ? {}
               : {

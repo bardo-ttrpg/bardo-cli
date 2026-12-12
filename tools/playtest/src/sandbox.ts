@@ -1,4 +1,4 @@
-// The sandbox every real agent runs in (review m4 F1, F2, F4): bubblewrap, Linux only. The
+// The sandbox every real agent runs in: bubblewrap, Linux only. The
 // whole filesystem is read-only; the run folder and the agent's own login and session folders
 // are the only writable binds; /tmp is a private tmpfs; the agent gets its own pid namespace,
 // so killing bwrap ends every process it started, detached or not. The host's control sockets

@@ -152,7 +152,7 @@ describe("viewLens when an entity file does not parse", () => {
   });
 });
 
-describe("which GM lens reads the event log (review m5-lens P2-2)", () => {
+describe("which GM lens reads the event log", () => {
   it("only gm: log fails on an unreadable log; a player lens always reads it", async () => {
     const dir = campaign();
     mkdirSync(join(dir, ".bardo/events.jsonl"), { recursive: true });
@@ -207,7 +207,7 @@ describe("lensSource then lensOf: viewLens in two steps (scene)", () => {
       shown: "a hooded pilgrim carries [hidden].",
     });
   });
-  it("a read keeps the spec it was read for (review m5-lens P3-4)", async () => {
+  it("a read keeps the spec it was read for", async () => {
     const dir = campaign();
     // A GM read that names nothing builds the GM lens it was read for, never a party lens.
     expect(
@@ -243,7 +243,7 @@ describe("lensSource then lensOf: viewLens in two steps (scene)", () => {
   });
 });
 
-describe("tolerant mode takes no options (review m5-lens P3-1)", () => {
+describe("tolerant mode takes no options", () => {
   it("the types refuse a tolerant lens with options", () => {
     const typed = (store: Store) => [
       // @ts-expect-error tolerant mode reads whatever it can, so it takes no options

@@ -601,7 +601,7 @@ export const warningsSeen = (
 /**
  * The refusal for an id Bardo makes from its event (madeId, questId, threadId, clueId) that a
  * file made by hand holds already: the GM's own refusal, never a step to another id, which
- * would depend on what exists (review m13 P2-2, fixes 1 P3-7).
+ * would depend on what exists.
  */
 export const madeIdTaken = (id: string): Refusal =>
   refuse(

@@ -1,4 +1,4 @@
-// Review m2 r4: campaign maps are campaign content whatever their keys (F1), and invisible
+// campaign maps are campaign content whatever their keys (F1), and invisible
 // characters in protected metadata are refused at the source and normalized away (F2).
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
@@ -40,7 +40,7 @@ const party = (entities: Map<string, Entity>, retired = [] as never[]) =>
 const INVISIBLE = ["\u001b", "\u0085", "\u200b", "\u202e", "\u00ad", "\u2028"];
 const hex = (c: string) => c.charCodeAt(0).toString(16).padStart(4, "0");
 
-describe("review m2 r4 F1: entries of campaign maps are campaign content", () => {
+describe("entries of campaign maps are campaign content", () => {
   const lens = party(world(WREN, TURN));
   it("a fact or counter named like a fixed or count field is still hidden", () => {
     const out = redactDeep(lens, {
@@ -117,7 +117,7 @@ describe("review m2 r4 F1: entries of campaign maps are campaign content", () =>
   });
 });
 
-describe("review m2 r4 F2: invisible characters in protected metadata", () => {
+describe("invisible characters in protected metadata", () => {
   const npc = (line: string) =>
     `---\nbardo: npc\nid: pilgrim\nname: "Sister Ide"\nshown_as: "a hooded pilgrim"\n${line}\n---\n`;
   const refusal = (text: string) => {

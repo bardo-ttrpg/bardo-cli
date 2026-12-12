@@ -21,8 +21,8 @@ const example = () => {
   return dir;
 };
 
-describe("review m11-fixes-1", () => {
-  it("P3-1: a fact under a key Bardo manages is named, with the fix", async () => {
+describe("keys Bardo manages", () => {
+  it("a fact under a key Bardo manages is named, with the fix", async () => {
     const dir = copyShippedExample();
     made.push(join(dir, ".."));
     const file = join(dir, "characters/wren.md");
@@ -39,7 +39,7 @@ describe("review m11-fixes-1", () => {
     );
   });
 
-  it("P3-6: --believes on a key Bardo manages is refused, so no tip names a refused command", async () => {
+  it("--believes on a key Bardo manages is refused, so no tip names a refused command", async () => {
     const dir = example();
     for (const key of ["progress", "status", "status.x"]) {
       const r = await bardoIn(
@@ -73,7 +73,7 @@ describe("review m11-fixes-1", () => {
     ).toBe(0);
   });
 
-  it("P3-7: FACTIONS_FOLDER names the kind with its article", async () => {
+  it("FACTIONS_FOLDER names the kind with its article", async () => {
     const dir = example();
     mkdirSync(join(dir, "factions"));
     writeFileSync(
@@ -90,7 +90,7 @@ describe("review m11-fixes-1", () => {
     expect(check.stdout).not.toContain("a npc");
   });
 
-  it("P3-5: the guide calls NOT_A_MEMBER the GM's own refusal", () => {
+  it("the guide calls NOT_A_MEMBER the GM's own refusal", () => {
     expect(guideTopic("factions", MODULE_IDS)).toMatch(
       /- Membership: [^\n]*`NOT_A_MEMBER`[^\n]*never show[^\n]*player/,
     );

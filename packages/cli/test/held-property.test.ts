@@ -1,4 +1,4 @@
-// Review m9-effects P1-1 to P2-4: one visibility rule for counters and conditions, as a property
+// One visibility rule for counters and conditions, as a property
 // over random play. Each run takes the example campaign with a defeat rule and a round length,
 // and plays a random sequence of checks with effects (the party's, NPC on NPC elsewhere, --gm on
 // a party character), counter and condition changes by hand (some timed), time passing, travel,
@@ -12,7 +12,7 @@
 // - no condition ending the party did not see end, of one they knew of;
 // - a fight tally that counts the public checks of the fight the party saw (a side in the fight);
 // - nothing of the NPCs at the old mill, where the party never goes.
-// Review m9-fixes P2-A: the party learns the conditions of those it arrives beside, one character
+// the party learns the conditions of those it arrives beside, one character
 // learns one with learn --condition, and a condition added or removed in front of a party that
 // believes otherwise teaches them; each view's model is folded from what its own viewers learned.
 import { readFileSync } from "node:fs";
@@ -41,7 +41,7 @@ const step = fc.oneof(
       { kind: "gm" as const, rule: "hexmark" },
     ),
   },
-  // review m17 fixes-1 P2-1: public effects over what a --gm one did, both ways: an untimed daze
+  // public effects over what a --gm one did, both ways: an untimed daze
   // over a timed hidden one, a timed hex over an untimed hidden one
   {
     weight: 2,
@@ -69,7 +69,7 @@ const step = fc.oneof(
   }),
   fc.constant({ kind: "frail" as const }),
   fc.constant({ kind: "time" as const }),
-  // a shorter wait, which a told time can end inside of (review m10-fixes-4 P2-2)
+  // a shorter wait, which a told time can end inside of
   fc.constant({ kind: "wait" as const }),
   fc.constantFrom(
     { kind: "travel" as const, to: "square" },
@@ -192,7 +192,7 @@ const examples: [Step[], number, boolean][] = [
     520,
     true,
   ] as never,
-  // review m17 fixes-1: Hollis's public stun in a fight counts in its tally (seed 498104465)
+  // Hollis's public stun in a fight counts in its tally (seed 498104465)
   [
     [
       { kind: "pub", rule: "stun" },
@@ -209,7 +209,7 @@ const examples: [Step[], number, boolean][] = [
     0,
     true,
   ] as never,
-  // review m17 fixes-1 P2-1: a public effect over a --gm one, both ways
+  // a public effect over a --gm one, both ways
   [
     [
       { kind: "gm", rule: "jab" },
@@ -230,7 +230,7 @@ const examples: [Step[], number, boolean][] = [
     0,
     false,
   ] as never,
-  // review m17: a public daze over one a --gm jab timed, then the timer's minute: the
+  // a public daze over one a --gm jab timed, then the timer's minute: the
   // party saw it added with no end, so the truth keeps it with none
   [
     [
@@ -250,7 +250,7 @@ const examples: [Step[], number, boolean][] = [
     0,
     false,
   ] as never,
-  // review m10-fixes-4 P2-2: Tamsin is told a --gm daze's time, then Wren a later, longer
+  // Tamsin is told a --gm daze's time, then Wren a later, longer
   // one. The party's latest news is Wren's, so the end of Tamsin's told time (minute 10)
   // ends the daze for Tamsin alone: the party and Wren still see it, until minute 15
   [
@@ -316,7 +316,7 @@ const examples: [Step[], number, boolean][] = [
     3,
     false,
   ],
-  // review m9-fixes P2-A: a timed condition that ended while the party was away, then
+  // a timed condition that ended while the party was away, then
   // their return; a --gm condition taught by a re-add and by learn, to one of them
   [
     [
@@ -779,7 +779,7 @@ describe("counters and conditions in random play follow the visibility rule", ()
                   }
                   // a check of the fight (fight.ts: a side in its order) that the party saw: any
                   // public one with Wren or Hollis on a side, whoever rolls it (Hollis's public stun
-                  // and hex too, review m17 fixes-1); a --gm one never, nor the far one at the mill
+                  // and hex too); a --gm one never, nor the far one at the mill
                   if (
                     ev.command === "roll" &&
                     d.gm !== true &&

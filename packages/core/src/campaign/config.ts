@@ -18,7 +18,7 @@ export const MAX_CAMPAIGN_NAME = 200;
  * A campaign name Bardo accepts, in `init --name` and in bardo.json alike: one line with no blank
  * at either end, no control character, no line or paragraph separator and no HTML comment mark,
  * up to MAX_CAMPAIGN_NAME characters. It is the rule `init` has always had, so every campaign an
- * earlier Bardo made opens (review m7-fixes P1-2): an emoji's joiner or a bidi mark is a
+ * earlier Bardo made opens: an emoji's joiner or a bidi mark is a
  * character of the name. The guide's title renders it as plain text (markdownText).
  */
 export const validCampaignName = (s: string) =>

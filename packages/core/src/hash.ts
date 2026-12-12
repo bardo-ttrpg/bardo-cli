@@ -24,7 +24,7 @@ export const hmacSha256Hex = (key: string, text: string): string =>
  * The tail of an id Bardo makes for what an event makes (`th`, `cl`, `q`, `<stem>-e`): twelve hex
  * digits of an HMAC of the event's number under the campaign's secret, so the id carries no event
  * number and no one without the secret can compute it. A function of the event alone, never of
- * what exists (review m13 P2-2).
+ * what exists.
  */
 export const madeHash = (
   salt: string,

@@ -1,5 +1,5 @@
 # Game Master guide: The Salt Road
-<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:477ad6eb0de237e1b3f2c84d9209afac63f2f44e1fbd82092c0ea2427b897509 -->
+<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:8c7c28c902958a1c8b99dc5b7e4872d95d9a53d679bc3c529906309885a9ad55 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -109,7 +109,7 @@ A refusal prints `error <CODE>: <what is wrong>` and a `hint:` that says what to
 - `MODULE_OFF`: ask the player; with their yes, run `bardo module on <id>`, then `bardo guide <id>`.
 - `PAUSED`: the table paused; every change but `undo`, `limits`, `pause`, `resume`, the limits answer of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`) refuses with `PAUSED`.
 - The warning `OUTPUT_FAILED`: the command was recorded. Do not run it again; `bardo history` shows what happened.
-- Any other code: `bardo guide errors`.
+- Other codes: `bardo guide errors <CODE>`.
 
 ## Modules
 

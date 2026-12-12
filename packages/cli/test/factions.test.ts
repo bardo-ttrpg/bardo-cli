@@ -130,7 +130,7 @@ describe("factions", () => {
   );
 
   it(
-    "bond reads a --gm faction as a view that never heard of it reads a missing one (review m11 P2-1)",
+    "bond reads a --gm faction as a view that never heard of it reads a missing one",
     async () => {
       const twin = async (gm: boolean) => {
         const dir = await campaign();
@@ -368,7 +368,7 @@ describe("factions", () => {
   );
 
   it(
-    "an older campaign's factions/ folder never fails a command: only a faction's file there reads (review m11 P3-1)",
+    "an older campaign's factions/ folder never fails a command: only a faction's file there reads",
     async () => {
       const dir = copyShippedExample();
       made.push(join(dir, ".."));

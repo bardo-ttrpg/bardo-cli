@@ -110,7 +110,7 @@ export function hiddenNames(
     }
     if (!header?.shownAs || !header.name) continue;
     // Core's own test (what `scene --as` uses): an aware, not forgotten name claim whose stamp
-    // is the current name's; a claim without a stamp stands for the current name (review m4 F7).
+    // is the current name's; a claim without a stamp stands for the current name.
     const { id, name } = header;
     const learned = claims
       .filter((c) => knowsName([c], c.holder, id, name, name))
@@ -131,7 +131,7 @@ export function hiddenNames(
  * prose is left out; what a public record in the event log says is allowed from that event
  * on, judged sentence by sentence like knowledge (session files are not trusted: they can be
  * edited after the fact). What a party member's knowledge holds is allowed from the event that formed that claim
- * on (`knownAt`), never before (review m4 F5): a record sentence that is the same sentence,
+ * on (`knownAt`), never before: a record sentence that is the same sentence,
  * or, for a GM sentence, holds every one of its content words; either way with the same
  * negations (F6, re-review F4).
  */
@@ -286,7 +286,7 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  * holds every content word of the GM sentence (at least three) and uses the same negations,
  * in both directions; only that excuses the sentence. "partial": three quarters or more of the
  * words, the same negations; noted, never excused. Word overlap cannot tell "barred" from
- * "barred from the inside", or "barred" from "not barred" (review m4 F6, re-review F4), hence
+ * "barred from the inside", or "barred" from "not barred", hence
  * the strict rule.
  */
 export function coverage(
