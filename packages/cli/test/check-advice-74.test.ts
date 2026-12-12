@@ -11,7 +11,7 @@ import {
   bardoIn,
   cleanup,
   copyExample,
-  hasBin,
+  noBinUnderStryker,
 } from "./helpers.ts";
 
 const made: string[] = [];
@@ -32,17 +32,19 @@ const codesOf = (json: unknown) =>
   ).map((e) => e.code);
 
 describe("check and recovery advice (issue #74)", () => {
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "check run while commands commit reports no damage that is not there",
     async () => {
       const dir = await played("One.");
       const writes = Array.from({ length: 8 }, (_, i) =>
         bardoBinAsync(dir, ["record", `Line ${i}.`], {
+          BARDO_TESTING: "1",
           BARDO_LOCK_WAIT_MS: "30000",
         }),
       );
       const checks = Array.from({ length: 8 }, () =>
         bardoBinAsync(dir, ["check", "--json"], {
+          BARDO_TESTING: "1",
           BARDO_LOCK_WAIT_MS: "30000",
         }),
       );
@@ -53,7 +55,7 @@ describe("check and recovery advice (issue #74)", () => {
       }
     },
   );
-  it.skipIf(!hasBin())(
+  it.skipIf(noBinUnderStryker)(
     "after a stop mid-commit, check reports only the stopped command, never a backup to restore",
     async () => {
       const dir = await played("One.");

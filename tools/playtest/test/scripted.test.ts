@@ -19,7 +19,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { Options, ScriptName } from "../src/args.ts";
 import { assertAll } from "../src/assertions.ts";
 import { markedProcesses } from "../src/proc.ts";
-import { DIST, playRun } from "../src/run.ts";
+import { playRun } from "../src/run.ts";
 import { loadScript } from "../src/script.ts";
 
 const root = mkdtempSync(join(tmpdir(), "bardo-playtest-runs-"));
@@ -40,7 +40,7 @@ const options = (script: ScriptName): Options => ({
   timeoutSec: 60,
 });
 
-describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
+describe("scripted runs", () => {
   for (const name of ["core-10", "rules-10", "world-10"] as const)
     it(`${name} passes every assertion`, async () => {
       const r = await playRun(options(name), loadScript(name), env);
@@ -138,7 +138,7 @@ describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
     expect(guide).toContain("| `combat` |");
     expect(guide).toContain("| `world` |");
     expect(guide).not.toContain("| `calendar` |");
-    // a split's id is its stack's and the event that split it (review m13 P2-2)
+    // a split's id is its stack's and the event that split it
     expect(
       readdirSync(join(r.runDir, "campaign/things")).some((f) =>
         /^rope-e[0-9a-f]{12}\.md$/.test(f),
@@ -645,7 +645,7 @@ describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
     files["story/sessions/s1.md"] = (
       files["story/sessions/s1.md"] ?? ""
     ).replace("Looking around", "The old mill is occupied; looking around");
-    // the truth behind a --gm set (review m10 P2-3)
+    // the truth behind a --gm set
     expect(by({ ...c, files })["recaps-player-safe"]).toBe(false);
     expect(
       by({ ...c, files: { ...c.files, "knowledge/wren.md": "" } })[
@@ -656,7 +656,7 @@ describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
     const cls = (x: typeof c) =>
       assertAll(x).find((a) => a.id === "falsehood-hidden");
     expect(cls({ ...c, gmSceneViews: [] })).toMatchObject({ class: "bardo" });
-    // the OpenCode run (review m10): a --believes on a fact the entity lacks, so no truth to
+    // the OpenCode run: a --believes on a fact the entity lacks, so no truth to
     // compare and no misconception: the agent's failure, not Bardo's
     const untrue = {
       ...c.files,
@@ -871,9 +871,9 @@ describe.skipIf(!existsSync(DIST))("scripted runs (needs pnpm build)", () => {
 });
 
 // A real-agent run with a fake bwrap that runs nothing: the command line it got shows the
-// campaign's config paths sealed after the run folder is bound (review m4 F3: with the project
-// source on, Claude Code would load a campaign .claude/ or .mcp.json the seals did not hide).
-describe.skipIf(!existsSync(DIST) || process.platform !== "linux")(
+// campaign's config paths sealed after the run folder is bound (with the project source on, Claude
+// Code would load a campaign .claude/ or .mcp.json the seals did not hide).
+describe.skipIf(process.platform !== "linux")(
   "a claude run (fake bwrap, no agent)",
   () => {
     it("passes the campaign's seals to the sandbox", async () => {

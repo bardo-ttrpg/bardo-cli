@@ -1,5 +1,5 @@
-// M14 review round 2. Undo of a stand-in reads as undo of the command it stands in for (P2-1);
-// a public puzzle at a place comes before the party when one of them arrives (P2-2).
+// Undo of a stand-in reads as undo of the command it stands in for;
+// a public puzzle at a place comes before the party when one of them arrives.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -53,7 +53,7 @@ const undoAfter = async (
   return out;
 };
 
-describe("P2-1: undo of a stand-in reads as undo of the command it stands in for", () => {
+describe("undo of a stand-in reads as undo of the command it stands in for", () => {
   it("an NPC's off-screen journey, as time advance of its span", async () => {
     expect(await undoAfter(["travel", "far-man", "--to", "old-mill"])).toEqual(
       await undoAfter(["time", "advance", "20m"]),
@@ -71,7 +71,7 @@ describe("P2-1: undo of a stand-in reads as undo of the command it stands in for
   });
 });
 
-describe("review m14 round 3 P1-1: a firing the party sees names no entity file", () => {
+describe("a firing the party sees names no entity file", () => {
   it("an NPC's downtime under a firing at the inn undoes as time advance, whatever his GM-only roll did", async () => {
     const advance = await undoAfter(["time", "advance", "1d"], "lantern-inn");
     expect(
@@ -94,7 +94,7 @@ describe("review m14 round 3 P1-1: a firing the party sees names no entity file"
   });
 });
 
-describe("review m14 round 3 P2-1: one presence rule for puzzles", () => {
+describe("one presence rule for puzzles", () => {
   it("hints written where nobody stands reach no reply; an answer from afar is refused", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "puzzles");
@@ -230,7 +230,7 @@ describe("review m14 round 3 P2-1: one presence rule for puzzles", () => {
   });
 });
 
-describe("P2-2: a public puzzle at a place comes before the party when one of them arrives", () => {
+describe("a public puzzle at a place comes before the party when one of them arrives", () => {
   it("added where nobody stands, it is the party's once they get there, and list and show agree with history", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "puzzles");
@@ -303,7 +303,7 @@ describe("P2-2: a public puzzle at a place comes before the party when one of th
   });
 });
 
-describe("P3-4: the recap check counts a puzzle's words as the party's only once they met it", () => {
+describe("the recap check counts a puzzle's words as the party's only once they met it", () => {
   it("a riddle where nobody stands is the GM's prose", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "puzzles");
@@ -341,7 +341,7 @@ describe("P3-4: the recap check counts a puzzle's words as the party's only once
   });
 });
 
-describe("P3-2: undo of an old record names the knowledge of all who stood with the party", () => {
+describe("undo of an old record names the knowledge of all who stood with the party", () => {
   it("as it did before sights", async () => {
     const dir = campaign();
     await ok(dir, "record", "The bell rang");

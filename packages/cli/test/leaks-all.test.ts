@@ -1,4 +1,4 @@
-// One generic leak test for every M2 command (review m2 F1, F3 to F6). A campaign is planted
+// One generic leak test for every M2 command. A campaign is planted
 // with secrets of every kind: a hidden NPC name, a hidden place whose id gives its name away
 // (on an untimed exit, so it reaches refusal hints), secret: values as text, as numbers and as
 // a counter of the same name, a secret condition, rule band labels and rule prose that repeat
@@ -250,7 +250,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       ["time", "schedule", "The cult moves the relic.", "--in", "3d", "--gm"],
       { mutates: true, keep: true },
     );
-    // a GM-only id is an unknown id to the party's reply (review m15 P2-1)
+    // a GM-only id is an unknown id to the party's reply
     await both(["time", "advance", "--until", "g1"], {
       fails: "UNKNOWN_CONSEQUENCE",
     });
@@ -414,7 +414,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       ],
       { mutates: true, keep: true },
     );
-    // A GM-only table's own output is the GM view (review m8 P3-3), so it is no player view.
+    // A GM-only table's own output is the GM view, so it is no player view.
     const plot = await bardoIn(
       dir,
       "table",
@@ -898,8 +898,8 @@ describe("review r2 R1: nothing reaches the terminal without passing the one bou
     expect(leaked(outs, SISTER)).toEqual([]);
     const r = await bardoIn(dir, "time", "--json");
     expect(r.json?.error).toMatchObject({ code: "RECOVERY_CONFLICT" });
-    // The conflicting file is still named, as the party may see it.
-    expect(JSON.stringify(r.json)).toMatch(/npcs\//);
+    // No file is named in a party view: a path may hold a hidden name.
+    expect(JSON.stringify(r.json)).not.toMatch(/npcs\//);
   });
 
   it("a recovery error without a safe party view keeps only its code and a generic message", async () => {
@@ -987,7 +987,7 @@ describe("review r2 R6, R7: protocol words and booleans as secret values", () =>
       expect(Array.isArray(dataOf<{ events: unknown[] }>(h).events)).toBe(true);
       await ok(dir, "fight", "end");
       // Bardo cannot search output for a protocol word: check says so, as a warning.
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(c.code).toBe(0);
       expect(
         dataOf<{ warnings: { code: string; path?: string }[] }>(c).warnings,
@@ -1027,7 +1027,7 @@ describe("review r2 R6, R7: protocol words and booleans as secret values", () =>
       expect(JSON.stringify(list.json)).toMatch(/The bell rings false\./);
       const r = await ok(dir, "record", "The rumour is false.", "--json");
       expect(r.json?.data).toMatchObject({ gm: false });
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(
         dataOf<{ warnings: { code: string }[] }>(c).warnings.map((w) => w.code),
       ).toContain("SECRET_NOT_HIDEABLE");
@@ -1164,7 +1164,7 @@ describe("review r2 R2: a disguise name never holds another hidden name", () => 
     expect(
       (await bardoIn(dir, "add", "npc", "Marrow", "--at", "lantern-inn")).code,
     ).toBe(0);
-    const c = await bardoIn(chain(2), "check", "--json");
+    const c = await bardoIn(chain(2), "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(
       dataOf<{ errors: { code: string; path?: string }[] }>(c).errors,
@@ -1340,9 +1340,7 @@ describe("review r3 F2: check protects the names of every header that parses", (
     const outs = await collect(dir, [["check"]]);
     expect(leaked(outs, [/vesper/i, /ravenmark/i])).toEqual([]);
     const all = outs.map((o) => o.out).join("\n");
-    expect(all).toMatch(/DUPLICATE_ID/);
-    // a file name holds the name in lower case: [hidden], not the disguise (issue #66)
-    expect(all).toMatch(/npcs\/\[hidden\]\.md/);
+    expect(all).not.toMatch(/DUPLICATE_ID|npcs\//);
   });
 });
 
@@ -1589,7 +1587,7 @@ describe("review r3 F5, issue #67: a secret number in campaign prose shows, and 
   };
   it("scene shows it, and check warns SECRET_NOT_HIDEABLE rather than claim it is hidden", async () => {
     const dir = await vault();
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const codes = dataOf<{ warnings: { code: string }[] }>(c).warnings.map(
       (x) => x.code,
     );
@@ -1796,7 +1794,7 @@ describe("review r4 F2: invisible characters in protected metadata are refused a
   ] as const)
     it(`check names the field, and no view prints it (${JSON.stringify(name)}, ${JSON.stringify(secret)})`, async () => {
       const dir = metadata(name, secret);
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(c.code).toBe(2);
       const errors = (
         c.json as {

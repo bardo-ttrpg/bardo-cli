@@ -47,7 +47,7 @@ const expected = (text: string, value: string) =>
 
 /**
  * Each message once. `-xyz` is one error per letter, each with its own suggestions, so the unknown
- * flags become one message that offers every suggestion once (re-review m5-sec P3-7).
+ * flags become one message that offers every suggestion once.
  */
 export const usageMessage = (
   errors: readonly CliError.NonShowHelpErrors[],

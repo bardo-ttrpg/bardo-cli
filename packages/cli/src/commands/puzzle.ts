@@ -1,5 +1,4 @@
 import {
-  type Claim,
   decidePuzzleAdd,
   decidePuzzleAttempt,
   decidePuzzleHint,
@@ -69,7 +68,7 @@ const puzzlesSeen = (store: Store, spec: Parameters<typeof viewLens>[1]) =>
     const log = sightLogOf(lens, {
       events: events.lines,
       dice: dice.lines,
-      claims: claims as readonly Claim[],
+      claims: claims,
     });
     return {
       lens,
@@ -232,7 +231,7 @@ const change = (
             sightLogOf(lens, {
               events: events.lines,
               dice: dice.lines,
-              claims: claims as readonly Claim[],
+              claims: claims,
             }),
           ).find((x) => x.puzzleId === o.puzzleId) ?? null);
       const known = seen ?? {

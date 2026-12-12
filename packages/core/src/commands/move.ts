@@ -174,7 +174,7 @@ export interface MoveWorld {
   readonly supplies?: SuppliesRule | null;
   /**
    * A plan a view makes (a party route): the ways its map holds, as it saw them (playerView/map.ts
-   * playerMap), which it plans over instead of the world's (review m14 round 2 P2-3).
+   * playerMap), which it plans over instead of the world's.
    */
   readonly mapWays?: PresentMap["ways"];
   /** The world's ticks (module simulation); absent or null when it is off. */
@@ -495,7 +495,7 @@ function moversOf(
 /**
  * The place a command names, as the view may know it: one rule for move, travel and route, run
  * right after the movers and before any other check, so that a secret place no party mover has
- * discovered refuses exactly as an id nothing has does, whatever else is wrong (review m14 P2-3).
+ * discovered refuses exactly as an id nothing has does, whatever else is wrong.
  */
 function destinationFor(
   to: string,
@@ -574,8 +574,8 @@ function underway(
  * What the people not among the movers see of a move (a player view's witness line, registry
  * movedSeen): those where some movers set out, as they leave, see those movers leave; those where
  * they arrive, as they come, see them all arrive. Grouped by place, each with who saw it. A party
- * member among them makes it an event the party's view shows (review m10-fixes-5 P2-1), and
- * nothing else of the move: not where the movers came from or went (review m10-fixes-6 P1-1).
+ * member among them makes it an event the party's view shows, and
+ * nothing else of the move: not where the movers came from or went.
  */
 const sightsOf = (
   entities: ReadonlyMap<string, Entity>,

@@ -347,9 +347,7 @@ describe("check and threads", () => {
     );
     const path = join(dir, `story/threads/${id}.md`);
     writeFileSync(path, readFileSync(path, "utf8").replace("Text:", "Txt:"));
-    expect(await text(dir, "check")).toContain(
-      "BAD_FILE: A GM-only story file has an issue",
-    );
+    expect(await text(dir, "check")).not.toContain("BAD_FILE");
     expect(await text(dir, "check", "--gm")).toContain(
       `BAD_FILE: The thread does not read (BAD_TEXT, UNKNOWN_LINE). (story/threads/${id}.md)`,
     );

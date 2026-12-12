@@ -114,7 +114,7 @@ export function recapChecker(
     const hidden =
       lens !== null &&
       // the lens hides it, as [hidden] or behind a shown_as, as written or read through
-      // look-alike letters, by origin/main's matching (a recap its lens only normalizes counts, a
+      // look-alike letters, by the matching before #68 (a recap its lens only normalizes counts, a
       // Hangul one read as its jamo) or by the variant matching (skeleton.ts), which is stricter
       // than the views: a name next to a letter of a script that writes no spaces counts too
       // (`김민준을`; RedactOptions.unspaced in views/lens.ts)
@@ -131,7 +131,7 @@ export function recapChecker(
 
 /**
  * What the check reads, from what the party view sees and what only the GM does. `known` is the
- * entities the party knows of (knownEntities).
+ * entities the party knows of (knownSets).
  */
 export function recapSources(
   world: {
@@ -156,7 +156,7 @@ export function recapSources(
     readonly puzzles?: readonly Puzzle[];
     /**
      * A deep world's atlas names (polities, faiths, lands and seas, world/atlas.ts realmNames):
-     * the GM's, each counted whole, but a polity the party knows as a faction (review m17).
+     * the GM's, each counted whole, but a polity the party knows as a faction.
      */
     readonly realm?: readonly { readonly id: string; readonly name: string }[];
   },

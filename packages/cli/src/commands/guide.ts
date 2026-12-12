@@ -14,10 +14,12 @@ import { bardoError } from "../errors.ts";
 import { erased, type Success } from "../output.ts";
 import {
   agentsGuide,
-  geminiGuide,
+  claudeGuide,
+  errorRow,
   guideAll,
   guideBody,
   guideTopic,
+  POINTER_FILES,
   readGuideFile,
   TOPICS,
 } from "../templates/guide.ts";
@@ -40,16 +42,18 @@ interface GuideWritten {
   readonly guideKept: string | null;
   /** Whether there were notes under ## Your notes to carry over. */
   readonly notesKept: boolean;
+  /** Whether CLAUDE.md was missing and is written now. */
+  readonly claudeWritten: boolean;
   /** Whether GEMINI.md was missing and is written now (a campaign made before it existed). */
   readonly geminiWritten: boolean;
 }
 
 /**
  * `bardo guide [<topic>] [--all]`: the campaign's guide, one topic of it, or the core and every
- * topic. Outside a campaign (none named, none found) it reads as one with every module on, so
+ * topic; `bardo guide errors <CODE>` one error code's line. Outside a campaign (none named, none found) it reads as one with every module on, so
  * the bardo-gm skill can send an agent to a topic before there is a campaign.
  */
-const show = (topic: string | null, all: boolean) =>
+const show = (topic: string | null, code: string | null, all: boolean) =>
   run(
     Effect.gen(function* () {
       if (topic !== null && !TOPICS.includes(topic))
@@ -57,6 +61,13 @@ const show = (topic: string | null, all: boolean) =>
           "USAGE",
           `No guide topic “${topic}”.`,
           `Topics: ${TOPICS.join(", ")} (bardo guide lists them at the end).`,
+        );
+      const row = code === null ? null : errorRow(code);
+      if (code !== null && row === null)
+        return yield* bardoError(
+          "USAGE",
+          `No error code “${code}”.`,
+          "bardo guide errors lists every code.",
         );
       const named = explicitCampaign((yield* bardo).campaign) !== null;
       const store = yield* Effect.catchIf(
@@ -72,7 +83,8 @@ const show = (topic: string | null, all: boolean) =>
         modulesOn: on,
         guideTopic: topic,
         guideText:
-          topic !== null
+          row ??
+          (topic !== null
             ? (guideTopic(topic, on) as string)
             : all
               ? guideAll(name, on)
@@ -80,7 +92,7 @@ const show = (topic: string | null, all: boolean) =>
                   name,
                   on,
                   text === null ? "" : readGuideFile(text).notes,
-                ),
+                )),
       };
       return {
         command: "guide",
@@ -112,6 +124,7 @@ const write = (force: boolean) =>
             guideForced: false,
             guideKept: null,
             notesKept: text !== null && readGuideFile(text).notes !== "",
+            claudeWritten: false,
             geminiWritten: false,
           };
           if (g.kind === "same") return { noop: true as const, output };
@@ -132,22 +145,29 @@ const write = (force: boolean) =>
         }),
       );
       // Never over one that is there: the owner may have written their own.
-      const geminiWritten = (yield* store.readRaw("GEMINI.md")) === null;
-      if (geminiWritten) yield* store.writeAtomic("GEMINI.md", geminiGuide);
+      const missing = new Set<string>();
+      for (const [file] of POINTER_FILES)
+        if ((yield* store.readRaw(file)) === null) {
+          yield* store.writeAtomic(file, claudeGuide);
+          missing.add(file);
+        }
       const o = {
         ...("noop" in r ? r.output : r.plan.output),
-        geminiWritten,
+        claudeWritten: missing.has("CLAUDE.md"),
+        geminiWritten: missing.has("GEMINI.md"),
       };
-      const gemini = (d: GuideWritten) =>
-        d.geminiWritten
-          ? " Wrote GEMINI.md, which points Gemini CLI at AGENTS.md."
-          : "";
+      const pointers = POINTER_FILES.filter(([file]) => missing.has(file))
+        .map(
+          ([file, agent]) =>
+            ` Wrote ${file}, which points ${agent} at AGENTS.md.`,
+        )
+        .join("");
       const text = (d: GuideWritten) =>
         `${
           "noop" in r
             ? `Unchanged: ${GUIDE_PATH} already is the guide for ${d.modulesOn.length ? d.modulesOn.join(", ") : "the core only"}.`
             : `Wrote ${GUIDE_PATH} for ${d.modulesOn.length ? `the core and ${d.modulesOn.join(", ")}` : "the core only"}; ${d.notesKept ? `your notes under ${NOTES_HEADING} are kept` : `there were no notes under ${NOTES_HEADING} to carry over`}.${d.guideKept ? ` The hand-edited file is kept in ${d.guideKept}.` : ""}`
-        }${gemini(d)}`;
+        }${pointers}`;
       return {
         command: "guide",
         revision: r.seq,
@@ -166,6 +186,12 @@ export const guide = Command.make(
     topic: Argument.String("topic").pipe(
       Argument.withDescription(
         "One part of the guide, such as rolls, secrets or a module's id (bardo guide lists them at the end)",
+      ),
+      Argument.optional,
+    ),
+    code: Argument.String("code").pipe(
+      Argument.withDescription(
+        "With errors: one refusal code, to print its line alone",
       ),
       Argument.optional,
     ),
@@ -190,6 +216,7 @@ export const guide = Command.make(
   },
   (input) => {
     const topic = Option.getOrNull(input.topic);
+    const code = Option.getOrNull(input.code);
     if (input.write && (topic !== null || input.all))
       return usage(
         "--write writes the whole guide: bardo guide --write, without a topic or --all",
@@ -199,7 +226,11 @@ export const guide = Command.make(
       return usage("--force goes with --write: bardo guide --write --force");
     if (topic !== null && input.all)
       return usage("Give a topic or --all, not both");
-    return show(topic, input.all);
+    if (code !== null && topic !== "errors")
+      return usage(
+        "A code goes with the errors topic: bardo guide errors <CODE>",
+      );
+    return show(topic, code, input.all);
   },
 ).pipe(
   Command.withDescription(

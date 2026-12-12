@@ -327,7 +327,7 @@ describe("encounter tables in a starfaring world", () => {
   });
 });
 
-describe("kinds of way are the pack's everywhere (review m17 P2-2)", () => {
+describe("kinds of way are the pack's everywhere", () => {
   it("travel tuning takes the pack's route kinds, and refuses a word its routes lack", () => {
     const sf = BUILT_IN_PACKS.starfaring as WorldPack;
     const ok = validatePack({
@@ -368,7 +368,7 @@ describe("kinds of way are the pack's everywhere (review m17 P2-2)", () => {
   });
 });
 
-describe("a feast shows only where its faith is practised (review m17 P2-3)", () => {
+describe("a feast shows only where its faith is practised", () => {
   const seed = "0a1b2c3d";
   const cal = calendarOf(seed);
   const g = world(seed, 12);
@@ -419,7 +419,7 @@ describe("a feast shows only where its faith is practised (review m17 P2-3)", ()
   });
 });
 
-describe("route kinds never read as exit marks (review m17 fixes-1 P3-3)", () => {
+describe("route kinds never read as exit marks", () => {
   it("refuses a route kind named none, hidden or a crossing", () => {
     for (const k of ["none", "hidden", "ford", "bridge", "ferry", "pass"]) {
       const v = validatePack({

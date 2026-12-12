@@ -1,9 +1,10 @@
-// M16 review round 3, F-1: the world's cost and size grow with time, not with the world. A deep
+// The world's cost and size grow with time, not with the world. A deep
 // world of 125 regions (about 900 places, 530 markets) is advanced 100 days twice: each advance
 // stays within a time budget, and the logs grow by about the same each time, far below their caps.
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { budget, skipTiming } from "../../core/test/timing.ts";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
@@ -28,7 +29,7 @@ const sessionBytes = (dir: string) =>
     .filter((n) => n.endsWith(".md"))
     .map((n) => size(dir, `sessions/${n}`));
 
-describe("F-1: a large deep world advances in bounded time and size", () => {
+describe("a large deep world advances in bounded time and size", () => {
   it(
     "125 regions, 100 days twice: within budget, the logs growing linearly",
     async () => {
@@ -54,7 +55,8 @@ describe("F-1: a large deep world advances in bounded time and size", () => {
         await ok(dir, "time", "advance", "100d");
         const ms = Date.now() - start;
         // measured at about 2 s on an idle machine; before the fix, 717 s
-        expect(ms, `round ${round}: ${ms} ms`).toBeLessThan(30_000);
+        if (!skipTiming)
+          expect(ms, `round ${round}: ${ms} ms`).toBeLessThan(budget(30_000));
         grew.push(
           size(dir, ".bardo/events.jsonl") +
             size(dir, ".bardo/dice.jsonl") -

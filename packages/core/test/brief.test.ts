@@ -118,7 +118,7 @@ describe("search", () => {
   });
 });
 
-describe("composeBrief (property, review m10 P3-12)", () => {
+describe("composeBrief (property)", () => {
   const line = fc
     .array(fc.stringMatching(/^[a-z]{1,8}$/), { maxLength: 12 })
     .map((ws) => ws.join(" "));

@@ -28,18 +28,22 @@ import { Command } from "effect/cli";
 import { emission } from "../src/boundary.ts";
 import { command } from "../src/commands.ts";
 import { invocationOf } from "../src/typed.ts";
+import { SLOW } from "./slow.ts";
+import { underStryker } from "./stryker.ts";
 
 export const BIN = fileURLToPath(
   new URL("../dist-test/bardo.mjs", import.meta.url),
 );
-// Process tests run the built bundle when it exists (pnpm check builds first), else the
-// TypeScript entry through Node's type stripping, so they never silently skip.
+// Process tests run the test bundle: build-fresh.ts (a vitest global setup) fails a run whose
+// bundle is missing or older than the sources. Only under Stryker, whose sandbox has no bundle,
+// they run the TypeScript entry through Node's type stripping, and the tests that need the
+// bundle's fault seams skip (noBinUnderStryker).
 const SRC = fileURLToPath(new URL("../src/main.ts", import.meta.url));
 export const ENTRY = existsSync(BIN) ? BIN : SRC;
 export const EXAMPLE = fileURLToPath(
   new URL("../../../examples/test-campaign", import.meta.url),
 );
-export const hasBin = () => existsSync(BIN);
+export const noBinUnderStryker = !existsSync(BIN) && underStryker;
 
 /** This process's PID namespace, which a lock records beside the host (none off Linux). */
 export const PID_NS = (() => {
@@ -162,7 +166,7 @@ export function bardoInAfter(
 }
 
 /** How long one spawned bin may run in a test before it is killed: a hang fails, never waits. */
-const SPAWN_TIMEOUT = 20_000;
+const SPAWN_TIMEOUT = 20_000 * SLOW;
 
 /**
  * spawnSync with a timeout: a synchronous spawn blocks the worker, so vitest's own timeout cannot

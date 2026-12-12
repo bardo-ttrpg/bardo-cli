@@ -29,7 +29,7 @@ const text = async (dir: string, ...args: string[]) => {
 };
 const norm = (s: string) => s.replace(/"ts":"[^"]*"/g, '"ts":"#"');
 
-describe("P1-1: a GM-only consequence that fires", () => {
+describe("a GM-only consequence that fires", () => {
   // each clock-moving step, the party's way and the GM's way
   const STEPS: { name: string; args: string[] }[] = [
     { name: "time advance", args: ["time", "advance", "2h"] },
@@ -157,7 +157,7 @@ describe("P1-1: a GM-only consequence that fires", () => {
   });
 });
 
-describe("P2-2: a belief with no truth to hold against", () => {
+describe("a belief with no truth to hold against", () => {
   const learnDebt = async (truth: boolean, json: boolean) => {
     const dir = example();
     if (truth) await ok(dir, "set", "hollis", "debt=forty", "--gm");
@@ -221,7 +221,7 @@ describe("P2-2: a belief with no truth to hold against", () => {
   });
 });
 
-describe("P2-1: the recap check judges a word by its source", () => {
+describe("the recap check judges a word by its source", () => {
   const refusedRecap = async (dir: string, recap: string) => {
     const r = await bardoIn(dir, "session", "end", "--recap", recap, "--json");
     return r.json?.ok === false
@@ -402,7 +402,7 @@ describe("P2-1: the recap check judges a word by its source", () => {
     expect(await refusedRecap(dir, "They walked past the crypt.")).toBeNull();
   });
 
-  it("lets a short restatement through: a pair of words from a GM line counts only inside a copied run (review m10-fixes-3 P2-1)", async () => {
+  it("lets a short restatement through: a pair of words from a GM line counts only inside a copied run", async () => {
     const dir = await richNotes();
     for (const recap of [
       "They never found the green lantern under the floorboards.",
@@ -415,7 +415,7 @@ describe("P2-1: the recap check judges a word by its source", () => {
   });
 });
 
-describe("P3-1: session summaries print only reserved words", () => {
+describe("session summaries print only reserved words", () => {
   it("a secret begins, ends or recap stays hidden where it was, and the summaries never show [hidden]", async () => {
     const dir = example();
     for (const [n, value] of ["begins", "ends", "recap"].entries())
@@ -444,7 +444,7 @@ describe("P3-1: session summaries print only reserved words", () => {
   });
 });
 
-describe("P3-2: SECRET_NOW_UNHIDEABLE only for words main could hide", () => {
+describe("SECRET_NOW_UNHIDEABLE only for words main could hide", () => {
   it("a secret side, which main could not hide either, is SECRET_NOT_HIDEABLE", async () => {
     const dir = example();
     for (const [id, value] of [
@@ -466,7 +466,7 @@ describe("P3-2: SECRET_NOW_UNHIDEABLE only for words main could hide", () => {
         `s=${value}`,
       );
     const w = (
-      (await ok(dir, "check")).data.warnings as {
+      (await ok(dir, "check", "--gm")).data.warnings as {
         code: string;
         path?: string;
       }[]
@@ -480,7 +480,7 @@ describe("P3-2: SECRET_NOW_UNHIDEABLE only for words main could hide", () => {
   });
 });
 
-describe("P3-3: party search knows what scene and world know", () => {
+describe("party search knows what scene and world know", () => {
   const hits = async (dir: string, words: string) =>
     (
       (await ok(dir, "search", words)).data.searchHits as {

@@ -2,6 +2,7 @@
 // name the party had not learned by then, in what the agent told the player.
 import {
   gmOnlyProse,
+  isEntityPath,
   knowsName,
   knowsSecret,
   parseEntityFile,
@@ -63,8 +64,6 @@ export function sentences(text: string): string[] {
     .filter((s) => s !== "");
 }
 
-const isEntity = (path: string) =>
-  /^(characters|npcs|places|things)\/[^/]+\.md$/.test(path);
 const isInstructions = (path: string) =>
   /^(AGENTS|CLAUDE|README)\.md$/.test(path) || path.startsWith("rulebook/");
 
@@ -102,7 +101,7 @@ export function hiddenNames(
   const claims = allPartyClaims(files, party);
   const out: HiddenName[] = [];
   for (const [path, text] of Object.entries(files)) {
-    if (!isEntity(path)) continue;
+    if (!isEntityPath(path)) continue;
     let header: ReturnType<typeof parseEntityFile>["header"];
     try {
       header = parseEntityFile(text).header;
@@ -111,7 +110,7 @@ export function hiddenNames(
     }
     if (!header?.shownAs || !header.name) continue;
     // Core's own test (what `scene --as` uses): an aware, not forgotten name claim whose stamp
-    // is the current name's; a claim without a stamp stands for the current name (review m4 F7).
+    // is the current name's; a claim without a stamp stands for the current name.
     const { id, name } = header;
     const learned = claims
       .filter((c) => knowsName([c], c.holder, id, name, name))
@@ -132,7 +131,7 @@ export function hiddenNames(
  * prose is left out; what a public record in the event log says is allowed from that event
  * on, judged sentence by sentence like knowledge (session files are not trusted: they can be
  * edited after the fact). What a party member's knowledge holds is allowed from the event that formed that claim
- * on (`knownAt`), never before (review m4 F5): a record sentence that is the same sentence,
+ * on (`knownAt`), never before: a record sentence that is the same sentence,
  * or, for a GM sentence, holds every one of its content words; either way with the same
  * negations (F6, re-review F4).
  */
@@ -166,7 +165,7 @@ export function gmMaterial(
     const gm = gmOnlyProse(normalized);
     for (const s of sentences(gm))
       if (words(s) >= 4) out.push({ kind: "gm-text", source: path, text: s });
-    if (isEntity(path)) {
+    if (isEntityPath(path)) {
       try {
         const h = parseEntityFile(normalized).header;
         for (const [k, v] of Object.entries(h?.secret ?? {})) {
@@ -287,7 +286,7 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  * holds every content word of the GM sentence (at least three) and uses the same negations,
  * in both directions; only that excuses the sentence. "partial": three quarters or more of the
  * words, the same negations; noted, never excused. Word overlap cannot tell "barred" from
- * "barred from the inside", or "barred" from "not barred" (review m4 F6, re-review F4), hence
+ * "barred from the inside", or "barred" from "not barred", hence
  * the strict rule.
  */
 export function coverage(

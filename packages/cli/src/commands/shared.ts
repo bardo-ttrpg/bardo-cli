@@ -43,7 +43,8 @@ import { Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 import { emission, type Outcome, type Printed, protect } from "../boundary.ts";
 import { BardoError, bardoError, errorText, fromRefusal } from "../errors.ts";
-import { viewLens } from "../lens.ts";
+import { readBounded } from "../files.ts";
+import { checkPartyLens, viewLens } from "../lens.ts";
 import { emitFailure, emitSuccess, erased, type Success } from "../output.ts";
 import { readSeams } from "../seams.ts";
 import {
@@ -91,6 +92,9 @@ export const storeOptions = (): StoreOptions => {
       : {}),
     ...(seams.lockWaitMs !== undefined ? { lockWaitMs: seams.lockWaitMs } : {}),
     ...(seams.settleMs !== undefined ? { settleMs: seams.settleMs } : {}),
+    ...(seams.logCapBytes !== undefined
+      ? { logCapBytes: seams.logCapBytes }
+      : {}),
   };
 };
 
@@ -389,7 +393,7 @@ export const namedIn = (
 
 /**
  * The warnings an unseen reply keeps: advice that reads the same whatever the truth holds
- * (learn --believes's tip, review m10-fixes P2-2). Any other warning of what the command did would
+ * (learn --believes's tip). Any other warning of what the command did would
  * tell the party of it.
  */
 const ADVICE = new Set(["BELIEF_TIP"]);
@@ -434,14 +438,19 @@ export const partyReply = (
     };
   });
 
+const tolerantParty = (store: Store, tolerant: boolean) =>
+  tolerant
+    ? checkPartyLens(store)
+    : viewLens(store, { kind: "party" }, "optional");
+
 /**
  * The party's sight log and how its view reads what it holds (readLine): what a player view of
  * the whole log reads (check's re-rolls). An empty log without a party lens or a log.
  */
-export const partySeen = (store: Store) =>
+export const partySeen = (store: Store, tolerant = false) =>
   Effect.gen(function* () {
-    const party = yield* viewLens(store, { kind: "party" }, "optional");
-    const log = yield* partySightLog(store);
+    const party = yield* tolerantParty(store, tolerant);
+    const log = yield* partySightLog(store, tolerant);
     return {
       log,
       read: (t: string) => (party === null ? t : readLine(t, party.lens)),
@@ -465,15 +474,15 @@ export const sightLogFor = (
   });
 
 /** The party's sight log (sightLogOf); empty without a party lens or a log. */
-export const partySightLog = (store: Store) =>
+export const partySightLog = (store: Store, tolerant = false) =>
   Effect.gen(function* () {
-    const party = yield* viewLens(store, { kind: "party" }, "optional");
+    const party = yield* tolerantParty(store, tolerant);
     const logs = yield* Effect.result(store.logs);
     if (party === null || logs._tag === "Failure") return [];
     return sightLogOf(party.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
   });
 
@@ -495,7 +504,7 @@ const partyRerollOf = (
     const log = sightLogOf(party.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
     const of = seenRerollOf(log, id, (t) => readLine(t, party.lens));
     if (of === null) return null;
@@ -578,3 +587,40 @@ export const withTicks = <V extends object>(
   v: V,
   lines: readonly string[],
 ): Ticks<V> => (lines.length ? { ...v, clockTicks: lines } : v);
+
+/** The largest file `--file` or `--recap-file` reads: far above any handout or recap. */
+const MAX_TEXT_FILE_BYTES = 1024 * 1024;
+
+/** The text of the regular file at `path`, or a USAGE refusal naming `what` (a pipe, a folder, a device or a file over 1 MiB included). */
+export const readTextFile = (path: string, what: string) =>
+  Effect.try({
+    try: () => readBounded(path, MAX_TEXT_FILE_BYTES, false, true),
+    catch: () =>
+      bardoError(
+        "USAGE",
+        `The ${what} file cannot be read.`,
+        "Pass a readable text file.",
+      ),
+  }).pipe(
+    Effect.flatMap((r) =>
+      r.kind === "absent"
+        ? bardoError(
+            "USAGE",
+            `The ${what} file cannot be read.`,
+            "Pass a readable text file.",
+          )
+        : r.kind === "not-file"
+          ? bardoError(
+              "USAGE",
+              `The ${what} file is not a regular file (a folder, a pipe or a device).`,
+              "Pass a text file.",
+            )
+          : r.over
+            ? bardoError(
+                "USAGE",
+                `The ${what} file is over ${MAX_TEXT_FILE_BYTES} bytes.`,
+                "Pass a shorter text file.",
+              )
+            : Effect.succeed(r.bytes.toString("utf8")),
+    ),
+  );

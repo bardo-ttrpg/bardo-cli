@@ -147,7 +147,7 @@ export interface SeedState {
   readonly geography: GeographyDoc | null;
   readonly history: readonly HistoryEvent[] | null;
   readonly markets: readonly EconomyProfile[] | null;
-  /** The progress clocks' ids: a place never takes one (review m11 P2-4). */
+  /** The progress clocks' ids: a place never takes one. */
   readonly clocks?: readonly string[];
   /** rules/world/atlas.md, a deep world's (null when absent). */
   readonly atlas?: AtlasDoc | null;
@@ -480,7 +480,7 @@ export function decideWorldSeed(
           continue;
         }
         // relations stay in the atlas, the GM's: a fact written here would read, in a view that
-        // knows this polity, as its bond from the start, with no sight of it (review m17 P1-1)
+        // knows this polity, as its bond from the start, with no sight of it
         headers.set(p.id, {
           header: {
             kind: "faction",

@@ -360,6 +360,58 @@ describe("M16: rumours", () => {
   });
 });
 
+describe("M16: a long advance and single days deliver the same rumours (#215)", () => {
+  const arrivalsOf = (r: SimRun | null) =>
+    (r?.arrivals ?? []).map((a) => `${a.text}|${a.at}`).sort();
+  it("a rumour that expires inside a summed tick still fires its arrivals in it", () => {
+    let seen = 0;
+    for (const seed of [
+      "00c0ffee00c0ffee",
+      "1234567812345678",
+      "0badf00d0badf00d",
+      "deadbeefdeadbeef",
+      "5eed5eed5eed5eed",
+    ]) {
+      for (const from of ["a", "d", "f"]) {
+        const sim = {
+          rumours: [
+            {
+              id: "u0123456789",
+              of: "market" as const,
+              text: "Salt is dear.",
+              made: 98,
+              from,
+            },
+          ],
+        };
+        const w = simWorld({ seed });
+        const jump = run(
+          { ...engine0(), sim },
+          200,
+          world0({ resources: 3 }),
+          w,
+        );
+        let e: EngineState = { ...engine0(), sim };
+        let entities = world0({ resources: 3 });
+        const single: string[] = [];
+        for (let d = 0; d < 200; d++) {
+          const r = run(e, 1, entities, w);
+          if (r) {
+            e = { ...after(r, e), clock: e.clock + DAY };
+            single.push(...arrivalsOf(r));
+          } else e = { ...e, clock: e.clock + DAY };
+          entities = movedBy(r, entities);
+        }
+        const rumourOnly = (xs: readonly string[]) =>
+          xs.filter((x) => x.startsWith("Salt is dear."));
+        expect(rumourOnly(arrivalsOf(jump))).toEqual(rumourOnly(single.sort()));
+        seen += rumourOnly(single).length;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
+
 describe("M16: the state and the pack, old and new", () => {
   it("an older state.json, without sim or shifts, reads and writes back as it was", () => {
     const old = { clock: 99, fight: null, schedule: { next: 3, pending: [] } };
@@ -625,15 +677,15 @@ describe("M16: the world's dice are the seed's", () => {
   });
 });
 
-describe("M16 review round 1", () => {
-  it("P1-1: the ticks move only the GM's clocks; a public faction clock is the GM's to tick", () => {
+describe("the ticks and the faction clocks", () => {
+  it("the ticks move only the GM's clocks; a public faction clock is the GM's to tick", () => {
     const pub = engine0({
       clocks: [clock("open", { faction: "hand", gm: undefined } as never)],
     });
     const r = run(pub, 365, world0({ resources: 5 }));
     expect(r?.clocks.find((c) => c.id === "open")?.value).toBe(0);
   });
-  it("P1-3: a hidden way next to a rumour's path never changes what reaches the party's place (twins, 60 seeds)", () => {
+  it("a hidden way next to a rumour's path never changes what reaches the party's place (twins, 60 seeds)", () => {
     const twin = (hidden: boolean) =>
       new Map(
         [
@@ -689,7 +741,7 @@ describe("M16 review round 1", () => {
     }
     expect(heard).toBeGreaterThan(10);
   });
-  it('P2-3: a rumour names a faction only as the party knows it, else "a faction"', () => {
+  it('a rumour names a faction only as the party knows it, else "a faction"', () => {
     const r = run(
       engine0(),
       365,
@@ -702,7 +754,7 @@ describe("M16 review round 1", () => {
     ).toBe(true);
     expect(texts.join(" ")).not.toMatch(/The Hand|\bc\b|\be\b/);
   });
-  it("P1-2: the world's rolls have ids of their own", () => {
+  it("the world's rolls have ids of their own", () => {
     const r = run(engine0(), 3);
     for (const x of r?.rolls ?? []) expect(x.id).toMatch(/^r-7-w\d+$/);
   });

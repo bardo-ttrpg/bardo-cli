@@ -5,7 +5,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { cleanup, hasBin, spawnBounded, tempDir } from "./helpers.ts";
+import {
+  cleanup,
+  noBinUnderStryker,
+  spawnBounded,
+  tempDir,
+} from "./helpers.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const COMMITTED = join(ROOT, "examples/the-salt-road");
@@ -33,7 +38,7 @@ afterAll(() => {
   for (const d of made) cleanup(d);
 });
 
-describe.skipIf(!hasBin())("the example campaign", () => {
+describe.skipIf(noBinUnderStryker)("the example campaign", () => {
   it(
     "builds again to the committed copy, byte for byte",
     () => {

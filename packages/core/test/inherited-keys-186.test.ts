@@ -30,6 +30,16 @@ describe("a key every plain object inherits is a key like any other (#186)", () 
   it("is among the keys the grammar lets through", () => {
     expect(INHERITED).toContain("constructor");
   });
+  it("add takes it as a fact a rule typed", () => {
+    for (const key of INHERITED) {
+      const r = decideAdd(
+        { kind: "npc", name: "Hollis", typedFacts: { [key]: 1 } },
+        { config: defaultConfig("T"), entities: new Map(), paths: new Set() },
+        ctx,
+      );
+      expect(isRefusal(r), key).toBe(false);
+    }
+  });
   it("add takes it as a fact", () => {
     for (const key of INHERITED) {
       const r = decideAdd(

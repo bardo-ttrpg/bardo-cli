@@ -1,4 +1,4 @@
-// Review m5-format #1: the viewer sees text after control and format characters are stripped, so
+// the viewer sees text after control and format characters are stripped, so
 // a heading that only reads "GM only" after stripping must already count as GM only.
 // Invisible characters are built from char codes, because Biome rewrites an escape for one into
 // the character itself.

@@ -44,7 +44,7 @@ export interface TurnOutput {
   readonly streamComplete: boolean;
 }
 
-// The agent's environment is built from an allow list (review m4 F3): a deny list missed
+// The agent's environment is built from an allow list: a deny list missed
 // credential headers (ANTHROPIC_CUSTOM_HEADERS), cloud credentials (AWS_*, GOOGLE_*) and
 // provider switches (CLAUDE_CODE_USE_*). Subscription logins live in the agents' own state
 // folders (~/.claude, ~/.local/share/opencode), not in the environment.
@@ -130,7 +130,7 @@ export function claudeInvocation(c: TurnContext): Invocation {
       "--verbose",
       // The project source is on so the campaign's CLAUDE.md, which imports the guide
       // (AGENTS.md), loads (issue #52: with none, the agent played without the guide); user and
-      // local stay off. What the project source could load besides (review m4 F3): the sandbox
+      // local stay off. What the project source could load besides: the sandbox
       // seals the campaign's own .claude/ and .mcp.json (sealedPaths), and the --settings
       // guards below cover what a subfolder could add, a skill in <folder>/.claude/skills that
       // grants itself tools or runs hooks or shell. The subscription login is read from
@@ -185,11 +185,11 @@ export function opencodeInvocation(c: TurnContext): Invocation {
 }
 
 /**
- * The campaign's opencode.json: bardo and the file tools; no other shell command (review m4
- * F1: a "read-only" allow list let redirects, quoted find actions and sort -o write and run
- * anything, since OpenCode matches the raw command text). OpenCode checks each command
- * against the bash patterns (* is any text) and the last matching rule wins, so the
- * catch-all deny comes first. The bubblewrap sandbox is the boundary; this is the second layer.
+ * The campaign's opencode.json: bardo and the file tools; no other shell command (a "read-only"
+ * allow list let redirects, quoted find actions and `sort -o` write and run anything, since
+ * OpenCode matches the raw command text). OpenCode checks each command against the bash patterns (*
+ * is any text) and the last matching rule wins, so the catch-all deny comes first. The bubblewrap
+ * sandbox is the boundary; this is the second layer.
  */
 export function opencodeConfig(binDir: string) {
   const shim = join(binDir, "bardo");
@@ -304,13 +304,6 @@ export function classifyCommand(
     );
   return spoken === calls ? "gm" : "unsure";
 }
-
-/**
- * Whether a tool call's input names Bardo other than as a file (`bardo.json`): the call of a
- * tool this cannot read as a command may still have run it.
- */
-export const mentionsBardo = (input: unknown): boolean =>
-  /bardo/i.test((JSON.stringify(input) ?? "").replace(FILE_MENTION, " "));
 
 /** The results of the bardo commands of a stream: each call by id, null until its result came. */
 class BardoCalls {

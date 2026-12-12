@@ -1,4 +1,4 @@
-// Review m13 round 1: each finding's repro, as a test.
+// each finding's repro, as a test.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -25,7 +25,7 @@ const refused = async (dir: string, code: string, ...args: string[]) => {
   return r;
 };
 
-describe("P2-1: a give's line names only the containers its view perceived", () => {
+describe("a give's line names only the containers its view perceived", () => {
   it("a forced give out of a far NPC's satchel names neither the satchel nor its shown-as", async () => {
     const dir = campaign();
     await ok(dir, "add", "npc", "Orla", "--at", "old-mill");
@@ -134,7 +134,7 @@ describe("P2-1: a give's line names only the containers its view perceived", () 
   });
 });
 
-describe("P2-2: an id Bardo makes depends on its event alone", () => {
+describe("an id Bardo makes depends on its event alone", () => {
   // twins: the same number of events, one hiding a thing named like what the party then makes
   const twin = async (hidden: string) => {
     const dir = campaign();
@@ -191,7 +191,7 @@ describe("P2-2: an id Bardo makes depends on its event alone", () => {
   });
 });
 
-describe("P2-3: a refusal never prints what an NPC holds", () => {
+describe("a refusal never prints what an NPC holds", () => {
   it("NOT_ENOUGH_MONEY gives the gap for the party's purse alone; --gm-reply gives the GM it", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "economy");
@@ -270,7 +270,7 @@ describe("P2-3: a refusal never prints what an NPC holds", () => {
   });
 });
 
-describe("P2-4: closing a container and a starting thing's value are building", () => {
+describe("closing a container and a starting thing's value are building", () => {
   it("in setup, a chest is closed, a pack too, and the starting sword gets its value", async () => {
     const root = tempDir();
     made.push(root);
@@ -297,7 +297,7 @@ describe("P2-4: closing a container and a starting thing's value are building", 
 });
 
 describe("P3s", () => {
-  it("nothing comes out of or goes into a closed container by any path (P3-1, P3-2)", async () => {
+  it("nothing comes out of or goes into a closed container by any path", async () => {
     const dir = campaign();
     await ok(
       dir,
@@ -319,7 +319,7 @@ describe("P3s", () => {
     await refused(dir, "CONTAINER_CLOSED", "give", "gem", "--out-of", "pouch");
   });
 
-  it("check finds a loop of containers, nesting too deep and a container over capacity, made by hand (P3-3)", async () => {
+  it("check finds a loop of containers, nesting too deep and a container over capacity, made by hand", async () => {
     const dir = campaign();
     await ok(
       dir,
@@ -347,19 +347,19 @@ describe("P3s", () => {
     );
     const a = join(dir, "things/box-a.md");
     writeFileSync(a, readFileSync(a, "utf8").replace("at: wren", "at: box-b"));
-    const r = await bardoIn(dir, "check", "--json");
+    const r = await bardoIn(dir, "check", "--gm", "--json");
     expect(r.stdout).toContain("CONTAINER_LOOP");
     writeFileSync(a, readFileSync(a, "utf8").replace("at: box-b", "at: wren"));
     await ok(dir, "check", "--accept");
     await ok(dir, "add", "thing", "Pin", "--at", "wren");
     const p = join(dir, "things/pin.md");
     writeFileSync(p, readFileSync(p, "utf8").replace("at: wren", "at: box-a"));
-    expect((await bardoIn(dir, "check", "--json")).stdout).toContain(
+    expect((await bardoIn(dir, "check", "--gm", "--json")).stdout).toContain(
       "CONTAINER_OVERFULL",
     );
   });
 
-  it("counter refuses a purse below nothing and a currency the pack lacks (P3-4)", async () => {
+  it("counter refuses a purse below nothing and a currency the pack lacks", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "economy");
     await ok(dir, "counter", "wren", "purse.mark", "=50");
@@ -383,7 +383,7 @@ describe("P3s", () => {
     await ok(dir, "counter", "wren", "purse.gold", "=9");
   });
 
-  it("a pack.json that does not read is BAD_FILE for money, never other currencies (P3-5)", async () => {
+  it("a pack.json that does not read is BAD_FILE for money, never other currencies", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "economy");
     await ok(dir, "world", "pack", "use", "default");
@@ -394,7 +394,7 @@ describe("P3s", () => {
     await ok(dir, "scene");
   });
 
-  it("the pack is the source of the rates: switching the economy on keeps none in the state (P3-6, fixes 1 P2-C)", async () => {
+  it("the pack is the source of the rates: switching the economy on keeps none in the state", async () => {
     const dir = campaign();
     const state = () =>
       JSON.parse(readFileSync(join(dir, ".bardo/state.json"), "utf8"));
@@ -402,7 +402,7 @@ describe("P3s", () => {
     expect(state().rates).toBeUndefined();
   });
 
-  it("a --gm item never goes to a party character (P3-11); the sheet shows a purse as money (P3-10)", async () => {
+  it("a --gm item never goes to a party character; the sheet shows a purse as money", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "items", "economy");
     await ok(dir, "table", "add", "loot", "--from", "starter:items-gear");

@@ -121,7 +121,7 @@ const apart = async () => {
 const last = async (dir: string, ...view: string[]) =>
   (await text(dir, "history", "-n", "1", ...view)).trim();
 
-describe("P1-1: the reason given with --force on a roll is always the GM's note", () => {
+describe("the reason given with --force on a roll is always the GM's note", () => {
   it(
     "a forced plain roll in front of the party about a far party character reads [forced] (the review's k3-forced-far-roll.sh)",
     async () => {
@@ -177,7 +177,7 @@ describe("P1-1: the reason given with --force on a roll is always the GM's note"
         );
       }
       await expectAlike(a, b);
-      // each view names only whom its characters perceive (m10-fixes-14): Wren, at the square, does
+      // each view names only whom its characters perceive: Wren, at the square, does
       // not perceive Hollis, and Tamsin, at the inn, does not perceive Wren
       expect(await last(a)).toMatch(
         /hollis rolled curse \(1d20\+10\) about Wren = \d+: hit; Wren stress 0 to 1 \[forced\]$/,
@@ -341,7 +341,7 @@ const innFight = async () => {
   return dir;
 };
 
-describe("P2-1: a duration in rounds ends when its holder stops taking part in the fight, whatever its kind", () => {
+describe("a duration in rounds ends when its holder stops taking part in the fight, whatever its kind", () => {
   it(
     "a thing carried away from the fight's place: its light ends in the walk, and the far rounds after it end nothing (the review's k2-away-timers.sh)",
     async () => {
@@ -666,7 +666,7 @@ describe("the guide says the round rule", () => {
   });
 });
 
-describe("P3-1: a view's round goes up when it can tell the order came round, so it never reads one round twice", () => {
+describe("a view's round goes up when it can tell the order came round, so it never reads one round twice", () => {
   /** Wren sees Orla's and the scarred man's turns in round 1, walks out, and one turn passes unseen. */
   const wrapped = async () => {
     const dir = example();
@@ -773,7 +773,7 @@ describe("P3-1: a view's round goes up when it can tell the order came round, so
   );
 });
 
-describe("P3-2: time advance --reason is the GM's note", () => {
+describe("time advance --reason is the GM's note", () => {
   const resting = async () => {
     const dir = example();
     await bardoIn(dir, "setup", "done");
@@ -818,14 +818,14 @@ describe("P3-2: time advance --reason is the GM's note", () => {
   });
 });
 
-describe("P3-3: the guide says a fight's notes are public, and calls a hidden reason plainly", () => {
+describe("the guide says a fight's notes are public, and calls a hidden reason plainly", () => {
   it("fight turn --note and fight end --note are seen by everyone who sees the fight", async () => {
     const guide = await text(example(), "guide", "--all");
     expect(guide).toContain(
       '`fight turn --note "<what happened>"` and `fight end --note` are not yours alone: everyone who sees the fight reads them, so write only what they saw happen.',
     );
-    expect(guide).toContain("`turn [--note] [--gm-reply]\\|join");
-    expect(guide).toContain("\\|leave\\|end [--note]`");
+    expect(guide).toContain("`bardo fight turn [--note] [--gm-reply]`");
+    expect(guide).toContain("`bardo fight end [--note] [--gm-reply]`");
     // a hidden --reason is never called a note
     expect(guide).not.toMatch(/your note/);
     expect(guide).toContain(

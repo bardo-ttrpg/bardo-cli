@@ -45,17 +45,23 @@ export const campaignDir = (root: string, name: string) =>
     ? join(root, name)
     : null;
 
-// the guide's rules for a terminal: here the model reads the world through bardo alone (#72)
-const READ_FILES =
-  " To look at campaign files, use your own tools for reading and listing files, not shell commands such as `ls`, `find` or `cat`, which such a setup refuses.";
-if (!coreHardRules.includes(READ_FILES))
-  throw new Error("The guide's hard rules changed: update READ_FILES.");
+// the guide's rules for a terminal: here the model reads the world through bardo alone (#72), and
+// the server runs one call at a time (#203)
+const SHELL_ONLY = [
+  " Run each `bardo` command as its own command, one at a time, waiting for each to finish (two at once can be refused `STALE`), without shell loops, chains or variables: many setups allow only plain `bardo` commands.",
+  " To look at campaign files, use your own tools for reading and listing files, not shell commands such as `ls`, `find` or `cat`, which such a setup refuses.",
+];
+for (const sentence of SHELL_ONLY)
+  if (!coreHardRules.includes(sentence))
+    throw new Error("The guide's hard rules changed: update SHELL_ONLY.");
+const withoutShellAdvice = (text: string) =>
+  SHELL_ONLY.reduce((t, sentence) => t.replace(sentence, ""), text);
 
 export const instructions = `# Bardo Game Master
 
 You are the Game Master of a tabletop RPG campaign kept by Bardo. ${role}
 
-${coreHardRules.replace(READ_FILES, "")}
+${withoutShellAdvice(coreHardRules)}
 
 ## Playing through this server
 
@@ -216,7 +222,7 @@ export const HAND_EDIT_HERE =
 /** A command's answer; the guide's, as it reads through this server. */
 const answer = (args: readonly string[], r: Ran) => {
   const guide = args[0] === "guide" && r.code === 0;
-  const out = guide ? r.stdout.replace(READ_FILES, "") : r.stdout;
+  const out = guide ? withoutShellAdvice(r.stdout) : r.stdout;
   // the notes go with text alone: never JSON (--json or --json=true)
   const plain = !jsonMode(args);
   // GUIDE_HERE leads guide text alone: never help or a write's answer

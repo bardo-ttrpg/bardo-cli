@@ -183,10 +183,15 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
   it("errors: ok false with CHECK_FAILED and the report, exit 2, in every mode", async () => {
     for (const mode of [[], ["--gm"], ["--accept"], ["--fix"]]) {
       const json = sound(await bardoIn(broken(), "check", ...mode, "--json"));
-      expect(json.error?.code, mode.join(" ")).toBe("CHECK_FAILED");
-      expect(errorCodes(json), mode.join(" ")).toContain("UNKNOWN_REFERENCE");
+      // the party view says nothing of a file it does not know
+      expect(json.error?.code, mode.join(" ")).toBe(
+        mode.includes("--gm") ? "CHECK_FAILED" : undefined,
+      );
+      expect(errorCodes(json), mode.join(" ")).toEqual(
+        mode.includes("--gm") ? ["UNKNOWN_REFERENCE"] : [],
+      );
     }
-    const text = await bardoIn(broken(), "check");
+    const text = await bardoIn(broken(), "check", "--gm");
     expect(text.code).toBe(2);
     expect(text.stdout).toContain("UNKNOWN_REFERENCE");
   });
@@ -213,6 +218,12 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     for (const mode of [[], ["--gm"]]) {
       const r = await bardoIn(dir, "check", ...mode, "--json");
       const json = sound(r);
+      expect(r.stdout).not.toContain("OUTSIDE-PRIVATE");
+      if (mode.length === 0) {
+        expect(json.error?.code).toBeUndefined();
+        expect(errorCodes(json)).toEqual([]);
+        continue;
+      }
       expect(json.error?.code).toBe("CHECK_FAILED");
       expect(errorCodes(json)).toContain("BAD_FILE");
       expect(r.stdout).not.toContain("OUTSIDE-PRIVATE");
@@ -282,12 +293,10 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     unlinkSync(join(dir, "npcs/quillon.md"));
     symlinkSync(join(out, "quillon.md"), join(dir, "npcs/quillon.md"));
     const party = await bardoIn(dir, "check", "--json");
-    expect(party.code, party.stdout).toBe(2);
+    // the party cannot tell whose the refused file is: it leaves no trace there (#119)
+    expect(party.code, party.stdout).toBe(0);
     expect(party.stdout + party.stderr).not.toMatch(/quillon|npcs\//i);
-    // the lens cannot read the file, so its path is never shown, hidden or not (#119)
-    expect(dataOf(party).errors?.map((e) => e.path)).toEqual([
-      "an entity file",
-    ]);
+    expect(dataOf(party).errors).toEqual([]);
     const text2 = await bardoIn(dir, "check");
     expect(text2.stdout + text2.stderr).not.toMatch(/quillon|npcs\//i);
     const gm = await bardoIn(dir, "check", "--gm", "--json");
@@ -324,20 +333,16 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     const linked = ["tables/abbess-betrayal.md", `story/threads/${id}.md`];
     for (const rel of linked) linkOut(dir, out, rel);
     const party = await bardoIn(dir, "check", "--json");
-    expect(party.code, party.stdout).toBe(2);
+    expect(party.code, party.stdout).toBe(0);
     const text = await bardoIn(dir, "check");
-    expect(text.code, text.stdout).toBe(2);
+    expect(text.code, text.stdout).toBe(0);
     for (const shown of [party.stdout, text.stdout + text.stderr]) {
       expect(shown).not.toMatch(/abbess|tables\/|story\/threads/i);
       expect(shown).not.toMatch(new RegExp(`\\b${id}\\b`));
       // whether it is GM-only is in the file: nothing says it is, or is not
       expect(shown).not.toMatch(/GM-only/);
     }
-    expect(
-      dataOf(party)
-        .errors?.map((e) => e.path)
-        .sort(),
-    ).toEqual(["a story file", "a table"]);
+    expect(dataOf(party).errors).toEqual([]);
     const gm = await bardoIn(dir, "check", "--gm", "--json");
     expect(
       dataOf(gm)
@@ -495,14 +500,12 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     );
     symlinkSync(join(out, "sister-ide.md"), join(dir, "npcs/sister-ide.md"));
     const party = await bardoIn(dir, "check", "--json");
-    expect(party.code, party.stdout).toBe(2);
+    expect(party.code, party.stdout).toBe(0);
     const text = await bardoIn(dir, "check");
     for (const shown of [party.stdout, text.stdout + text.stderr])
       expect(shown).not.toMatch(/black|sister|\bide\b|factions\/|npcs\//i);
-    // both fail alike: one line, so the party counts no unreadable files (#125 review)
-    expect(dataOf(party).errors?.map((e) => e.path)).toEqual([
-      "an entity file",
-    ]);
+    // the party counts no unreadable files, hidden or not (#125 review)
+    expect(dataOf(party).errors).toEqual([]);
     const gm = await bardoIn(dir, "check", "--gm", "--json");
     expect(
       dataOf(gm)
@@ -662,7 +665,7 @@ describe("smaller contracts (issue #75)", () => {
         BARDO_TEST_FAULT: "journal",
       }).code,
     ).toBe(86);
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const said = JSON.stringify(c.json);
     expect(said).not.toMatch(/changes the campaign/);
     expect(said).toMatch(/bardo history/);
@@ -849,30 +852,9 @@ describe("files Bardo cannot read (issue #125)", () => {
         const replies: Ran[] = [];
         const party = await bardoIn(dir, "check", "--json");
         replies.push(party);
-        expect(party.code, party.stdout).toBe(2);
-        expect(dataOf(party).errors).toEqual([
-          {
-            code: "BAD_FILE",
-            message: expect.stringMatching(
-              /^An entity file cannot be read: Bardo may not read it \(permission denied\)\./,
-            ),
-            path: "an entity file",
-          },
-          {
-            code: "BAD_FILE",
-            message: expect.stringMatching(
-              /^An entity file cannot be read: the path its link leads to is too long\./,
-            ),
-            path: "an entity file",
-          },
-          {
-            code: "BAD_FILE",
-            message: expect.stringMatching(
-              /^An entity file cannot be read: its symbolic links do not end\./,
-            ),
-            path: "an entity file",
-          },
-        ]);
+        // the party cannot tell whose an unreadable file is: it leaves no trace there
+        expect(party.code, party.stdout).toBe(0);
+        expect(dataOf(party).errors).toEqual([]);
         expect(party.stdout).not.toMatch(/sister|grey nun|loop|\bfar\b/i);
         const gm = await bardoIn(dir, "check", "--gm", "--json");
         replies.push(gm);
@@ -965,7 +947,7 @@ describe("files Bardo cannot read (issue #125)", () => {
     );
     for (const args of [
       ["time", "advance", "15d"],
-      ["check", "--accept"],
+      ["check", "--accept", "--gm"],
     ])
       expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
     const warned = async () => {
@@ -1201,8 +1183,8 @@ describe("files Bardo cannot read or write, GM side (issue #125 review)", () => 
         );
       await withMode(dir, "factions", 0o644, async () => {
         const party = await bardoIn(dir, "check", "--json");
+        // unreadable faction files leave no trace in the party's view
         expect(errorsOf(party)).toEqual([
-          ["BAD_FILE", "An entity file cannot be read"],
           ["BAD_FILE", "factions/ cannot be written"],
         ]);
         expect(party.stdout).not.toMatch(/black|grey|red/i);

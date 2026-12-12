@@ -1,7 +1,7 @@
 // Issue #52: a --gm view writes, beside a name the party has not learned, the shown-as the party
 // knows it by (`Sister Ide (to the party: a hooded pilgrim)`, `shownAs` in --json), so the GM
 // narrates by it. A name the party learned, or one with no shown-as, reads as before; no player
-// view changes (the snapshot below was recorded by origin/main's build, before this change).
+// view changes (the snapshot below was recorded by the build before #68, before this change).
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 

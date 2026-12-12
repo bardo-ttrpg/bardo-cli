@@ -1,4 +1,4 @@
-// Review m9-effects P1-1 to P2-4: one visibility rule for counters and conditions. A party
+// One visibility rule for counters and conditions. A party
 // character's counters are the party's, except a --gm change, which the player views do not see
 // until a later witnessed change. An NPC's counters are the GM's: a witnessed check shows only
 // its dice and the amount. A condition is learned by whoever is where its holder is when it comes,
@@ -94,7 +94,7 @@ const elsewhere = async (dir: string) => {
 };
 
 describe("conditions follow the belief rule", () => {
-  it("a condition added where no party member is stays out of every player view (P1-1)", async () => {
+  it("a condition added where no party member is stays out of every player view", async () => {
     const dir = fresh();
     await ok(dir, "move", "hollis", "--to", "square");
     await ok(dir, "condition", "hollis", "add", "poisoned");
@@ -180,7 +180,7 @@ describe("conditions from before this rule", () => {
   });
 });
 
-describe("a --gm check shows the player views nothing (P1-1)", () => {
+describe("a --gm check shows the player views nothing", () => {
   it("against a party character: the sheet keeps what the party knew, no condition, no line", async () => {
     const dir = fresh();
     await rule(dir, "trap", "hit: target hp -2", "hit: target gains cursed");
@@ -247,7 +247,7 @@ describe("a --gm check shows the player views nothing (P1-1)", () => {
   });
 });
 
-describe("conditions that end on time (P1-2)", () => {
+describe("conditions that end on time", () => {
   it("a --gm check's condition elsewhere ends without a word to the party", async () => {
     const dir = fresh();
     await elsewhere(dir);
@@ -330,7 +330,7 @@ describe("undo names only files near the party", () => {
   });
 });
 
-describe("the fight's tally (P1-3, P2-4)", () => {
+describe("the fight's tally", () => {
   it("counts only this fight's checks the view saw, never a --gm one", async () => {
     const dir = fresh();
     await elsewhere(dir);
@@ -390,7 +390,7 @@ describe("the fight's tally (P1-3, P2-4)", () => {
   });
 });
 
-describe("an NPC's counters are the GM's (P2-1)", () => {
+describe("an NPC's counters are the GM's", () => {
   it("a witnessed check shows the dice and the amount, never the values", async () => {
     const dir = fresh();
     await rule(dir, "stab", "hit: target hp -1d4");
@@ -456,7 +456,7 @@ describe("an NPC's counters are the GM's (P2-1)", () => {
   });
 });
 
-describe("re-rolls (P2-2, P2-3)", () => {
+describe("re-rolls", () => {
   it("fight settings is no story event, and the party sees it", async () => {
     const dir = fresh();
     await rule(dir, "hit", "hit: target hp -1");
@@ -520,7 +520,7 @@ describe("re-rolls (P2-2, P2-3)", () => {
     const r = await ok(dir, ...roll);
     expect(r.stdout + r.stderr).not.toContain("REROLL");
     // an NPC's counters are the GM's: a change of one is not in the party's view, so it parts
-    // nothing there, and only the GM's view counts it (review m10-fixes-4 P2-1)
+    // nothing there, and only the GM's view counts it
     await ok(dir, "counter", "hollis", "hp", "-1", "--reason", "bleeds");
     const hid = await ok(dir, ...roll);
     expect(hid.stdout + hid.stderr).toContain("REROLL");

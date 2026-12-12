@@ -1,6 +1,6 @@
-// Every command that takes --gm, found by walking the command registry, run as twins (review
-// m10-fixes-5 P1-1). Both runs play the same: two identical rolls, then a long wait. Between the
-// rolls the second run makes the command with --gm:
+// Every command that takes --gm, found by walking the command registry, run as twins. Both runs
+// play the same: two identical rolls, then a long wait. Between the rolls the second run makes the
+// command with --gm:
 // - `hidden`: a command whose --gm makes GM-only material; the first run makes nothing;
 // - `reply`: a command whose --gm is only the GM's view of its reply (the clock moves for all); the
 //   first run makes it without --gm;
@@ -183,7 +183,7 @@ const SWEEP: Readonly<Record<string, Case>> = {
     ],
     args: ["overrule", "<result>", "--reason", "it does not fit"],
   },
-  // review m14 P3-8, P3-9: a change to a GM-only puzzle takes --gm; every puzzle change, --gm-reply
+  // a change to a GM-only puzzle takes --gm; every puzzle change, --gm-reply
   "puzzle hint add --gm": {
     kind: "hidden",
     args: ["puzzle", "hint", "add", "scythe", "It cuts.", "--gm"],
@@ -248,8 +248,8 @@ const SWEEP: Readonly<Record<string, Case>> = {
     before: [["fight", "start", "wren", "hollis", "--order", "wren,hollis"]],
     args: ["fight", "turn"],
   },
-  // replies that are the party's view unless --gm-reply asks for the whole of them (m10b-sight-log;
-  // review m10b P3-3: on a command that changes something, --gm means only that nobody sees it)
+  // replies that are the party's view unless --gm-reply asks for the whole of them (
+  // on a command that changes something, --gm means only that nobody sees it)
   "fight start --gm-reply": {
     kind: "reply",
     args: ["fight", "start", "wren", "hollis", "--order", "wren,hollis"],
@@ -350,7 +350,7 @@ const SWEEP: Readonly<Record<string, Case>> = {
     before: [["tell", "hollis", "wren", "--about", "hollis"]],
     args: ["distrust", "wren", "hollis"],
   },
-  // the fight as the GM sees it, a far one among them (review m10-fixes-7 P1-2): a view, and so
+  // the fight as the GM sees it, a far one among them: a view, and so
   // the same in both twins but for the reply
   "fight --gm": {
     kind: "reply",
@@ -489,7 +489,7 @@ const SWEEP: Readonly<Record<string, Case>> = {
     args: ["faction", "leave", "the-sickle", "tamsin"],
   },
   "profile --gm": { kind: "view", args: ["profile", "hollis", "--gm"] },
-  // a profile has no secret form: a change takes --gm-reply alone (review m11 P2-3)
+  // a profile has no secret form: a change takes --gm-reply alone
   "profile --gm-reply": {
     kind: "reply",
     args: ["profile", "hollis", "--fear", "a sickle"],

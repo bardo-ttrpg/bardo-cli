@@ -82,8 +82,8 @@ describe("bardo bond", () => {
       expect((await ok(dir, "search", "coins")).stdout).toContain(
         "entity wren",
       );
-      // a step moves the true attitude, and the scale ends at devoted: a step is the GM's alone
-      // (review m11 P2-2), so the party keeps what it saw
+      // a step moves the true attitude, and the scale ends at devoted: a step is the GM's alone,
+      // so the party keeps what it saw
       await ok(dir, "bond", "hollis", "wren", "+2", "--gm");
       expect(
         (await ok(dir, "bond", "hollis", "wren", "--gm")).stdout,
@@ -103,7 +103,7 @@ describe("bardo bond", () => {
   );
 
   it(
-    "a step is the GM's alone: a public one is refused whatever the truth, and the party reads a named attitude (review m11 P2-2)",
+    "a step is the GM's alone: a public one is refused whatever the truth, and the party reads a named attitude",
     async () => {
       const twin = async (secret: boolean) => {
         const dir = campaign();
@@ -157,7 +157,7 @@ describe("bardo bond", () => {
   );
 
   it(
-    "a --gm step past the scale's end records nothing and says so (review m11 P2-2)",
+    "a --gm step past the scale's end records nothing and says so",
     async () => {
       const dir = campaign();
       await ok(dir, "bond", "hollis", "wren", "hostile", "--gm");
@@ -356,7 +356,9 @@ describe("bardo bond", () => {
           'facts:\n  relationship.hollis: "angry"\n',
         ),
       );
-      expect((await bardoIn(dir, "check")).stdout).toContain("BAD_VALUE");
+      expect((await bardoIn(dir, "check", "--gm")).stdout).toContain(
+        "BAD_VALUE",
+      );
     },
     60_000 * SLOW,
   );
@@ -378,7 +380,9 @@ describe("bardo bond", () => {
         "s=wary",
       );
       const w = (
-        ((await ok(dir, "check", "--json")).json?.data ?? { warnings: [] }) as {
+        ((await ok(dir, "check", "--gm", "--json")).json?.data ?? {
+          warnings: [],
+        }) as {
           warnings: { code: string; path?: string }[];
         }
       ).warnings.filter((x) => x.path?.includes("spy"));

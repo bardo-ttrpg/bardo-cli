@@ -1,5 +1,7 @@
 import type { CampaignConfig } from "../src/campaign/config.ts";
 import { sceneView } from "../src/commands/scene.ts";
+import type { DiceSpec, RollResult } from "../src/dice/dice.ts";
+import { parseExpr } from "../src/dice/expr.ts";
 import { isRefusal } from "../src/errors.ts";
 import type { Claim } from "../src/knowledge/knowledge.ts";
 import { type FileWrite, isRemoval } from "../src/plan.ts";
@@ -40,3 +42,27 @@ export const lcgRng = (seed: number): Rng => {
     },
   };
 };
+
+/** A roll expression of one dice term and numbers, as the spec the commands roll: the numbers are its modifier. */
+export const diceSpec = (notation: string): DiceSpec => {
+  const r = parseExpr(notation);
+  if (!r.ok) throw new Error(`${notation}: ${r.code}`);
+  const dice = r.expr.terms.filter((t) => t.kind === "dice");
+  const [term] = dice;
+  if (dice.length !== 1 || term === undefined || term.pool !== undefined)
+    throw new Error(`${notation}: not one plain dice term`);
+  let modifier = 0;
+  for (const t of r.expr.terms) {
+    if (t.kind === "stat") throw new Error(`${notation}: names a stat`);
+    if (t.kind === "number") modifier += t.sign * t.value;
+  }
+  return { ...term.spec, modifier };
+};
+
+/** The faces `r.kept` points at. */
+export const keptFaces = (r: RollResult): number[] =>
+  r.kept.map((i) => {
+    const face = r.dice[i];
+    if (face === undefined) throw new Error(`kept index ${i} is no die`);
+    return face;
+  });

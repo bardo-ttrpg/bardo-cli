@@ -1,5 +1,5 @@
 // The texts that name the entity cap are made from MAX_ENTITIES, so they cannot drift from it
-// (m18-docs: both said 2,000 after the cap became 10,000).
+// (both said 2,000 after the cap became 10,000).
 import { describe, expect, it } from "vitest";
 import { SLOW } from "../../cli/test/slow.ts";
 import { checkCampaign } from "../src/commands/check.ts";

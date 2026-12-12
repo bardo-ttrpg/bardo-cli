@@ -47,11 +47,19 @@ const MAX_JOURNAL_BYTES = 256 * MB;
  * The largest event or dice log Bardo reads: some 250,000 events, far beyond a campaign's play,
  * and well under what a process can hold. A larger log is refused, not rotated.
  */
-const MAX_LOG_BYTES = 256 * MB;
+export const MAX_LOG_BYTES = 256 * MB;
 
-export function capOf(rel: string): Cap {
+/** A byte count as people read it. */
+export const sizeText = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${Number((bytes / (1024 * 1024)).toFixed(1))} MB`
+    : bytes >= 1024
+      ? `${Number((bytes / 1024).toFixed(1))} KB`
+      : `${bytes} bytes`;
+
+export function capOf(rel: string, logBytes = MAX_LOG_BYTES): Cap {
   if (rel === ".bardo/events.jsonl" || rel === ".bardo/dice.jsonl")
-    return { bytes: MAX_LOG_BYTES, parsed: false };
+    return { bytes: logBytes, parsed: false };
   if (
     rel === ".bardo/pending.json" ||
     rel.startsWith(".bardo/undo/") ||
@@ -395,9 +403,15 @@ export function stampOf(abs: string): FileStamp | "other" | null {
  * Reads at most `cap + 1` bytes of the regular file at `abs`; with `prefix` false, a file whose
  * size is already over `cap` is not read at all (`over`, with no bytes). Anything that is not a
  * regular file (a folder, a pipe, a device) is `not-file` and is checked before opening, then
- * again on the opened descriptor.
+ * again on the opened descriptor. A link at `abs` is refused at open unless `follow`, which a
+ * user's own file argument sets: the file it leads to is then checked the same way.
  */
-export function readBounded(abs: string, cap: number, prefix = true): Bounded {
+export function readBounded(
+  abs: string,
+  cap: number,
+  prefix = true,
+  follow = false,
+): Bounded {
   try {
     if (!settled(() => statSync(abs)).isFile()) return { kind: "not-file" };
   } catch (e) {
@@ -407,7 +421,9 @@ export function readBounded(abs: string, cap: number, prefix = true): Bounded {
   }
   let fd: number;
   try {
-    fd = settled(() => openSync(abs, constants.O_RDONLY | NONBLOCK | NOFOLLOW));
+    fd = settled(() =>
+      openSync(abs, constants.O_RDONLY | NONBLOCK | (follow ? 0 : NOFOLLOW)),
+    );
   } catch (e) {
     if (errno(e) === "ENOENT") return { kind: "absent" };
     throw e;

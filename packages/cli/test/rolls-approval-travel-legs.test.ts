@@ -1,4 +1,4 @@
-// Regression tests for the M2 review (m2-codex.md F2, F7, F8, F9) and playtest finding 11.
+// Regression tests for the second milestone's review and playtest finding 11.
 // The process tests run the real bin; every child is awaited or killed by its timeout, so none
 // is left behind.
 import { spawn } from "node:child_process";
@@ -63,7 +63,7 @@ const handApprove = (dir: string) => {
   );
 };
 
-describe("a waiting roll rechecks approval under the lock (review m2 F2)", () => {
+describe("a waiting roll rechecks approval under the lock", () => {
   it(
     "refuses CHECK_CHANGED when an undo of the approval commits while the roll waits",
     async () => {
@@ -146,7 +146,7 @@ describe("a waiting roll rechecks approval under the lock (review m2 F2)", () =>
   );
 });
 
-describe("each mover arrives on their own leg's time (review m2 F7)", () => {
+describe("each mover arrives on their own leg's time", () => {
   it("a mover on a short leg witnesses what happens after they arrive", async () => {
     const dir = campaign();
     edit(
@@ -185,7 +185,7 @@ describe("each mover arrives on their own leg's time (review m2 F7)", () => {
   });
 });
 
-describe("travel finds a route within the leg cap (review m2 F8)", () => {
+describe("travel finds a route within the leg cap", () => {
   it("takes the 3-leg route when a cheaper one has 13 legs", async () => {
     const dir = campaign();
     edit(
@@ -206,7 +206,7 @@ describe("travel finds a route within the leg cap (review m2 F8)", () => {
   });
 });
 
-describe("a calendar far past year 2,000,000 does not hang (review m2 F9)", () => {
+describe("a calendar far past year 2,000,000 does not hang", () => {
   it(
     "travel answers within the timeout",
     () => {

@@ -64,12 +64,20 @@ export function parseClockDate(
     return n < 1 ? null : (n - 1) * perDay + minuteOfDay;
   }
   if (!calendar) return null;
-  const words = text.split(" ");
-  const weekday = calendar.weekdays.findIndex(
-    (w) => w.toLowerCase() === words[0],
+  const spelled = (w: string) =>
+    w.toLowerCase().replace(/,/g, " ").trim().replace(/\s+/g, " ");
+  const weekday = calendar.weekdays.findIndex((w) =>
+    /^\d/.test(
+      text.startsWith(`${spelled(w)} `)
+        ? text.slice(spelled(w).length + 1)
+        : "",
+    ),
   );
-  if (weekday >= 0) words.shift();
-  const m = /^(\d{1,3}) (.+?)(?: year (\d{1,7}))?$/.exec(words.join(" "));
+  const date =
+    weekday >= 0
+      ? text.slice(spelled(calendar.weekdays[weekday] ?? "").length + 1)
+      : text;
+  const m = /^(\d{1,3}) (.+?)(?: year (\d{1,7}))?$/.exec(date);
   if (!m) return null;
   const month = calendar.months.findIndex((x) => x.name.toLowerCase() === m[2]);
   if (month < 0) return null;

@@ -18,7 +18,7 @@ import {
   parseEngine,
   readableEngine,
 } from "../src/state.ts";
-import type { CalendarDef } from "../src/time/calendar.ts";
+import { type CalendarDef, validateCalendar } from "../src/time/calendar.ts";
 import { clockView, parseClockDate } from "../src/time/clock.ts";
 import { MAX_JUMP_DAYS } from "../src/time/duration.ts";
 import { MAX_FIRED_PER_ADVANCE } from "../src/time/schedule.ts";
@@ -161,7 +161,7 @@ describe("long jumps", () => {
     expect(parseClockDate("31 Sowing", calendar, 0)).toBeNull();
     expect(parseClockDate("1 Sowing year 412", calendar, 0)).toBeNull();
     expect(parseClockDate("day 2", null, 0)).toBe(DAY);
-    // review m15 P3-2: a yearless date that is now is next year's; a wrong weekday is no date
+    // a yearless date that is now is next year's; a wrong weekday is no date
     expect(parseClockDate("14 Sowing", calendar, 0)).toBe(
       parseClockDate("14 Sowing year 413", calendar, 0),
     );
@@ -181,6 +181,86 @@ describe("long jumps", () => {
         parseClockDate(t, calendar, 0);
         parseClockDate(t, null, 0);
       }),
+    );
+  });
+});
+
+describe("parseClockDate reads what the clock prints (#215)", () => {
+  const word = fc.stringMatching(/^[A-Za-z]{1,6}$/);
+  const name = fc
+    .array(word, { minLength: 1, maxLength: 2 })
+    .map((w) => w.join(" "));
+  const distinct = (min: number, max: number) =>
+    fc
+      .uniqueArray(name, {
+        minLength: min,
+        maxLength: max,
+        selector: (n) => n.toLowerCase(),
+      })
+      .filter((all) => all.every((n) => n.toLowerCase() !== "day"));
+  const calendarOf = fc
+    .record({
+      months: distinct(1, 4),
+      weekdays: distinct(1, 5),
+      hoursPerDay: fc.integer({ min: 1, max: 30 }),
+      season: fc.option(word, { nil: null }),
+    })
+    .chain((c) =>
+      fc
+        .record({
+          days: fc.array(fc.integer({ min: 1, max: 40 }), {
+            minLength: c.months.length,
+            maxLength: c.months.length,
+          }),
+          year: fc.integer({ min: 1, max: 999 }),
+        })
+        .map(
+          ({ days, year }): CalendarDef => ({
+            months: c.months.map((n, i) => ({ name: n, days: days[i] ?? 1 })),
+            weekdays: c.weekdays,
+            leap: null,
+            hoursPerDay: c.hoursPerDay,
+            start: { year, month: 0, day: 1 },
+            seasons: c.season === null ? [] : [{ name: c.season, startDay: 0 }],
+            moonPeriodDays: null,
+          }),
+        ),
+    );
+  it("a weekday named with spaces, as in the issue", () => {
+    const cal: CalendarDef = {
+      months: [{ name: "Sowing", days: 30 }],
+      weekdays: ["Market Day", "Rest"],
+      leap: null,
+      hoursPerDay: 24,
+      start: { year: 413, month: 0, day: 1 },
+      seasons: [{ name: "Spring", startDay: 0 }],
+      moonPeriodDays: null,
+    };
+    expect(
+      parseClockDate("Market Day 3 Sowing, year 413, 08:00 (Spring)", cal, 0),
+    ).toBe(2 * 24 * 60 + 480 + 0);
+  });
+  it("a weekday that opens another weekday's name", () => {
+    const cal: CalendarDef = {
+      months: [{ name: "Sowing", days: 30 }],
+      weekdays: ["Market", "Market Day"],
+      leap: null,
+      hoursPerDay: 24,
+      start: { year: 413, month: 0, day: 1 },
+      seasons: [],
+      moonPeriodDays: null,
+    };
+    for (const minute of [0, 1440, 2880])
+      expect(parseClockDate(clockView(minute, cal).text, cal, 0)).toBe(minute);
+  });
+  it("for any valid calendar and minute, parsing the printed clock gives the minute", () => {
+    fc.assert(
+      fc.property(calendarOf, fc.nat(3_000_000), (cal, minute) => {
+        expect(validateCalendar(cal)).toEqual([]);
+        const text = clockView(minute, cal).text;
+        expect(parseClockDate(text, cal, 0), text).toBe(minute);
+      }),
+      { numRuns: 500 },
     );
   });
 });
@@ -346,7 +426,7 @@ describe("recurring consequences", () => {
     expect(sum?.summedtimes).toBe(240 - MAX_FIRED_PER_ADVANCE);
     expect(sum?.firedAt).toBe(240 * 60);
     expect((q.state as EngineState).schedule.pending[0]?.due).toBe(241 * 60);
-    // review m15 r2 P3-3: the session line of a sum says how many times, as the claim does
+    // the session line of a sum says how many times, as the claim does
     const qs = q.changes.find((c) => c.path.startsWith("sessions/"));
     expect(qs && "content" in qs ? String(qs.content) : "").toContain(
       `- The bell tolls. (${240 - MAX_FIRED_PER_ADVANCE} times) <!-- ev-9 c1.t${(MAX_FIRED_PER_ADVANCE + 1) * 60}-${240 - MAX_FIRED_PER_ADVANCE} -->`,
@@ -357,7 +437,7 @@ describe("recurring consequences", () => {
     );
   });
 
-  it("review m15 P2-2: a one-off is never crowded out by a recurring one: it fires at its own time in a long jump", () => {
+  it("a one-off is never crowded out by a recurring one: it fires at its own time in a long jump", () => {
     let s = ok(schedule(defaultEngine, { in: "1h", every: "1d" }))
       .state as EngineState;
     s = ok(
@@ -377,7 +457,7 @@ describe("recurring consequences", () => {
     ]);
   });
 
-  it("review m15 r2 P3-1: a recurring one ends when its next time would pass the clock's end", () => {
+  it("a recurring one ends when its next time would pass the clock's end", () => {
     const near: EngineState = {
       ...defaultEngine,
       clock: MAX_CLOCK_MINUTES - 2000,
@@ -404,7 +484,7 @@ describe("recurring consequences", () => {
     expect(code(advance(after, { d: "1h" }, 10))).toBe("OK");
   });
 
-  it("review m15 P2-3: an endless recurring one keeps a bounded state: its next time, never a growing number", () => {
+  it("an endless recurring one keeps a bounded state: its next time, never a growing number", () => {
     let s = ok(schedule(defaultEngine, { in: "10m", every: "1m" }))
       .state as EngineState;
     for (let i = 0; i < 5; i++) {

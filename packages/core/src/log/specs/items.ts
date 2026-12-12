@@ -2,7 +2,7 @@ import { factChangesOf } from "../factChanges.ts";
 import { actions, any, gmReasonOut, idList, nameIn, str } from "./shared.ts";
 import type { Data, PlayerSummary } from "./types.ts";
 
-/** An item rolled as a player view sees it, built from its data (review m13 P2-1). */
+/** An item rolled as a player view sees it, built from its data. */
 function itemSeen(s: PlayerSummary<Data>): string | null {
   const { data } = s;
   if (data.gm === true || !s.witnessed(data.witnesses)) return null;

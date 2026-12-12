@@ -119,11 +119,13 @@ import {
   isNonFile,
   isUnder,
   linkCount,
+  MAX_LOG_BYTES,
   readBounded,
   realPathOf,
   release as releaseStaged,
   removeTemp,
   resolved,
+  sizeText,
   stage,
   stampOf,
 } from "./files.ts";
@@ -137,7 +139,7 @@ import {
   type State,
 } from "./journal.ts";
 import { lockOf } from "./lock.ts";
-import { recoveryOf } from "./recovery.ts";
+import { type Dropped, recoveryOf } from "./recovery.ts";
 
 export { startOf } from "./lock.ts";
 
@@ -165,12 +167,42 @@ export interface StoreOptions {
   readonly onCommit?: (c: { seq: number; command: string }) => void;
   /** INDEX_SETTLE_MS, shorter for the tests. */
   readonly settleMs?: number;
+  /** MAX_LOG_BYTES, lower for the tests. */
+  readonly logCapBytes?: number;
 }
 
 const JOURNAL = ".bardo/pending.json";
 const STATE = ".bardo/state.json";
 const EVENTS = ".bardo/events.jsonl";
 const DICE = ".bardo/dice.jsonl";
+/** The share of a log's limit a command other than undo or repair leaves free, so undo can still run. */
+const LOG_RESERVE = 1 / 64;
+
+/**
+ * Whether appending `added` lines to a log of `size` bytes would take it past `cap`, the limit
+ * Bardo reads: before the journal is written, because replaying a journal appends its event too.
+ */
+export const logOverflows = (
+  size: number,
+  added: readonly string[],
+  cap: number,
+  command: string,
+) => {
+  const room =
+    command === "undo" || command === "repair"
+      ? cap
+      : cap - Math.floor(cap * LOG_RESERVE);
+  return (
+    added.length > 0 &&
+    size + added.reduce((n, l) => n + Buffer.byteLength(l) + 1, 0) > room
+  );
+};
+
+const WATCHED: ReadonlySet<string> = new Set([
+  ".bardo/state.json",
+  ".bardo/events.jsonl",
+  ".bardo/dice.jsonl",
+]);
 const STEADY_FILES: ReadonlySet<string> = new Set([
   "bardo.json",
   STATE,
@@ -515,6 +547,11 @@ export interface Committed<Output = unknown> {
   readonly plan: Plan<Output>;
   readonly seq: number;
   readonly event: EventLine;
+  /** The event and dice logs as they were under the lock, just before this event was written. */
+  readonly before: {
+    readonly events: LogRead<EventLine>;
+    readonly dice: LogRead<DiceLine>;
+  };
   /** AGENTS.md as the store wrote it again after the event; absent when it did not. */
   readonly guide?: GuideWritten;
 }
@@ -585,7 +622,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           "Replace the link with a real file or folder.",
           rel,
         );
-      const cap = capOf(rel);
+      const cap = capOf(rel, logCap);
       const r = readBounded(real, cap.bytes, cap.parsed);
       if (r.kind === "absent") return null;
       if (r.kind === "not-file")
@@ -851,6 +888,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       { readonly hash: Sha256 | null; readonly stamp: FileStamp | null }
     >();
     const settleMs = options.settleMs ?? INDEX_SETTLE_MS;
+    const logCap = options.logCapBytes ?? MAX_LOG_BYTES;
     const stampAt = (rel: string) =>
       Effect.try({
         try: () => stampOf(abs(rel)),
@@ -907,7 +945,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             return yield* bardoError(
               "TOO_MANY_ENTITIES",
               `The entity folders hold ${files.toLocaleString("en-US")} Markdown files; Bardo reads at most ${MAX_ENTITIES.toLocaleString("en-US")}.`,
-              "Remove or merge files in characters/, npcs/, places/ and things/ by hand, then run bardo check.",
+              `Remove or merge files in ${ENTITY_FOLDERS.map((f) => `${f}/`).join(", ")} by hand, then run bardo check.`,
             );
         }
         const shards = yield* indexShards;
@@ -1095,13 +1133,38 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         } satisfies Knowledge;
       });
 
+    /**
+     * A log or the state read outside the lock is what the command may go on to decide from, so it
+     * counts among the command's reads: the commit refuses STALE when the file moved since (#196).
+     * Reads under the lock are the commit's own, and so are the setup gate's and a probe's: the
+     * commit gates again, and decides again, under the lock.
+     */
+    let held = false;
+    let probing = false;
+    const watch = (rel: string, text: string | null) => {
+      if (!held && !probing && !reads.has(rel)) reads.set(rel, text);
+    };
+    const unwatched = <A, E, R>(body: Effect.Effect<A, E, R>) =>
+      Effect.suspend(() => {
+        probing = true;
+        return body;
+      }).pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            probing = false;
+          }),
+        ),
+      );
     const eventLog = Effect.gen(function* () {
-      const text = (yield* readRaw(EVENTS)) ?? "";
-      return parsedLog(abs(EVENTS), text, parseEventLine);
+      const raw = yield* readRaw(EVENTS);
+      watch(EVENTS, raw);
+      return parsedLog(abs(EVENTS), raw ?? "", parseEventLine);
     });
     const logs = Effect.gen(function* () {
       const events = yield* eventLog;
-      const d = (yield* readRaw(DICE)) ?? "";
+      const raw = yield* readRaw(DICE);
+      watch(DICE, raw);
+      const d = raw ?? "";
       return { events, dice: parsedLog(abs(DICE), d, parseDiceLine) };
     });
 
@@ -1109,26 +1172,29 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
      * What the setup gate decides from: the phase from the event log (never from the file alone),
      * the session-zero text and the party.
      */
-    const setupWorld = Effect.gen(function* () {
-      const sessionZeroText = yield* readRaw(SESSION_ZERO_PATH);
-      const events = (yield* eventLog).lines;
-      const cfg = yield* Effect.result(config);
-      const st = yield* Effect.result(state);
-      const logPhase = setupPhase(events, sessionZeroText);
-      const mirror = st._tag === "Success" ? mirroredPhase(st.success) : null;
-      return {
-        phase: gatePhase(logPhase, mirror),
-        logPhase,
-        mirror,
-        events,
-        revision: st._tag === "Success" ? st.success.revision : 0,
-        sessionZeroText,
-        party: cfg._tag === "Success" ? cfg.success.party : [],
-      } satisfies GateWorld & Record<string, unknown>;
-    });
+    const setupWorld = unwatched(
+      Effect.gen(function* () {
+        const sessionZeroText = yield* readRaw(SESSION_ZERO_PATH);
+        const events = (yield* eventLog).lines;
+        const cfg = yield* Effect.result(config);
+        const st = yield* Effect.result(state);
+        const logPhase = setupPhase(events, sessionZeroText);
+        const mirror = st._tag === "Success" ? mirroredPhase(st.success) : null;
+        return {
+          phase: gatePhase(logPhase, mirror),
+          logPhase,
+          mirror,
+          events,
+          revision: st._tag === "Success" ? st.success.revision : 0,
+          sessionZeroText,
+          party: cfg._tag === "Success" ? cfg.success.party : [],
+        } satisfies GateWorld & Record<string, unknown>;
+      }),
+    );
 
     const state = Effect.gen(function* () {
       const text = yield* readRaw(STATE);
+      watch(STATE, text);
       if (text === null) {
         // a missing state is a new campaign's only while the log holds no event: with events in
         // it, starting over would reset the clock, clocks, stock and rumours without a word (#73).
@@ -1463,11 +1529,24 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     ) =>
       Effect.acquireUseRelease(
         acquire.pipe(
-          Effect.tap(() => Effect.sync(forgetAll)),
+          Effect.tap(() =>
+            Effect.sync(() => {
+              held = true;
+              forgetAll();
+            }),
+          ),
           Effect.tap(() => fault("lock").pipe(Effect.orDie)),
         ),
         body,
-        (token) => release(token).pipe(Effect.ensuring(Effect.sync(forgetAll))),
+        (token) =>
+          release(token).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                held = false;
+                forgetAll();
+              }),
+            ),
+          ),
       );
     // While the upgrade of a format-1 campaign commits, its steps are named upgrade-<step>, so a
     // test can stop it there without stopping the command's own commit at <step>.
@@ -1707,6 +1786,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       upgraded: boolean,
     ): Effect.Effect<Committed<O>, BardoError> =>
       Effect.gen(function* () {
+        const before = yield* logs;
         const upgradedPlan: Plan<O> = upgraded
           ? {
               ...decided,
@@ -1943,12 +2023,24 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             : { ...mirrored, revision: seq },
           ...(index.length ? { index } : {}),
         };
+        for (const [rel, added] of [
+          [EVENTS, [journal.event]],
+          [DICE, journal.dice],
+        ] as const) {
+          const size = Buffer.byteLength((yield* readRaw(rel)) ?? "");
+          if (logOverflows(size, added, logCap, plan.command))
+            return yield* bardoError(
+              "TOO_LARGE",
+              `${rel} would pass its ${sizeText(logCap)} limit, past which Bardo cannot open the campaign. Nothing was changed.`,
+              "Bardo keeps the whole log and does not trim it. bardo undo still works. To go on, start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.",
+            );
+        }
         yield* own(token);
         yield* writeAtomic(JOURNAL, JSON.stringify(journal));
         yield* step("journal");
         yield* rollForward(journal, token);
         options.onCommit?.({ seq, command: plan.command });
-        return { plan, seq, event } satisfies Committed<O>;
+        return { plan, seq, event, before } satisfies Committed<O>;
       });
 
     const { guideBlocks, syncGuide } = guideSyncOf({
@@ -1963,6 +2055,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       journalIssue,
       recoverJournal,
       recover,
+      recoverKeepingEdits,
     } = recoveryOf({
       onDisk,
       abs,
@@ -1990,6 +2083,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
 
     const afterCommit = <O>(done: Committed<O>, token: string) =>
       Effect.gen(function* () {
+        for (const rel of WATCHED) reads.delete(rel);
         const { plan } = done;
         const spec = eventSpecOf(plan);
         const guided =
@@ -2047,6 +2141,9 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         return true;
       });
 
+    /** What check --fix's repairing commit left out of files edited by hand since a command stopped. */
+    const droppedByRepair: Dropped[] = [];
+
     function commitAfter<O>(
       prepare: Prepare,
       decide: Deciding<Plan<O> | Refusal>,
@@ -2071,11 +2168,17 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const leftover = yield* pendingJournal;
             if (leftover) {
               yield* logsSound(leftover);
-              yield* recoverJournal(leftover, token);
+              droppedByRepair.push(
+                ...(yield* recoverJournal(leftover, token, repairing)),
+              );
             }
             if (!repairing) yield* logsSound(null);
             for (const [rel, seen] of reads)
-              if ((yield* readRaw(rel)) !== seen) return yield* stale(rel);
+              if (
+                !(repairing && WATCHED.has(rel)) &&
+                (yield* readRaw(rel)) !== seen
+              )
+                return yield* stale(rel);
             for (const [rel, seen] of seenEntities)
               if (!reads.has(rel) && !(yield* unchangedEntity(rel, seen)))
                 return yield* stale(rel);
@@ -2169,25 +2272,29 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       decide: Deciding<Plan<O> | Noop<N> | Refusal>,
     ): Effect.Effect<Committed<O> | Unchanged<N>, BardoError> =>
       Effect.gen(function* () {
-        const known = yield* Effect.result(
+        const probed = yield* unwatched(
           Effect.gen(function* () {
-            const st = yield* state;
-            return contextAt(st, Math.max(yield* tailSeq, st.revision) + 1);
+            const known = yield* Effect.result(
+              Effect.gen(function* () {
+                const st = yield* state;
+                return contextAt(st, Math.max(yield* tailSeq, st.revision) + 1);
+              }),
+            );
+            const ctx =
+              known._tag === "Success"
+                ? known.success
+                : contextAt({ bardo: 1, revision: 0, clock: 0 }, 1);
+            const d = decide(ctx);
+            return Effect.isEffect(d) ? yield* d : d;
           }),
         );
-        const ctx =
-          known._tag === "Success"
-            ? known.success
-            : contextAt({ bardo: 1, revision: 0, clock: 0 }, 1);
-        const d = decide(ctx);
-        const decided = Effect.isEffect(d) ? yield* d : d;
-        if (isRefusal(decided)) return yield* fromRefusal(decided);
-        if ("noop" in decided)
+        if (isRefusal(probed)) return yield* fromRefusal(probed);
+        if ("noop" in probed)
           return {
             noop: true as const,
             seq: (yield* state).revision,
-            output: decided.output,
-            warnings: decided.warnings ?? [],
+            output: probed.output,
+            warnings: probed.warnings ?? [],
           } satisfies Unchanged<N>;
         return yield* commit(decide);
       });
@@ -2207,7 +2314,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       return commit((ctx) =>
         Effect.gen(function* () {
           // today's session log goes on in its latest part, or a new one once that is full, so
-          // no write makes a log its readers refuse (review m16 round 3 F-1)
+          // no write makes a log its readers refuse
           const parts = (yield* listRaw("sessions")).flatMap((n) => {
             if (n === `${ctx.today}.md`) return [1];
             const m = /^(\d{4}-\d{2}-\d{2})-(\d+)\.md$/.exec(n);
@@ -2321,10 +2428,15 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       entity,
       knowledge,
       logs,
+      logCap,
+      /** The logs for a view's lens, which a commit does not wait on: what it hides, not what a command decides from. */
+      peekLogs: unwatched(logs),
       state,
       setupWorld,
       undoBlob,
       recover,
+      recoverKeepingEdits,
+      droppedByRepair: Effect.sync(() => droppedByRepair.splice(0)),
       repairGuide,
       journalIssue,
       ownFileProblems,

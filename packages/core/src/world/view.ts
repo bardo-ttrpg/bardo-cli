@@ -118,7 +118,7 @@ export interface WeatherNow {
 
 /**
  * The weather at a place at a minute: the one reader (scene's world line, world, the GM's report
- * and forecast, route, move and travel; review m14 P2-4). What the GM set there (`bardo weather
+ * and forecast, route, move and travel). What the GM set there (`bardo weather
  * set`, the engine's `weather`) holds over the world's own; without either, none is known (fair).
  */
 export function weatherAt(
@@ -163,7 +163,7 @@ function generatedWeather(
 }
 
 /**
- * The faiths practised at places (review m17 P2-3): the faith of each place's region's polity,
+ * The faiths practised at places: the faith of each place's region's polity,
  * and each faith one of whose holy places is among them or among `holyKnown`.
  */
 export function faithsAt(

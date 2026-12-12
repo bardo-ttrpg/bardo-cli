@@ -1,4 +1,4 @@
-// Review m5-format #3: an entity file whose header does not parse for an unrelated reason must
+// an entity file whose header does not parse for an unrelated reason must
 // keep hiding what it hides: its path may hold the real name. recoverProtected reads the header
 // forgivingly; the party lens then redacts the name, in a path too.
 import fc from "fast-check";
@@ -97,7 +97,7 @@ describe("recoverProtected", () => {
   });
 });
 
-// Re-review m5-sec P3-1: the variants of a header that a person can write by hand and that the
+// the variants of a header that a person can write by hand and that the
 // parser refuses, while the name is still plainly there to read.
 const indented = (text: string, keepFences = false) =>
   text

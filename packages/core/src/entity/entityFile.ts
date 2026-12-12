@@ -736,11 +736,19 @@ export const folderFor = (kind: EntityKind) => folders[kind];
  * factions/ is where the factions module keeps its factions, and a campaign from before it may
  * hold a folder of its own there, which Bardo never read. Only a faction's file there reads as an
  * entity: one that does not parse, has no header, is another kind's, or has an id another file
- * holds is skipped (check names it), so a file there never fails a command (review m11 P3-1).
+ * holds is skipped (check names it), so a file there never fails a command.
  * The other folders are read first, so they keep an id a file here shares.
  */
 export const SHARED_FOLDER = "factions";
 export const ENTITY_FOLDERS = Object.values(folders);
+export const directFileIn = (path: string, folders: readonly string[]) => {
+  const slash = path.lastIndexOf("/");
+  return (
+    slash > 0 && path.endsWith(".md") && folders.includes(path.slice(0, slash))
+  );
+};
+export const isEntityPath = (path: string) =>
+  directFileIn(path, ENTITY_FOLDERS);
 export const kindForFolder = (folder: string): EntityKind | undefined =>
   ENTITY_KINDS.find((k) => folders[k] === folder);
 

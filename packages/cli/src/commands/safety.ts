@@ -154,9 +154,10 @@ export const pause = Command.make(
     run(
       Effect.gen(function* () {
         const store = yield* open;
-        const { events } = yield* store.setupWorld;
         const r = yield* store.commit(() =>
-          decidePause({ reason: opt(input.reason) }, events),
+          Effect.map(store.logs, ({ events }) =>
+            decidePause({ reason: opt(input.reason) }, events.lines),
+          ),
         );
         if ("noop" in r)
           return {
@@ -179,8 +180,9 @@ export const resume = Command.make("resume", {}, () =>
   run(
     Effect.gen(function* () {
       const store = yield* open;
-      const { events } = yield* store.setupWorld;
-      const r = yield* store.commit(() => decideResume(events));
+      const r = yield* store.commit(() =>
+        Effect.map(store.logs, ({ events }) => decideResume(events.lines)),
+      );
       if ("noop" in r)
         return {
           command: "pause",

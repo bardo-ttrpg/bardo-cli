@@ -1,4 +1,4 @@
-// The m6-story review (Fable): the setup gate cannot be opened by editing files, setup allows
+// A review of the story module: the setup gate cannot be opened by editing files, setup allows
 // character creation and nothing more, learn --quest and deadlines behave, init refuses a planted
 // story/ folder, the one-open-main-quest invariant holds under any add/close/undo, and the quest
 // and setup commands survive a crash at every commit step.
@@ -574,7 +574,7 @@ describe("re-review P2-R1: the phase is mirrored in .bardo/state.json", () => {
     rmSync(zeroPath(dir));
     expect(await code(dir, "record", "x")).toBe("BAD_CAMPAIGN");
     expect(await code(dir, "setup", "done")).toBe("BAD_CAMPAIGN");
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     // check answers with its report, the state's refusal among its errors (#75)
     expect(c.json).toMatchObject({
       ok: false,

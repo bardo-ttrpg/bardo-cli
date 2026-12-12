@@ -145,7 +145,7 @@ export function decideCreate(
       id: input.id,
       at: input.at,
       text: input.text,
-      facts: Object.entries(facts).map(([k, v]) => `${k}=${String(v)}`),
+      typedFacts: facts,
       counters: Object.entries(rule.counters).map(([k, v]) => `${k}=${v}`),
     },
     world,

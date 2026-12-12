@@ -105,7 +105,7 @@ export function spendSupplies(input: {
   const rule = input.rule;
   if (rule === null) return none;
   const stock = input.standing.get(rule.stock);
-  // the supplies are the party's: a journey no party character goes on spends none (review m14 P3-7)
+  // the supplies are the party's: a journey no party character goes on spends none
   if (!stock || ![...input.movers].some((m) => input.party.includes(m)))
     return none;
   const named = input.name?.(stock.header.id) ?? stock.header.name;

@@ -161,7 +161,7 @@ const asRule = (check: Rule, a: ActivityRule, periods: number): Rule => ({
           ]
         : [],
     ),
-    ...a.results,
+    ...Array.from({ length: periods }, () => a.results).flat(),
   ],
 });
 
@@ -221,10 +221,10 @@ export function decideDowntime(
       `Its bands: ${[...bands].join(", ") || "none"}.`,
     );
   const engine0 = engineOf(ctx);
-  // downtime is time away from a fight: refused while the party's views show one (m10-fixes-8's
-  // rule, as roundsRefusal reads it) or one of its own doers is in it; a fight the party does
-  // not see runs on as time passes, as under time advance, and never decides the reply (review
-  // m15 NONINTERFERENCE_RUNS=40: any running fight was refused, which told of a far one)
+  // downtime is time away from a fight: refused while the party's views show one (the rule
+  // roundsRefusal reads) or one of its own doers is in it; a fight the party does not see runs on
+  // as time passes, as under time advance, and never decides the reply (a noninterference run once
+  // found any running fight refused, which told of a far one)
   const fight = engine0.fight;
   const standing = fight
     ? standingAt(world.entities, world.calendar, engine0.clock)
@@ -293,7 +293,7 @@ export function decideDowntime(
     const self = entities.get(d0.header.id) ?? d0;
     const stats0 = statsOf(names, self);
     if (isRefusal(stats0)) return stats0;
-    // every period's cost, paid from what there is now; every band's results, once
+    // every period's cost, paid from what there is now; every band's results, every period
     const all = effectsRefusal(
       asRule(check, a, periods),
       self,
