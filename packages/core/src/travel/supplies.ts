@@ -1,3 +1,4 @@
+import { own } from "../entity/entityFile.ts";
 import type { Warning } from "../errors.ts";
 import type { SuppliesRule } from "../rules/supplies.ts";
 import { carrierOf } from "../world/perception.ts";
@@ -61,7 +62,7 @@ export const daysLeft = (
 ) =>
   Math.min(
     ...rule.spend.map((s) => {
-      const v = counters[s.counter];
+      const v = own(counters, s.counter);
       return typeof v === "number" ? Math.floor(Math.max(0, v) / s.n) : 0;
     }),
   );
@@ -77,7 +78,7 @@ export function lowWarning(
   return left < rule.low
     ? warning(
         "SUPPLIES_LOW",
-        `${name}'s supplies are low: ${rule.spend.map((s) => `${s.counter} ${counters[s.counter] ?? 0}`).join(", ")}, ${left} day(s) of travel left.`,
+        `${name}'s supplies are low: ${rule.spend.map((s) => `${s.counter} ${own(counters, s.counter) ?? 0}`).join(", ")}, ${left} day(s) of travel left.`,
         party,
       )
     : null;
@@ -130,7 +131,7 @@ export function spendSupplies(input: {
       ],
     };
   const counters = rule.spend.map((s) => {
-    const was = stock.header.counters[s.counter];
+    const was = own(stock.header.counters, s.counter);
     const before = typeof was === "number" ? was : 0;
     const need = s.n * days.length;
     const after = Math.max(0, before - need);

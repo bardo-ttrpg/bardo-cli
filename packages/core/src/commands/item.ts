@@ -2,6 +2,7 @@ import { madeId, slugify, splitId } from "../campaign/path.ts";
 import { type Currency, moneyText } from "../economy/currency.ts";
 import {
   type EntityHeader,
+  isPerson,
   MAX_ENTITIES,
   serializeEntityFile,
 } from "../entity/entityFile.ts";
@@ -162,8 +163,7 @@ export function decideItemRoll(
   const where = world.entities.get(whereId);
   if (!where)
     return refuse("UNKNOWN_ENTITY", `Nothing has the id “${whereId}”.`);
-  const person =
-    where.header.kind === "character" || where.header.kind === "npc";
+  const person = isPerson(where);
   if (input.to !== null ? !person : where.header.kind !== "place")
     return refuse(
       "BAD_LOCATION",

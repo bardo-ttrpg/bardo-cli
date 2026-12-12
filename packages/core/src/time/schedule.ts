@@ -1,4 +1,5 @@
 import type { CampaignConfig } from "../campaign/config.ts";
+import { isPerson } from "../entity/entityFile.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import {
   type Claim,
@@ -209,9 +210,6 @@ export interface Fired {
   readonly place: string | null;
   readonly witnesses: readonly string[];
 }
-
-const isPerson = (e: Entity) =>
-  e.header.kind === "character" || e.header.kind === "npc";
 
 /**
  * The witnesses of a consequence firing at `minute`: nobody for a GM-only one; else everyone

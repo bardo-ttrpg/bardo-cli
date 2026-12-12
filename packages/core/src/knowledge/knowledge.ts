@@ -1,4 +1,4 @@
-import { elementAt, groupAt, isMember } from "../guards.ts";
+import { elementAt, groupAt, isMember, parseNat } from "../guards.ts";
 import { hmacSha256Hex, sha256Hex } from "../hash.ts";
 import { gmOnlyLines } from "../secrets.ts";
 import {
@@ -267,8 +267,8 @@ function parseClaimLine(line: string, holder: string): Claim | null {
   const mode = tokens[1];
   const evTok = tokens[2];
   if (!isMember(MODES, mode)) return null;
-  if (!evTok || !/^ev:\d{1,15}$/.test(evTok)) return null;
-  const at = Number(evTok.slice(3));
+  const at = evTok?.startsWith("ev:") ? parseNat(evTok.slice(3)) : null;
+  if (at === null) return null;
   let time: number | undefined;
   let about: Ref = { kind: "event", id: eventId(at) };
   let source: SourceRef = { kind: "event", ref: eventId(at) };
@@ -287,8 +287,9 @@ function parseClaimLine(line: string, holder: string): Claim | null {
     seen.add(key);
     const val = tok.slice(key.length + 1);
     if (key === "t") {
-      if (!/^\d{1,15}$/.test(val)) return null;
-      time = Number(val);
+      const t = parseNat(val);
+      if (t === null) return null;
+      time = t;
     } else if (key === "about") {
       const [k, ...rest] = val.split(":");
       const refId = rest.join(":");
@@ -308,8 +309,9 @@ function parseClaimLine(line: string, holder: string): Claim | null {
       if (!isMember(SOURCES, k)) return null;
       source = { kind: k, ref: rest.join(":") };
     } else if (key === "rev") {
-      if (!/^\d{1,15}$/.test(val)) return null;
-      sourceRevision = Number(val);
+      const rev = parseNat(val);
+      if (rev === null) return null;
+      sourceRevision = rev;
     } else if (tok === "distrusted" || tok === "forgotten") {
       if (seen.has("state")) return null;
       seen.add("state");

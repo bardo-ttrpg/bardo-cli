@@ -1,3 +1,4 @@
+import { own } from "../entity/entityFile.ts";
 import type { Fight } from "../state.ts";
 import type { Entity } from "../world.ts";
 import { currentOf, standingSide } from "./tracker.ts";
@@ -26,6 +27,8 @@ export type FightStatus = ReturnType<typeof fightStatus>;
 export const secretStats = (e: Entity | null | undefined): string[] =>
   e
     ? Object.keys(e.header.secret).filter(
-        (k) => typeof (e.header.facts[k] ?? e.header.counters[k]) === "number",
+        (k) =>
+          typeof (own(e.header.facts, k) ?? own(e.header.counters, k)) ===
+          "number",
       )
     : [];

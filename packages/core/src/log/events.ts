@@ -1,5 +1,5 @@
 import type { RolledTerm } from "../dice/expr.ts";
-import { deepFreeze, isArrayOf, isRecord } from "../guards.ts";
+import { deepFreeze, isArrayOf, isNat, isRecord } from "../guards.ts";
 
 /** Set by the published build (packages/cli/tsdown.config.ts). */
 declare const BARDO_PUBLISHED: true | undefined;
@@ -79,7 +79,6 @@ export type DiceLine = RollLine | VoidLine;
 
 const isObj = isRecord;
 const isInt = (x: unknown): x is number => Number.isSafeInteger(x);
-const isNat = (x: unknown): x is number => isInt(x) && x >= 0;
 
 /**
  * The largest event number Bardo stores: far beyond any campaign (a thousand events a day for

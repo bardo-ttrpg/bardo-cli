@@ -210,7 +210,7 @@ const text = (t: string, isError = false) => ({
  * that can open the campaign's files, and here it cannot (#72).
  */
 export const GUIDE_HERE =
-  "Through this server you cannot open, read, write or edit the campaign's files: skip what the guide says about doing so by hand (`bardo.json`, `AGENTS.md` and its `## Your notes`, files in `rules/`), and leave out `--campaign`. Use `bardo` commands for everything; where no command does it, ask the player to make that change in the campaign folder.\n\n";
+  "Through this server you cannot open, read, write or edit the campaign's files: skip what the guide says about doing so by hand (`bardo.json`, `AGENTS.md` and its `## Your notes`, files in `rules/` such as `rules/world/pack.json` and `rules/world/calendar.md`, files in `tables/`), and leave out `--campaign`. Use `bardo` commands for everything; where no command does it, ask the player to make that change in the campaign folder.\n\n";
 
 /**
  * What the model reads after a refusal that asks for a change by hand (`BAD_FILE`'s "Fix it by

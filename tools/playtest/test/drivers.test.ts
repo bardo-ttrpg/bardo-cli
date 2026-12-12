@@ -134,7 +134,7 @@ describe("claude", () => {
 });
 
 describe("opencode", () => {
-  it("turn 1: run -m <free model> --format json --dir <dir> <line>; later turns add -s <id>", () => {
+  it("turn 1: run -m <free model> --format json <line> in the campaign; later turns add -s <id>", () => {
     const m = "opencode/hy4-flash-free";
     expect(opencodeInvocation(ctx({ model: m })).args).toEqual([
       "run",
@@ -142,10 +142,10 @@ describe("opencode", () => {
       m,
       "--format",
       "json",
-      "--dir",
-      `${RUN}/campaign`,
       "Let's play. Where are we?",
     ]);
+    // OpenCode 2 has no --dir: it plays in the folder it runs in
+    expect(opencodeInvocation(ctx({ model: m })).cwd).toBe(`${RUN}/campaign`);
     const a = opencodeInvocation(
       ctx({ turn: 3, model: m, sessionId: "ses_1" }),
     ).args;

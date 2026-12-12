@@ -1,5 +1,6 @@
 import type { CampaignConfig } from "../campaign/config.ts";
 import type { Scalar } from "../entity/entityFile.ts";
+import { isPerson } from "../entity/entityFile.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import type { Seen } from "../knowledge/beliefs.ts";
 import {
@@ -44,9 +45,6 @@ import {
   type Knowledge,
   saltOf,
 } from "../world.ts";
-
-const isPerson = (e: Entity | undefined) =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 
 export interface TellInput {
   readonly teller: string;

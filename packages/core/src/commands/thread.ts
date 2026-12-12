@@ -1,5 +1,6 @@
 import {
   type EntityKind,
+  isPerson,
   mayBeUnread,
   type Unread,
 } from "../entity/entityFile.ts";
@@ -49,9 +50,6 @@ const textRefusal = (what: string) =>
     "BAD_TEXT",
     `${what} must be one line of up to ${MAX_STORY_TEXT} characters, without control characters or HTML comment markers, not starting with #.`,
   );
-
-const isPerson = (e: Entity | undefined) =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 
 const unknownThread = (id: string) =>
   refuse(

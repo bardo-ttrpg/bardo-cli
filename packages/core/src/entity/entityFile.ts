@@ -1,5 +1,5 @@
 import { isValidId } from "../campaign/path.ts";
-import { groupAt, isMember, isStringArray } from "../guards.ts";
+import { groupAt, ID_SOURCE, isMember, isStringArray } from "../guards.ts";
 import {
   ATTITUDES,
   isAttitude,
@@ -127,6 +127,24 @@ export const isHeaderField = (key: string) => HEADER_FIELD_NAMES.has(key);
 /** The kinds that have a profile (profile.ts). */
 export const hasProfile = (kind: EntityKind) =>
   kind === "character" || kind === "npc" || kind === "faction";
+
+/** Whether a kind is someone: a character or an NPC (a faction is not, though it holds bonds). */
+export const isPersonKind = (kind: EntityKind) =>
+  kind === "character" || kind === "npc";
+
+type Headed = { readonly header: { readonly kind: EntityKind } };
+/** Whether an entity is a person. Given what may be missing, it also says the entity is there. */
+export function isPerson(e: Headed): boolean;
+export function isPerson<E extends Headed>(e: E | undefined): e is E;
+export function isPerson(e: Headed | undefined) {
+  return e !== undefined && isPersonKind(e.header.kind);
+}
+
+/** The value an object holds under `key` itself, never one it inherits (`constructor`). */
+export const own = <T>(
+  o: Readonly<Record<string, T>>,
+  key: string,
+): T | undefined => (Object.hasOwn(o, key) ? o[key] : undefined);
 
 export const validKey = (key: string) => /^[a-z][a-z0-9_.-]{0,79}$/.test(key);
 const bare = /^[a-z][a-z0-9_.-]{0,79}$/;
@@ -313,7 +331,7 @@ export function parseEntityFile(text: string): {
       continue;
     }
     if (block === "routine" && rawLine.startsWith("  ")) {
-      const home = /^ {2}home: ([a-z][a-z0-9_-]{0,63})\s*$/.exec(rawLine);
+      const home = new RegExp(`^ {2}home: (${ID_SOURCE})\\s*$`).exec(rawLine);
       if (home) {
         if (routineHome !== null)
           fail("DUPLICATE_KEY", "The routine names its home twice.", line);
@@ -364,7 +382,8 @@ export function parseEntityFile(text: string): {
       const key = (m[1] ?? "").trim();
       if (!validKey(key)) fail("BAD_KEY", "A key is not a valid name.", line);
       const target = header[block];
-      if (key in target) fail("DUPLICATE_KEY", "A key appears twice.", line);
+      if (Object.hasOwn(target, key))
+        fail("DUPLICATE_KEY", "A key appears twice.", line);
       const value = scalar(m[2] ?? "", line);
       if (block === "secret" && typeof value === "string" && hasControl(value))
         refuseInvisible("A secret: value", line);
