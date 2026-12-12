@@ -62,6 +62,7 @@ import fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
 import { bardoInAfter, cleanup, copyExample, lines } from "../helpers.ts";
 import { SLOW } from "../slow.ts";
+import { type Bounds, bounded } from "./bounded.ts";
 import { dice } from "./dice.ts";
 import { recordTally, type TallyName, tallyFolder } from "./tallies.ts";
 
@@ -3860,10 +3861,11 @@ const playPart = (
   p: Part,
   random: number,
   examples: readonly unknown[],
-  run: (numRuns: number) => Promise<void>,
+  run: (params: Bounds) => Promise<void>,
   perPlay: number,
 ) => {
   const plays = random + examples.length;
+  const timeout = budget(plays, perPlay);
   it.skipIf(plays === 0)(
     `${title} (property, part ${p.k + 1} of ${p.n})`,
     async () => {
@@ -3874,7 +3876,7 @@ const playPart = (
       unseenTally.tried = unseenTally.took = unseenTally.fights = 0;
       unseenTally.rounds = unseenTally.walkIns = unseenTally.replies = 0;
       // fast-check counts the examples among numRuns: every pinned play runs, then the random ones
-      await run(plays);
+      await run(bounded(plays, timeout));
       expect(sights.read).toBeGreaterThan(0);
       recordTally(property, p, {
         ...tally,
@@ -3883,7 +3885,7 @@ const playPart = (
         ran: [...ranKinds],
       });
     },
-    budget(plays, perPlay),
+    timeout,
   );
 };
 
@@ -3899,7 +3901,7 @@ export const gmPart = (mixed: boolean, p: Part) =>
       p,
       share(mixed ? Math.ceil(RUNS / 2) : RUNS, p),
       examples,
-      (numRuns) => fc.assert(property(mixed), { numRuns, examples }),
+      (params) => fc.assert(property(mixed), { ...params, examples }),
       PLAY_MS,
     );
   });
@@ -3913,8 +3915,11 @@ export const unseenPart = (p: Part) =>
       p,
       share(RUNS, p),
       examples,
-      (numRuns) =>
-        fc.assert(unseenProperty(), { numRuns, examples: examples as never }),
+      (params) =>
+        fc.assert(unseenProperty(), {
+          ...params,
+          examples: examples as never,
+        }),
       UNSEEN_PLAY_MS,
     );
   });
@@ -3928,14 +3933,14 @@ export const directPart = (twins: "gm" | "unseen", p: Part) =>
   describe("twins give every viewer the same sights (direct noninterference)", () => {
     const gm = slice(EXAMPLES, p);
     const unseen = unseenExamples(p);
-    const run = async (numRuns: number) => {
+    const run = async (params: Bounds) => {
       sights.views = false;
       try {
         if (twins === "gm")
-          await fc.assert(property(true), { numRuns, examples: gm });
+          await fc.assert(property(true), { ...params, examples: gm });
         else
           await fc.assert(unseenProperty(), {
-            numRuns,
+            ...params,
             examples: unseen as never,
           });
       } finally {
