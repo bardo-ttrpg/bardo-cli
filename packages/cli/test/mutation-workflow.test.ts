@@ -92,9 +92,9 @@ const PENDING = [
 
 const jobs = [
   ...WORKFLOW.matchAll(
-    /^ {10}- file: (\S+)\n {12}mutate: (\S+)\n {12}name: (\S+)$/gm,
+    /^ {10}- name: (\S+)\n {12}file: (\S+)\n {12}mutate: (\S+)$/gm,
   ),
-].map(([, file = "", mutate = "", name = ""]) => ({ file, mutate, name }));
+].map(([, name = "", file = "", mutate = ""]) => ({ file, mutate, name }));
 
 describe("the mutation workflow", () => {
   it("runs on a schedule and by hand, never on a pull request or push", () => {
@@ -153,6 +153,11 @@ describe("the mutation workflow", () => {
     expect([...new Set(jobs.map((j) => j.file))].sort()).toEqual(
       [...STRYKER.mutate].sort(),
     );
+  });
+
+  it("lists every job name on the matrix axis, which the only input excludes from", () => {
+    const axis = WORKFLOW.match(/^ {8}name: \[(.*)\]$/m)?.[1]?.split(", ");
+    expect(axis).toEqual(jobs.map((j) => j.name));
   });
 
   it("runs by hand one job or a list of them, and the schedule runs all", () => {

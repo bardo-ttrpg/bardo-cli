@@ -43,7 +43,7 @@ jobs:
         run: |
           node -e '
             const fs = require("node:fs");
-            const names = [...fs.readFileSync(".github/workflows/mutation.yml", "utf8").matchAll(/^ {12}name: (\S+)$/gm)].map((m) => m[1]);
+            const names = fs.readFileSync(".github/workflows/mutation.yml", "utf8").match(/^ {8}name: \[(.*)\]$/m)[1].split(",").map((n) => n.trim());
             const only = (process.env.ONLY ?? "").split(",").map((n) => n.trim()).filter(Boolean);
             const unknown = only.filter((n) => !names.includes(n));
             if (unknown.length > 0) throw new Error("no job named " + unknown.join(", ") + "; the names are " + names.join(", "));
@@ -58,34 +58,35 @@ jobs:
       fail-fast: false
       matrix:
         exclude: ${{ fromJSON(needs.plan.outputs.exclude) }}
+        name: [lens, secrets, boundary, store-1, store-2, journal, guideSync, lock, recovery]
         include:
-          - file: packages/core/src/views/lens.ts
+          - name: lens
+            file: packages/core/src/views/lens.ts
             mutate: packages/core/src/views/lens.ts
-            name: lens
-          - file: packages/core/src/secrets.ts
+          - name: secrets
+            file: packages/core/src/secrets.ts
             mutate: packages/core/src/secrets.ts
-            name: secrets
-          - file: packages/cli/src/boundary.ts
+          - name: boundary
+            file: packages/cli/src/boundary.ts
             mutate: packages/cli/src/boundary.ts
-            name: boundary
-          - file: packages/cli/src/store.ts
+          - name: store-1
+            file: packages/cli/src/store.ts
             mutate: packages/cli/src/store.ts:1-1243
-            name: store-1
-          - file: packages/cli/src/store.ts
+          - name: store-2
+            file: packages/cli/src/store.ts
             mutate: packages/cli/src/store.ts:1244-99999
-            name: store-2
-          - file: packages/cli/src/journal.ts
+          - name: journal
+            file: packages/cli/src/journal.ts
             mutate: packages/cli/src/journal.ts
-            name: journal
-          - file: packages/cli/src/guideSync.ts
+          - name: guideSync
+            file: packages/cli/src/guideSync.ts
             mutate: packages/cli/src/guideSync.ts
-            name: guideSync
-          - file: packages/cli/src/lock.ts
+          - name: lock
+            file: packages/cli/src/lock.ts
             mutate: packages/cli/src/lock.ts
-            name: lock
-          - file: packages/cli/src/recovery.ts
+          - name: recovery
+            file: packages/cli/src/recovery.ts
             mutate: packages/cli/src/recovery.ts
-            name: recovery
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
