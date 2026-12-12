@@ -116,6 +116,19 @@
       }
     },
     {
+      "includes": ["packages/cli/src/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": {
+              "level": "error",
+              "options": {}
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/cli/src/commands/**"],
       "linter": {
         "rules": {

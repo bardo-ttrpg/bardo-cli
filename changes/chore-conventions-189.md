@@ -1,0 +1,3 @@
+### Changed
+
+- **Rules that rested on a sentence are now checked.** Biome refuses `console.*` in `packages/cli/src`, and a test refuses writes to stdout or stderr outside `output.ts` and `main.ts`; a test refuses a core file that imports `commands/` at any depth; `pnpm add` saves exact versions, `npm install` refuses to run, and a test fails on a version range or a foreign lockfile; `pnpm typecheck` also checks the `tools/*.ts` scripts; and CI fails a pull request that edits `## [Unreleased]` in `CHANGELOG.md` unless its description holds `CHANGELOG-CORRECTION: <what was wrong>`. The guard tests for the output gate, core purity, the commands leaf rule and the player-view boundary now name the remedy when they fail.
