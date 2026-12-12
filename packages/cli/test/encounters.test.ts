@@ -192,7 +192,7 @@ describe("encounter tables", () => {
       join(dir, "tables/bad.md"),
       "---\nbardo: table\nid: bad\nname: Bad\nchance: 90\n---\n- a\n- b\n",
     );
-    const check = await bardoIn(dir, "check", "--json");
+    const check = await bardoIn(dir, "check", "--gm", "--json");
     expect(JSON.stringify(check.json)).toContain("chance: is a whole percent");
   });
 

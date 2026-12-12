@@ -140,7 +140,7 @@ describe("hidden names the campaign also uses (issue #66)", () => {
     ]);
     // the party's check names neither file: that would tell two disguises share a name
     const party = (await ok(dir, "check", "--json")).stdout;
-    expect(party).toContain('"code":"HIDDEN_NAME"');
+    expect(party).not.toContain("HIDDEN_NAME");
     expect(party).not.toMatch(/HIDDEN_NAME_|beggar|pilgrim/);
   });
   it("Mara Vell: each word written as a name is hidden, and a recap naming one is refused", async () => {

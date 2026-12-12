@@ -130,7 +130,7 @@ export function recapChecker(
 
 /**
  * What the check reads, from what the party view sees and what only the GM does. `known` is the
- * entities the party knows of (knownEntities).
+ * entities the party knows of (knownSets).
  */
 export function recapSources(
   world: {

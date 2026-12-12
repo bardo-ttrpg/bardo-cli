@@ -70,7 +70,7 @@ async function planted(): Promise<string> {
     join(dir, "places/silverbriar.md"),
     '---\nbardo: place\nid: silverbriar\nname: "Silverbriar"\nshown_as: "a nameless crossing"\nexits:\n  - ford: 2\n---\n\nA river crossing.\n\n## GM only\n\nA smugglers\' cache.\n',
   );
-  const r = await bardoIn(dir, "check", "--accept");
+  const r = await bardoIn(dir, "check", "--accept", "--gm");
   expect(r.code, r.stdout + r.stderr).toBe(0);
   return dir;
 }

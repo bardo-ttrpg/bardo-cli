@@ -123,6 +123,31 @@ describe("bardo setup", () => {
       },
     });
   });
+  it("the party question prints --players and says it counts people; --all shows the same; the answer works without it", async () => {
+    const dir = await fresh();
+    const form = "--players <n>";
+    const people = "counts the people who play";
+    for (const id of SETUP_QUESTIONS.map((q) => q.id)) {
+      if (id === "party") break;
+      await bardoIn(
+        dir,
+        "setup",
+        "answer",
+        id,
+        id === "modules" ? "none" : "x",
+      );
+    }
+    const r = await bardoIn(dir, "setup");
+    expect(r.stdout).toContain("Next question: party");
+    expect(r.stdout).toContain(form);
+    expect(r.stdout).toContain(people);
+    const all = await bardoIn(dir, "setup", "--all");
+    expect(all.stdout).toContain(form);
+    expect(all.stdout).toContain(people);
+    expect(
+      (await bardoIn(dir, "setup", "answer", "party", "one friend")).code,
+    ).toBe(0);
+  });
   it("--all lists every question, its status and the answer", async () => {
     const dir = await fresh();
     await bardoIn(dir, "setup", "answer", "tone", "Cozy, with some danger.");

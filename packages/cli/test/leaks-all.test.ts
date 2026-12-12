@@ -987,7 +987,7 @@ describe("review r2 R6, R7: protocol words and booleans as secret values", () =>
       expect(Array.isArray(dataOf<{ events: unknown[] }>(h).events)).toBe(true);
       await ok(dir, "fight", "end");
       // Bardo cannot search output for a protocol word: check says so, as a warning.
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(c.code).toBe(0);
       expect(
         dataOf<{ warnings: { code: string; path?: string }[] }>(c).warnings,
@@ -1027,7 +1027,7 @@ describe("review r2 R6, R7: protocol words and booleans as secret values", () =>
       expect(JSON.stringify(list.json)).toMatch(/The bell rings false\./);
       const r = await ok(dir, "record", "The rumour is false.", "--json");
       expect(r.json?.data).toMatchObject({ gm: false });
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(
         dataOf<{ warnings: { code: string }[] }>(c).warnings.map((w) => w.code),
       ).toContain("SECRET_NOT_HIDEABLE");
@@ -1164,7 +1164,7 @@ describe("review r2 R2: a disguise name never holds another hidden name", () => 
     expect(
       (await bardoIn(dir, "add", "npc", "Marrow", "--at", "lantern-inn")).code,
     ).toBe(0);
-    const c = await bardoIn(chain(2), "check", "--json");
+    const c = await bardoIn(chain(2), "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(
       dataOf<{ errors: { code: string; path?: string }[] }>(c).errors,
@@ -1340,9 +1340,7 @@ describe("review r3 F2: check protects the names of every header that parses", (
     const outs = await collect(dir, [["check"]]);
     expect(leaked(outs, [/vesper/i, /ravenmark/i])).toEqual([]);
     const all = outs.map((o) => o.out).join("\n");
-    expect(all).toMatch(/DUPLICATE_ID/);
-    // a file name holds the name in lower case: [hidden], not the disguise (issue #66)
-    expect(all).toMatch(/npcs\/\[hidden\]\.md/);
+    expect(all).not.toMatch(/DUPLICATE_ID|npcs\//);
   });
 });
 
@@ -1589,7 +1587,7 @@ describe("review r3 F5, issue #67: a secret number in campaign prose shows, and 
   };
   it("scene shows it, and check warns SECRET_NOT_HIDEABLE rather than claim it is hidden", async () => {
     const dir = await vault();
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const codes = dataOf<{ warnings: { code: string }[] }>(c).warnings.map(
       (x) => x.code,
     );
@@ -1796,7 +1794,7 @@ describe("review r4 F2: invisible characters in protected metadata are refused a
   ] as const)
     it(`check names the field, and no view prints it (${JSON.stringify(name)}, ${JSON.stringify(secret)})`, async () => {
       const dir = metadata(name, secret);
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(c.code).toBe(2);
       const errors = (
         c.json as {

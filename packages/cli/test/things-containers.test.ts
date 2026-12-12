@@ -106,7 +106,7 @@ describe("containers", () => {
         "at: rope",
       ),
     );
-    const bad = await bardoIn(dir, "check", "--json");
+    const bad = await bardoIn(dir, "check", "--gm", "--json");
     expect(bad.stdout).toContain("BAD_LOCATION");
     expect(bad.stdout).toContain("no container");
   });

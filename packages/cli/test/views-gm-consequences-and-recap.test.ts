@@ -466,7 +466,7 @@ describe("SECRET_NOW_UNHIDEABLE only for words main could hide", () => {
         `s=${value}`,
       );
     const w = (
-      (await ok(dir, "check")).data.warnings as {
+      (await ok(dir, "check", "--gm")).data.warnings as {
         code: string;
         path?: string;
       }[]

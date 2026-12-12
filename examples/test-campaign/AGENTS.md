@@ -1,5 +1,5 @@
 # Game Master guide: The Millbrook Bell
-<!-- bardo:guide v1 modules:world,calendar,combat sha256:c1ac7e22ce31e6b47676651e12c8c4df3652a67166759dfefbdf0a32fc10af94 -->
+<!-- bardo:guide v1 modules:world,calendar,combat sha256:c58ae871bbff60b4bf82dafe932caff8e977a16b4da5716bb9d803e4a8c0d55c -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -24,7 +24,7 @@ A new campaign starts in setup: until `bardo setup done`, Bardo refuses the comm
 5. Build the world and the characters from the answers (see "Building the world"), and add the main quest from the length-and-goal answer: `bardo quest add "<title>" --kind main --goal "<goal>"`.
 6. Run `bardo setup done`. While it refuses (`SETUP_INCOMPLETE`), do what it lists. Then open the game with the opening answer.
 
-Before you record the modules, limits or party answer, and before any roll for character creation, read `bardo guide session-zero`.
+Before any roll for character creation, read `bardo guide session-zero`.
 
 ## Safety
 

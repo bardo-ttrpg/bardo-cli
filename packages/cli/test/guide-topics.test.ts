@@ -163,4 +163,41 @@ describe("GEMINI.md", () => {
     });
     expect(readFileSync(join(dir, "GEMINI.md"), "utf8")).toBe("My own.\n");
   });
+  it("guide --write writes a missing CLAUDE.md as init does and keeps one that is there", async () => {
+    const dir = await fresh();
+    cleanup(join(dir, "CLAUDE.md"));
+    const wrote = await bardoIn(dir, "guide", "--write", "--json");
+    expect(wrote.json).toMatchObject({
+      ok: true,
+      data: { claudeWritten: true, geminiWritten: false },
+    });
+    expect(readFileSync(join(dir, "CLAUDE.md"), "utf8")).toBe("@AGENTS.md\n");
+    expect((await bardoIn(dir, "guide", "--write")).stdout).not.toContain(
+      "CLAUDE.md",
+    );
+    writeFileSync(join(dir, "CLAUDE.md"), "My own.\n");
+    expect(
+      (await bardoIn(dir, "guide", "--write", "--json")).json,
+    ).toMatchObject({ ok: true, data: { claudeWritten: false } });
+    expect(readFileSync(join(dir, "CLAUDE.md"), "utf8")).toBe("My own.\n");
+  });
+  it("check warns of each missing pointer file, never as an error, and guide --write clears it", async () => {
+    const dir = await fresh();
+    for (const file of ["CLAUDE.md", "GEMINI.md"]) {
+      cleanup(join(dir, file));
+      const r = await bardoIn(dir, "check", "--json");
+      const data = r.json?.data as {
+        errors: unknown[];
+        warnings: { code: string; path: string; message: string }[];
+      };
+      expect(data.errors).toEqual([]);
+      const w = data.warnings.filter((x) => x.code === "POINTER_MISSING");
+      expect(w.map((x) => x.path)).toEqual([file]);
+      expect(w[0]?.message).toContain("bardo guide --write");
+      expect(r.code).toBe(0);
+      await bardoIn(dir, "guide", "--write");
+      const after = await bardoIn(dir, "check", "--json");
+      expect(JSON.stringify(after.json)).not.toContain("POINTER_MISSING");
+    }
+  });
 });
