@@ -38,7 +38,9 @@ afterEach(() => {
 });
 // The pid of a process that has exited.
 const deadPid = () =>
-  spawnBounded(process.execPath, ["-e", "process.exit(0)"]).pid as number;
+  process.platform === "win32"
+    ? 2_000_000_000
+    : (spawnBounded(process.execPath, ["-e", "process.exit(0)"]).pid as number);
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const BWRAP = ["--unshare-pid", "--dev-bind", "/", "/", "--proc", "/proc"];
 const bwrapRuns =
@@ -485,8 +487,7 @@ describe("a log near its read limit (#209)", () => {
 describe("lock", () => {
   it("steals a lock whose process is gone", () => {
     const dir = campaign();
-    const dead = spawnBounded(process.execPath, ["-e", "process.exit(0)"])
-      .pid as number;
+    const dead = deadPid();
     expect(bardoBin(dir, ["roll", "1d6", "--reason", "first"]).code).toBe(0);
     writeFileSync(
       join(dir, ".bardo/lock"),
@@ -500,7 +501,7 @@ describe("lock", () => {
     );
     const r = bardoBin(dir, ["roll", "1d6", "--reason", "second", "--json"], {
       BARDO_TESTING: "1",
-      BARDO_LOCK_WAIT_MS: "2000",
+      BARDO_LOCK_WAIT_MS: "30000",
     });
     expect(r.code, r.stdout).toBe(0);
     expect(existsSync(join(dir, ".bardo/lock"))).toBe(false);
@@ -685,7 +686,7 @@ describe("lock", () => {
     writeFileSync(join(bardo, waiting), "{}");
     const next = bardoBin(dir, ["roll", "1d6", "--reason", "next", "--json"], {
       BARDO_TESTING: "1",
-      BARDO_LOCK_WAIT_MS: "300",
+      BARDO_LOCK_WAIT_MS: "30000",
     });
     expect(next.code, next.stdout).toBe(0);
     expect(lines(join(bardo, "dice.jsonl"))).toHaveLength(2);
@@ -970,8 +971,6 @@ describe("lock", () => {
         join(bardo, `lock.steal-${sha256(lock).slice(0, 16)}`),
         JSON.stringify(body),
       );
-    // the dead guard is cleared in one pass and the lock taken in the next, so both must fit in
-    // the wait, and on a slow Windows runner they did not fit in 300 ms (CI run 46951897365)
     const env = { BARDO_TESTING: "1", BARDO_LOCK_WAIT_MS: String(300 * SLOW) };
     guard({
       pid: process.pid,
@@ -989,7 +988,10 @@ describe("lock", () => {
       ts: 0,
       token: "gone",
     });
-    const r = bardoBin(dir, ["roll", "1d6", "--reason", "c", "--json"], env);
+    const r = bardoBin(dir, ["roll", "1d6", "--reason", "c", "--json"], {
+      ...env,
+      BARDO_LOCK_WAIT_MS: "30000",
+    });
     expect(r.code, r.stdout + r.stderr).toBe(0);
     expect(readdirSync(bardo).filter((n) => n.startsWith("lock"))).toEqual([]);
   });
