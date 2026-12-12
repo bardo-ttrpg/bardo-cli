@@ -1,7 +1,11 @@
-// Issue #206: one error code's line.
+// Issue #206: one error code's line, and the core without its hard rules.
 import { ERROR_CODES, MODULE_IDS } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { guideTopic } from "../src/templates/guide.ts";
+import {
+  agentsGuide,
+  guideTopic,
+  withoutHardRules,
+} from "../src/templates/guide.ts";
 import {
   bardoBin,
   cleanup,
@@ -69,5 +73,33 @@ describe("bardo guide errors <CODE>", () => {
     const other = bardoBin(dir, ["guide", "rolls", "PAUSED"]);
     expect(other.code).toBe(1);
     expect(other.stderr).toContain("bardo guide errors <CODE>");
+  });
+});
+
+describe("bardo guide --without-hard-rules", () => {
+  it("prints the core without its hard rules, and says so", () => {
+    const dir = example();
+    const full = bardoBin(dir, ["guide"]).stdout;
+    const r = bardoBin(dir, ["guide", "--without-hard-rules"]);
+    expect(r.code).toBe(0);
+    expect(full).toContain("## Hard rules");
+    expect(r.stdout).not.toContain("## Hard rules");
+    expect(r.stdout).not.toContain("Never invent a dice result");
+    expect(r.stdout).toContain("are left out here: you have them already");
+    for (const h of [...full.matchAll(/^## .+$/gm)].map((m) => m[0]))
+      if (h !== "## Hard rules") expect(r.stdout, h).toContain(h);
+    expect(r.stdout.trim()).toBe(withoutHardRules(full).trim());
+  });
+  it("leaves AGENTS.md, which is the full core, as it was", () => {
+    expect(agentsGuide("X", [])).toContain("## Hard rules");
+  });
+  it("goes with the core alone", () => {
+    const dir = example();
+    for (const args of [
+      ["guide", "rolls", "--without-hard-rules"],
+      ["guide", "--all", "--without-hard-rules"],
+      ["guide", "--write", "--without-hard-rules"],
+    ])
+      expect(bardoBin(dir, args).code, args.join(" ")).toBe(1);
   });
 });
