@@ -6,6 +6,7 @@ import {
   isValidId,
   MADE_ID,
   slugify,
+  slugifyUnspelled,
 } from "../campaign/path.ts";
 import {
   type EntityHeader,
@@ -167,7 +168,8 @@ function parseKeyed<V>(
     const raw = item.slice(eq + 1).trim();
     const bad = keyRefusal(key, what);
     if (bad) return bad;
-    if (key in out) return refuse("USAGE", `${what} “${key}” is given twice.`);
+    if (Object.hasOwn(out, key))
+      return refuse("USAGE", `${what} “${key}” is given twice.`);
     const value = parseValue(key, raw);
     if (isRefusal(value)) return value;
     out[key] = value;
@@ -342,6 +344,20 @@ export function decideAdd(
       `The id “${id}” is taken.`,
       "Pass --id <other-id>.",
     );
+  // an entity made before slugify spelled ø, þ and ß holds the name's old id: still the same name
+  const before = input.id === undefined ? slugifyUnspelled(input.name) : null;
+  if (
+    input.shownAs === undefined &&
+    before !== null &&
+    before !== id &&
+    (world.entities.has(before) ||
+      world.paths.has(`${folderFor(input.kind)}/${before}.md`))
+  )
+    return refuse(
+      "ID_TAKEN",
+      `The id “${before}” is taken.`,
+      "Pass --id <other-id>.",
+    );
   const path = `${folderFor(input.kind)}/${id}.md`;
   if (world.paths.has(path))
     return refuse(
@@ -436,7 +452,8 @@ export function decideAdd(
   for (const [key, value] of Object.entries(input.typedFacts ?? {})) {
     const bad = keyRefusal(key, "fact") ?? factRefusal(key, value);
     if (bad) return bad;
-    if (key in facts) return refuse("USAGE", `fact “${key}” is given twice.`);
+    if (Object.hasOwn(facts, key))
+      return refuse("USAGE", `fact “${key}” is given twice.`);
     facts[key] = value;
   }
   const counters = parseCounterAssignments(input.counters ?? [], "counter");

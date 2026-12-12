@@ -128,6 +128,12 @@ export const isHeaderField = (key: string) => HEADER_FIELD_NAMES.has(key);
 export const hasProfile = (kind: EntityKind) =>
   kind === "character" || kind === "npc" || kind === "faction";
 
+/** The value an object holds under `key` itself, never one it inherits (`constructor`). */
+export const own = <T>(
+  o: Readonly<Record<string, T>>,
+  key: string,
+): T | undefined => (Object.hasOwn(o, key) ? o[key] : undefined);
+
 export const validKey = (key: string) => /^[a-z][a-z0-9_.-]{0,79}$/.test(key);
 const bare = /^[a-z][a-z0-9_.-]{0,79}$/;
 const MAX_STRING = 500;
@@ -364,7 +370,8 @@ export function parseEntityFile(text: string): {
       const key = (m[1] ?? "").trim();
       if (!validKey(key)) fail("BAD_KEY", "A key is not a valid name.", line);
       const target = header[block];
-      if (key in target) fail("DUPLICATE_KEY", "A key appears twice.", line);
+      if (Object.hasOwn(target, key))
+        fail("DUPLICATE_KEY", "A key appears twice.", line);
       const value = scalar(m[2] ?? "", line);
       if (block === "secret" && typeof value === "string" && hasControl(value))
         refuseInvisible("A secret: value", line);

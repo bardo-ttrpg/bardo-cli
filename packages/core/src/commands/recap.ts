@@ -21,6 +21,7 @@ import { type RecapLeak, STOP } from "../safety/recapLeak.ts";
  * The refusal names what counted, so the agent can rewrite: it is the GM's, never the player's.
  */
 
+import { own } from "../entity/entityFile.ts";
 import { believedFacts, type Seen } from "../knowledge/beliefs.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
@@ -193,7 +194,7 @@ export function recapSources(
     const met = world.known.has(h.id);
     const believed = believedFacts(e, lens.viewers, world.facts, world.claims);
     for (const [k, v] of Object.entries(h.facts)) {
-      const b = believed[k];
+      const b = own(believed, k);
       if (met && b !== undefined) party.push(String(b));
       if (b === undefined || String(b) !== String(v)) terms.push(String(v));
     }

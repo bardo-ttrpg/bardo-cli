@@ -5,6 +5,7 @@ import {
   validateCurrencies,
 } from "../economy/currency.ts";
 import { MAX_ENCOUNTER_CHANCE } from "../encounters/conditions.ts";
+import { own } from "../entity/entityFile.ts";
 import { isMember, isRecord } from "../guards.ts";
 import { type PackSimulation, simulationIssues } from "../sim/tuning.ts";
 import { hasControl, utf8Length } from "../text.ts";
@@ -148,6 +149,10 @@ export interface TravelTuning {
   readonly fastest?: number;
   readonly slowest?: number;
 }
+
+/** The name of a people the pack lists under `id` itself (never an inherited key), or undefined. */
+export const peopleName = (pack: WorldPack, id: string) =>
+  pack.peoples === undefined ? undefined : own(pack.peoples, id)?.name;
 
 export const PACK_PATH = "rules/world/pack.json";
 export const PACK_VERSION = 1;

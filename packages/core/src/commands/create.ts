@@ -7,7 +7,7 @@
 
 import { parseExpr, rollExpr } from "../dice/expr.ts";
 import type { Scalar } from "../entity/entityFile.ts";
-import { serializeEntityFile } from "../entity/entityFile.ts";
+import { own, serializeEntityFile } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { type Beliefs, believedAt } from "../knowledge/beliefs.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
@@ -272,7 +272,7 @@ export function decidePlace(
     return refuse("USAGE", "Name where each value goes: --assign grit=12.");
   const now = new Map<string, number>();
   for (const s of rolled) {
-    const v = e.header.facts[s.name];
+    const v = own(e.header.facts, s.name);
     now.set(s.name, typeof v === "number" ? v : s.value);
   }
   for (const [k, v] of given) {
