@@ -629,6 +629,23 @@ describe("check's party view and entity files the party does not know", () => {
         },
       ],
     },
+    "a personal quest of a character outside the party (owner shade, owner absent, no quest)":
+      {
+        codes: ["QUEST_STALLED"],
+        variants: ["shade", "ghost", null].map((owner) => (dir: string) => {
+          put(
+            dir,
+            "characters/shade.md",
+            '---\nbardo: character\nid: shade\nname: "Shade"\nat: braesdaegard-aff5fa\n---\n',
+          );
+          if (owner !== null)
+            appendFileSync(
+              join(dir, "story/quests.md"),
+              `\n## Shade's fear\n<!-- quest:q5e1ab0c7f3d2 personal open made:1 moved:1 at:0 owner:${owner} -->\n`,
+            );
+          expect(bardoBin(dir, ["time", "advance", "8d"]).code).toBe(0);
+        }),
+      },
     "a broken visible rule and a hidden NPC named for a word of its message (Line, Haggle, none)":
       {
         codes: ["BAD_RULE"],

@@ -53,7 +53,9 @@ import {
   plan,
   profileWarnings,
   QUESTS_PATH,
+  type Quest,
   questIssues,
+  questVisible,
   refusedShown,
   SESSION_ZERO_PATH,
   SHARED_FOLDER,
@@ -757,6 +759,13 @@ const storyIssues = (
     const touched = stalls ?? lastTouches(events.lines, () => true);
     // the quests check could not read: their BAD_FILE is the one report of them
     const questsUnread = unread(QUESTS_PATH);
+    // a quest the party may not see (a personal one of someone else, a secret one it never learned
+    // of): the very rule the quest views follow, so the two cannot drift
+    const party = gm ? null : yield* checkPartyLens(store);
+    const unseen = (q: Quest) =>
+      party === null
+        ? q.kind !== "main" && q.kind !== "side"
+        : !questVisible(q, party.lens, party.claims as readonly Claim[]);
     const issues = (
       questsUnread
         ? []
@@ -770,6 +779,7 @@ const storyIssues = (
             config,
             entities: map,
             unread: unreadEntities,
+            unseen,
           })
     )
       .filter((i) => gm || !i.secret)

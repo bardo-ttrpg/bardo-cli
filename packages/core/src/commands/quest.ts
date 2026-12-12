@@ -711,6 +711,8 @@ export function questIssues(
     readonly entities: ReadonlyMap<string, Entity>;
     /** The entities check could not read: what may name one of them is no issue. */
     readonly unread?: Unread;
+    /** The quests a player view may not see (not questVisible): their issues are the GM's alone. */
+    readonly unseen?: (q: Quest) => boolean;
   },
 ): QuestIssue[] {
   const out: QuestIssue[] = [];
@@ -719,7 +721,7 @@ export function questIssues(
       code,
       message,
       path: QUESTS_PATH,
-      secret: q?.kind === "secret",
+      secret: q !== null && (q.kind === "secret" || world.unseen?.(q) === true),
     });
   const day = minutesPerDay(world.calendar);
   const mains = quests.filter((q) => q.kind === "main" && q.status === "open");
