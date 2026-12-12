@@ -10,6 +10,7 @@ import {
   isValidId,
 } from "../campaign/path.ts";
 import {
+  directFileIn,
   ENTITY_FOLDERS,
   EntityFileError,
   type EntityKind,
@@ -145,6 +146,12 @@ export interface CheckInput {
    * reads (playerView/rerolls.ts seenRerolls), `read` naming and redacting what the log holds as
    * the party's view does. Without it, a player's report flags none.
    */
+  /**
+   * A player's report: the ids of the entities the party knows. A file may name any other id (a
+   * place, a container, a holder): the party cannot tell whether it is absent, unread or hidden,
+   * so such a reference is never an error there, and no hidden header decides anything.
+   */
+  readonly partyKnown?: ReadonlySet<string>;
   readonly seen?: {
     readonly log: readonly SeenEvent[];
     readonly read: (text: string) => string;
@@ -182,13 +189,7 @@ export const TRACKED_FOLDERS = [
 
 /** Files whose content is game state, so a change Bardo did not make is a hand edit. */
 export const isTrackedPath = (path: string) =>
-  path === "bardo.json" ||
-  /^(characters|npcs|places|things|knowledge|sessions)\/[^/]+\.md$/.test(
-    path,
-  ) ||
-  /^rules\/(?:world\/)?[^/]+\.md$/.test(path) ||
-  /^tables\/[^/]+\.md$/.test(path) ||
-  /^story\/(?:threads\/|clues\/|sessions\/)?[^/]+\.md$/.test(path);
+  path === "bardo.json" || directFileIn(path, TRACKED_FOLDERS);
 
 const at = (text: string, re: RegExp) => {
   const i = text
@@ -421,10 +422,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
   const refusedEntities = unreadOf(refused, input.events.lines);
   for (const [id, kind] of refusedEntities.ids) unread.set(id, kind);
   const unreadAll: Unread = { ids: unread, folders: refusedEntities.folders };
+  /** An id a player's report does not know: nothing about it is read from the files. */
+  const aside = (id: string) =>
+    input.partyKnown !== undefined && !input.partyKnown.has(id);
   /** Whether an id no file names may be an entity of one of `kinds` check could not read. */
   const mayBe = (id: string, ...kinds: EntityKind[]) =>
     kindOf(id) === undefined &&
-    mayBeUnread(unreadAll, id, kinds.length ? kinds : undefined);
+    (aside(id) || mayBeUnread(unreadAll, id, kinds.length ? kinds : undefined));
   if (entities.size > MAX_ENTITIES)
     err(
       "TOO_MANY_ENTITIES",
@@ -432,7 +436,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
     );
   // an id whose file does not parse is of its folder's kind: what names it is no error of its own
   const kindOf = (id: string): EntityKind | undefined =>
-    entities.get(id)?.header.kind ?? unread.get(id);
+    aside(id) ? undefined : (entities.get(id)?.header.kind ?? unread.get(id));
+  /** The entity `id` for what lies on a chain of containers: none the party does not know. */
+  const holderOf = (id: string) => (aside(id) ? undefined : entities.get(id));
   // what tells a hidden name is also an ordinary word: the words of the campaign's text and log
   const clashOf = nameClashes(
     [...entities.values()].map((e) => e.header),
@@ -447,7 +453,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
       ...input.events.lines.map((l) => l.summary),
     ],
   );
-  let clashes = false;
   for (const e of entities.values()) {
     const h = e.header;
     if (h.at !== null) {
@@ -482,9 +487,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
       const seen = new Set([h.id]);
       let depth = 0;
       for (
-        let up = h.at === null ? undefined : entities.get(h.at);
+        let up = h.at === null ? undefined : holderOf(h.at);
         up?.header.kind === "thing";
-        up = up.header.at === null ? undefined : entities.get(up.header.at)
+        up = up.header.at === null ? undefined : holderOf(up.header.at)
       ) {
         if (seen.has(up.header.id)) {
           err(
@@ -598,7 +603,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
     // a party view never names the file: two disguises that share a name are one secret
     const clash = clashOf(h);
     if (clash && input.gm) warn(clash, NAME_CLASH_TEXT[clash], e.path);
-    else if (clash) clashes = true;
     if (idRevealsName(h))
       warn(
         "ID_REVEALS_NAME",
@@ -618,11 +622,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
         );
     }
   }
-  if (clashes)
-    warn(
-      "HIDDEN_NAME",
-      "A name an entity hides behind its shown_as is also an ordinary word of the campaign, another entity's name, or a name another entity hides behind too: player views may not tell them apart. bardo check --gm names the files.",
-    );
   if (config)
     for (const id of config.party) {
       const k = kindOf(id);
@@ -1086,13 +1085,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
   for (const n of input.events.bad)
     err(
       "BAD_LOG",
-      `Line ${n} of the event log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
+      `${input.gm === true ? `Line ${n}` : "A line"} of the event log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
       ".bardo/events.jsonl",
     );
   for (const n of input.dice.bad)
     err(
       "BAD_LOG",
-      `Line ${n} of the dice log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
+      `${input.gm === true ? `Line ${n}` : "A line"} of the dice log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
       ".bardo/dice.jsonl",
     );
   const seqs = input.events.lines.map((e) => e.seq);

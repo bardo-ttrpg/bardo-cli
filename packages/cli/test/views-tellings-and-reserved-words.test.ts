@@ -153,7 +153,7 @@ describe("the words Bardo reserves are the ones player views print", () => {
         hitMatched: "text ×1",
       }),
     );
-    const c = await ok(dir, "check");
+    const c = await ok(dir, "check", "--gm");
     const codes = (c.data.warnings as { code: string }[]).map((w) => w.code);
     expect(codes).toContain("SECRET_NOW_UNHIDEABLE");
     expect(JSON.stringify(c)).not.toMatch(/"record"/);

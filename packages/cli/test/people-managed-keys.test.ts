@@ -33,7 +33,7 @@ describe("keys Bardo manages", () => {
         "  wits: 2\n  progress: 2\n",
       ),
     );
-    const check = await bardoIn(dir, "check");
+    const check = await bardoIn(dir, "check", "--gm");
     expect(check.stdout).toContain(
       "error BAD_FILE: A fact uses the key “progress”, which Bardo manages: rename that fact.",
     );
@@ -84,7 +84,7 @@ describe("keys Bardo manages", () => {
       join(dir, "factions/key.md"),
       '---\nbardo: thing\nid: key\nname: "Key"\nat: square\n---\nA key.\n',
     );
-    const check = await bardoIn(dir, "check");
+    const check = await bardoIn(dir, "check", "--gm");
     expect(check.stdout).toContain("this is an NPC, so Bardo skips it");
     expect(check.stdout).toContain("this is a thing, so Bardo skips it");
     expect(check.stdout).not.toContain("a npc");

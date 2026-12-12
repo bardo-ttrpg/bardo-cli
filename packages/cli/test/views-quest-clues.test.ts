@@ -507,7 +507,7 @@ describe("check finds the hand edit of state.json that INTERNAL_STATE's hint sen
     const after = await stateWarnings(dir);
     expect(after).toHaveLength(1);
     expect(after[0]?.path).toBe(".bardo/state.json");
-    expect(after[0]?.message).toContain("after the last event");
+    expect(after[0]?.message).not.toContain("after the last event");
     await ok(dir, "time", "schedule", "A", "--in", "2h");
     const r = await bardoIn(
       dir,
@@ -525,10 +525,9 @@ describe("check finds the hand edit of state.json that INTERNAL_STATE's hint sen
     for (const view of [[], ["--gm"]]) {
       const w = await stateWarnings(dir, ...view);
       expect(w, view.join(" ")).toHaveLength(1);
-      // the party's view names no event number (#96)
-      expect(w[0]?.message).toMatch(
-        view.length === 0 ? /before an event/ : /before event \d+/,
-      );
+      // the party's view names no event number and no place in the log (#96)
+      if (view.length === 0) expect(w[0]?.message).not.toMatch(/before|after/);
+      else expect(w[0]?.message).toMatch(/before event \d+/);
     }
     expect(await text(dir, "check")).toContain("warning STATE_EDITED");
   });

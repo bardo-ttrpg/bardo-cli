@@ -10,25 +10,17 @@ import { exitsSeen, wayKnowledge } from "../world/ways.ts";
 import type { Entity } from "../world.ts";
 
 /**
- * The entities a player view knows of, by the rule scene and the sheets follow: the viewers
+ * `known`: the entities a player view knows of, by the rule scene and the sheets follow: the viewers
  * themselves and what they carry; where they stand now, the exits from there, and the people and
  * things there; whatever an event the view sees names (who, where, what, the places a viewer
  * left); what a claim one of them holds is about (a place, a name, a fact's owner); and `also`
  * (the people a thread or quest the view sees names). Built from what the view sees alone, so no
  * hidden event, GM claim or unmet entity adds to it. The GM view knows every entity.
- */
-export function knownEntities(
-  world: KnownWorld,
-  lens: Lens,
-): ReadonlySet<string> {
-  return knownness(world, lens).known;
-}
-
-/**
- * knownEntities, and `nameOnly`: the ones a player view knows by name alone, an exit from where a
- * viewer stands, or what a claim a viewer holds is about (a telling), that no viewer has been to,
- * seen there or knows otherwise. Scene shows its name (or the claim) and nothing else, and so does
- * a party search. Every one is also in `known`.
+ *
+ * `nameOnly`: the ones a player view knows by name alone, an exit from where a viewer stands, or
+ * what a claim a viewer holds is about (a telling), that no viewer has been to, seen there or knows
+ * otherwise. Scene shows its name (or the claim) and nothing else, and so does a party search.
+ * Every one is also in `known`.
  */
 export const knownSets = (
   world: KnownWorld,

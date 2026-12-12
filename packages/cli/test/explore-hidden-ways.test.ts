@@ -256,7 +256,9 @@ describe("hidden ways and secret places", () => {
         "s=trail",
       );
       const w = (
-        ((await ok(dir, "check", "--json")).json?.data ?? { warnings: [] }) as {
+        ((await ok(dir, "check", "--gm", "--json")).json?.data ?? {
+          warnings: [],
+        }) as {
           warnings: { code: string; path?: string }[];
         }
       ).warnings.filter((x) => x.path?.includes("guide"));

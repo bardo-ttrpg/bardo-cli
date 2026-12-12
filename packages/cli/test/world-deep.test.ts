@@ -292,7 +292,7 @@ describe("an older world", () => {
           "$1 way=wormhole\n",
         ),
       );
-      const r = bardoBin(dir, ["check", "--json"]).json as unknown as {
+      const r = bardoBin(dir, ["check", "--gm", "--json"]).json as unknown as {
         data: { warnings?: { code: string }[] };
         warnings?: { code: string }[];
       };

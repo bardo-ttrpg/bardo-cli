@@ -288,6 +288,8 @@ describe("durability and rarity", () => {
       "--secret",
       "grade=rare",
     );
-    expect((await ok(dir, "check")).stdout).toContain("SECRET_NOW_UNHIDEABLE");
+    expect((await ok(dir, "check", "--gm")).stdout).toContain(
+      "SECRET_NOW_UNHIDEABLE",
+    );
   });
 });

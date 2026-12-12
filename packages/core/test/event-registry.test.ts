@@ -55,7 +55,7 @@ const M14_WORDS =
 // The words M16 (the world moves on its own) added: its commands, the overrule mark, the world log.
 const M16_WORDS = "tick overrule overruled worldlog";
 // The words the guide topics (issue #9) added: compound keys of `bardo guide`.
-const GUIDE_TOPIC_WORDS = "guidetopic geminiwritten";
+const GUIDE_TOPIC_WORDS = "guidetopic claudewritten geminiwritten";
 // The words M17 (a deep world) added: each moon's phase in the date.
 const M17_WORLD_WORDS = "moons";
 

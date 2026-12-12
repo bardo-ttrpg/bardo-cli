@@ -247,7 +247,7 @@ describe("check --fix keeps the log's bytes (issue #73)", () => {
   it("keeps the other lines' bytes and archives a fragment cut inside a character as it was", async () => {
     const { dir, bytes, last, cut } = await invalidThenAccents();
     writeFileSync(events(dir), bytes.subarray(0, cut));
-    const r = await bardoIn(dir, "check", "--fix", "--json");
+    const r = await bardoIn(dir, "check", "--fix", "--gm", "--json");
     expect(r.json).toMatchObject({
       ok: true,
       data: { repaired: [{ line: 4 }] },
@@ -265,7 +265,7 @@ describe("check --fix keeps the log's bytes (issue #73)", () => {
       events(dir),
       Buffer.concat([bytes.subarray(0, last), fragment, bytes.subarray(last)]),
     );
-    const r = await bardoIn(dir, "check", "--fix", "--json");
+    const r = await bardoIn(dir, "check", "--fix", "--gm", "--json");
     expect(r.json).toMatchObject({
       ok: true,
       data: { repaired: [{ line: 4 }] },
@@ -295,7 +295,7 @@ describe("check --fix keeps the log's bytes (issue #73)", () => {
             const log = Buffer.from(bytes);
             log[bad] = 0xff;
             writeFileSync(events(dir), log.subarray(0, cut));
-            const r = await bardoIn(dir, "check", "--fix", "--json");
+            const r = await bardoIn(dir, "check", "--fix", "--gm", "--json");
             expect(r.json).toMatchObject({ ok: true });
             expect(kept(dir).equals(log.subarray(0, last))).toBe(true);
             expect(damaged(dir).equals(log.subarray(last, cut))).toBe(true);
