@@ -23,7 +23,7 @@ import {
 } from "./economy.ts";
 import { type Festival, festivalOn, nextFestival } from "./festivals.ts";
 import type { HistoryEvent } from "./history.ts";
-import type { WorldPack } from "./pack.ts";
+import { peopleName, type WorldPack } from "./pack.ts";
 import { eraIn, historyDate, historyText, realmReport } from "./realmView.ts";
 import {
   EVENT_WINDOWS,
@@ -484,7 +484,7 @@ export function gmReport(
     geo.find((p) => p.id === id)?.name ??
     w.atlas?.polities.find((p) => p.id === id)?.name ??
     w.atlas?.faiths.find((f) => f.id === id)?.name ??
-    w.pack.peoples?.[id]?.name ??
+    peopleName(w.pack, id) ??
     id;
   const regions = geo
     .filter((p) => p.kind === "region")

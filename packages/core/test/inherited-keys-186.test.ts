@@ -27,6 +27,7 @@ import type { SimWorld, Tick } from "../src/sim/tick.ts";
 import { defaultEngine } from "../src/state.ts";
 import { lowWarning } from "../src/travel/supplies.ts";
 import { makeLens } from "../src/views/lens.ts";
+import { peopleName } from "../src/world/pack.ts";
 import { DEFAULT_PACK } from "../src/world/packs.ts";
 import type { CommitContext, Entity } from "../src/world.ts";
 import { written } from "./helpers.ts";
@@ -436,5 +437,14 @@ describe("a key every plain object inherits is a key like any other (#186)", () 
         "Nothing w1-1 changed still stands as it left it.",
       );
     });
+  });
+});
+
+describe("a people a world pack names (#186)", () => {
+  it("is found by its own key alone, so an inherited one names no people", () => {
+    const pack = { peoples: { hill: { name: "Hill folk" } } } as never;
+    expect(peopleName(pack, "hill")).toBe("Hill folk");
+    for (const key of INHERITED)
+      expect(peopleName(pack, key), key).toBeUndefined();
   });
 });
