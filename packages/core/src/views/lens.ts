@@ -109,9 +109,12 @@ export interface Lens {
   readonly partyName: (entityId: string) => string | undefined;
 }
 
-/** A name in a --gm view, with what the party calls it beside it (Lens.partyName). */
+/**
+ * A name in a --gm view: what the party calls it first, the real name after it, marked as the GM's
+ * (Lens.partyName). A small model copies the first words it reads, so those are the safe ones.
+ */
 export const withShownAs = (name: string, shownAs: string | undefined) =>
-  shownAs === undefined ? name : `${name} (to the party: ${shownAs})`;
+  shownAs === undefined ? name : `${shownAs} (GM only, real name: ${name})`;
 
 /** Lens.partyName as a --gm view's data field beside the name: `{ shownAs }`, or {} for none. */
 export const shownAsOf = (lens: Lens, id: string) => {
