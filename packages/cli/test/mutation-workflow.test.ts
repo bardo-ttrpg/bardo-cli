@@ -90,11 +90,9 @@ const PENDING = [
   "packages/cli/src/store.ts:1244-99999",
 ];
 
-const jobs = [
-  ...WORKFLOW.matchAll(
-    /^ {10}- name: (\S+)\n {12}file: (\S+)\n {12}mutate: (\S+)$/gm,
-  ),
-].map(([, name = "", file = "", mutate = ""]) => ({ file, mutate, name }));
+const jobs: { name: string; file: string; mutate: string }[] = JSON.parse(
+  read("packages/cli/scripts/mutation-jobs.json"),
+);
 
 describe("the mutation workflow", () => {
   it("runs on a schedule and by hand, never on a pull request or push", () => {
@@ -155,19 +153,15 @@ describe("the mutation workflow", () => {
     );
   });
 
-  it("lists every job name on the matrix axis, which the only input excludes from", () => {
-    const axis = WORKFLOW.match(/^ {8}name: \[(.*)\]$/m)?.[1]?.split(", ");
-    expect(axis).toEqual(jobs.map((j) => j.name));
-  });
-
   it("runs by hand one job or a list of them, and the schedule runs all", () => {
     expect(WORKFLOW).toMatch(
       /workflow_dispatch:\n {4}inputs:\n {6}only:\n(?: {8}.+\n)*? {8}default: ""\n/,
     );
     expect(WORKFLOW).toMatch(/\n {2}mutate:\n {4}needs: plan\n/);
     expect(WORKFLOW).toContain(
-      "exclude: $" + "{{ fromJSON(needs.plan.outputs.exclude) }}",
+      "include: $" + "{{ fromJSON(needs.plan.outputs.matrix) }}",
     );
+    expect(WORKFLOW).toContain("mutation-jobs.json");
     expect(WORKFLOW).toContain("ONLY: $" + "{{ inputs.only }}");
     expect(WORKFLOW).not.toMatch(/if: .*matrix\./);
   });

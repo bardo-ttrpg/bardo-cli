@@ -5,7 +5,7 @@ name: Mutation floors
 # schedule and by hand, never on a pull request. vitest.mutation.config.ts runs only the test files
 # that exercise the file (packages/cli/scripts/mutation-tests.json), as #60 did: the whole suite
 # took longer than the dry run's limit. store.ts is two jobs, each the mutants in a range of its
-# lines, since the whole file passed the step's limit. A run by hand can take `only`: matrix names
+# lines, since the whole file passed the step's limit (the jobs are in mutation-jobs.json next to the floors). A run by hand can take `only`: matrix names
 # separated by commas, empty for all. --ignoreStatic skips module-level mutants, which
 # each re-run the whole suite (issue #60). Raise a floor when a change lifts a file's score.
 on:
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      exclude: ${{ steps.only.outputs.exclude }}
+      matrix: ${{ steps.only.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,12 +43,12 @@ jobs:
         run: |
           node -e '
             const fs = require("node:fs");
-            const names = fs.readFileSync(".github/workflows/mutation.yml", "utf8").match(/^ {8}name: \[(.*)\]$/m)[1].split(",").map((n) => n.trim());
+            const jobs = JSON.parse(fs.readFileSync("packages/cli/scripts/mutation-jobs.json", "utf8"));
             const only = (process.env.ONLY ?? "").split(",").map((n) => n.trim()).filter(Boolean);
-            const unknown = only.filter((n) => !names.includes(n));
-            if (unknown.length > 0) throw new Error("no job named " + unknown.join(", ") + "; the names are " + names.join(", "));
-            const exclude = only.length === 0 ? [] : names.filter((n) => !only.includes(n)).map((name) => ({ name }));
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, "exclude=" + JSON.stringify(exclude) + "\n");
+            const unknown = only.filter((n) => !jobs.some((j) => j.name === n));
+            if (unknown.length > 0) throw new Error("no job named " + unknown.join(", ") + "; the names are " + jobs.map((j) => j.name).join(", "));
+            const picked = only.length === 0 ? jobs : jobs.filter((j) => only.includes(j.name));
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "matrix=" + JSON.stringify(picked) + "\n");
           '
   mutate:
     needs: plan
@@ -57,36 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        exclude: ${{ fromJSON(needs.plan.outputs.exclude) }}
-        name: [lens, secrets, boundary, store-1, store-2, journal, guideSync, lock, recovery]
-        include:
-          - name: lens
-            file: packages/core/src/views/lens.ts
-            mutate: packages/core/src/views/lens.ts
-          - name: secrets
-            file: packages/core/src/secrets.ts
-            mutate: packages/core/src/secrets.ts
-          - name: boundary
-            file: packages/cli/src/boundary.ts
-            mutate: packages/cli/src/boundary.ts
-          - name: store-1
-            file: packages/cli/src/store.ts
-            mutate: packages/cli/src/store.ts:1-1243
-          - name: store-2
-            file: packages/cli/src/store.ts
-            mutate: packages/cli/src/store.ts:1244-99999
-          - name: journal
-            file: packages/cli/src/journal.ts
-            mutate: packages/cli/src/journal.ts
-          - name: guideSync
-            file: packages/cli/src/guideSync.ts
-            mutate: packages/cli/src/guideSync.ts
-          - name: lock
-            file: packages/cli/src/lock.ts
-            mutate: packages/cli/src/lock.ts
-          - name: recovery
-            file: packages/cli/src/recovery.ts
-            mutate: packages/cli/src/recovery.ts
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
