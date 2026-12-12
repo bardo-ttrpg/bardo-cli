@@ -9,12 +9,21 @@ import { instructions } from "../src/server.ts";
 const bytes = (s: string) => Buffer.byteLength(s);
 const core = agentsGuide("Camp", []);
 const rest = withoutHardRules(core);
+const skill = skillGuide();
+const step2 = /^2\. .*?run `(bardo guide[^`]*)`/m.exec(skill)?.[1];
+const guideOutput = (command: string) =>
+  command.includes("--without-hard-rules") ? rest : core;
 const paths = {
   "AGENTS.md alone": core,
-  "skill, then bardo guide --without-hard-rules": skillGuide() + rest,
+  "skill, then bardo guide --without-hard-rules":
+    skill + guideOutput(step2 ?? ""),
   "MCP instructions, then the guide without the hard rules":
     instructions + rest,
 };
+
+it("the skill's step 2 asks for the guide without the hard rules", () => {
+  expect(step2).toBe("bardo guide --without-hard-rules");
+});
 
 it("every path loads the hard rules once", () => {
   for (const [name, text] of Object.entries(paths)) {
