@@ -1,3 +1,5 @@
+import { own } from "../entity/entityFile.ts";
+
 export interface Tally {
   readonly checks: number;
   readonly bands: Readonly<Record<string, number>>;
@@ -10,7 +12,8 @@ export function tally(
   const bands: Record<string, number> = {};
   let plain = 0;
   for (const r of rolls) {
-    if (typeof r.band === "string") bands[r.band] = (bands[r.band] ?? 0) + 1;
+    if (typeof r.band === "string")
+      bands[r.band] = (own(bands, r.band) ?? 0) + 1;
     else plain++;
   }
   return { checks: rolls.length, bands, plain };

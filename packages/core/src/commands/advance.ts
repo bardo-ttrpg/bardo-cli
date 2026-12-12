@@ -9,6 +9,7 @@ import {
   type EntityHeader,
   MAX_COUNTER,
   MAX_ENTITY_FILE_BYTES,
+  own,
   type Scalar,
   serializeEntityFile,
 } from "../entity/entityFile.ts";
@@ -119,8 +120,8 @@ const valueText = (v: Scalar) =>
 /** The level a character stands at: its level counter, or one below the rule's first level. */
 export const levelOf = (rule: AdvancementRule, h: EntityHeader) => {
   const first = rule.levels[0]?.level ?? 1;
-  const own = h.counters[rule.level];
-  return own === undefined ? first - 1 : own;
+  const at = own(h.counters, rule.level);
+  return at === undefined ? first - 1 : at;
 };
 
 /** The next level the rule gives a character, or null at the top. */
@@ -177,7 +178,7 @@ export function decideAdvance(
         ? `${h.name} is at level ${level}, the highest the rule ${rule.id} gives.`
         : `${h.name} is at the highest level the rule ${rule.id} gives.`,
     );
-  const xp = h.counters[rule.experience] ?? 0;
+  const xp = own(h.counters, rule.experience) ?? 0;
   const hint = `Add experience as the rules give it: bardo xp ${h.id} <n> --reason "<why>".`;
   if (xp < next.at)
     return shows(rule.experience) && shows(rule.level)
@@ -318,7 +319,7 @@ function applyGain(
   setFact: (key: string, after: Scalar) => void,
 ): { code: "STAT_NOT_NUMBER"; message: string } | null {
   if (g.kind === "counter") {
-    setCounter(g.name, step(g.op, now.counters[g.name] ?? 0, g.n));
+    setCounter(g.name, step(g.op, own(now.counters, g.name) ?? 0, g.n));
     return null;
   }
   if (g.kind === "ability") {
@@ -327,7 +328,7 @@ function applyGain(
   }
   const v = Object.hasOwn(now.secret, g.name)
     ? now.secret[g.name]
-    : now.facts[g.name];
+    : own(now.facts, g.name);
   if (v !== undefined && typeof v !== "number")
     return {
       code: "STAT_NOT_NUMBER",
