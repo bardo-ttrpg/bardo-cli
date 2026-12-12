@@ -86,8 +86,8 @@ const report = (statuses: string[], lines: number[] = []) => ({
 
 /** Pending: floors not yet filled in from a run, so they may have no score. Empty it once they are. */
 const PENDING = [
-  "packages/cli/src/store.ts:1-1243",
-  "packages/cli/src/store.ts:1244-99999",
+  "packages/cli/src/store.ts:1-693",
+  "packages/cli/src/store.ts:694-1247",
 ];
 
 const jobs: { name: string; file: string; mutate: string }[] = JSON.parse(
@@ -181,12 +181,20 @@ describe("the mutation workflow", () => {
     expect(parts.at(-1)?.[1]).toBeGreaterThanOrEqual(lines);
   });
 
+  it("cuts store.ts only where a declaration starts, so a cut moves with the file", () => {
+    const src = read("packages/cli/src/store.ts").split("\n");
+    for (const j of jobs.filter((j) => j.file.endsWith("store.ts")).slice(1)) {
+      const first = Number(/:(\d+)-/.exec(j.mutate)?.[1]);
+      expect(src[first - 1], `${j.name} starts at line ${first}`).toMatch(
+        /^ {0,4}(?:export |const |let |function |async function )/,
+      );
+    }
+  });
+
   it("gives every part of store.ts the one test list of the file", () => {
     for (const j of jobs.filter((j) => j.file.endsWith("store.ts")))
       expect(TESTS[j.file], j.name).toBeDefined();
-    expect(Object.keys(TESTS)).not.toContain(
-      "packages/cli/src/store.ts:1-1243",
-    );
+    expect(Object.keys(TESTS)).not.toContain("packages/cli/src/store.ts:1-693");
   });
 });
 
