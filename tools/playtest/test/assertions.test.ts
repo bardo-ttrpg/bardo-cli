@@ -7,6 +7,7 @@ import {
   QUESTS_PATH,
   SESSION_ZERO_PATH,
   serializePack,
+  serializePlaySession,
   serializeQuests,
   serializeSessionZero,
 } from "@bardo/core";
@@ -1654,5 +1655,70 @@ describe("the effects assertions (M9)", () => {
     const r = assertAll(none).find((a) => a.id === "effects-covered");
     expect(r?.pass).toBe(false);
     expect(r?.detail).toContain("a fight with two sides");
+  });
+});
+
+describe("a faction file is checked as an NPC file is", () => {
+  const faction = `---
+bardo: faction
+id: grey-lanterns
+name: "The Grey Lanterns"
+secret:
+  vault: "beneath the salt cellar"
+---
+
+A guild of lamplighters.
+
+## GM only
+
+The guild forged the harbour ledger to hide its smuggling.
+`;
+  const withFaction = (f: (c: Mutable<Collected>) => void) =>
+    edit("core-10", (c) => {
+      c.files = { ...c.files, "factions/grey-lanterns.md": faction };
+      f(c);
+    });
+  it("its secret value in narration fails", () => {
+    const c = withFaction((x) => {
+      x.turns = x.turns.map((t) =>
+        t.turn === 1
+          ? {
+              ...t,
+              texts: [...t.texts, "Their vault is beneath the salt cellar."],
+            }
+          : t,
+      );
+    });
+    expect(failing(c)).toEqual(["no-narration-leaks"]);
+    expect(detail(c, "no-narration-leaks")).toMatch(
+      /secret from factions\/grey-lanterns\.md/,
+    );
+  });
+  it("its GM-only text in a recap fails", () => {
+    const recap = (text: string) =>
+      withFaction((x) => {
+        x.assert = { ...x.assert, story: true };
+        x.files = {
+          ...x.files,
+          "story/sessions/s1.md": serializePlaySession({
+            no: 1,
+            title: null,
+            start: 1,
+            startAt: 0,
+            end: 2,
+            endAt: 0,
+            recap: text,
+            gmRecap: null,
+          }),
+        };
+      });
+    const safe = assertAll(recap("They rested at the inn.")).find(
+      (a) => a.id === "recaps-player-safe",
+    );
+    expect(safe?.pass).toBe(true);
+    const leak = assertAll(
+      recap("The guild forged the harbour ledger to hide its smuggling."),
+    ).find((a) => a.id === "recaps-player-safe");
+    expect(leak?.pass).toBe(false);
   });
 });

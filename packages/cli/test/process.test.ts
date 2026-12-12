@@ -306,7 +306,11 @@ describe("a stopped command's file edited by hand (#213)", () => {
       expect(JSON.stringify(refused.json)).not.toMatch(
         /Remove .bardo\/pending.json by hand/,
       );
+      // the party view has one code for a stopped command, whatever state its files are in
       expect(bardoBin(dir, ["check", "--json"]).json).toMatchObject({
+        data: { errors: [{ code: "PENDING_RECOVERY" }] },
+      });
+      expect(bardoBin(dir, ["check", "--gm", "--json"]).json).toMatchObject({
         data: { errors: [{ code: "RECOVERY_CONFLICT" }] },
       });
       const fixed = bardoBin(dir, ["check", "--fix", "--gm", "--json"]);
@@ -333,13 +337,12 @@ describe("a stopped command's file edited by hand (#213)", () => {
   );
 
   it(
-    "check --fix names the file and what it lacks in the GM view and the files only in a party view, as text too",
+    "check --fix names the file and what it lacks in the GM view and nothing of it in a party view, as text too",
     () => {
       const { dir } = stoppedMove("undo");
       const party = bardoBin(dir, ["check", "--fix"]);
       expect(party.code, party.stdout + party.stderr).toBe(0);
-      expect(party.stdout).toContain("left out its change to");
-      expect(party.stdout).toContain("bardo check --accept");
+      expect(party.stdout).not.toContain("left out its change to");
       expect(party.stdout).not.toMatch(/event \d|would have written/);
     },
     60_000 * SLOW,

@@ -14,16 +14,17 @@ import {
   type ErrorCode,
   type EventLine,
   eventContext,
-  GM_TABLE,
+  type Issue,
   imageMatches,
   isCurrentGuide,
+  isEntityPath,
   isModuleOn,
   isRecord,
   isRefusedPath,
   itemWarnings,
   kindForFolder,
   knowledgePath,
-  knownEntities,
+  knownSets,
   lastSeq,
   lastTouches,
   limitsNotices,
@@ -33,6 +34,7 @@ import {
   minutesPerDay,
   modulesOn,
   NOTES_HEADING,
+  namedInLog,
   openMainQuest,
   PACK_PATH,
   PLAY_SESSIONS_DIR,
@@ -45,11 +47,14 @@ import {
   parseLog,
   parsePlaySession,
   parseQuests,
+  parseTableFile,
   parseThread,
   plan,
   profileWarnings,
   QUESTS_PATH,
+  type Quest,
   questIssues,
+  questVisible,
   refusedShown,
   SESSION_ZERO_PATH,
   SHARED_FOLDER,
@@ -78,7 +83,7 @@ import { Command, Flag } from "effect/cli";
 import { type BardoError, bardoError } from "../errors.ts";
 import { sizeText } from "../files.ts";
 import { sha256Hex } from "../hash.ts";
-import { viewLens } from "../lens.ts";
+import { checkPartyLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import {
   type RepairedLog,
@@ -86,7 +91,12 @@ import {
   type Store,
   secretInvalid,
 } from "../store.ts";
-import { GUIDE_PATH, guideBody, readGuideFile } from "../templates/guide.ts";
+import {
+  GUIDE_PATH,
+  guideBody,
+  POINTER_FILES,
+  readGuideFile,
+} from "../templates/guide.ts";
 import { limitsOfCampaign } from "./safetyLines.ts";
 import {
   calendarOf,
@@ -111,10 +121,15 @@ const campaignReport = (store: Store, gm: boolean) =>
   Effect.gen(function* (): Effect.fn.Return<CheckReport, BardoError> {
     const refused: { code: string; message: string; path?: string }[] = [];
     const refusedPaths: string[] = [];
-    const note = (e: BardoError, path?: string) => {
-      const issue = issueOf(e);
-      if (!refused.some((r) => r.message === issue.message))
-        refused.push(path === undefined ? issue : { ...issue, path });
+    const contentRefused = new Set<object>();
+    const note = (e: BardoError, path?: string, content = false) => {
+      // Bardo's own files and folders have messages that name nothing of the campaign
+      const issue = issueOf(e, gm || !content);
+      if (!refused.some((r) => r.message === issue.message)) {
+        const one = path === undefined ? issue : { ...issue, path };
+        refused.push(one);
+        if (content) contentRefused.add(one);
+      }
     };
     const configText = yield* store.read("bardo.json");
     const files: CheckInput["files"][number][] = [];
@@ -124,7 +139,7 @@ const campaignReport = (store: Store, gm: boolean) =>
       const listed = yield* Effect.result(store.listMarkdown(folder));
       if (listed._tag === "Failure") {
         if (listed.failure.code !== "BAD_FILE") return yield* listed.failure;
-        note(listed.failure);
+        note(listed.failure, undefined, true);
         refusedPaths.push(`${folder}/`);
         continue;
       }
@@ -133,7 +148,7 @@ const campaignReport = (store: Store, gm: boolean) =>
         const read = yield* Effect.result(store.read(rel));
         if (read._tag === "Failure") {
           if (read.failure.code !== "BAD_FILE") return yield* read.failure;
-          note(read.failure, rel);
+          note(read.failure, rel, true);
           refusedPaths.push(rel);
           continue;
         }
@@ -156,12 +171,15 @@ const campaignReport = (store: Store, gm: boolean) =>
     // a folder Bardo may not write into: every command that writes there fails. It names only
     // the folder, and leaves everything readable, so the report goes on.
     const unwritable: typeof refused = (yield* store.unwritableFolders).map(
-      issueOf,
+      (e) => issueOf(e, true),
     );
-    if (refused.length && !gm)
+    // a file or folder of the campaign's own content that cannot be read leaves no trace in a
+    // party view, which cannot tell whether it is the party's to see (the GM view names it)
+    const own = refused.filter((r) => !contentRefused.has(r));
+    if (own.length && !gm)
       return {
         // the same refusal shown alike once: how many files of a kind fail is no count for the party
-        errors: [...refused.map(refusedShown), ...unwritable].filter(
+        errors: [...own.map(refusedShown), ...unwritable].filter(
           (e, i, all) =>
             all.findIndex(
               (o) =>
@@ -184,6 +202,7 @@ const campaignReport = (store: Store, gm: boolean) =>
             dice: parseLog("", parseDiceLine),
           };
     const packText = yield* store.read(PACK_PATH);
+    const partyKnowledge = gm ? null : yield* partyKnown(store);
     const checked = checkCampaign({
       configText,
       files,
@@ -192,7 +211,12 @@ const campaignReport = (store: Store, gm: boolean) =>
       packText,
       gm,
       refused: refusedPaths,
-      ...(gm ? {} : { seen: yield* partySeen(store) }),
+      ...(partyKnowledge === null
+        ? {}
+        : {
+            seen: yield* partySeen(store, true),
+            partyKnown: partyKnowledge.ctx.ids,
+          }),
     } satisfies CheckInput);
     // a log that cannot be read is reported, never counted as empty (#125)
     const {
@@ -205,21 +229,55 @@ const campaignReport = (store: Store, gm: boolean) =>
     const report =
       logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
     const story = yield* storyIssues(store, files, gm, refusedPaths);
-    const state = yield* stateIssues(store, events.lines, gm);
+    const state = yield* stateIssues(
+      store,
+      events.lines,
+      gm,
+      partyKnowledge?.ctx.seen ?? new Set(),
+    );
     const secret = gm ? yield* secretIssues(store) : [];
+    const party = partyKnowledge && partyCounts(partyKnowledge, report.counts);
+    const ctx = party && {
+      ...party.ctx,
+      tables: new Set(
+        files
+          .filter((f) => /^tables\/[^/]+\.md$/.test(f.path))
+          .filter((f) => {
+            const t = parseTableFile(f.text);
+            return t.ok && !t.table.gm && !report.gmTablePaths.includes(f.path);
+          })
+          .map((f) => f.path),
+      ),
+    };
+    const view = (list: readonly Issue[]) =>
+      ctx
+        ? list.flatMap((i) => {
+            const v = partyIssue(i, ctx);
+            return v === null ? [] : [v];
+          })
+        : list;
     const logSize = gm ? yield* logIssues(store) : [];
     return {
       ...report,
-      counts: gm ? report.counts : yield* partyCounts(store, report.counts),
-      errors: [...refused, ...unwritable, ...report.errors, ...story.errors],
-      warnings: [
+      counts: party ? party.counts : report.counts,
+      handEdits: ctx
+        ? report.handEdits.filter((h) => pathShown(h.path, ctx))
+        : report.handEdits,
+      errors: view([
+        ...refused.filter((r) => gm || !contentRefused.has(r)),
+        ...unwritable,
+        ...report.errors,
+        ...story.errors,
+      ]),
+      warnings: view([
         ...report.warnings,
         ...story.warnings,
         ...state,
         ...secret,
         ...logSize,
         ...(yield* guideIssues(store, configText)),
-      ],
+        ...(yield* pointerIssues(store)),
+      ]),
     };
   });
 
@@ -239,7 +297,12 @@ const STATE_CHECK_EVENTS = 25;
  * refuses to restore (BAD_UNDO, #73). None while a stopped command's journal waits
  * (PENDING_RECOVERY), whose state the next command rewrites.
  */
-const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
+const stateIssues = (
+  store: Store,
+  events: readonly EventLine[],
+  gm: boolean,
+  seen: ReadonlySet<number>,
+) =>
   Effect.gen(function* () {
     // a stopped command's journal is not yet in the log: its state is Bardo's, not a hand edit
     if ((yield* store.journalIssue(false)) !== null) return [];
@@ -263,6 +326,8 @@ const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
       const e = bySeq.get(seq);
       return blob === null ||
         e === undefined ||
+        // a party view reports only the images of events it saw: a hidden event's is no news
+        (!gm && !seen.has(seq)) ||
         undone.has(seq) ||
         imageMatches(e, blob)
         ? []
@@ -291,7 +356,7 @@ const stateIssues = (store: Store, events: readonly EventLine[], gm: boolean) =>
           ...edited,
           {
             code: "STATE_EDITED",
-            message: `This file was changed outside Bardo ${at.before === null ? "after the last event" : gm ? `before event ${at.before}` : "before an event"}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE. To keep the edit instead, run bardo check --accept: undo still cannot go back past it.`,
+            message: `This file was changed outside Bardo${gm ? (at.before === null ? " after the last event" : ` before event ${at.before}`) : ""}: it is not the state the event log says Bardo left. Put back what was there (from a copy or version control); until then undo may refuse (UNDO_CONFLICT), and a command may refuse with INTERNAL_STATE. To keep the edit instead, run bardo check --accept: undo still cannot go back past it.`,
             path: ".bardo/state.json",
           },
         ];
@@ -338,30 +403,176 @@ const secretIssues = (store: Store) =>
  * a hidden add, a hidden roll or an NPC's knowledge would move.
  * Without a party lens none of the three is shown.
  */
-const partyCounts = (store: Store, counts: CheckReport["counts"]) => {
+const partyKnown = (store: Store) =>
+  Effect.map(Effect.result(partyContext(store)), (r) => ({
+    ctx: r._tag === "Success" ? r.success : NO_PARTY,
+  }));
+
+const partyCounts = (
+  { ctx }: { readonly ctx: PartyContext },
+  counts: CheckReport["counts"],
+) => {
   const { entities: _all, claims: _held, events: _logged, ...rest } = counts;
-  // check reports a campaign that does not read: then none of the three is shown
-  return Effect.result(knownCounts(store)).pipe(
-    Effect.map((r) =>
-      r._tag === "Success" && r.success ? { ...r.success, ...rest } : rest,
-    ),
-  );
+  return {
+    counts: ctx.shown ? { ...ctx.shown, ...rest } : rest,
+    ctx,
+  };
 };
 
-const knownCounts = (store: Store) =>
+interface PartyContext {
+  readonly shown: {
+    readonly entities: number;
+    readonly claims: number;
+    readonly events: number;
+  } | null;
+  readonly paths: ReadonlySet<string>;
+  readonly ids: ReadonlySet<string>;
+  readonly hidden: RegExp | null;
+  readonly tables: ReadonlySet<string>;
+  /** What the party's events and claims name, and where its characters stand: known without any file. */
+  readonly named: ReadonlySet<string>;
+  /** The numbers of the events the party saw a line of. */
+  readonly seen: ReadonlySet<number>;
+}
+const NO_PARTY: PartyContext = {
+  shown: null,
+  paths: new Set(),
+  ids: new Set(),
+  hidden: null,
+  tables: new Set(),
+  named: new Set(),
+  seen: new Set(),
+};
+
+const WITHHELD_TEXT =
+  "A campaign file has a problem: bardo check --gm names it.";
+const ENTITY_FILE_ISSUE = "ENTITY_FILE_ISSUE";
+/** Issues whose message holds event numbers, which are numbered per view (#96). */
+const WITHHELD_CODES: ReadonlySet<string> = new Set(["LOG_BEHIND_STATE"]);
+
+/** Files that name no entity and no hidden story: a party view may show an issue about them. */
+const PARTY_SAFE_FILE =
+  /^(?:bardo\.json|story\/(?:session-zero|limits|players)\.md|AGENTS\.md|CLAUDE\.md|GEMINI\.md|README\.md|\.bardo\/[^/]+|rules\/(?:world\/)?[^/]+)$/;
+
+const hiddenTerms = (
+  all: ReadonlyMap<
+    string,
+    {
+      readonly header: {
+        readonly name: string;
+        readonly aliases?: readonly string[];
+      };
+    }
+  >,
+  ids: ReadonlySet<string>,
+) => {
+  const terms = [...all]
+    .filter(([id]) => !ids.has(id))
+    .flatMap(([id, e]) => [
+      id,
+      id.replace(/-/g, " "),
+      e.header.name,
+      ...(e.header.aliases ?? []),
+    ])
+    .filter((t) => t.length >= 1)
+    .map((t) => t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return terms.length === 0
+    ? null
+    : new RegExp(
+        `(?<![\\p{L}\\p{N}])(?:${terms.join("|")})(?![\\p{L}\\p{N}])`,
+        "iu",
+      );
+};
+
+const QUEST_PARTY_CODES: ReadonlySet<string> = new Set([
+  "NO_MAIN_QUEST",
+  "MAIN_QUEST_EXISTS",
+  "QUEST_NO_NEXT_STEP",
+  "QUEST_STALLED",
+  "QUEST_DEADLINE_NEAR",
+  "QUEST_DEADLINE_PASSED",
+]);
+
+/** Issues whose message holds only the file's own id and counts, never another entity's id. */
+const safeIssue = (i: Issue) =>
+  i.code === "ORACLE_TABLE_MISSING" ||
+  (i.path === QUESTS_PATH && QUEST_PARTY_CODES.has(i.code)) ||
+  (i.code === "THREAD_STALLED" &&
+    /^story\/threads\/[^/]+\.md$/.test(i.path ?? ""));
+
+/** A file that does not read, of an entity the party's own events, claims or characters name. */
+const unreadKnown = (i: Issue, ctx: PartyContext) => {
+  const m = /^(?:characters|npcs|places|things)\/([^/]+)\.md$/.exec(
+    i.path ?? "",
+  );
+  return i.code === "BAD_FILE" && m !== null && ctx.named.has(m[1] ?? "");
+};
+
+const pathShown = (path: string, ctx: PartyContext) =>
+  ctx.tables.has(path) ||
+  ctx.paths.has(path) ||
+  PARTY_SAFE_FILE.test(path) ||
+  (path.startsWith("knowledge/") &&
+    path.endsWith(".md") &&
+    ctx.ids.has(path.slice("knowledge/".length, -".md".length)));
+
+/**
+ * A party view shows an issue only when its path is none or a file the party may know (pathShown).
+ * A problem in any other file leaves no trace there: no placeholder, no count, no code. An issue
+ * from a known entity file, or one that names an entity the party does not know, keeps its path
+ * (when it has one) and nothing else, as generic text; HAND_EDIT's own text is fixed.
+ */
+const partyIssue = (i: Issue, ctx: PartyContext): Issue | null => {
+  const shown =
+    i.path === undefined ||
+    pathShown(i.path, ctx) ||
+    safeIssue(i) ||
+    unreadKnown(i, ctx);
+  if (!shown) return null;
+  if (i.code === "HAND_EDIT") return i;
+  const entity = i.path !== undefined && isEntityPath(i.path);
+  // a message of a template on a file that names no entity holds no campaign text: a word of
+  // a hidden name in it ("line", "rule") is no reason to withhold it; a path is never scanned
+  const template =
+    (i.path !== undefined &&
+      (PARTY_SAFE_FILE.test(i.path) || ctx.tables.has(i.path))) ||
+    safeIssue(i);
+  const tainted =
+    !template &&
+    Object.entries(i).some(
+      ([k, v]) =>
+        k !== "path" &&
+        typeof v === "string" &&
+        (ctx.hidden?.test(v.toLowerCase()) ?? false),
+    );
+  if (!entity && !tainted && !WITHHELD_CODES.has(i.code)) return i;
+  if (i.path === undefined && !WITHHELD_CODES.has(i.code)) return null;
+  return {
+    code: WITHHELD_CODES.has(i.code) ? i.code : ENTITY_FILE_ISSUE,
+    message: WITHHELD_TEXT,
+    ...(i.path === undefined ? {} : { path: i.path }),
+  };
+};
+
+const partyContext = (store: Store) =>
   Effect.gen(function* () {
-    const party = yield* viewLens(store, { kind: "party" }, "optional");
+    // a file the store refuses is read as absent: the party's counts are those of the rest
+    const party = yield* checkPartyLens(store);
+    const config = yield* Effect.result(store.config);
+    if (party === null) return NO_PARTY;
     const logs = yield* Effect.result(store.logs);
-    if (party === null || logs._tag === "Failure") return null;
+    if (logs._tag === "Failure")
+      return { ...NO_PARTY, hidden: hiddenTerms(party.entities, new Set()) };
     const { clock } = parseEngine(yield* store.state) ?? defaultEngine;
     const { calendar } = yield* calendarOf(store);
     const claims = party.claims.filter(
       (c) => party.lens.viewers.includes(c.holder) && !c.gmOnly,
     );
     const events = logs.success.events.lines;
-    const known = knownEntities(
+    const standing = standingAt(party.entities, calendar, clock);
+    const { known, nameOnly } = knownSets(
       {
-        entities: standingAt(party.entities, calendar, clock),
+        entities: standing,
         events,
         context: eventContext(events, claims),
         claims,
@@ -375,11 +586,53 @@ const knownCounts = (store: Store) =>
       dice: logs.success.dice.lines,
       claims: party.claims,
     });
+    const ids = new Set([...known].filter((id) => !nameOnly.has(id)));
     return {
-      entities: known.size,
-      claims: claims.length,
-      events: thatLog.filter((e) => e.sight.line !== null).length,
-    };
+      shown: {
+        entities: known.size,
+        claims: claims.length,
+        events: thatLog.filter((e) => e.sight.line !== null).length,
+      },
+      ids,
+      paths: new Set(
+        [...ids].flatMap((id) => {
+          const e = standing.get(id);
+          return e ? [e.path] : [];
+        }),
+      ),
+      hidden: hiddenTerms(party.entities, ids),
+      tables: new Set<string>(),
+      seen: new Set(
+        thatLog.filter((e) => e.sight.line !== null).map((e) => e.seq),
+      ),
+      named: new Set([
+        ...(config._tag === "Success" ? config.success.party : []),
+        ...namedInLog(thatLog),
+        ...claims.flatMap((c) =>
+          c.about.kind === "place" || c.about.kind === "name"
+            ? [c.about.id]
+            : [],
+        ),
+        ...party.lens.viewers.flatMap((v) => {
+          const at = party.entities.get(v)?.header.at;
+          return at === null || at === undefined ? [] : [at];
+        }),
+      ]),
+    } satisfies PartyContext;
+  });
+
+/** CLAUDE.md or GEMINI.md missing: a warning, never an error, as the owner may have left it out. */
+const pointerIssues = (store: Store) =>
+  Effect.gen(function* () {
+    const issues = [];
+    for (const [file, agent] of POINTER_FILES)
+      if ((yield* store.readRaw(file)) === null)
+        issues.push({
+          code: "POINTER_MISSING",
+          message: `${file} is missing, so ${agent} loads no guide: run bardo guide --write, which writes it again and never over one that is there. Ignore this if you left it out on purpose.`,
+          path: file,
+        });
+    return issues;
   });
 
 /**
@@ -499,12 +752,19 @@ const storyIssues = (
     // a player view counts only the events it sees, from the latest of them that touched the
     // quest or thread: a hidden one neither moves a stall count nor starts one
     // the party's from its sight log alone (playerView/stall.ts)
-    const stalls = gm ? null : seenStalls(yield* partySightLog(store));
+    const stalls = gm ? null : seenStalls(yield* partySightLog(store, true));
     const eventsSince =
       stalls?.eventsSince ?? seenSince(events.lines, () => true);
     const touched = stalls ?? lastTouches(events.lines, () => true);
     // the quests check could not read: their BAD_FILE is the one report of them
     const questsUnread = unread(QUESTS_PATH);
+    // a quest the party may not see (a personal one of someone else, a secret one it never learned
+    // of): the very rule the quest views follow, so the two cannot drift
+    const party = gm ? null : yield* checkPartyLens(store);
+    const unseen = (q: Quest) =>
+      party === null
+        ? q.kind !== "main" && q.kind !== "side"
+        : !questVisible(q, party.lens, party.claims);
     const issues = (
       questsUnread
         ? []
@@ -518,6 +778,7 @@ const storyIssues = (
             config,
             entities: map,
             unread: unreadEntities,
+            unseen,
           })
     )
       .filter((i) => gm || !i.secret)
@@ -711,10 +972,23 @@ const reportLines = (
 ];
 
 /** A refusal as one of check's errors: its hint, which says what to do, comes along. */
-const issueOf = (e: BardoError) => ({
+const issueOf = (e: BardoError, gm: boolean) => ({
   code: e.code,
-  message: `${e.message} ${e.hint ?? ""}`.trim(),
+  message: gm ? `${e.message} ${e.hint ?? ""}`.trim() : WITHHELD_TEXT,
 });
+
+/**
+ * A party view of a refusal names nothing: a stopped command's journal and the state's own errors
+ * hold file paths and ids, so only the code is kept (USAGE says how to use the command).
+ */
+const partySafe = <A, R>(gm: boolean, eff: Effect.Effect<A, BardoError, R>) =>
+  gm
+    ? eff
+    : eff.pipe(
+        Effect.mapError((e) =>
+          e.code === "USAGE" ? e : bardoError(e.code, WITHHELD_TEXT, null),
+        ),
+      );
 
 /**
  * check's one shape: a report always, with `ok: false`, CHECK_FAILED and exit 2 when it holds an
@@ -735,7 +1009,8 @@ const fixLogs = (gm: boolean) =>
     const store = yield* openUnrecovered;
     const damage = yield* store.logDamage;
     const stopped = damage.length ? [] : yield* store.recoverKeepingEdits;
-    let repaired: readonly RepairedLog[] = [];
+    let repaired: readonly (Omit<RepairedLog, "line"> & { line?: number })[] =
+      [];
     // a state that cannot be read repairs nothing: it is one of the errors of the report, as for
     // every check, and the revision is the last event the log holds (PR #107 review)
     const st = yield* Effect.result(store.state);
@@ -744,9 +1019,11 @@ const fixLogs = (gm: boolean) =>
       if (e.code !== "BAD_FILE" && e.code !== "BAD_CAMPAIGN") return yield* e;
       const report = yield* campaignReport(store, gm);
       const logs = yield* Effect.result(store.logs);
-      const errors = report.errors.some((r) => r.message === issueOf(e).message)
+      const errors = report.errors.some(
+        (r) => r.message === issueOf(e, gm).message,
+      )
         ? report.errors
-        : [...report.errors, issueOf(e)];
+        : [...report.errors, issueOf(e, gm)];
       return {
         command: "check",
         revision:
@@ -770,13 +1047,13 @@ const fixLogs = (gm: boolean) =>
           output: null,
         }),
       );
-      repaired = r.repaired;
+      repaired = gm
+        ? r.repaired
+        : r.repaired.map(({ line: _line, ...rest }) => rest);
       revision = r.committed.seq;
     }
     // a party view names no event number, file nor what a hidden file changed (#96): a path may hold a hidden name
-    const kept = [...stopped, ...(yield* store.droppedByRepair)].map((d) =>
-      gm ? d : { path: undefined, wouldWrite: undefined, seq: undefined },
-    );
+    const kept = gm ? [...stopped, ...(yield* store.droppedByRepair)] : [];
     const up = yield* store.upgrade;
     const upgraded = !("noop" in up);
     if (!("noop" in up)) revision = up.seq;
@@ -798,7 +1075,7 @@ const fixLogs = (gm: boolean) =>
       ...(d.repaired.length
         ? d.repaired.map(
             (x) =>
-              `Repaired line ${x.line} of ${x.path}; the damaged bytes are in ${x.archive}.`,
+              `Repaired ${x.line === undefined ? "the torn last line" : `line ${x.line}`} of ${x.path}; the damaged bytes are in ${x.archive}.`,
           )
         : d.upgraded || d.guideWritten || d.cleared.length || d.kept.length
           ? []
@@ -866,105 +1143,130 @@ export const check = Command.make(
   },
   (input) =>
     run(
-      Effect.gen(function* () {
-        const gmData = (d: unknown) =>
-          input.gm ? { ...(isRecord(d) ? d : {}), view: "gm" } : d;
-        const gmText = (text: string) => (input.gm ? gmMark("gm", text) : text);
-        const gmView = (s: Success): Success =>
-          s.render === undefined
-            ? { ...s, data: gmData(s.data), text: gmText(s.text) }
-            : {
-                ...s,
-                data: gmData(s.data),
-                render: (d) => gmText(s.render(d)),
-              };
-        if (input.fix && input.accept)
-          return yield* bardoError(
-            "USAGE",
-            "Run check --fix and check --accept one at a time.",
-          );
-        if (input.fix) return gmView(yield* fixLogs(input.gm));
-        const store = yield* input.accept ? open : openUnrecovered;
-        // under the lock: a command committing while check reads would look like damage (#74)
-        const { pending, found } = yield* store.locked(
-          Effect.gen(function* () {
-            const pending = input.accept
-              ? null
-              : yield* store.journalIssue(input.gm);
-            const found = yield* campaignReport(store, input.gm);
-            return { pending, found };
-          }),
-        );
-        // a stopped command's files are half written until the next command finishes them: what
-        // check would find in them (events missing, hand edits) is that, not damage to repair (#74)
-        // A damaged journal the next command cannot finish is the person's to fix, with the rest.
-        const report =
-          pending === null
-            ? found
-            : pending.code === "PENDING_RECOVERY"
-              ? { ...found, errors: [pending], warnings: [] }
+      partySafe(
+        input.gm,
+        Effect.gen(function* () {
+          const gmData = (d: unknown) =>
+            input.gm ? { ...(isRecord(d) ? d : {}), view: "gm" } : d;
+          const gmText = (text: string) =>
+            input.gm ? gmMark("gm", text) : text;
+          const gmView = (s: Success): Success =>
+            s.render === undefined
+              ? { ...s, data: gmData(s.data), text: gmText(s.text) }
               : {
-                  ...found,
-                  // the stopped command explains the log being behind: restoring a backup would
-                  // lose what it wrote (PR #87 review)
-                  errors: [
-                    pending,
-                    ...found.errors.filter(
-                      (e) => e.code !== "LOG_BEHIND_STATE",
-                    ),
-                  ],
+                  ...s,
+                  data: gmData(s.data),
+                  render: (d) => gmText(s.render(d)),
                 };
-        // a state that cannot be read is one of the errors, unless a stopped command rewrites it
-        const st = yield* Effect.result(store.state);
-        const e = st._tag === "Failure" && !pending ? st.failure : null;
-        if (e && e.code !== "BAD_FILE" && e.code !== "BAD_CAMPAIGN")
-          return yield* e;
-        const errors =
-          e && !report.errors.some((r) => r.message === issueOf(e).message)
-            ? [...report.errors, issueOf(e)]
-            : report.errors;
-        // with no state to read, the revision is the last event the log holds
-        const logs = yield* Effect.result(store.logs);
-        const revision =
-          st._tag === "Success"
-            ? st.success.revision
-            : logs._tag === "Success"
-              ? lastSeq(logs.success.events.lines)
-              : 0;
-        const data = {
-          errors,
-          warnings: report.warnings,
-          counts: report.counts,
-        };
-        if (!input.accept || errors.length > 0)
+          if (input.fix && input.accept)
+            return yield* bardoError(
+              "USAGE",
+              "Run check --fix and check --accept one at a time.",
+            );
+          if (input.fix) return gmView(yield* fixLogs(input.gm));
+          const store = yield* input.accept ? open : openUnrecovered;
+          // under the lock: a command committing while check reads would look like damage (#74)
+          const { pending: rawPending, found } = yield* store.locked(
+            Effect.gen(function* () {
+              const pending = input.accept
+                ? null
+                : yield* store.journalIssue(input.gm);
+              const found = yield* campaignReport(store, input.gm);
+              return { pending, found };
+            }),
+          );
+          const pending =
+            rawPending === null || input.gm
+              ? rawPending
+              : {
+                  code:
+                    rawPending.code === "RECOVERY_CONFLICT"
+                      ? "PENDING_RECOVERY"
+                      : rawPending.code,
+                  message: WITHHELD_TEXT,
+                };
+          // a stopped command's files are half written until the next command finishes them: what
+          // check would find in them (events missing, hand edits) is that, not damage to repair (#74)
+          // A damaged journal the next command cannot finish is the person's to fix, with the rest.
+          const report =
+            pending === null
+              ? found
+              : pending.code === "PENDING_RECOVERY"
+                ? { ...found, errors: [pending], warnings: [] }
+                : {
+                    ...found,
+                    // the stopped command explains the log being behind: restoring a backup would
+                    // lose what it wrote (PR #87 review)
+                    errors: [
+                      pending,
+                      ...found.errors.filter(
+                        (e) => e.code !== "LOG_BEHIND_STATE",
+                      ),
+                    ],
+                  };
+          // a state that cannot be read is one of the errors, unless a stopped command rewrites it
+          const st = yield* Effect.result(store.state);
+          const e = st._tag === "Failure" && !pending ? st.failure : null;
+          if (e && e.code !== "BAD_FILE" && e.code !== "BAD_CAMPAIGN")
+            return yield* e;
+          const errors =
+            e &&
+            !report.errors.some(
+              (r) => r.message === issueOf(e, input.gm).message,
+            )
+              ? [...report.errors, issueOf(e, input.gm)]
+              : report.errors;
+          // with no state to read, the revision is the last event the log holds
+          const logs = yield* Effect.result(store.logs);
+          const revision =
+            st._tag === "Success"
+              ? st.success.revision
+              : logs._tag === "Success"
+                ? lastSeq(logs.success.events.lines)
+                : 0;
+          const data = {
+            errors,
+            warnings: report.warnings,
+            counts: report.counts,
+          };
+          if (!input.accept || errors.length > 0)
+            return gmView({
+              command: "check",
+              revision,
+              warnings: [],
+              ...erased(data, (d) => reportLines(d).join("\n")),
+              ...(pending
+                ? { error: refusalOf("PENDING_RECOVERY", pending.message) }
+                : failing(errors)),
+            } satisfies Success);
+          // a file the store refuses makes the commit fail, and the party cannot tell whose it is:
+          // with no hand edit of its own to adopt, its view goes on as if nothing was to commit
+          const committed = yield* Effect.result(
+            store.commit((ctx) => decideAccept(report, ctx)),
+          );
+          const r =
+            committed._tag === "Success"
+              ? committed.success
+              : input.gm ||
+                  report.handEdits.length > 0 ||
+                  committed.failure.code !== "BAD_FILE"
+                ? yield* committed.failure
+                : { seq: revision };
           return gmView({
             command: "check",
-            revision,
+            revision: r.seq,
             warnings: [],
-            ...erased(data, (d) => reportLines(d).join("\n")),
-            ...(pending
-              ? { error: refusalOf("PENDING_RECOVERY", pending.message) }
-              : failing(errors)),
+            ...erased(
+              {
+                ...data,
+                accepted: report.handEdits.map((h) => h.path),
+              },
+              (d) =>
+                `${reportLines(d).join("\n")}\nAccepted ${d.accepted.length} hand-edited file(s).`,
+            ),
           } satisfies Success);
-        const r = yield* store.commit((ctx) => decideAccept(report, ctx));
-        return gmView({
-          command: "check",
-          revision: r.seq,
-          warnings: [],
-          ...erased(
-            {
-              ...data,
-              accepted: report.handEdits.map((h) =>
-                !input.gm && report.gmTablePaths.includes(h.path)
-                  ? GM_TABLE
-                  : h.path,
-              ),
-            },
-            (d) =>
-              `${reportLines(d).join("\n")}\nAccepted ${d.accepted.length} hand-edited file(s).`,
-          ),
-        } satisfies Success);
-      }),
+        }),
+      ),
       { tolerant: true, gm: input.gm },
     ),
 ).pipe(

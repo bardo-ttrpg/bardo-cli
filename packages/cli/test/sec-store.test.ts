@@ -380,11 +380,15 @@ describe("store #3: reads do not follow a link out of the campaign", () => {
       '---\nbardo: npc\nid: outsider\nname: "Outsider"\nat: lantern-inn\n---\n\nOUTSIDE-PRIVATE-PROSE token=abc123\n',
     );
     symlinkSync(join(out, "outsider.md"), join(d2, "npcs/outsider.md"));
-    for (const args of [["scene"], ["scene", "--gm"], ["check"]]) {
+    for (const args of [["scene"], ["scene", "--gm"], ["check", "--gm"]]) {
       const r = await bardoIn(d2, "--json", ...args);
       expect(r.stdout, args.join(" ")).not.toContain("OUTSIDE-PRIVATE");
       expect(r.json, args.join(" ")).toMatchObject({ ok: false });
     }
+    // the party's check leaves a refused entity file out altogether
+    const party = await bardoIn(d2, "--json", "check");
+    expect(party.stdout).not.toContain("OUTSIDE-PRIVATE");
+    expect(party.json).toMatchObject({ ok: true });
   });
 
   it("refuses a linked folder that leads outside", async () => {
@@ -460,7 +464,7 @@ describe.skipIf(process.platform === "win32")(
     };
     for (const [rel, args] of [
       ["npcs/pipe.md", ["scene", "--json"]],
-      ["npcs/pipe.md", ["check", "--json"]],
+      ["npcs/pipe.md", ["check", "--gm", "--json"]],
       ["rules/pipe.md", ["rules", "--json"]],
       [".bardo/events.jsonl", ["record", "x", "--json"]],
       [".bardo/state.json", ["roll", "d6", "--reason", "x", "--json"]],
@@ -473,7 +477,7 @@ describe.skipIf(process.platform === "win32")(
           expect(spawnBounded("mkfifo", [join(dir, rel)]).status).toBe(0);
           const r = timed(dir, [...args]);
           expect(r.signal).toBeNull();
-          // check reports it among its errors (#75)
+          // check reports it among its errors (#75): the party's view too, as it is Bardo's own file
           expect(r.json).toMatchObject(
             args[0] === "check"
               ? {
@@ -1042,11 +1046,12 @@ describe("a folder linked out of the campaign is not listed", () => {
       });
     }
     // check reports it as an error instead (final round N-P3-3)
-    for (const args of [["check"], ["check", "--gm"]]) {
-      const r = await bardoIn(dir, "--json", ...args);
-      expect(r.stdout, args.join(" ")).not.toContain("PRIVATE-FILENAME");
-      expect(r.code, args.join(" ")).toBe(2);
-    }
+    const party = await bardoIn(dir, "--json", "check");
+    expect(party.stdout).not.toContain("PRIVATE-FILENAME");
+    expect(party.code).toBe(0);
+    const gmRun = await bardoIn(dir, "--json", "check", "--gm");
+    expect(gmRun.stdout).not.toContain("PRIVATE-FILENAME");
+    expect(gmRun.code).toBe(2);
     const gm = await bardoIn(dir, "--json", "check", "--gm");
     expect(gm.stdout).toContain(
       "things/ leads outside the campaign through a symbolic link",
@@ -1149,7 +1154,7 @@ describe("final round N-P2-1: a hand-named entity file is BAD_INPUT, not INTERNA
   ])
     it(`${args.slice(0, 2).join(" ")} on npcs/Hollis.md is the old BAD_INPUT and writes nothing`, async () => {
       const dir = renamed();
-      const c = await bardoIn(dir, "--json", "check");
+      const c = await bardoIn(dir, "--json", "check", "--gm");
       expect(JSON.stringify(c.json)).toContain("ID_MISMATCH");
       const before = snapshot(dir, false);
       const r = await bardoIn(dir, "--json", ...args);
@@ -1217,13 +1222,13 @@ describe("final round N-P3-3: party check reports what makes changing commands r
     const dir = campaign();
     rmSync(join(dir, "things"), { recursive: true });
     symlinkSync(out, join(dir, "things"));
-    const c = await bardoIn(dir, "--json", "check");
+    const c = await bardoIn(dir, "--json", "check", "--gm");
     expect(c.code).toBe(2);
     expect(report(c)).toContain(
       "things/ leads outside the campaign through a symbolic link.",
     );
     expect(report(c)).not.toContain("PRIVATE-FILENAME");
-    const text = await bardoIn(dir, "check");
+    const text = await bardoIn(dir, "check", "--gm");
     expect(text.stdout).toContain("error BAD_FILE");
     expect(text.stdout).not.toContain("PRIVATE-FILENAME");
   });

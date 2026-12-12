@@ -442,14 +442,14 @@ describe("errors and envelopes", () => {
     const r = await bardoIn(dir, "scene", "--json");
     expect(r.code).toBe(4);
     expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(c.json).toMatchObject({
       ok: false,
       error: { code: "CHECK_FAILED" },
       data: { errors: [{ code: "BAD_FILE", path: "npcs/hollis.md" }] },
     });
-    const accept = await bardoIn(dir, "check", "--accept", "--json");
+    const accept = await bardoIn(dir, "check", "--accept", "--gm", "--json");
     expect(accept.code).toBe(2);
     expect(accept.json).toMatchObject({ error: { code: "CHECK_FAILED" } });
   });
@@ -457,7 +457,7 @@ describe("errors and envelopes", () => {
     const dir = campaign();
     writeFileSync(join(dir, "npcs/notes.md"), "# Ideas\n\nA miller?\n");
     expect((await bardoIn(dir, "scene", "--json")).code).toBe(0);
-    expect((await bardoIn(dir, "check", "--json")).json).toMatchObject({
+    expect((await bardoIn(dir, "check", "--gm", "--json")).json).toMatchObject({
       data: {
         errors: [],
         warnings: expect.arrayContaining([
@@ -692,7 +692,7 @@ describe("spoiler-safe output", () => {
       data: { view: "gm", viewer: "wren" },
     });
     // check still tells the author, without printing what it found
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const codes = (
       c.json as unknown as {
         data: { warnings: { code: string; message: string }[] };
@@ -1135,7 +1135,7 @@ describe("check and an unfinished command", () => {
       join(dir, "npcs/hollis.md"),
       "---\nbardo: npc\nid: hollis\nfacts:\n  a: b\n---\n",
     );
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(c.json).toMatchObject({
       ok: false,
@@ -1150,7 +1150,7 @@ describe("check and an unfinished command", () => {
         ]),
       },
     });
-    const text = await bardoIn(dir, "check");
+    const text = await bardoIn(dir, "check", "--gm");
     expect(text.code).toBe(2);
     expect(text.stdout).toContain("error BAD_JOURNAL");
     expect(text.stdout).toContain("error BAD_FILE");
@@ -1484,7 +1484,8 @@ describe("short and typed secrets stay hidden", () => {
         );
         expect(out).not.toMatch(/\bXY\b/);
       }
-    const c = (await bardoIn(dir, "check", "--json")).json as unknown as {
+    const c = (await bardoIn(dir, "check", "--gm", "--json"))
+      .json as unknown as {
       data: { warnings: { code: string; path?: string }[] };
     };
     expect(c.data.warnings).toContainEqual(
@@ -1566,7 +1567,7 @@ describe("1-character secrets", () => {
     cfg.party.push("single");
     writeFileSync(join(dir, "bardo.json"), `${JSON.stringify(cfg, null, 2)}\n`);
     // check reports; its exit code stays 0 with errors listed
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const data = (
       c.json as unknown as {
         data: { errors: { code: string; path?: string }[] };
@@ -1848,11 +1849,12 @@ describe("hidden identities stay out of ids and paths", () => {
     const c = (await bardoIn(dir, "check", "--json")).json as unknown as {
       data: { warnings: { code: string; path?: string; message: string }[] };
     };
-    const hits = c.data.warnings.filter((x) => x.code === "ID_REVEALS_NAME");
-    // One file, named as the party may see it: its path gives the name away, so the output boundary
-    // shows the shown_as there (the GM finds the file by it).
-    expect(hits.map((x) => x.path)).toEqual(["npcs/a cloaked guest.md"]);
+    const hits = c.data.warnings.filter((x) => x.code === "ENTITY_FILE_ISSUE");
+    expect(hits).toEqual([]);
     expect(JSON.stringify(c)).not.toMatch(/duchess|midnight/i);
+    expect((await bardoIn(dir, "check", "--gm")).stdout).toContain(
+      "ID_REVEALS_NAME",
+    );
   });
 });
 
@@ -1866,8 +1868,8 @@ describe("check exit codes", () => {
       join(dir, "npcs/broken.md"),
       "---\nbardo: npc\nid: broken\nname: [unclosed\n---\n",
     );
-    expect((await bardoIn(dir, "check")).code).toBe(2);
-    const json = await bardoIn(dir, "check", "--json");
+    expect((await bardoIn(dir, "check", "--gm")).code).toBe(2);
+    const json = await bardoIn(dir, "check", "--gm", "--json");
     expect(json.code).toBe(2);
     expect(json.json).toMatchObject({
       ok: false,
@@ -1884,10 +1886,10 @@ describe("check exit codes", () => {
       join(dir, "npcs/single.md"),
       '---\nbardo: npc\nid: single\nname: "Single"\nat: lantern-inn\nsecret:\n  code: "Q"\n---\n',
     );
-    const text = await bardoIn(dir, "check", "--fix");
+    const text = await bardoIn(dir, "check", "--fix", "--gm");
     expect(text.stdout).toContain("SECRET_TOO_SHORT");
     expect(text.code).toBe(2);
-    const json = await bardoIn(dir, "check", "--fix", "--json");
+    const json = await bardoIn(dir, "check", "--fix", "--gm", "--json");
     expect(json.code).toBe(2);
     expect(json.json).toMatchObject({
       ok: false,
