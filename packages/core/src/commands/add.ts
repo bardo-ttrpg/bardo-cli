@@ -1,7 +1,6 @@
 import { type CampaignConfig, serializeConfig } from "../campaign/config.ts";
 import {
   AGENT_FILE_STEMS_TEXT,
-  ID_SOURCE,
   isAgentFileName,
   isNewId,
   isValidId,
@@ -33,6 +32,7 @@ import {
   usedOf,
 } from "../entity/inventory.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
+import { ID_SOURCE } from "../guards.ts";
 import { isModuleOn, moduleOffRefusal } from "../modules/enabled.ts";
 import {
   badLine,

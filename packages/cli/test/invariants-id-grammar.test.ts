@@ -1,4 +1,4 @@
-// The id grammar is written once, in core's campaign/path.ts. A copy of the pattern
+// The id grammar is written once, in core's guards.ts (`ID_SOURCE`). A copy of the pattern
 // elsewhere is how a rule drifts, so a new one fails here.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -19,7 +19,7 @@ const sources = (dir: string): string[] =>
 
 /** The files that may hold the literal: the definition and the grammars that differ from it on purpose. */
 const ALLOWED = new Set([
-  "core/src/campaign/path.ts",
+  "core/src/guards.ts",
   "core/src/world/atlas.ts",
   "core/src/story/threads.ts",
   "mcp/src/server.ts",

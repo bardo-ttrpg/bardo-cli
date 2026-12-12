@@ -1,5 +1,5 @@
-import { ID_SOURCE, isValidId } from "../campaign/path.ts";
-import { elementAt, groupAt } from "../guards.ts";
+import { isValidId } from "../campaign/path.ts";
+import { elementAt, groupAt, ID_SOURCE } from "../guards.ts";
 import { hasControl } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { minutesPerDay } from "../time/calendar.ts";

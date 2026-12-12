@@ -1,5 +1,5 @@
-import { ID_SOURCE, isValidId } from "../campaign/path.ts";
-import { groupAt, isMember, isStringArray } from "../guards.ts";
+import { isValidId } from "../campaign/path.ts";
+import { groupAt, ID_SOURCE, isMember, isStringArray } from "../guards.ts";
 import {
   ATTITUDES,
   isAttitude,

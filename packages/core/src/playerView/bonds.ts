@@ -1,4 +1,5 @@
-import { ID_SOURCE } from "../campaign/path.ts";
+import { ID_SOURCE } from "../guards.ts";
+
 /**
  * Bonds: how one person (or faction) feels about another, on a fixed scale. A bond is a fact of
  * its holder, under the reserved key `relationship.<toward>` (its attitude word) and

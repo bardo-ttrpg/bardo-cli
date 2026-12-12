@@ -1,4 +1,4 @@
-import { ID_SOURCE, isNewId, isValidId } from "../campaign/path.ts";
+import { isNewId, isValidId } from "../campaign/path.ts";
 import {
   canonicalExpr,
   type Expr,
@@ -12,7 +12,7 @@ import {
   NO_CONDITIONS,
   serializeConditions,
 } from "../encounters/conditions.ts";
-import { groupAt } from "../guards.ts";
+import { groupAt, ID_SOURCE } from "../guards.ts";
 import { withoutComment } from "../lineText.ts";
 import { gmOnlyLines, stripGmOnly } from "../secrets.ts";
 import { LINE_CONTROL, utf8Length } from "../text.ts";

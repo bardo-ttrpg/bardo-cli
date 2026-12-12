@@ -1,3 +1,4 @@
+import { ID_SOURCE } from "../guards.ts";
 import { MADE_TAIL, madeHash } from "../hash.ts";
 import { C0_OR_DEL, PATH_FORBIDDEN } from "../text.ts";
 import type { Entity } from "../world.ts";
@@ -114,8 +115,6 @@ export const isSafePath = (path: string) => {
   }
 };
 
-/** The id grammar, for a pattern that embeds it (an unanchored, ungrouped regular expression source). */
-export const ID_SOURCE = "[a-z][a-z0-9_-]{0,63}";
 const ID = new RegExp(`^${ID_SOURCE}$`);
 /**
  * The shape of an id and nothing more: what a file that names a rule, check, activity or place may
