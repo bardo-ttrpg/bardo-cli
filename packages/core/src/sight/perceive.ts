@@ -1,6 +1,6 @@
 import type { CampaignConfig } from "../campaign/config.ts";
 import type { Exit } from "../entity/entityFile.ts";
-import { quantityOf } from "../entity/entityFile.ts";
+import { isPerson, quantityOf } from "../entity/entityFile.ts";
 import {
   contentsOf,
   MAX_NESTING,
@@ -1165,11 +1165,7 @@ export function perceivePresent(world: PresentWorld, lens: Lens): PresentSight {
         };
       }),
       present: here
-        .filter(
-          (e) =>
-            (e.header.kind === "character" || e.header.kind === "npc") &&
-            e.header.id !== me?.header.id,
-        )
+        .filter((e) => isPerson(e) && e.header.id !== me?.header.id)
         .map((e) => {
           const bonds = bondFacts(e);
           const tongues = tongueFacts(e);

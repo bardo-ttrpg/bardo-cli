@@ -1,4 +1,4 @@
-import { groupAt } from "../guards.ts";
+import { groupAt, parseNat } from "../guards.ts";
 import { COMMENT_MARK, PROSE_CONTROL, utf8Length } from "../text.ts";
 import { validStoryText } from "./threads.ts";
 
@@ -66,9 +66,6 @@ export type PlaySessionParse =
   | { readonly ok: true; readonly value: PlaySession }
   | { readonly ok: false; readonly issues: readonly string[] };
 
-const nat = (s: string | undefined) =>
-  s !== undefined && /^\d{1,15}$/.test(s) ? Number(s) : null;
-
 export function parsePlaySession(text: string): PlaySessionParse {
   if (utf8Length(text) > MAX_PLAY_SESSION_BYTES)
     return { ok: false, issues: ["TOO_LARGE"] };
@@ -88,11 +85,11 @@ export function parsePlaySession(text: string): PlaySessionParse {
       return { ok: false, issues: ["BAD_HEADER"] };
     f.set(tok.slice(0, i), tok.slice(i + 1));
   }
-  const no = nat(f.get("no"));
-  const start = nat(f.get("start"));
-  const startAt = nat(f.get("at"));
-  const end = f.has("end") ? nat(f.get("end")) : null;
-  const endAt = f.has("endat") ? nat(f.get("endat")) : null;
+  const no = parseNat(f.get("no"));
+  const start = parseNat(f.get("start"));
+  const startAt = parseNat(f.get("at"));
+  const end = f.has("end") ? parseNat(f.get("end")) : null;
+  const endAt = f.has("endat") ? parseNat(f.get("endat")) : null;
   if (
     no === null ||
     no < 1 ||

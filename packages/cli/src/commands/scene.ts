@@ -12,6 +12,7 @@ import {
   heldHistory,
   hiddenFactions,
   isModuleOn,
+  isPerson,
   isRefusal,
   joinLines,
   knownLanguage,
@@ -423,8 +424,7 @@ export const scene = Command.make(
                         const here = [...standing.values()]
                           .filter(
                             (e) =>
-                              (e.header.kind === "character" ||
-                                e.header.kind === "npc") &&
+                              isPerson(e) &&
                               typeof e.header.at === "string" &&
                               places.has(e.header.at),
                           )

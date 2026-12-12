@@ -1,5 +1,5 @@
 import { isValidId } from "../campaign/path.ts";
-import { elementAt, groupAt } from "../guards.ts";
+import { elementAt, groupAt, ID_SOURCE } from "../guards.ts";
 import { hasControl } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import { minutesPerDay } from "../time/calendar.ts";
@@ -16,8 +16,9 @@ export interface RoutineText {
   readonly slots: readonly RoutineSlotText[];
 }
 
-const SLOT =
-  /^(\d{2}):(\d{2})-(\d{2}):(\d{2}) ([a-z][a-z0-9_-]{0,63})(?: (.+))?$/;
+const SLOT = new RegExp(
+  `^(\\d{2}):(\\d{2})-(\\d{2}):(\\d{2}) (${ID_SOURCE})(?: (.+))?$`,
+);
 const dayName = (s: string) =>
   s.length > 0 &&
   s.length <= 40 &&

@@ -6,7 +6,11 @@
  * "table": a table is a list the dice pick from (GLOSSARY).
  */
 
-import { isForeignFile, notBardosFileText } from "../campaign/path.ts";
+import {
+  isForeignFile,
+  isIdShape,
+  notBardosFileText,
+} from "../campaign/path.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import { claimId, eventId, MAX_ASSERTS } from "../knowledge/knowledge.ts";
@@ -47,7 +51,6 @@ export interface Player {
 
 const MARKER = "<!-- bardo:players v1 -->";
 const ITEM = /^- ([a-z][a-z0-9-]{0,39}): (.+) \(plays ([a-z0-9_ ,-]+)\)$/;
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
 
 /** A player's id: their name, lower-cased, each run of other characters a hyphen. */
 export const playerIdOf = (name: string) =>
@@ -130,7 +133,7 @@ export function parsePlayers(text: string): PlayersParse {
       !validPlayerName(name) ||
       playerIdOf(name) !== m[1] ||
       plays.length === 0 ||
-      !plays.every((c) => ID.test(c))
+      !plays.every((c) => isIdShape(c))
     ) {
       issues.add("BAD_PLAYER");
       continue;

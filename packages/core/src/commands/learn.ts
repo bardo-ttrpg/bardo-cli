@@ -1,6 +1,11 @@
 import type { CampaignConfig } from "../campaign/config.ts";
 import type { Scalar } from "../entity/entityFile.ts";
-import { CONDITION, isManagedKey, validKey } from "../entity/entityFile.ts";
+import {
+  CONDITION,
+  isManagedKey,
+  isPerson,
+  validKey,
+} from "../entity/entityFile.ts";
 import { type Refusal, refuse, type Warning } from "../errors.ts";
 import {
   type Claim,
@@ -80,9 +85,6 @@ export interface LearnInput {
    */
   readonly believes?: string | null;
 }
-
-const isPerson = (e: Entity | undefined) =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 
 const claimIdFor = (
   input: LearnInput,

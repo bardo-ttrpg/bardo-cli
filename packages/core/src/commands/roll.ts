@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 import {
   canonicalExpr,
   type Expr,
@@ -376,14 +377,12 @@ const ISSUE_TEXT: Record<string, string> = {
     "Exploding dice (!) cannot keep (kh, kl), and Fudge dice (dF) take no !, r, k or >=.",
 };
 
-const CHECK_ID = /^[a-z][a-z0-9_-]{0,63}$/;
-
 /** The approved rule a check names, or why it cannot be used. */
 export function checkRule(
   check: string,
   world: Pick<RollWorld, "rule" | "recorded">,
 ): Rule | Refusal {
-  if (!CHECK_ID.test(check))
+  if (!isIdShape(check))
     return refuse("UNKNOWN_CHECK", `“${check}” is not a check name.`);
   const found = world.rule(check);
   if (found === null)

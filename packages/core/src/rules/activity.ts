@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 import {
   COST,
   type Effect,
@@ -34,7 +35,6 @@ export interface ActivityRule {
   readonly results: readonly Effect[];
 }
 
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
 const BLOCKS: ReadonlySet<string> = new Set(["cost", "results"]);
 
 /** One cost line: `self <counter> -n`, or `purse -n` (the economy's). */
@@ -66,10 +66,10 @@ export function parseActivity(text: string): GrowthParse<ActivityRule> {
   if (values.get("bardo")?.value !== "activity")
     return { ok: false, issue: "BAD_KIND" };
   const id = values.get("id");
-  if (!id || !ID.test(id.value))
+  if (!id || !isIdShape(id.value))
     return { ok: false, issue: "BAD_ID", ...(id ? { line: id.line } : {}) };
   const check = values.get("check");
-  if (!check || !ID.test(check.value))
+  if (!check || !isIdShape(check.value))
     return {
       ok: false,
       issue: "BAD_ACTIVITY_CHECK",

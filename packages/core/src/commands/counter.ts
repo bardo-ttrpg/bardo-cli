@@ -3,6 +3,7 @@ import { currencyOfKey } from "../economy/currency.ts";
 import {
   CONDITION,
   isManagedKey,
+  isPerson,
   MAX_CONDITIONS,
   MAX_COUNTER,
   serializeEntityFile,
@@ -51,9 +52,6 @@ import { partyHolder } from "../views/held.ts";
 import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
-
-const isPerson = (e: Entity) =>
-  e.header.kind === "character" || e.header.kind === "npc";
 
 export interface CounterOutput {
   readonly id: string;

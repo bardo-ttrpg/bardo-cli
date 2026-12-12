@@ -6,6 +6,7 @@ import {
   isValidId,
   MADE_ID,
   slugify,
+  slugifyUnspelled,
 } from "../campaign/path.ts";
 import {
   type EntityHeader,
@@ -14,6 +15,7 @@ import {
   folderFor,
   isHeaderField,
   isManagedKey,
+  isPerson,
   MAX_CAPACITY,
   MAX_ENTITIES,
   MAX_ENTITY_FILE_BYTES,
@@ -30,6 +32,7 @@ import {
   usedOf,
 } from "../entity/inventory.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
+import { ID_SOURCE } from "../guards.ts";
 import { isModuleOn, moduleOffRefusal } from "../modules/enabled.ts";
 import {
   badLine,
@@ -167,7 +170,8 @@ function parseKeyed<V>(
     const raw = item.slice(eq + 1).trim();
     const bad = keyRefusal(key, what);
     if (bad) return bad;
-    if (key in out) return refuse("USAGE", `${what} “${key}” is given twice.`);
+    if (Object.hasOwn(out, key))
+      return refuse("USAGE", `${what} “${key}” is given twice.`);
     const value = parseValue(key, raw);
     if (isRefusal(value)) return value;
     out[key] = value;
@@ -179,7 +183,7 @@ export function parseExits(items: readonly string[]): Exit[] | Refusal {
   const out: Exit[] = [];
   for (const item of items) {
     const [, to, mins] =
-      /^([a-z][a-z0-9_-]{0,63})(?::(\d{1,6}))?$/.exec(item.trim()) ?? [];
+      new RegExp(`^(${ID_SOURCE})(?::(\\d{1,6}))?$`).exec(item.trim()) ?? [];
     if (to === undefined || !isValidId(to))
       return refuse(
         "USAGE",
@@ -342,6 +346,20 @@ export function decideAdd(
       `The id “${id}” is taken.`,
       "Pass --id <other-id>.",
     );
+  // an entity made before slugify spelled ø, þ and ß holds the name's old id: still the same name
+  const before = input.id === undefined ? slugifyUnspelled(input.name) : null;
+  if (
+    input.shownAs === undefined &&
+    before !== null &&
+    before !== id &&
+    (world.entities.has(before) ||
+      world.paths.has(`${folderFor(input.kind)}/${before}.md`))
+  )
+    return refuse(
+      "ID_TAKEN",
+      `The id “${before}” is taken.`,
+      "Pass --id <other-id>.",
+    );
   const path = `${folderFor(input.kind)}/${id}.md`;
   if (world.paths.has(path))
     return refuse(
@@ -387,10 +405,7 @@ export function decideAdd(
       return refuse("UNKNOWN_ENTITY", `Nothing has the id “${input.at}”.`);
     const ok =
       target.header.kind === "place" ||
-      (input.kind === "thing" &&
-        (target.header.kind === "character" ||
-          target.header.kind === "npc" ||
-          isContainer(target)));
+      (input.kind === "thing" && (isPerson(target) || isContainer(target)));
     if (!ok)
       return refuse(
         "BAD_LOCATION",
@@ -436,7 +451,8 @@ export function decideAdd(
   for (const [key, value] of Object.entries(input.typedFacts ?? {})) {
     const bad = keyRefusal(key, "fact") ?? factRefusal(key, value);
     if (bad) return bad;
-    if (key in facts) return refuse("USAGE", `fact “${key}” is given twice.`);
+    if (Object.hasOwn(facts, key))
+      return refuse("USAGE", `fact “${key}” is given twice.`);
     facts[key] = value;
   }
   const counters = parseCounterAssignments(input.counters ?? [], "counter");
