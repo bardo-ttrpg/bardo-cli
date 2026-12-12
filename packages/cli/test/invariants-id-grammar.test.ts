@@ -1,7 +1,7 @@
 // The id grammar is written once, in core's guards.ts (`ID_SOURCE`). A copy of the pattern
 // elsewhere is how a rule drifts, so a new one fails here.
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -54,7 +54,9 @@ const linesWith = (needle: string) =>
       readFileSync(f, "utf8")
         .split("\n")
         .filter((l) => l.includes(needle))
-        .map((l) => `${relative(PACKAGES, f)}: ${l.trim()}`),
+        .map(
+          (l) => `${relative(PACKAGES, f).replaceAll(sep, "/")}: ${l.trim()}`,
+        ),
     );
 const unlisted = (needle: string, allowed: Map<string, string | null>) =>
   linesWith(needle).filter((l) => {
@@ -79,7 +81,7 @@ describe("small predicates", () => {
       .filter((f) =>
         /(?:const|function) isPerson\b/.test(readFileSync(f, "utf8")),
       )
-      .map((f) => relative(PACKAGES, f));
+      .map((f) => relative(PACKAGES, f).replaceAll(sep, "/"));
     expect(copies).toEqual(["core/src/entity/entityFile.ts"]);
   });
 });
