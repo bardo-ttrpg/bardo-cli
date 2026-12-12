@@ -241,12 +241,16 @@ const LINKED: readonly Hidden[] = [
   "story/threads",
   "story/clues",
 ].map((folder) => ({ folder, kind: "npc", id: "ghost", name: "Ghost" }));
+// a real file outside every campaign: a link to a path that does not exist reads as no file at all
+const OUTSIDE = join(tempDir("bardo-outside-"), "outside.md");
+writeFileSync(OUTSIDE, "not a campaign file\n");
+afterAll(() => cleanup(dirname(OUTSIDE)));
 SCENARIOS.refusedLink = {
   codes: ["BAD_FILE"],
   variants: LINKED,
   build: (dir, v) => {
     mkdirSync(join(dir, v.folder), { recursive: true });
-    symlinkSync("/etc/hostname", join(dir, v.folder, `${v.id}.md`));
+    symlinkSync(OUTSIDE, join(dir, v.folder, `${v.id}.md`));
   },
 };
 SCENARIOS.twoHidden = {
