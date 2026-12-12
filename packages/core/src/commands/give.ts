@@ -1,6 +1,7 @@
 import { madeId, splitId } from "../campaign/path.ts";
 import {
   type EntityHeader,
+  isPerson,
   MAX_ENTITIES,
   MAX_QUANTITY,
   quantityOf,
@@ -97,9 +98,6 @@ export interface GiveOutput {
   /** It went into a container (`to`). */
   readonly into?: true;
 }
-
-const isPerson = (e: Entity | undefined) =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 
 /** Two things that are the same but for their id, holder and count: a split may join such a stack. */
 const sameStack = (a: Entity, b: Entity) => {

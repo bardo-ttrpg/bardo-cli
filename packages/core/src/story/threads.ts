@@ -1,5 +1,5 @@
 import { isValidId } from "../campaign/path.ts";
-import { groupAt } from "../guards.ts";
+import { groupAt, parseNat } from "../guards.ts";
 import { MADE_TAIL, madeHash } from "../hash.ts";
 import { utf8Length } from "../text.ts";
 import { isQuestId, MAX_QUEST_TEXT, validQuestText } from "./quests.ts";
@@ -84,9 +84,6 @@ export const clueId = (seq: number, salt: string) =>
 
 export const validStoryText = (s: string) => validQuestText(s, MAX_STORY_TEXT);
 
-const nat = (s: string | undefined) =>
-  s !== undefined && /^\d{1,15}$/.test(s) ? Number(s) : null;
-
 /** The tokens of a `<!-- bardo:<kind> v1 … -->` marker, or null when the line is not one. */
 function markerTokens(line: string, kind: string): string[] | null {
   const m = new RegExp(`^<!-- bardo:${kind} v1 ((?:\\S+ )*\\S+) -->$`).exec(
@@ -159,9 +156,9 @@ export function parseThread(text: string): StoryParse<Thread> {
   const f = tokens && fieldsOf(tokens, ["open", "closed", "gm"]);
   if (!f) return fail("BAD_HEADER");
   const id = f.fields.get("id") ?? "";
-  const made = nat(f.fields.get("made"));
-  const moved = nat(f.fields.get("moved"));
-  const movedAt = nat(f.fields.get("at"));
+  const made = parseNat(f.fields.get("made"));
+  const moved = parseNat(f.fields.get("moved"));
+  const movedAt = parseNat(f.fields.get("at"));
   const about = f.fields.get("about")?.split(",") ?? [];
   const quest = f.fields.get("quest") ?? null;
   const open = f.flags.has("open");
@@ -265,7 +262,7 @@ export function parseClue(text: string): StoryParse<StoryClue> {
   const f = tokens && fieldsOf(tokens, ["gm"]);
   if (!f) return fail("BAD_HEADER");
   const id = f.fields.get("id") ?? "";
-  const made = nat(f.fields.get("made"));
+  const made = parseNat(f.fields.get("made"));
   const pointsText = f.fields.get("points");
   const points = pointsText === undefined ? null : parseTarget(pointsText);
   const at = f.fields.get("at") ?? null;

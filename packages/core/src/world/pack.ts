@@ -1,4 +1,4 @@
-import { isValidId } from "../campaign/path.ts";
+import { isIdShape, isValidId } from "../campaign/path.ts";
 import {
   type Currency,
   DEFAULT_CURRENCY,
@@ -333,11 +333,7 @@ export function validatePack(raw: unknown): PackParse {
       bad("regionCurrencies", "must map up to 400 region ids to currency ids");
     else
       for (const [k, v] of Object.entries(rc))
-        if (
-          !/^[a-z][a-z0-9_-]{0,63}$/.test(k) ||
-          typeof v !== "string" ||
-          !currencyIds.includes(v)
-        )
+        if (!isIdShape(k) || typeof v !== "string" || !currencyIds.includes(v))
           bad(
             `regionCurrencies.${k}`,
             "must map a region id to a currency named in currencies",

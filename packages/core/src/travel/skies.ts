@@ -1,4 +1,5 @@
-import { isRecord, isStringArray } from "../guards.ts";
+import { isIdShape } from "../campaign/path.ts";
+import { isNat, isRecord, isStringArray } from "../guards.ts";
 
 /**
  * The weather the GM set (`bardo weather set`), kept in the engine state so undo restores it: a
@@ -15,9 +16,6 @@ export interface SetWeather {
 
 export const MAX_SET_WEATHER = 50;
 const KIND = /^[a-z][a-z0-9-]{0,23}$/;
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
-const minute = (x: unknown): x is number =>
-  typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
 
 export function parseSetWeather(x: unknown): SetWeather | null {
   if (!isRecord(x) || typeof x.kind !== "string" || !KIND.test(x.kind))
@@ -27,10 +25,10 @@ export function parseSetWeather(x: unknown): SetWeather | null {
     (!isStringArray(x.at) ||
       x.at.length < 1 ||
       x.at.length > 32 ||
-      !x.at.every((p) => ID.test(p)))
+      !x.at.every((p) => isIdShape(p)))
   )
     return null;
-  if (!minute(x.from) || !minute(x.until) || x.until <= x.from) return null;
+  if (!isNat(x.from) || !isNat(x.until) || x.until <= x.from) return null;
   return {
     kind: x.kind,
     at: x.at === null ? null : [...x.at],

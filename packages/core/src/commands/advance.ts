@@ -7,6 +7,7 @@
 
 import {
   type EntityHeader,
+  isPerson,
   MAX_COUNTER,
   MAX_ENTITY_FILE_BYTES,
   own,
@@ -39,9 +40,6 @@ const noRule = () =>
     "This campaign has no advancement rule, so Bardo cannot tell experience or levels.",
     "Write one from the player's rulebook, in your own words: rules/<id>.md with bardo: advancement (the guide's \"Advancement\" shows the format), then bardo check --accept.",
   );
-
-const isPerson = (e: Entity) =>
-  e.header.kind === "character" || e.header.kind === "npc";
 
 /** Experience added: a counter change of the rule's experience counter. */
 export function decideXp(

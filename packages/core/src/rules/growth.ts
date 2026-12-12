@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 /**
  * The campaign's rules for how characters grow and how they are made, written by the agent from
  * the player's rulebook in its own words: an advancement rule (`bardo: advancement`) and a
@@ -98,7 +99,6 @@ export function ruleKindOf(text: string): string | null {
   return null;
 }
 
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
 const ABILITY_KEY = /^[a-z][a-z0-9_-]{0,39}$/;
 /** A key a rule may write: a valid fact name Bardo does not manage, and not a field of the header (issue #68). */
 const usable = (k: string) =>
@@ -213,7 +213,7 @@ export function parseAdvancement(text: string): GrowthParse<AdvancementRule> {
   if (values.get("bardo")?.value !== "advancement")
     return { ok: false, issue: "BAD_KIND" };
   const id = values.get("id")?.value ?? "";
-  if (!ID.test(id)) return { ok: false, issue: "BAD_ID" };
+  if (!isIdShape(id)) return { ok: false, issue: "BAD_ID" };
   const experience = values.get("experience")?.value ?? "xp";
   const level = values.get("level")?.value ?? "level";
   if (!usable(experience) || !usable(level) || experience === level)
@@ -279,7 +279,7 @@ export function parseCreation(text: string): GrowthParse<CreationRule> {
   if (values.get("bardo")?.value !== "creation")
     return { ok: false, issue: "BAD_KIND" };
   const id = values.get("id")?.value ?? "";
-  if (!ID.test(id)) return { ok: false, issue: "BAD_ID" };
+  if (!isIdShape(id)) return { ok: false, issue: "BAD_ID" };
   const statItems = blocks.get("stats") ?? [];
   if (statItems.length === 0) return { ok: false, issue: "NO_STATS" };
   if (statItems.length > MAX_CREATION_STATS)

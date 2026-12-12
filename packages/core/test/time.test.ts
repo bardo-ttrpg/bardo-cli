@@ -128,6 +128,10 @@ describe("calendar file", () => {
     expect(issues(t.replace("- Frost | 30", "- Frost | many"))).toContain(
       "BAD_RECORD",
     );
+    // one limit for every number: a calendar too big is the calendar's own to refuse
+    expect(
+      issues(t.replace("- Frost | 30", "- Frost | 1234567890123")),
+    ).toEqual(["INVALID_CALENDAR"]);
     expect(
       issues(t.replace("hours per day: 24", "hours per day: x")),
     ).toContain("BAD_FIELD");

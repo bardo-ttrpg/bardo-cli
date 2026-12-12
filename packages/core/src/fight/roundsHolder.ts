@@ -1,3 +1,4 @@
+import { isPerson, isPersonKind } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import type { EngineState, Fight } from "../state.ts";
 import type { CalendarDef } from "../time/calendar.ts";
@@ -28,8 +29,7 @@ export function takesPart(
 ): boolean {
   const fighters = new Set(inFight(fight).map((c) => c.id));
   const id = holder.header.id;
-  if (holder.header.kind === "character" || holder.header.kind === "npc")
-    return fighters.has(id);
+  if (isPerson(holder)) return fighters.has(id);
   const places = new Set(
     [...fighters].flatMap((f) => {
       const e = standing.get(f);
@@ -132,7 +132,7 @@ export function roundsRefusal(
   return refuse(
     "NOT_IN_FIGHT",
     `“${id}” takes no part in the running fight: ${what.charAt(0).toLowerCase()}${what.slice(1)} counts the rounds of a fight its holder takes part in.`,
-    kind === "character" || kind === "npc"
+    isPersonKind(kind)
       ? `Bring them in first (bardo fight join ${id}, where the fight is), or give a clock duration (10m).`
       : kind === "place"
         ? "A place takes part in a fight held there: give a clock duration (10m)."

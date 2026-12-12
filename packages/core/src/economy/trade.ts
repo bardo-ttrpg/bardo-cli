@@ -1,6 +1,7 @@
 import { madeId, slugify, splitId } from "../campaign/path.ts";
 import {
   type EntityHeader,
+  isPerson,
   MAX_COUNTER,
   MAX_ENTITIES,
   MAX_QUANTITY,
@@ -48,9 +49,6 @@ import {
 
 /** The fact a bought stack keeps its good in: what grows it, and what a market buys it as. */
 export const GOOD_KEY = "good";
-
-const isPerson = (e: Entity | undefined): e is Entity =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 
 /** A currency of the pack by id, or null. */
 export const currencyIn = (pack: WorldPack, id: string): Currency | null =>

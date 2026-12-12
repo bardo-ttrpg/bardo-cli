@@ -1,3 +1,4 @@
+import { ID_SOURCE } from "../guards.ts";
 import { MADE_TAIL, madeHash } from "../hash.ts";
 import { C0_OR_DEL, PATH_FORBIDDEN } from "../text.ts";
 import type { Entity } from "../world.ts";
@@ -114,9 +115,14 @@ export const isSafePath = (path: string) => {
   }
 };
 
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
+const ID = new RegExp(`^${ID_SOURCE}$`);
+/**
+ * The shape of an id and nothing more: what a file that names a rule, check, activity or place may
+ * hold when read, so a campaign written before a reserved name was refused still loads.
+ */
+export const isIdShape = (id: string) => ID.test(id);
 /** An id an entity file may hold when read: an existing claude.md still loads. */
-export const isValidId = (id: string) => ID.test(id) && !reserved.test(id);
+export const isValidId = (id: string) => isIdShape(id) && !reserved.test(id);
 
 /** An id Bardo gives to something new: valid, and not the name of an agent instruction file. */
 export const isNewId = (id: string) => isValidId(id) && !agentFile.test(id);

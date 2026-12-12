@@ -1,5 +1,10 @@
 import type { CampaignConfig } from "../campaign/config.ts";
-import { own, quantityOf, type Scalar } from "../entity/entityFile.ts";
+import {
+  isPerson,
+  own,
+  quantityOf,
+  type Scalar,
+} from "../entity/entityFile.ts";
 import {
   contentsOf,
   MAX_NESTING,
@@ -394,11 +399,7 @@ function placeScene(
       };
     }),
     present: here
-      .filter(
-        (e) =>
-          (e.header.kind === "character" || e.header.kind === "npc") &&
-          e.header.id !== viewer,
-      )
+      .filter((e) => isPerson(e) && e.header.id !== viewer)
       .map((e) => ({
         ...ref(e),
         text: strip(e.body),
