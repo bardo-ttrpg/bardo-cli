@@ -1,5 +1,6 @@
-// Fails when a file's mutation score is below its floor in mutation-floors.json (the scores #42 and
-// #60 reached, with --ignoreStatic). The workflow mutation.yml runs it after Stryker, one file a job:
+// Fails when a file's mutation score is below its floor in mutation-floors.json (the scores
+// mutation.yml reached in its run 48904274960, with --ignoreStatic). mutation.yml runs it after
+// Stryker, one file a job:
 //   node scripts/mutation-floor.ts <source file> [reports/mutation/mutation.json]
 // The score is Stryker's own: killed and timed out mutants over those and the survivors and the ones
 // no test covers. Mutants Stryker ignored (static ones) and ones that did not compile are left out.

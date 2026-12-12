@@ -1,10 +1,10 @@
 {
-  "packages/core/src/views/lens.ts": { "reached": 70.6, "floor": 70 },
+  "packages/core/src/views/lens.ts": { "reached": 73.53, "floor": 73 },
   "packages/core/src/secrets.ts": { "reached": 89.47, "floor": 89 },
-  "packages/cli/src/boundary.ts": { "reached": 95.11, "floor": 95 },
-  "packages/cli/src/store.ts": { "reached": 86.2, "floor": 86 },
+  "packages/cli/src/boundary.ts": { "reached": 95.57, "floor": 95 },
+  "packages/cli/src/store.ts": { "reached": 88.07, "floor": 88 },
   "packages/cli/src/journal.ts": { "reached": 93.82, "floor": 93 },
-  "packages/cli/src/guideSync.ts": { "reached": null, "floor": 0 },
-  "packages/cli/src/lock.ts": { "reached": null, "floor": 0 },
-  "packages/cli/src/recovery.ts": { "reached": null, "floor": 0 }
+  "packages/cli/src/guideSync.ts": { "reached": 78.82, "floor": 78 },
+  "packages/cli/src/lock.ts": { "reached": 42.78, "floor": 42 },
+  "packages/cli/src/recovery.ts": { "reached": 47.91, "floor": 47 }
 }

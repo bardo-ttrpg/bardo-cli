@@ -100,6 +100,13 @@ describe("the floor table", () => {
       if (reached !== null) expect(floor, file).toBeLessThanOrEqual(reached);
     }
   });
+
+  it("has a measured score for each file, and a floor in the whole percent under it", () => {
+    for (const [file, { reached, floor }] of Object.entries(FLOORS)) {
+      expect(reached, file).not.toBeNull();
+      expect(floor, file).toBe(Math.floor(reached ?? 0));
+    }
+  });
 });
 
 describe("the score check", () => {
