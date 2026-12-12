@@ -1,5 +1,5 @@
 import { isValidId } from "../campaign/path.ts";
-import { isRecord } from "../guards.ts";
+import { isNat, isRecord } from "../guards.ts";
 import { MADE_TAIL } from "../hash.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import { LINE_CONTROL } from "../text.ts";
@@ -66,9 +66,6 @@ export const validClockName = (s: string) =>
   s.length <= MAX_CLOCK_NAME &&
   !LINE_CONTROL.test(s);
 
-const nat = (x: unknown): x is number =>
-  typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
-
 /** One clock of a state.json; null when it is not one. */
 export function parseClock(x: unknown): ProgressClock | null {
   if (!isRecord(x)) return null;
@@ -78,20 +75,20 @@ export function parseClock(x: unknown): ProgressClock | null {
     !isValidId(id) ||
     typeof name !== "string" ||
     !validClockName(name) ||
-    !nat(segments) ||
+    !isNat(segments) ||
     segments < MIN_SEGMENTS ||
     segments > MAX_SEGMENTS ||
-    !nat(value) ||
+    !isNat(value) ||
     value > segments ||
-    !nat(made)
+    !isNat(made)
   )
     return null;
   const opt = (k: string, ok: (v: unknown) => boolean) =>
     x[k] === undefined ? true : ok(x[k]);
   if (
     !opt("gm", (v) => v === true) ||
-    !opt("every", (v) => nat(v) && v > 0) ||
-    !opt("next", nat) ||
+    !opt("every", (v) => isNat(v) && v > 0) ||
+    !opt("next", isNat) ||
     (x.every === undefined) !== (x.next === undefined) ||
     !opt("quest", (v) => typeof v === "string" && isQuestId(v)) ||
     !opt("faction", (v) => typeof v === "string" && isValidId(v)) ||
@@ -101,11 +98,11 @@ export function parseClock(x: unknown): ProgressClock | null {
     (x.toward !== undefined &&
       x.npc === undefined &&
       x.faction === undefined) ||
-    !opt("reached", nat) ||
+    !opt("reached", isNat) ||
     (x.reached !== undefined &&
       (x.toward === undefined || x.npc === undefined)) ||
-    !opt("filled", nat) ||
-    !opt("filledAt", nat) ||
+    !opt("filled", isNat) ||
+    !opt("filledAt", isNat) ||
     (x.filled === undefined) !== (x.filledAt === undefined) ||
     (x.filled !== undefined && value !== segments)
   )

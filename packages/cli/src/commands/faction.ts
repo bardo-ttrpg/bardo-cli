@@ -3,6 +3,7 @@ import {
   FACTIONS,
   factHistory,
   gmOnlyProse,
+  isPerson,
   joinLines,
   type MembershipOutput,
   PARTY_KEY,
@@ -51,11 +52,7 @@ const factionView = (v: PeopleView, id: string) => {
   if (e === undefined) return null;
   const shown = v.lens.display(id);
   const members = [...v.entities.values()]
-    .filter(
-      (p) =>
-        (p.header.kind === "character" || p.header.kind === "npc") &&
-        v.known.has(p.header.id),
-    )
+    .filter((p) => isPerson(p) && v.known.has(p.header.id))
     .flatMap((p) => {
       const m = v.membershipsOf(p.header.id).find((x) => x.faction === id);
       return m === undefined

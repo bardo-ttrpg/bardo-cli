@@ -12,7 +12,7 @@ import {
   NO_CONDITIONS,
   serializeConditions,
 } from "../encounters/conditions.ts";
-import { groupAt } from "../guards.ts";
+import { groupAt, ID_SOURCE } from "../guards.ts";
 import { withoutComment } from "../lineText.ts";
 import { gmOnlyLines, stripGmOnly } from "../secrets.ts";
 import { LINE_CONTROL, utf8Length } from "../text.ts";
@@ -72,7 +72,7 @@ export type TableParse =
 const ENTRY_WITH_RANGE = /^(\d{1,4})(?:-(\d{1,4}))?:\s+(.*)$/;
 const ENTRY_WITH_WEIGHT = /^(\d{1,4}):\s+(.*)$/;
 const PLACEHOLDER = /\{([^{}]*)\}/g;
-const TABLE_REF = /^table:([a-z][a-z0-9_-]{0,63})$/;
+const TABLE_REF = new RegExp(`^table:(${ID_SOURCE})$`);
 
 /** The pieces of an entry's text, or the issue with one of its placeholders. */
 export function entryPieces(text: string): readonly Piece[] | string {

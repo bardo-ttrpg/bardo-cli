@@ -1,3 +1,4 @@
+import { own } from "../entity/entityFile.ts";
 import type { EconomyProfile, Good } from "../world/economy.ts";
 import { goodNames } from "../world/pack.ts";
 import { signText } from "../world/words.ts";
@@ -88,7 +89,7 @@ export function stockTick(t: Tick): void {
     const good = dice.pick([...pool].sort());
     if (good === undefined) continue;
     const usual = usualStock(p, good);
-    const off = t.stock[p.settlementId]?.[good] ?? 0;
+    const off = offOf(t.stock, p.settlementId, good);
     const target =
       kind === "shortage"
         ? -Math.round(usual * 0.6)
@@ -146,6 +147,13 @@ export function tradeLot(
   }
   return { first, total };
 }
+
+/** A market's stock of a good off its usual: 0 where none is kept, for a market or good of any name. */
+export const offOf = (
+  stock: Readonly<Record<string, Readonly<Record<string, number>>>> | undefined,
+  market: string,
+  good: string,
+): number => own(own(stock ?? {}, market) ?? {}, good) ?? 0;
 
 /** Sets a market's stock off its usual of a good, within the state's bounds (0 leaves it out). */
 export function setStock(

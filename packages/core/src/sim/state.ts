@@ -1,5 +1,5 @@
 import { isValidId } from "../campaign/path.ts";
-import { isRecord } from "../guards.ts";
+import { isNat, isRecord } from "../guards.ts";
 import { LINE_CONTROL } from "../text.ts";
 import type { Entity } from "../world.ts";
 
@@ -49,8 +49,6 @@ export const MAX_SHIFT = 900;
 
 export const RUMOUR_ID = /^u[0-9a-f]{10}$/;
 const GOOD = /^[^|,\p{Cc}]{1,40}$/u;
-const nat = (x: unknown): x is number =>
-  typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
 const int = (x: unknown, max: number): x is number =>
   typeof x === "number" && Number.isSafeInteger(x) && Math.abs(x) <= max;
 
@@ -65,7 +63,7 @@ function parseRumour(x: unknown): Rumour | null {
     text.trim() === "" ||
     text.length > MAX_RUMOUR_TEXT ||
     LINE_CONTROL.test(text) ||
-    !nat(made) ||
+    !isNat(made) ||
     typeof from !== "string" ||
     !isValidId(from)
   )

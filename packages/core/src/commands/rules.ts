@@ -1,4 +1,4 @@
-import { isNewId } from "../campaign/path.ts";
+import { isIdShape, isNewId } from "../campaign/path.ts";
 import type { Naturals } from "../dice/dice.ts";
 import { canonicalExpr, parseExpr } from "../dice/expr.ts";
 import { type Refusal, refuse, type Warning } from "../errors.ts";
@@ -48,7 +48,6 @@ const naturalsOut = (n: Naturals) => ({
   ...(n.top === null ? {} : { naturalTop: n.top }),
   ...(n.bottom === null ? {} : { naturalBottom: n.bottom }),
 });
-const RULE_ID = /^[a-z][a-z0-9_-]{0,63}$/;
 
 /** "<rule>:<hash>" for every approval recorded by `bardo rules approve` and not undone. */
 export function recordedApprovals(
@@ -117,7 +116,7 @@ export function decideRulesAdd(
   world: { readonly exists: boolean },
   _ctx: CommitContext,
 ): Plan<RulesAddOutput> | Refusal {
-  if (!RULE_ID.test(input.id) || !isNewId(input.id)) return refuse("BAD_ID");
+  if (!isNewId(input.id)) return refuse("BAD_ID");
   if (world.exists)
     return refuse(
       "RULE_EXISTS",
@@ -253,7 +252,7 @@ export function ruleOf(
   id: string,
   lookup: RuleLookup,
 ): { rule: Rule; text: string } | Refusal {
-  if (!RULE_ID.test(id))
+  if (!isIdShape(id))
     return refuse("UNKNOWN_CHECK", `“${id}” is not a check name.`);
   const unknown = () =>
     refuse(

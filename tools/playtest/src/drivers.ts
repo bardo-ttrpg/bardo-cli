@@ -174,8 +174,6 @@ export function opencodeInvocation(c: TurnContext): Invocation {
       c.model,
       "--format",
       "json",
-      "--dir",
-      c.campaign,
       ...(c.turn > 1 ? ["-s", c.sessionId as string] : []),
       c.line,
     ],

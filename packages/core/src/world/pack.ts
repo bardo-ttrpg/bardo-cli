@@ -1,10 +1,11 @@
-import { isValidId } from "../campaign/path.ts";
+import { isIdShape, isValidId } from "../campaign/path.ts";
 import {
   type Currency,
   DEFAULT_CURRENCY,
   validateCurrencies,
 } from "../economy/currency.ts";
 import { MAX_ENCOUNTER_CHANCE } from "../encounters/conditions.ts";
+import { own } from "../entity/entityFile.ts";
 import { isMember, isRecord } from "../guards.ts";
 import { type PackSimulation, simulationIssues } from "../sim/tuning.ts";
 import { hasControl, utf8Length } from "../text.ts";
@@ -148,6 +149,10 @@ export interface TravelTuning {
   readonly fastest?: number;
   readonly slowest?: number;
 }
+
+/** The name of a people the pack lists under `id` itself (never an inherited key), or undefined. */
+export const peopleName = (pack: WorldPack, id: string) =>
+  pack.peoples === undefined ? undefined : own(pack.peoples, id)?.name;
 
 export const PACK_PATH = "rules/world/pack.json";
 export const PACK_VERSION = 1;
@@ -328,11 +333,7 @@ export function validatePack(raw: unknown): PackParse {
       bad("regionCurrencies", "must map up to 400 region ids to currency ids");
     else
       for (const [k, v] of Object.entries(rc))
-        if (
-          !/^[a-z][a-z0-9_-]{0,63}$/.test(k) ||
-          typeof v !== "string" ||
-          !currencyIds.includes(v)
-        )
+        if (!isIdShape(k) || typeof v !== "string" || !currencyIds.includes(v))
           bad(
             `regionCurrencies.${k}`,
             "must map a region id to a currency named in currencies",

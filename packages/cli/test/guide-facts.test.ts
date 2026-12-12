@@ -95,11 +95,8 @@ describe("a paused game (#182)", () => {
   const safety = guideTopic("safety", []) ?? "";
   const upkeep =
     "the limits answer of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`)";
-  it("the core and the safety topic name the same exceptions", () => {
-    const line = core.split("\n").find((l) => l.startsWith("- `PAUSED`")) ?? "";
-    expect(line).toContain(
-      `every change but \`undo\`, \`limits\`, \`pause\`, \`resume\`, ${upkeep} refuses`,
-    );
+  it("the safety topic names the exceptions; the core leaves the PAUSED hint to the refusal", () => {
+    expect(core).not.toContain("`PAUSED`");
     expect(safety).toContain(
       `every change but \`undo\`, \`limits\`, \`pause\`, \`resume\`, ${upkeep} refuses`,
     );

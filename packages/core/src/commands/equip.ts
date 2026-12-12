@@ -1,4 +1,8 @@
-import { CONDITION, serializeEntityFile } from "../entity/entityFile.ts";
+import {
+  CONDITION,
+  isPerson,
+  serializeEntityFile,
+} from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { type Plan, plan } from "../plan.ts";
 import type { CalendarDef } from "../time/calendar.ts";
@@ -21,9 +25,6 @@ export interface EquipOutput {
   readonly slot: string | null;
   readonly witnesses: readonly string[];
 }
-
-const isPerson = (e: Entity | undefined): e is Entity =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 
 /**
  * `bardo equip` and `unequip`: a thing the character carries in hand is worn or held ready, in a

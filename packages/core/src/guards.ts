@@ -6,6 +6,21 @@ type TupleOf<T, N extends number, R extends T[] = []> = R["length"] extends N
   ? R
   : TupleOf<T, N, [T, ...R]>;
 
+/**
+ * The id grammar, for a pattern that embeds it (an unanchored, ungrouped regular expression
+ * source). It lives here because a player view may import this file alone; `isIdShape` and
+ * `isValidId` in campaign/path.ts are built from it.
+ */
+export const ID_SOURCE = "[a-z][a-z0-9_-]{0,63}";
+
+/** A safe integer from 0 up to `max`: the guard for a number already read. */
+export const isNat = (x: unknown, max = Number.MAX_SAFE_INTEGER): x is number =>
+  Number.isSafeInteger(x) && (x as number) >= 0 && (x as number) <= max;
+
+/** A whole number written as 1 to 15 digits (always a safe integer), else null: the parser for text. */
+export const parseNat = (s: string | undefined) =>
+  s !== undefined && /^\d{1,15}$/.test(s) ? Number(s) : null;
+
 /** `x` and everything in it frozen, so callers can share it without changing it for each other. */
 export const deepFreeze = <T>(x: T): T => {
   if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {

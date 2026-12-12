@@ -1,6 +1,6 @@
 import { isRecord, isStringArray } from "../guards.ts";
 import { COMMENT_MARK, LINE_CONTROL } from "../text.ts";
-import { isValidId } from "./path.ts";
+import { isIdShape, isValidId } from "./path.ts";
 
 /**
  * The campaign format this Bardo writes. Format 1 (before modules) has no `modules` and reads as
@@ -72,9 +72,7 @@ const nullableString = (v: unknown): v is string | null =>
   v === null || typeof v === "string";
 
 const isCombatRule = (v: unknown): v is string | null =>
-  v === null ||
-  (typeof v === "string" &&
-    (v === "none" || /^[a-z][a-z0-9_-]{0,63}$/.test(v)));
+  v === null || (typeof v === "string" && (v === "none" || isIdShape(v)));
 
 /**
  * `"combat"` written as an object: the rule as before, and how long a round lasts on the clock

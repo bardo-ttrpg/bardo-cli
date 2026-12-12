@@ -25,6 +25,7 @@ import {
   heldHistory,
   hiddenFactions,
   isModuleOn,
+  isPerson,
   knownSets,
   LONG_BRIEF_WORDS,
   lastRecapped,
@@ -641,11 +642,7 @@ const docsOf = (store: Store, v: Effect.Success<ReturnType<typeof viewed>>) =>
       for (const h of seenHistory(log, lens, lens.view))
         add({ kind: "history", id: h.id, title: "event", text: h.text });
     const holders = gm
-      ? [...v.entities.values()]
-          .filter(
-            (e) => e.header.kind === "character" || e.header.kind === "npc",
-          )
-          .map((e) => e.header.id)
+      ? [...v.entities.values()].filter(isPerson).map((e) => e.header.id)
       : [];
     const claims = gm
       ? (yield* Effect.forEach(holders, (h) => store.knowledge(h))).flatMap(

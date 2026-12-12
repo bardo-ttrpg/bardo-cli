@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 import { canonicalExpr, statNames } from "../dice/expr.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import { takesPart } from "../fight/roundsHolder.ts";
@@ -100,14 +101,12 @@ export interface DowntimeWorld extends TimeWorld {
   readonly combatOn: boolean;
 }
 
-const ACTIVITY_ID = /^[a-z][a-z0-9_-]{0,63}$/;
-
 /** The activity `id`, or why it cannot be done. */
 export function activityOf(
   id: string,
   lookup: (id: string) => ActivityLookup,
 ): ActivityRule | Refusal {
-  if (!ACTIVITY_ID.test(id))
+  if (!isIdShape(id))
     return refuse("UNKNOWN_ACTIVITY", `“${id}” is not an activity id.`);
   const f = lookup(id);
   if (!f)
