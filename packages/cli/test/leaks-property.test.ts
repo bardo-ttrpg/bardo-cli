@@ -1,10 +1,10 @@
-// Review m2 r2: a property over random campaigns. NPCs get random names, shown_as values that
+// a property over random campaigns. NPCs get random names, shown_as values that
 // may hold another NPC's hidden name (chains and cycles), and random secret values, which are
 // also repeated in their public prose, in a recorded event and in a party member's fact. The
 // party output of scene, history, set, give, table, a check's effects, module, guide and an error must never contain a hidden name, or a secret
 // value of at least the minimum length, in text or in --json. In-process runs only.
 //
-// Review m2 r3: a name may also be one of Bardo's own words (End, Party, Turn: F4), the prose
+// a name may also be one of Bardo's own words (End, Party, Turn: F4), the prose
 // may hold the name split by a control or invisible character (F3), and a secret number also
 // stands inside a time and an id in the prose (F5). A name that is one of Bardo's words is
 // looked for where the campaign put it, since Bardo's own text uses the word too.
@@ -31,7 +31,7 @@ const word = fc
   .map((ss) => ss.map((s) => s.join("")).join(""))
   .filter((w) => !PROTOCOL_WORDS.has(w));
 const cap = (w: string) => w[0]?.toUpperCase() + w.slice(1);
-// Names that are words of Bardo's own output (review m2 r3 F4).
+// Names that are words of Bardo's own output.
 const BARDO_WORDS = [
   "End",
   "Party",
@@ -49,7 +49,7 @@ const BARDO_WORDS = [
   "Kind",
   "View",
 ].filter((w) => PROTOCOL_WORDS.has(w.toLowerCase()));
-// Control and invisible characters a pasted name may hold (review m2 r3 F3).
+// Control and invisible characters a pasted name may hold.
 const SPLITTERS = ["\u001b", "\u0007", "\u0085", "\u200b", "\u202e", "\u00ad"];
 
 const npcSpec = fc.record({

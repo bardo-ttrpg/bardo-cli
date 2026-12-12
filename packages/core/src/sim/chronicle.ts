@@ -73,7 +73,7 @@ export function chronicleWith(
   if (notable.length === 0) return null;
   const lines = text === null ? [] : parseChronicle(text);
   // one that does not read (a hand edit) is kept as it is: Bardo never writes over what it
-  // cannot read, and the world log still holds every result (review m16 P3)
+  // cannot read, and the world log still holds every result
   if (lines === null) return null;
   return serializeChronicle([
     ...lines,

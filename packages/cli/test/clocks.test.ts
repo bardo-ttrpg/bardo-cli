@@ -45,13 +45,7 @@ const views = async (dir: string) => {
   const out: string[] = [];
   for (const v of PLAYER_VIEWS)
     for (const json of [[], ["--json"]])
-      out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout
-          .replace(/"revision":\d+/g, "")
-          // check counts every event, as it does for any GM-only event
-          .replace(/events \d+/g, "events #")
-          .replace(/"events":\d+/g, '"events":#'),
-      );
+      out.push((await bardoIn(dir, ...v, ...json)).stdout);
   return out;
 };
 
@@ -282,11 +276,11 @@ describe("progress clocks", () => {
   );
 
   it(
-    "clock ids and entity ids are one space, in both orders (review m11 P2-4)",
+    "clock ids and entity ids are one space, in both orders",
     async () => {
       const dir = campaign();
       await ok(dir, "module", "on", "factions");
-      // clock add refuses an id an entity holds; its default id is its name and event (review m13 P2-2)
+      // clock add refuses an id an entity holds; its default id is its name and event
       expect(await code(dir, "clock", "add", "Wren", "4", "--id", "wren")).toBe(
         "ID_TAKEN",
       );
@@ -374,7 +368,7 @@ describe("progress clocks", () => {
   );
 
   it(
-    "world seed makes no place with a clock's id (review m11 P2-4)",
+    "world seed makes no place with a clock's id",
     async () => {
       const seed = ["world", "seed", "--seed", "0123abcd", "--regions", "1"];
       const first = campaign();
@@ -396,7 +390,7 @@ describe("progress clocks", () => {
   );
 
   it(
-    "an older campaign's entity that shares a clock's id: check --gm names it, and each keeps to its own (review m11 P2-4)",
+    "an older campaign's entity that shares a clock's id: check --gm names it, and each keeps to its own",
     async () => {
       const dir = campaign();
       await ok(dir, "clock", "add", "Harvest", "6", "--id", "harvest");

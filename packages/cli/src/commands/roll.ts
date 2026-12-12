@@ -184,7 +184,6 @@ export const roll = Command.make(
         const config = yield* store.config;
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
-        const before = yield* store.logs;
         const label = opt(input.label);
         const leaks = label === null ? undefined : yield* leakCheck(store);
         const r = yield* store.commit((ctx) =>
@@ -239,7 +238,7 @@ export const roll = Command.make(
         for (const draft of r.plan.rolls.filter(
           (d) => d.effect === undefined,
         )) {
-          const of = yield* replyRerollOf(store, before, draft, r.seq);
+          const of = yield* replyRerollOf(store, r.before, draft, r.seq);
           if (of)
             warnings.push({
               code: "REROLL",

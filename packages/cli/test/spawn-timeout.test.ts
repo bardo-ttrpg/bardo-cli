@@ -1,10 +1,11 @@
 // A synchronous spawn blocks the worker, so vitest's own timeout cannot fire while it waits: a
 // test that runs the bin with spawnSync must give it a timeout of its own, or a hung bin hangs
-// the run (review m10-fixes-9 P3-5).
+// the run.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { budget } from "../../core/test/timing.ts";
 import { spawnBounded } from "./helpers.ts";
 
 describe("spawning the bin in a test", () => {
@@ -20,7 +21,7 @@ describe("spawning the bin in a test", () => {
     expect((r.error as NodeJS.ErrnoException | undefined)?.code).toBe(
       "ETIMEDOUT",
     );
-    expect(Date.now() - began).toBeLessThan(10_000);
+    expect(Date.now() - began).toBeLessThan(budget(10_000));
   });
   it("the README and bin tests spawn only through it", () => {
     for (const file of ["readme.test.ts", "bin.test.ts"]) {
@@ -29,7 +30,7 @@ describe("spawning the bin in a test", () => {
       expect(src, file).toMatch(/spawnBounded\(/);
     }
   });
-  it("every test file spawns synchronously only through it, bardoBin and argv.test.ts included (review m10-fixes-10 P3-5)", () => {
+  it("every test file spawns synchronously only through it, bardoBin and argv.test.ts included", () => {
     const here = fileURLToPath(new URL(".", import.meta.url));
     const files = readdirSync(here).filter((f) => f.endsWith(".ts"));
     expect(files).toContain("argv.test.ts");

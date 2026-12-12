@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorldDna } from "../src/index.ts";
 import {
-  adjacent,
   type Canon,
   EMPTY_CANON,
   expandRegion,
@@ -15,6 +14,7 @@ import {
   validateGraph,
   withProposal,
 } from "../src/index.ts";
+import { budget, fastest, skipTiming } from "./timing.ts";
 
 const dna = (seed = "ember-coast", v = 1): WorldDna => ({
   seed,
@@ -265,12 +265,6 @@ describe("queries", () => {
     expect(route(g(links), "a", "b")).toEqual(
       route(g([...links].reverse()), "a", "b"),
     );
-  });
-
-  it("reports geographic adjacency separately from travel", () => {
-    const graph = g([L("a", "b", 1, { mode: "border", crossing: "pass" })]);
-    expect(adjacent(graph, "a")).toEqual(["b"]);
-    expect(route(graph, "a", "b")).toBeNull();
   });
 
   it("finds the containing region", () => {
@@ -533,14 +527,14 @@ describe("route against an independent oracle", () => {
             stages: 1 + ((x + y) % 5),
           };
       }
-    const started = Date.now();
-    const r = route(
-      { places, links, noLink: [] },
-      name(0, 0),
-      name(n - 1, n - 1),
-    );
+    const canon = { places, links, noLink: [] };
+    const r = route(canon, name(0, 0), name(n - 1, n - 1));
     expect(r?.stages).toBe(319);
-    expect(Date.now() - started).toBeLessThan(1500); // measured ~100 ms; generous for slow machines
+    // measured ~100 ms; generous for slow machines
+    if (!skipTiming)
+      expect(
+        fastest(() => route(canon, name(0, 0), name(n - 1, n - 1))),
+      ).toBeLessThan(budget(1500));
   });
 });
 

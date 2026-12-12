@@ -217,7 +217,7 @@ describe("time advance", () => {
             const fired = (p.output as { fired: { id: string; gm: boolean }[] })
               .fired;
             const next = p.state as EngineState;
-            // nothing due waits for a later advance (review m15 P2-2)
+            // nothing due waits for a later advance
             expect(
               next.schedule.pending.filter((c) => c.due <= next.clock),
             ).toEqual([]);
@@ -261,7 +261,7 @@ describe("time advance", () => {
 /** The party's warnings: the ones a player view shows. */
 const seen = (p: Plan, gm: boolean) => warningsSeen(p.warnings, gm);
 
-describe("the public schedule and the GM's (review m10-fixes-2 P1-1, P2-1, P3-1)", () => {
+describe("the public schedule and the GM's", () => {
   it("the public schedule behaves exactly as if no GM-only consequence existed (property)", () => {
     fc.assert(
       fc.property(

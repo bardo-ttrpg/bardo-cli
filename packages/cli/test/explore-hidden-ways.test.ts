@@ -28,7 +28,7 @@ const campaign = async (on = true) => {
   return dir;
 };
 
-/** Every party view the twins compare, in text and --json, with the revision normalized. */
+/** Every party view the twins compare, in text and --json, with the time stamps removed. */
 const PLAYER_VIEWS = [
   ["scene"],
   ["scene", "--as", "wren"],
@@ -51,13 +51,7 @@ const views = async (dir: string) => {
   for (const v of PLAYER_VIEWS)
     for (const json of [[], ["--json"]])
       out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout
-          .replace(/"revision":\d+/g, "")
-          .replace(/"ts":"[^"]*"/g, "")
-          // event numbers count the GM's events too
-          .replace(/"(seq|sinceEvent|undoes)":\d+/g, '"$1":N')
-          .replace(/\bev-\d+/g, "ev-N")
-          .replace(/^(\s*)\d+ (?=[a-z])/gm, "$1N "),
+        (await bardoIn(dir, ...v, ...json)).stdout.replace(/"ts":"[^"]*"/g, ""),
       );
   // the map's picture, too (written by map --svg above)
   out.push(readFileSync(join(dir, "twin.svg"), "utf8"));
@@ -262,7 +256,9 @@ describe("hidden ways and secret places", () => {
         "s=trail",
       );
       const w = (
-        ((await ok(dir, "check", "--json")).json?.data ?? { warnings: [] }) as {
+        ((await ok(dir, "check", "--gm", "--json")).json?.data ?? {
+          warnings: [],
+        }) as {
           warnings: { code: string; path?: string }[];
         }
       ).warnings.filter((x) => x.path?.includes("guide"));
@@ -1246,8 +1242,7 @@ describe("hidden ways and secret places", () => {
         "Wren, Hollis moved from Far Cove and elsewhere to Far Shore (4m); Wren is no longer winded",
       );
       expect(await views(b)).toEqual(await views(a));
-      const undo = async (dir: string) =>
-        (await ok(dir, "undo")).stdout.replace(/event \d+/, "event N");
+      const undo = async (dir: string) => (await ok(dir, "undo")).stdout;
       expect(await undo(b)).toEqual(await undo(a));
       // the GM's views tell them apart
       expect((await ok(a, "history", "--gm")).stdout).toContain("The Den");

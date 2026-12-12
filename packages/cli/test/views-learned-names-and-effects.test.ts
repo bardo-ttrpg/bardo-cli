@@ -44,19 +44,9 @@ const text = async (dir: string, ...args: string[]) => {
   expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
   return r.stdout + r.stderr;
 };
-/** Only what must differ between twins: event and roll numbers, and the dice. */
+/** Only what differs between twins by design: time stamps and the hashed ids Bardo makes. */
 const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/"(undid|seq|undoes|sinceEvent|started)":\d+/g, '"$1":#')
-    .replace(/\b(ev|r)-\d+/g, "$1-#")
-    .replace(/\b(event|Undid event) \d+/g, "$1 #")
-    .replace(/^(- )?\d+ /gm, "$1# ")
-    .replace(/\bk_[0-9a-f]+/g, "k_#")
-    .replace(/"events":\d+,"rolls":\d+,"voided":\d+/g, '"events":#')
-    .replace(/\bevents \d+, rolls \d+, voided \d+/g, "events #")
-    .replace(/\d+/g, "#");
+  s.replace(/"ts":"[^"]*"/g, '"ts":"#"').replace(/\bk_[0-9a-f]+/g, "k_#");
 
 /** Every player view, in text and --json, and searches for `words`. */
 const playerViews = (words: readonly string[]) => [
@@ -187,7 +177,7 @@ const cast = (
     reason,
   );
 
-describe("P1-1: a hidden name learned after a roll never names the roll's target", () => {
+describe("a hidden name learned after a roll never names the roll's target", () => {
   /** The review's r15: Hollis rolls about the pilgrim at the inn, then, all at the square, about her far. */
   const r15 = async (second: string) => {
     const dir = example();
@@ -282,7 +272,7 @@ describe("P1-1: a hidden name learned after a roll never names the roll's target
   );
 });
 
-describe("P2-1: an effect on someone no party member perceives shows no line, and makes no one known", () => {
+describe("an effect on someone no party member perceives shows no line, and makes no one known", () => {
   for (const rule of Object.keys(CURSES) as Curse[])
     it(
       `twins: a forced ${rule} hits far, never-met Vask or Ula (r10)`,
@@ -414,7 +404,7 @@ describe("P2-1: an effect on someone no party member perceives shows no line, an
   );
 });
 
-describe("P2-1: a fight's tally counts no hit on someone the party did not perceive", () => {
+describe("a fight's tally counts no hit on someone the party did not perceive", () => {
   it(
     "Hollis's forced jab at Vask, in the fight but far, deals nothing in the party's tally",
     async () => {
@@ -472,7 +462,7 @@ describe("P2-1: a fight's tally counts no hit on someone the party did not perce
   );
 });
 
-describe("P3-1: the party's re-roll key reads what the line shows", () => {
+describe("the party's re-roll key reads what the line shows", () => {
   it(
     "two forced curses at far Vask, or at far Vask then Ula, are a re-roll alike (r13)",
     async () => {
@@ -589,7 +579,7 @@ describe("P3-1: the party's re-roll key reads what the line shows", () => {
   );
 });
 
-describe("P3-2: the carrier clause speaks of every place where someone in the fight stands", () => {
+describe("the carrier clause speaks of every place where someone in the fight stands", () => {
   it(
     "a thing lying where a combatant stands takes rounds, and leaves the fight when the last one there walks off (r14, c6 and c7)",
     async () => {

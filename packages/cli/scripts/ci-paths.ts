@@ -1,14 +1,16 @@
 // Whether a change runs CI's tests: ci.yml's `changes` job pipes it the changed paths, one a line,
 // and it prints `code=true` or `code=false` for GITHUB_OUTPUT. node scripts/ci-paths.ts < paths
 // With --gate it is ci-ok, the check a merge requires: it reads the jobs' results from CHANGES,
-// CODE and RESULTS and fails unless the tests ran and passed, or no path called for them.
+// CODE and RESULTS and fails unless the tests ran and passed, or no path called for them. The
+// macOS jobs run on pull requests only: on a push (EVENT is "push") a skipped check-macos (MACOS)
+// is accepted, on any other event it fails like any job skipped though code changed.
 //
 // Documentation alone runs nothing. The list takes every path, drops the documentation, then takes
 // back what a test or the build reads: the root .md files the pack, readme and link tests read, the
 // SKILL.md gen:skill writes (skills/ and plugins/), docs/perception.md (beliefs-refused-keys.test.ts), the example
 // campaigns, the test fixtures and the change notes changelog.test.ts checks. .github/FUNDING.yml
-// is read by pack.test.ts, so it is not dropped. The last pattern that matches a path wins, as in a
-// workflow's `paths`.
+// is read by pack.test.ts, and the root LICENSE by distribution.test.ts, so neither is dropped.
+// The last pattern that matches a path wins, as in a workflow's `paths`.
 
 import { readFileSync, realpathSync } from "node:fs";
 
@@ -17,7 +19,6 @@ export const PATHS = [
   "!**/*.md",
   "!docs/**",
   "!.github/ISSUE_TEMPLATE/**",
-  "!LICENSE",
   "README.md",
   "AGENTS.md",
   "CHANGELOG.md",
@@ -52,7 +53,10 @@ export const runsFor = (path: string) => {
 /**
  * Why ci-ok fails, or null when it passes: the changes job answered true or false, and every job
  * passed, or was skipped because it answered false. A job skipped though code changed, failed,
- * cancelled or timed out fails it, and so does a changes job that failed or lost its answer.
+ * cancelled or timed out fails it, and so does a changes job that failed or lost its answer. The
+ * one exception to a skip: on a push the macOS job (its own result, `macos`) is skipped by design,
+ * so that one skipped result is set aside; a macOS job that failed or was cancelled still fails,
+ * and so does a skipped one when the event is not a push or its result was not given.
  */
 /** What the gate prints when ci-ok passes: the ci-ok step passes on these words alone. */
 export const GATE_PASSED = "ci-ok: every job passed, or no path called for it";
@@ -61,11 +65,18 @@ export const gateFailure = (
   changes: string,
   code: string,
   results: readonly string[],
+  event = "",
+  macos = "",
 ): string | null => {
   if (changes !== "success" || (code !== "true" && code !== "false"))
     return `the changes job ended ${changes || "unrun"} with code "${code}"`;
   if (results.length === 0) return "no job results reached the gate";
-  for (const r of results) {
+  const rest = [...results];
+  if (event === "push" && macos === "skipped") {
+    const at = rest.indexOf("skipped");
+    if (at >= 0) rest.splice(at, 1);
+  }
+  for (const r of rest) {
     if (r === "success" || (r === "skipped" && code === "false")) continue;
     return r === "skipped"
       ? "a job was skipped though the change runs the tests"
@@ -86,8 +97,20 @@ const started = () => {
 // run directly, also through a link (import.meta.filename is the real path)
 if (started() === import.meta.filename) {
   if (process.argv[2] === "--gate") {
-    const { CHANGES = "", CODE = "", RESULTS = "" } = process.env;
-    const why = gateFailure(CHANGES, CODE, RESULTS.split(" ").filter(Boolean));
+    const {
+      CHANGES = "",
+      CODE = "",
+      RESULTS = "",
+      EVENT = "",
+      MACOS = "",
+    } = process.env;
+    const why = gateFailure(
+      CHANGES,
+      CODE,
+      RESULTS.split(" ").filter(Boolean),
+      EVENT,
+      MACOS,
+    );
     console.log(why ?? GATE_PASSED);
     if (why) process.exitCode = 1;
   } else {

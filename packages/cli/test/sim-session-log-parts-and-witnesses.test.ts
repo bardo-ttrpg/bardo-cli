@@ -1,4 +1,4 @@
-// M16 review round 3: the session log's parts, a full witness never stops time, the price shown.
+// The session log's parts, a full witness never stops time, the price shown.
 import {
   existsSync,
   mkdirSync,
@@ -26,12 +26,10 @@ const ok = async (dir: string, ...args: string[]) => {
 };
 const out = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args);
-  return (r.stdout + r.stderr)
-    .replace(/"ts":"[^"]*"/g, "")
-    .replace(/"revision":\d+/g, "");
+  return (r.stdout + r.stderr).replace(/"ts":"[^"]*"/g, "");
 };
 
-describe("F-1: a day's session log goes on in a new part before its readers would refuse it", () => {
+describe("a day's session log goes on in a new part before its readers would refuse it", () => {
   it("a full part is left as it is; the next lines start part 2; every command still works", async () => {
     const dir = fresh();
     await ok(dir, "setup", "done");
@@ -54,7 +52,7 @@ describe("F-1: a day's session log goes on in a new part before its readers woul
   });
 });
 
-describe("F-2: a witness's full knowledge file never stops time, and no player reply names them", () => {
+describe("a witness's full knowledge file never stops time, and no player reply names them", () => {
   // the reviewer's twins: Bram's file holds 400 claims; his hidden goal walks him to the ford
   // where a public consequence fires, or he has none and stays at the mill
   const twin = async (goal: boolean) => {
@@ -150,7 +148,7 @@ describe("F-2: a witness's full knowledge file never stops time, and no player r
   });
 });
 
-describe("round 3 P3: the price shown is the price a buy of one charges", () => {
+describe("the price shown is the price a buy of one charges", () => {
   it("a one-unit buy costs what the market listed", async () => {
     const dir = fresh();
     await ok(dir, "setup", "done");

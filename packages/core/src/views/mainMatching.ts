@@ -5,11 +5,11 @@ import { nameToken, outsideTokens } from "../sight/sight.ts";
 import { escapeRe, stripControl } from "../text.ts";
 import type { Entity } from "../world.ts";
 
-// origin/main's matching of hidden names and secret values, kept verbatim as of the change for
-// issue #68. A player view runs it first (Lens.redact), then the variant matching of lens.ts on
-// what it left, so a view never shows what main's hid; and a sight is written with it alone
-// (Lens.tokenize), so a stored sight is the same bytes whichever version wrote it. Do not make
-// this read a variant of a name as the name: variants are the second matching's.
+// The matching of hidden names and secret values as it was before issue #68, kept verbatim here. A
+// player view runs it first (Lens.redact), then the variant matching of lens.ts on what it left, so
+// a view never shows what the old matching hid; and a sight is written with it alone
+// (Lens.tokenize), so a stored sight is the same bytes whichever version wrote it. Do not make this
+// read a variant of a name as the name: variants are the second matching's.
 
 const HIDDEN = "[hidden]";
 const key = (s: string) => stripControl(s).normalize("NFC").toLowerCase();
@@ -149,7 +149,7 @@ interface Hiding {
   readonly of?: string;
 }
 
-/** What the lens worked out that origin/main's matching reads the same way. */
+/** What the lens worked out that the matching before #68 reads the same way. */
 export interface MainMatchingWorld {
   readonly entities: ReadonlyMap<string, Entity>;
   /** The protections, normalized (normalProtected). */
@@ -168,7 +168,7 @@ export interface MainMatchingWorld {
   readonly protocolWords: ReadonlySet<string>;
 }
 
-/** What origin/main's lens does with a text. */
+/** What the lens before #68 does with a text. */
 export interface MainMatching {
   readonly tokenize: (text: string) => string;
   readonly redact: (
@@ -178,8 +178,8 @@ export interface MainMatching {
 }
 
 /**
- * Lens.tokenize as origin/main wrote it: each hidden name as its entity's name token, every
- * other name and secret value as it is written, a name two entities hide behind as it reads.
+ * Lens.tokenize as the matching before #68 wrote it: each hidden name as its entity's name token,
+ * every other name and secret value as it is written, a name two entities hide behind as it reads.
  */
 export function mainMatching(world: MainMatchingWorld): MainMatching {
   const { all, lifted, knows, learnedOf } = world;

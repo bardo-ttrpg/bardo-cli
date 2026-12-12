@@ -135,7 +135,7 @@ describe("a condition with a duration", () => {
         ctxOf(timed),
       ),
     );
-    // review m9-fixes-2: an event that writes the file whatever it changed, and the end it had stays
+    // an event that writes the file whatever it changed, and the end it had stays
     expect(again.changes).toHaveLength(1);
     expect(again.state?.timers).toEqual([
       { holder: "wren", condition: "dazed", minute: 10 },

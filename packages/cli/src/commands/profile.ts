@@ -92,7 +92,7 @@ export const profile = Command.make(
         const own = party.includes(input.id);
         const reading = !changing;
         // a profile has no secret form: an NPC's or a faction's is always the GM's, a party
-        // character's the party's, so a change takes no --gm (review m11 P2-3)
+        // character's the party's, so a change takes no --gm
         if (!reading && input.gm)
           return yield* bardoError(
             "USAGE",
@@ -117,7 +117,7 @@ export const profile = Command.make(
             ].join("\n"),
           );
         // a faction the view never heard of reads as an id nothing has, as faction show reads
-        // it (review m11 P3-3)
+        // it
         // and so does a person the party has not met (issue #137)
         const unheard =
           reading &&
@@ -187,7 +187,7 @@ export const profile = Command.make(
         );
         const o = "noop" in r ? r.output : r.plan.output;
         // the party's reply names the holder as the party knows it: a faction it never heard of
-        // by the id the GM typed, as bond names it (review m11-fixes-1 P2-1)
+        // by the id the GM typed, as bond names it
         const name = gm
           ? o.name
           : (yield* peopleView(store, { kind: "party" })).name(o.id);

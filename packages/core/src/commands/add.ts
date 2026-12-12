@@ -60,6 +60,8 @@ export interface AddInput {
   readonly shownAs?: string | undefined;
   readonly exits?: readonly string[];
   readonly facts?: readonly string[];
+  /** Facts that already have their type and spelling (a creation rule's); checked like `facts`. */
+  readonly typedFacts?: Readonly<Record<string, Scalar>>;
   readonly counters?: readonly string[];
   readonly secrets?: readonly string[];
   readonly text?: string | undefined;
@@ -100,14 +102,28 @@ export const headerFieldRefusal = (key: string): Refusal | null =>
       )
     : null;
 
+const keyRefusal = (key: string, what: string): Refusal | null =>
+  !validKey(key)
+    ? refuse("USAGE", `“${key}” is not a valid ${what} name.`)
+    : isManagedKey(key)
+      ? refuse(
+          "USAGE",
+          `“${key}” is reserved for Bardo and cannot be a ${what}.`,
+        )
+      : null;
+
+const factRefusal = (key: string, value: Scalar): Refusal | null =>
+  headerFieldRefusal(key) ??
+  (typeof value === "string" && !validLine(value)
+    ? refuse("BAD_TEXT", badLine(`The value of “${key}”`, value))
+    : null);
+
 /** "str=2" -> ["str", 2]; numbers, true and false are typed, anything else is text. */
 export function parseAssignments(
   items: readonly string[],
   what: string,
 ): Record<string, Scalar> | Refusal {
   return parseKeyed(items, what, (key, raw) => {
-    const header = headerFieldRefusal(key);
-    if (header) return header;
     let value: Scalar;
     const n = Number(raw);
     if (
@@ -117,9 +133,7 @@ export function parseAssignments(
       value = n;
     else if (raw === "true" || raw === "false") value = raw === "true";
     else value = raw;
-    if (typeof value === "string" && !validLine(value))
-      return refuse("BAD_TEXT", badLine(`The value of “${key}”`, value));
-    return value;
+    return factRefusal(key, value) ?? value;
   });
 }
 
@@ -151,13 +165,8 @@ function parseKeyed<V>(
       );
     const key = item.slice(0, eq).trim().toLowerCase();
     const raw = item.slice(eq + 1).trim();
-    if (!validKey(key))
-      return refuse("USAGE", `“${key}” is not a valid ${what} name.`);
-    if (isManagedKey(key))
-      return refuse(
-        "USAGE",
-        `“${key}” is reserved for Bardo and cannot be a ${what}.`,
-      );
+    const bad = keyRefusal(key, what);
+    if (bad) return bad;
     if (key in out) return refuse("USAGE", `${what} “${key}” is given twice.`);
     const value = parseValue(key, raw);
     if (isRefusal(value)) return value;
@@ -209,7 +218,7 @@ export function neutralId(
     slugify(shownAs.replace(/^\s*(a|an|the)\s+/i, "")) ??
     slugify(shownAs) ??
     kind;
-  // a neutral id keeps clear of the shape of an id Bardo makes (review m13 fixes 1 P3-2)
+  // a neutral id keeps clear of the shape of an id Bardo makes
   const stem = MADE_ID.test(base) ? `${base}-x` : base;
   for (let n = 1; ; n++) {
     const id = n === 1 ? stem : `${stem.slice(0, 56).replace(/-+$/, "")}-${n}`;
@@ -326,7 +335,7 @@ export function decideAdd(
       "Pass --id <other-id>.",
     );
   // a clock's value is the fact <id>#progress, so an entity never takes a clock's id; the words
-  // are an entity's, so a GM clock's id reads as any taken one (review m11 P2-4)
+  // are an entity's, so a GM clock's id reads as any taken one
   if ((engineOf(ctx).clocks ?? []).some((c) => c.id === id))
     return refuse(
       "ID_TAKEN",
@@ -424,6 +433,12 @@ export function decideAdd(
   }
   const facts = parseAssignments(input.facts ?? [], "fact");
   if (isRefusal(facts)) return facts;
+  for (const [key, value] of Object.entries(input.typedFacts ?? {})) {
+    const bad = keyRefusal(key, "fact") ?? factRefusal(key, value);
+    if (bad) return bad;
+    if (key in facts) return refuse("USAGE", `fact “${key}” is given twice.`);
+    facts[key] = value;
+  }
   const counters = parseCounterAssignments(input.counters ?? [], "counter");
   if (isRefusal(counters)) return counters;
   const secret = parseAssignments(input.secrets ?? [], "secret");

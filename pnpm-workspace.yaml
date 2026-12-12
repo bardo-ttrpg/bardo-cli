@@ -4,12 +4,17 @@ packages:
 # New dependency versions must be at least three days old before they can be resolved
 # (supply-chain guard). A frozen-lockfile install resolves nothing and is unaffected.
 minimumReleaseAge: 4320
+# pnpm add writes the exact version, never a ^ range (AGENTS.md: pin dependencies exactly).
+savePrefix: ""
 # Patched transitive dev-only dependencies (pnpm audit advisories): qs and minimatch of
-# @stryker-mutator/core; cross-spawn of Stryker's execa and of the MCP SDK's client (not bundled
-# into bardo-mcp); tmp of @anthropic-ai/mcpb's interactive prompts (never run by pack:mcpb).
+# @stryker-mutator/core and c8; cross-spawn of Stryker's execa and of the MCP SDK's client (not bundled
+# into bardo-mcp); tmp of @anthropic-ai/mcpb's interactive prompts (never run by pack:mcpb);
+# glob of c8's test-exclude (dev only; c8 merges child-process coverage). Each is raised when an
+# advisory reaches the pinned version: .github/workflows/audit.yml runs pnpm audit weekly.
 overrides:
   qs: 6.17.1
-  minimatch: 11.0.9
+  minimatch: 11.0.11
+  glob: 14.0.8
   cross-spawn: 7.1.2
   tmp: 0.2.7
 # zod 3 inside @anthropic-ai/mcpb (dev only): it validates our own manifest.json when pack:mcpb

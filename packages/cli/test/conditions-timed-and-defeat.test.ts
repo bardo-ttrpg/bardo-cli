@@ -1,4 +1,4 @@
-// Review m9-fixes-3: revealing a timed hidden condition, a defeat over a timed `defeated`, a
+// revealing a timed hidden condition, a defeat over a timed `defeated`, a
 // learned condition across meetings, a check's untimed `gains` over a timer, and the limits.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -67,7 +67,7 @@ const hereLine = async (dir: string, who: string, ...as: string[]) =>
     .split("\n")
     .find((l) => l.startsWith(`Here: ${who} [`)) ?? "";
 
-describe("revealing a timed hidden condition (P2-1)", () => {
+describe("revealing a timed hidden condition", () => {
   const poisoned = async () => {
     const dir = fresh();
     await rule(dir, "poison", "hit: target gains poisoned for 1h");
@@ -121,7 +121,7 @@ describe("revealing a timed hidden condition (P2-1)", () => {
     expect(await hereLine(dir, "Hollis", "--gm")).not.toContain("poisoned");
   });
 
-  it("without --for the truth becomes what the party sees: it keeps it until it is removed (review m17)", async () => {
+  it("without --for the truth becomes what the party sees: it keeps it until it is removed", async () => {
     const dir = await poisoned();
     await ok(dir, "condition", "hollis", "add", "poisoned");
     expect(await hereLine(dir, "Hollis", "--gm")).not.toContain(
@@ -147,7 +147,7 @@ describe("revealing a timed hidden condition (P2-1)", () => {
   });
 });
 
-describe("a defeat over a timed defeated (P3-1)", () => {
+describe("a defeat over a timed defeated", () => {
   const inFight = async () => {
     const dir = fresh();
     await ok(dir, "fight", "settings", "--round", "1m", "--defeat", "hp<=0");
@@ -179,7 +179,7 @@ describe("a defeat over a timed defeated (P3-1)", () => {
   });
 });
 
-describe("a learned condition survives meetings until the party's world changes it (P3-3)", () => {
+describe("a learned condition survives meetings until the party's world changes it", () => {
   const taught = async () => {
     const dir = fresh();
     await rule(dir, "curse", "hit: target gains cursed");
@@ -223,14 +223,7 @@ describe("a learned condition survives meetings until the party's world changes 
   });
   it("a --gm change after the learn shows in no player view, round trip and all", async () => {
     const norm = (t: string) =>
-      t
-        .replace(/"revision":\d+/g, '"revision":#')
-        .replace(/"(seq|undid)":\d+/g, '"$1":#')
-        .replace(/\b(ev|r)-\d+(-\d+)?/g, "$1-#")
-        .replace(/\bevent \d+/g, "event #")
-        .replace(/^\d+ /gm, "# ")
-        .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-        .replace(/\bk_[0-9a-f]+/g, "k_#");
+      t.replace(/"ts":"[^"]*"/g, '"ts":"#"').replace(/\bk_[0-9a-f]+/g, "k_#");
     const views = async (dir: string) => {
       const out: string[] = [];
       for (const args of [
@@ -274,7 +267,7 @@ describe("a learned condition survives meetings until the party's world changes 
   });
 });
 
-describe("a check's untimed gains and a hand add treat a timer alike (P3-4)", () => {
+describe("a check's untimed gains and a hand add treat a timer alike", () => {
   it("both keep the time a condition has left, in the truth and the party's views", async () => {
     const dir = fresh();
     await rule(dir, "curse", "hit: target gains cursed");
@@ -317,7 +310,7 @@ describe("a check's untimed gains and a hand add treat a timer alike (P3-4)", ()
   });
 });
 
-describe("the limits count the GM's truth (P3-5)", () => {
+describe("the limits count the GM's truth", () => {
   it("the guide says so", () => {
     expect(guideAll("X", MODULE_IDS)).toMatch(
       /These limits count every condition and timer in the truth, the hidden ones a `--gm` change made too/,

@@ -31,6 +31,7 @@ import {
   QUESTS_PATH,
   type Quest,
   questId,
+  questMovedBy,
   serializeQuests,
 } from "../src/story/quests.ts";
 
@@ -202,7 +203,7 @@ describe("the quests file", () => {
 });
 
 describe("quest decisions", () => {
-  it("never reuses an id a hand-written file already holds: it refuses, never stepping past it (review m13 fixes 1 P3-7)", () => {
+  it("never reuses an id a hand-written file already holds: it refuses, never stepping past it", () => {
     const hand = add([], 4, { kind: "side" });
     const r = decideQuestAdd(
       {
@@ -355,10 +356,10 @@ describe("quest decisions", () => {
       { kind: "text", text: "Mud on the stairs", gm: false },
       { kind: "text", text: "The miller lies", gm: true },
     ]);
-    // a GM-only clue leaves where the quest last moved as it was (review m10-fixes-5 P1-1)
+    // a GM-only clue leaves where the quest last moved as it was
     expect([qs[0]?.moved, qs[0]?.movedAt]).toEqual([4, 0]);
   });
-  it("a GM-only clue on a public quest shows in the GM's view alone (review m10-fixes-5 P1-1)", () => {
+  it("a GM-only clue on a public quest shows in the GM's view alone", () => {
     const qs = add([], 2, { kind: "main" });
     const asEvent = (p: Plan, seq: number): EventLine => ({
       v: 1,
@@ -935,5 +936,23 @@ describe("check's quest warnings", () => {
     expect(questIssues(qs, base).map((i) => [i.code, i.secret])).toEqual([
       ["QUEST_NO_NEXT_STEP", true],
     ]);
+  });
+});
+
+describe("what moves a quest (#215)", () => {
+  it("a puzzle solve that completes a quest's step touches the quest, as one definition for both views", () => {
+    const solve = {
+      seq: 5,
+      minute: 500,
+      command: "puzzle",
+      data: { action: "solve", questStep: { id: q(0), step: 1 } },
+      undoes: null,
+    };
+    expect(questMovedBy(solve)).toBe(q(0));
+    expect(questMovedBy({ ...solve, data: { action: "solve" } })).toBeNull();
+    expect(lastTouches([solve], () => true).quest(q(0))).toEqual({
+      seq: 5,
+      at: 500,
+    });
   });
 });

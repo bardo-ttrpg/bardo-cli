@@ -44,18 +44,9 @@ const text = async (dir: string, ...args: string[]) => {
   expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
   return r.stdout + r.stderr;
 };
-/** Only what must differ between twins: event and roll numbers. */
+/** Only what differs between twins by design: time stamps and the hashed ids Bardo makes. */
 const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/"(undid|seq|undoes|sinceEvent|started)":\d+/g, '"$1":#')
-    .replace(/\b(ev|r)-\d+/g, "$1-#")
-    .replace(/\bevent \d+/g, "event #")
-    .replace(/^(- )?\d+ /gm, "$1# ")
-    .replace(/\bk_[0-9a-f]+/g, "k_#")
-    .replace(/"events":\d+,"rolls":\d+,"voided":\d+/g, '"events":#')
-    .replace(/\bevents \d+, rolls \d+, voided \d+/g, "events #");
+  s.replace(/"ts":"[^"]*"/g, '"ts":"#"').replace(/\bk_[0-9a-f]+/g, "k_#");
 
 /** Every player view, in text and --json, and searches for the words the twins differ in. */
 const PLAYER_VIEWS = [
@@ -94,7 +85,7 @@ const expectAlike = async (a: string, b: string) => {
   for (const [i, v] of va.entries()) expect(vb[i]).toBe(v);
 };
 
-describe("P1-1: meeting someone never teaches the state of a thing they carry", () => {
+describe("meeting someone never teaches the state of a thing they carry", () => {
   // the review's p1-metcarried.sh: the amulet in Hollis's pack glows for 30m in twin A alone; Wren
   // walks out and back in, Hollis hands her the amulet, and 30 minutes pass
   const walkIn = async (glow: boolean) => {
@@ -183,7 +174,7 @@ describe("P1-1: meeting someone never teaches the state of a thing they carry", 
   });
 });
 
-describe("P1-2: a fight no party member is in or stands at reads as no fight", () => {
+describe("a fight no party member is in or stands at reads as no fight", () => {
   // the review's p1-farfight.sh: Orla and a scarred man fight at the old mill; the party is at the inn
   const far = async (fight: boolean) => {
     const dir = example();
@@ -280,7 +271,7 @@ const warned = (o: {
     ...((o.data.warnings as { code: string }[] | undefined) ?? []),
   ].some((w) => w.code === "REROLL");
 
-describe("P2-1: a player view keys a re-roll only on what it shows of the rolls", () => {
+describe("a player view keys a re-roll only on what it shows of the rolls", () => {
   // the review's p2-reasonkey.sh: Hollis and the pilgrim struggle twice in front of the party; the
   // GM's notes match in twin A and differ in twin B, and no player view shows either note
   const twin = async (second: string) => {
@@ -358,7 +349,7 @@ describe("P2-1: a player view keys a re-roll only on what it shows of the rolls"
   });
 });
 
-describe("P2-2: an NPC's plain roll in front of the party is theirs to see, and its repeat is flagged", () => {
+describe("an NPC's plain roll in front of the party is theirs to see, and its repeat is flagged", () => {
   // the review's p2-npcplainroll.sh: the pilgrim, with the party, rolls the same attack twice
   const twice = async (at: string | null) => {
     const dir = example();
@@ -406,7 +397,7 @@ describe("P2-2: an NPC's plain roll in front of the party is theirs to see, and 
   });
 });
 
-describe("P2-2: an NPC's plain roll written before who saw it was recorded", () => {
+describe("an NPC's plain roll written before who saw it was recorded", () => {
   it("keeps last round's reading: unseen and unweighed in the party's views", async () => {
     const dir = example();
     for (let i = 0; i < 2; i++)
@@ -444,7 +435,7 @@ describe("P2-2: an NPC's plain roll written before who saw it was recorded", () 
   });
 });
 
-describe("P3-1: the guide says hand damage to an NPC parts nothing for the party", () => {
+describe("the guide says hand damage to an NPC parts nothing for the party", () => {
   it("in the combat section, with what to do instead", async () => {
     expect(await text(example(), "guide", "--all")).toContain(
       'Damage applied by hand to an NPC (`bardo counter`) is invisible to the party, so the same check made again reads as a re-roll to them: prefer a rule\'s effects, or `bardo record` what the hit did before the next check, or give the next check a `--label` the party sees (`--label "second exchange"`). A new `--reason` is not enough for a check between NPCs: the party never sees your reason.',
@@ -452,7 +443,7 @@ describe("P3-1: the guide says hand damage to an NPC parts nothing for the party
   });
 });
 
-describe("P3-2: a modifier's reason on a check about no party character is the GM's note", () => {
+describe("a modifier's reason on a check about no party character is the GM's note", () => {
   const shove = async (who: string, vs: string) => {
     const dir = example();
     await ok(
@@ -545,7 +536,7 @@ describe("P3-2: a modifier's reason on a check about no party character is the G
   });
 });
 
-describe("P3-3: time an unseen journey spends reads as time advance to the party (m10-fixes-9 P1-1)", () => {
+describe("time an unseen journey spends reads as time advance to the party", () => {
   // the review's p3-farclock.sh: Tamsin is dazed for 15m; Orla walks from the old mill to the ford
   const far = async () => {
     const dir = example();

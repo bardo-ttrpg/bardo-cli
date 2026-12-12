@@ -51,7 +51,9 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
       } satisfies LensSource;
     const { map } = yield* store.entities;
     const retired =
-      reads === "entities" ? [] : retiredOf((yield* store.logs).events.lines);
+      reads === "entities"
+        ? []
+        : retiredOf((yield* store.peekLogs).events.lines);
     const known = new Map<string, readonly Claim[]>();
     for (const id of lensViewers(spec, config, map))
       known.set(id, (yield* store.knowledge(id)).claims);
@@ -107,7 +109,7 @@ const tolerantSource = (store: Store, spec: ViewSpec) =>
       }
     const { entities, duplicates, recovered } = tolerantEntities(files);
     const logged = yield* refusedAsEmpty(
-      Effect.map(store.logs, (l) => l.events.lines),
+      Effect.map(store.peekLogs, (l) => l.events.lines),
       [],
     );
     const retired = [...retiredOf(logged), ...duplicates, ...recovered];
@@ -198,3 +200,18 @@ export function viewLens(
     ? Effect.orElseSucceed(strict, () => null)
     : strict;
 }
+
+/**
+ * The party's lens as check reads it: the strict one, or, when a file the store refuses or that
+ * does not read makes that fail, the tolerant one, which reads such a file as absent. check's
+ * party report must not depend on whether a file it cannot show is sound.
+ */
+export const checkPartyLens = (store: Store) =>
+  Effect.gen(function* () {
+    const strict = yield* viewLens(store, { kind: "party" }, "optional");
+    if (strict !== null) return strict;
+    return yield* Effect.orElseSucceed(
+      viewLens(store, { kind: "party" }, "tolerant"),
+      () => null,
+    );
+  });

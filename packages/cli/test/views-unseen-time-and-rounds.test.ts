@@ -50,18 +50,9 @@ const text = async (dir: string, ...args: string[]) => {
   expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
   return r.stdout + r.stderr;
 };
-/** Only what must differ between twins: event and roll numbers. */
+/** Only what differs between twins by design: time stamps and the hashed ids Bardo makes. */
 const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/"(undid|seq|undoes|sinceEvent|started)":\d+/g, '"$1":#')
-    .replace(/\b(ev|r)-\d+/g, "$1-#")
-    .replace(/\b(event|Undid event) \d+/g, "$1 #")
-    .replace(/^(- )?\d+ /gm, "$1# ")
-    .replace(/\bk_[0-9a-f]+/g, "k_#")
-    .replace(/"events":\d+,"rolls":\d+,"voided":\d+/g, '"events":#')
-    .replace(/\bevents \d+, rolls \d+, voided \d+/g, "events #");
+  s.replace(/"ts":"[^"]*"/g, '"ts":"#"').replace(/\bk_[0-9a-f]+/g, "k_#");
 
 /** Every player view, in text and --json, and searches for the words the twins differ in. */
 const PLAYER_VIEWS = [
@@ -125,7 +116,7 @@ const farOff = async () => {
   return dir;
 };
 
-describe("P1-1: an unseen event that runs the clock reads exactly as time advance", () => {
+describe("an unseen event that runs the clock reads exactly as time advance", () => {
   it(
     "a far fight's rounds read as the GM passing each round's time, in every player view",
     async () => {
@@ -265,7 +256,7 @@ effects:
 Knock someone off balance.
 `;
 
-describe("P2-1: a duration in rounds needs its holder in the running fight", () => {
+describe("a duration in rounds needs its holder in the running fight", () => {
   it(
     "a far fight changes nothing: condition --for 1r refuses alike with it and without",
     async () => {
@@ -323,7 +314,7 @@ describe("P2-1: a duration in rounds needs its holder in the running fight", () 
   });
 });
 
-describe("P2-3: fight join is an arrival, refused NOT_HERE as fight start is", () => {
+describe("fight join is an arrival, refused NOT_HERE as fight start is", () => {
   it("joining someone at the inn to the fight at the old mill refuses, and the party sees no fight", async () => {
     // the review's p2-farjoin.sh
     const dir = await farFight(true);
@@ -369,7 +360,7 @@ describe("P2-3: fight join is an arrival, refused NOT_HERE as fight start is", (
   });
 });
 
-describe("P2-2: a player view counts a fight's rounds and turns from its first sight of it", () => {
+describe("a player view counts a fight's rounds and turns from its first sight of it", () => {
   // the review's p2-walkin-rounds.sh: twin A's fight runs six turns before Wren walks in, twin B's none
   const walkIn = async (farTurns: number) => {
     const dir = example();
@@ -453,7 +444,7 @@ describe("P2-2: a player view counts a fight's rounds and turns from its first s
   });
 });
 
-describe("P3-1: a separate roll can say so where the party sees it", () => {
+describe("a separate roll can say so where the party sees it", () => {
   const pilgrim = async () => {
     const dir = example();
     await bardoIn(dir, "setup", "done");
@@ -570,7 +561,7 @@ describe("P3-1: a separate roll can say so where the party sees it", () => {
   });
 });
 
-describe("P3-2: an NPC's table roll in front of the party is theirs to see and weigh", () => {
+describe("an NPC's table roll in front of the party is theirs to see and weigh", () => {
   const tables = async () => {
     const dir = example();
     await ok(

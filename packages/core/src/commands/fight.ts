@@ -30,6 +30,7 @@ import {
   MAX_COMBATANTS,
   nextTurn,
   oneSideLeft,
+  turnAfterLeaver,
 } from "../fight/tracker.ts";
 import type { ViewCount } from "../fight/viewCount.ts";
 import { elementAt, isRecord } from "../guards.ts";
@@ -199,10 +200,10 @@ export function damageOf(hits: readonly Hit[], lens: Lens) {
 export type Damage = ReturnType<typeof damageOf>;
 
 /**
- * A fight as the view may see it: combatants named as the view knows them, and the initiative
- * of anyone with a secret stat hidden (it may have been rolled with it). It is hidden when the
- * fight recorded that the roll used a secret stat (the provenance written at fight start, review
- * m2 r3 F1), or when the combatant has a secret stat now.
+ * A fight as the view may see it: combatants named as the view knows them, and the initiative of
+ * anyone with a secret stat hidden (it may have been rolled with it). It is hidden when the fight
+ * recorded that the roll used a secret stat (the provenance written at fight start), or when the
+ * combatant has a secret stat now.
  */
 export function fightView(
   lens: Lens,
@@ -238,7 +239,7 @@ export function fightView(
           ? { ...still, in: true }
           : seen;
       // why someone outside the party left is the GM's note, unless Bardo's own defeat took them
-      // out (review m10-fixes-6)
+      // out
       const { reason: _why, ...open } = c;
       const note =
         "reason" in c && typeof c.reason === "string" && c.reason !== DEFEATED;
@@ -752,7 +753,7 @@ export function decideFightJoin(
   if (reason !== null && !validLine(reason, 200))
     return refuse("BAD_TEXT", badLine("--reason", reason, 200));
   // a join is an arrival: the newcomer stands where someone still in the fight stands, as
-  // fight start asks of its combatants (review m10-fixes-8 P2-3)
+  // fight start asks of its combatants
   if (!force) {
     const standing = standingAt(
       world.entities,
@@ -799,7 +800,19 @@ export function decideFightJoin(
     );
   if (sides.size === 0 && side !== null)
     return refuse("USAGE", "This fight has no sides; leave --side out.");
+  if (
+    input.after !== null &&
+    f.order[f.current]?.id === input.id &&
+    inFight(f).length > 0 &&
+    turnAfterLeaver(f, input.id) === null
+  )
+    return refuse(
+      "USAGE",
+      `${nameOf(world, input.id)} left on the last turn of the round: pass the turn first, then join after someone.`,
+      "Run bardo fight turn, then bardo fight join again.",
+    );
   const joined = joinFight(f, input.id, input.after);
+  const turnTo = joined.order[joined.current]?.id;
   const next: Fight =
     side === null
       ? joined
@@ -816,6 +829,9 @@ export function decideFightJoin(
       action: "join",
       id: input.id,
       after: input.after,
+      ...(turnTo !== undefined && turnTo !== f.order[f.current]?.id
+        ? { turnTo }
+        : {}),
       ...(force ? { forced: true } : {}),
       ...(reason !== null ? { reason } : {}),
       witnesses: fightWitnesses(

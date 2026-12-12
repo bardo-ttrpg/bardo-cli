@@ -11,14 +11,14 @@
 
 ## Where things are
 
-- `src/store.ts`: `openStore`: reading (cached and size-capped), the entity index, the lock, recovering the journal, repairing the log, and the commits. `src/files.ts`: atomic writes, links and containment. `src/journal.ts`: the journal's format.
+- `src/store.ts`: `openStore`: reading (cached and size-capped), the entity index, the lock, recovering the journal, repairing the log, and the commits. `src/files.ts`: atomic writes, links and containment. A command touches no file itself (Biome fails `node:fs` in `src/commands/`, `init.ts` excepted): it reads a user's file with `readTextFile` (`shared.ts`) and writes a file outside the commit with `store.writeAtomic`. `src/journal.ts`: the journal's format.
 - `src/lens.ts`: the lens a view reads through (`viewLens`). `src/boundary.ts`: the last secrecy gate before anything is printed.
 - `src/commands/shared.ts`: what every command uses (`open`, `run`, `guarded`, `committed`, the `--as`, `--gm` and `--gm-reply` flags). A helper that several commands need goes there or into core, not into one command's file. A command file imports no other command file: what two commands share lives in a helper module in `src/commands/` (`people.ts`, `worldLines.ts`, `storyFiles.ts`, `supplies.ts`, and the `*Lines.ts` ones such as `clockLines.ts`, `timeLines.ts`, `simLines.ts`, plus `replies.ts`), and `test/invariants-commands-leaf.test.ts` fails on any other import (a command that mounts another's sub-command, `world` with `simulation`'s `worldLogCommand`, is listed there).
 - `src/templates/guide.ts`: the campaign guide and `skills/bardo-gm/SKILL.md`. Run `pnpm gen:skill` after editing it.
-- `scripts/`: the standalone build, the smoke test, licences, CI's path rules (`ci-paths.ts`) and the changelog fold (`changelog.ts`).
+- `scripts/`: the standalone build, the smoke test, licences, CI's path rules (`ci-paths.ts`) the changelog fold (`changelog.ts`) and the release's version fields and changelog check (`release.ts`).
 
 ## Tests
 
-- `test/` is mostly process tests: they run the test build, `dist-test/`, so run `pnpm build` first, then `pnpm exec vitest run packages/cli/test/<file>`.
+- `test/` is mostly process tests: they run the test build, `dist-test/`, and a run with no build, or one older than the sources, fails naming `pnpm build` (`test/build-fresh.ts`): build, then `pnpm exec vitest run packages/cli/test/<file>`.
 - `test/noninterference-*.test.ts` are the secrecy properties: two games that differ only in what is hidden give every player view the same output. They take most of the test time, and CI runs them as jobs of their own.
 - `test/helpers.ts` holds the shared helpers; `test/slow.ts` scales timeouts for slow machines.

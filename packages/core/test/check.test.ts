@@ -3,6 +3,7 @@ import {
   checkCampaign,
   isTrackedPath,
   refusedShown,
+  TRACKED_FOLDERS,
 } from "../src/commands/check.ts";
 import { storyIssues } from "../src/commands/thread.ts";
 import { sha256Hex } from "../src/hash.ts";
@@ -103,7 +104,7 @@ describe("check", () => {
   });
   // Review r3 F4: a short secret repeated in prose is warned about, and a 1-character secret,
   // which cannot be redacted, gets SECRET_TOO_SHORT. Numbers and booleans are never searched for
-  // (issue #67, review m2 r2 R7), so they are SECRET_NOT_HIDEABLE wherever they appear.
+  // (issue #67), so they are SECRET_NOT_HIDEABLE wherever they appear.
   it("warns about short secrets in prose, about number and boolean ones it cannot search, and refuses 1-character secrets", () => {
     const npc = (id: string, secret: string, prose: string) =>
       file(
@@ -432,6 +433,7 @@ describe("check", () => {
     for (const p of [
       "bardo.json",
       "npcs/a.md",
+      "factions/a.md",
       "knowledge/a.md",
       "sessions/2026-01-01.md",
       "rules/world/cal.md",
@@ -444,6 +446,10 @@ describe("check", () => {
       "npcs/sub/a.md",
     ])
       expect(isTrackedPath(p)).toBe(false);
+  });
+  it("tracks a file directly in every tracked folder", () => {
+    for (const folder of TRACKED_FOLDERS)
+      expect(isTrackedPath(`${folder}/x.md`), folder).toBe(true);
   });
   // Review item 6: an event's rolls and the dice log must agree.
   it("reports a roll event with no dice record, and a dice record with no event", () => {

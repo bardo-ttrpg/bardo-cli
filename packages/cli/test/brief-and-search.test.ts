@@ -208,10 +208,8 @@ describe("bardo search", () => {
           await ok(a, "record", "x");
           await ok(b, "record", "x");
           for (const q of ["bell", "Hollis", "inn room", "ale"]) {
-            const norm = (s: string) =>
-              s.replace(/"revision":\d+/, "").replace(/ev-\d+/g, "ev");
-            expect(norm(await text(b, "search", q, "--json")), q).toBe(
-              norm(await text(a, "search", q, "--json")),
+            expect(await text(b, "search", q, "--json"), q).toBe(
+              await text(a, "search", q, "--json"),
             );
           }
         },

@@ -1,8 +1,8 @@
-// Every option that takes free text, found by walking the command registry (review m10-fixes-9
-// P1-1). Each is classified: public by design (the party may read it, with the reason why), no
-// free text at all (an id, a number, a duration, dice, a query), or swept. A swept option is the
-// GM's text in the case it names: an event about no party character, or a GM-only one. Each case
-// runs as twins that differ only in that text, and every player view must read alike: text and
+// Every option that takes free text, found by walking the command registry. Each is classified:
+// public by design (the party may read it, with the reason why), no free text at all (an id, a
+// number, a duration, dice, a query), or swept. A swept option is the GM's text in the case it
+// names: an event about no party character, or a GM-only one. Each case runs as twins that differ
+// only in that text, and every player view must read alike: text and
 // --json, history (the party's and --as each character), scene, check, the brief, the draft,
 // searches for the text's words, and the undo's reply with the history after it. A command that
 // gains a text option later fails the first test until it is classified here.
@@ -67,6 +67,7 @@ const NO_FREE_TEXT: readonly string[] = [
   "module on <ids>",
   "module off <ids>",
   "guide <topic>",
+  "guide <code>",
   "quest --as",
   "quest add --kind",
   "quest add --giver",
@@ -1049,17 +1050,7 @@ const VIEWS: readonly (readonly string[])[] = [
 ];
 
 const norm = (s: string) =>
-  s
-    .replace(/"revision":\d+/g, '"revision":#')
-    .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-    .replace(/"(undid|seq|undoes|sinceEvent|event|started)":\d+/g, '"$1":#')
-    .replace(/\b(ev|r)-\d+/g, "$1-#")
-    .replace(/\bev:\d+/g, "ev:#")
-    .replace(/\b(event|Undid event) \d+/g, "$1 #")
-    .replace(/^(- )?\d+ /gm, "$1# ")
-    .replace(/\bk_[0-9a-f]+/g, "k_#")
-    .replace(/"events":\d+,"rolls":\d+,"voided":\d+/g, '"events":#')
-    .replace(/\bevents \d+, rolls \d+, voided \d+/g, "events #");
+  s.replace(/"ts":"[^"]*"/g, '"ts":"#"').replace(/\bk_[0-9a-f]+/g, "k_#");
 
 const made: string[] = [];
 afterAll(() => {

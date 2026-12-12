@@ -1,4 +1,4 @@
-// M16 review round 1: each finding's repro, as twins where it is a secrecy issue. The rule
+// Each finding's repro, as twins where it is a secrecy issue. The rule
 // (docs/perception.md, "The world moving on its own"): what the GM's secrets make the world do may
 // reach the party through a perceived, in-world channel (a rumour heard), never out of band (an
 // id, a roll id, a count, a refusal, a cap, a true name).
@@ -30,9 +30,7 @@ const ok = async (dir: string, ...args: string[]) => {
 };
 const out = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args);
-  return (r.stdout + r.stderr)
-    .replace(/"ts":"[^"]*"/g, "")
-    .replace(/"revision":\d+/g, "");
+  return (r.stdout + r.stderr).replace(/"ts":"[^"]*"/g, "");
 };
 const json = async (dir: string, ...args: string[]) =>
   JSON.parse((await bardoIn(dir, ...args)).stdout);
@@ -59,7 +57,7 @@ beforeAll(async () => {
   await ok(seeded, "world", "seed", "--seed", "5eed5eed5eed5eed");
 }, 120_000 * SLOW);
 
-describe("P1-1: the ticks move only the GM's clocks", () => {
+describe("the ticks move only the GM's clocks", () => {
   // the reviewer's twins: a public faction clock with --every, resources 0 or 5
   const twin = async (resources: string) => {
     const dir = fresh();
@@ -93,7 +91,7 @@ describe("P1-1: the ticks move only the GM's clocks", () => {
   });
 });
 
-describe("P1-2: no party roll id counts the world's dice", () => {
+describe("no party roll id counts the world's dice", () => {
   const TRAINING = `---
 bardo: activity
 id: training
@@ -147,7 +145,7 @@ A week with the old sergeant.
   });
 });
 
-describe("P1-4: the world's rumours never stop the clock", () => {
+describe("the world's rumours never stop the clock", () => {
   it("a full knowledge file makes room by forgetting old rumours; the same rumour is heard once; no reply names the holder", async () => {
     const dir = copyOf(seeded);
     await ok(
@@ -188,7 +186,7 @@ describe("P1-4: the world's rumours never stop the clock", () => {
   });
 });
 
-describe("P2-1: buying and selling back never makes money", () => {
+describe("buying and selling back never makes money", () => {
   it("a trade is priced along the stock it moves, and a market pays less than it asks", async () => {
     const dir = copyOf(seeded);
     await ok(
@@ -211,7 +209,7 @@ describe("P2-1: buying and selling back never makes money", () => {
   });
 });
 
-describe("P2-2: an overrule takes back only what still stands", () => {
+describe("an overrule takes back only what still stands", () => {
   it("a shortage the stock has recovered from is nothing to take back", async () => {
     const dir = copyOf(seeded);
     await ok(dir, "time", "advance", "40d");
@@ -241,7 +239,7 @@ describe("P2-2: an overrule takes back only what still stands", () => {
       readFileSync(join(dir, ".bardo/state.json"), "utf8"),
     ).sim?.stock;
     // a notable result whose effects are gone can still be overruled: its chronicle line goes
-    // (round 2 P3-2); one with nothing left at all is RESULT_GONE
+    //; one with nothing left at all is RESULT_GONE
     if (r.code !== 0) expect(r.stdout + r.stderr).toMatch(/RESULT_GONE/);
     else
       expect(
@@ -257,7 +255,7 @@ describe("P2-2: an overrule takes back only what still stands", () => {
   });
 });
 
-describe("P2-3 and the owner's rule: a rumour that reaches the party is in-world, and only that", () => {
+describe("the owner's rule: a rumour that reaches the party is in-world, and only that", () => {
   // twins in a GM-only faction's resources; its goal is the inn, so its news starts where the
   // party stands: the views may differ in the rumour's own lines alone, and never name it
   const twin = async (resources: string) => {
@@ -325,9 +323,10 @@ describe("P3", () => {
     const before = await out(dir, "world", "--gm", "--json");
     await ok(dir, "module", "on", "simulation");
     const after = await out(dir, "world", "--gm", "--json");
-    expect(after.replace(/"modules[^\]]*\]/g, "")).toBe(
-      before.replace(/"modules[^\]]*\]/g, ""),
-    );
+    // the GM's view of one campaign before and after a command: its revision moved on by design
+    const same = (t: string) =>
+      t.replace(/"modules[^\]]*\]/g, "").replace(/"revision":\d+/, "");
+    expect(same(after)).toBe(same(before));
   });
   it("with the module off the pack's rates stand; on, the exchange line reads in lowest terms", async () => {
     const dir = copyOf(seeded);

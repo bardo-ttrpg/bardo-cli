@@ -275,14 +275,10 @@ describe("downtime", () => {
       ])
         for (const j of [[], ["--json"]])
           out.push(
-            (await bardoIn(dir, ...v, ...j)).stdout
-              .replace(/"revision":\d+/g, "")
-              .replace(/"ts":"[^"]*"/g, "")
-              .replace(/\b(ev|r)-\d+/g, "$1-#")
-              .replace(/"(seq|sinceEvent)":\d+/g, '"$1":#')
-              .replace(/^(- )?\d+ /gm, "$1# ")
-              .replace(/(events|rolls) \d+/g, "$1 #")
-              .replace(/"(events|rolls)":\d+/g, '"$1":#'),
+            (await bardoIn(dir, ...v, ...j)).stdout.replace(
+              /"ts":"[^"]*"/g,
+              "",
+            ),
           );
       return out;
     };

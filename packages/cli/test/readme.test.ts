@@ -1,10 +1,16 @@
 // The README's quick start runs verbatim against the built bin: every command in its sh blocks,
-// in order, from a fresh folder, each exiting 0 (review m6 P2-2).
+// in order, from a fresh folder, each exiting 0.
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { BIN, cleanup, hasBin, spawnBounded, tempDir } from "./helpers.ts";
+import {
+  BIN,
+  cleanup,
+  noBinUnderStryker,
+  spawnBounded,
+  tempDir,
+} from "./helpers.ts";
 
 const README = fileURLToPath(new URL("../../../README.md", import.meta.url));
 const made: string[] = [];
@@ -28,7 +34,7 @@ export const quickStart = (text: string) => {
  */
 export const README_TIMEOUT = 60_000;
 
-describe.skipIf(!hasBin() || process.platform === "win32")(
+describe.skipIf(noBinUnderStryker || process.platform === "win32")(
   "the README quick start",
   () => {
     it(

@@ -126,7 +126,7 @@ const viewed = (
       lens,
       config,
       entities,
-      claims: claims as readonly Claim[],
+      claims: claims,
       st,
       engine,
       calendar,

@@ -156,7 +156,7 @@ function sceneText(
     out.push(
       `Viewing as ${withShownAs(`${v.sheet.name} [${v.sheet.id}]`, v.sheet.shownAs)} (${v.view === "gm" ? "GM information: the true sheet, and what they know" : "player-safe"}).`,
     );
-    // a purse shows as money on its own line, never among the counters (review m13 P3-10)
+    // a purse shows as money on its own line, never among the counters
     const counters = Object.fromEntries(
       Object.entries(v.sheet.counters).filter(
         ([k]) => currencyOfKey(k) === null,

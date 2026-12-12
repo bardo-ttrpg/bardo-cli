@@ -1,4 +1,4 @@
-// The bubblewrap sandbox every real agent runs in (review m4 F1, F2, F4): the command line for
+// The bubblewrap sandbox every real agent runs in: the command line for
 // each agent (built, not run), the platform guard, and, where bwrap is installed, a real run:
 // a write outside the run folder fails, and a detached child that dropped the run's marker
 // still dies with the run.
@@ -166,7 +166,7 @@ describe("hiddenPaths (re-review F1)", () => {
 describe("agentHiddenPaths", () => {
   const inside = (p: string, dirs: readonly string[]) =>
     dirs.some((d) => p === d || p.startsWith(`${d}/`));
-  it("every agent: every other agent's logins, sessions and configs are hidden, its own are bound (review m5-new-agents F3)", () => {
+  it("every agent: every other agent's logins, sessions and configs are hidden, its own are bound", () => {
     for (const agent of REAL_AGENTS) {
       const hidden = agentHiddenPaths(agent, env);
       const own = stateDirs(agent, env);
@@ -216,7 +216,7 @@ describe("agentHiddenPaths", () => {
   });
 });
 
-describe("sealedPaths (review m5-new-agents F1, F2)", () => {
+describe("sealedPaths", () => {
   const campaign = `${RUN}/campaign`;
   it("opencode: its permission file read-only and its plugin folder sealed (it could approve itself)", () => {
     const s = sealedPaths("opencode", campaign);
@@ -665,7 +665,7 @@ s.on("error", (e) => process.stdout.write("error:" + e.code));`;
   },
 );
 
-describe("re-review m5-new-agents F1, F4, F5", () => {
+describe("the sandbox around a new agent", () => {
   const campaign = `${RUN}/campaign`;
   it("every agent: the campaign folder is pinned first, so it cannot be renamed or replaced", () => {
     for (const a of ["claude", "opencode"] as const) {

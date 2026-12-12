@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from "node:fs";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   mapSvg,
   mapText,
@@ -18,6 +10,14 @@ import {
 import { Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 import { fromRefusal } from "../errors.ts";
+import {
+  containmentOf,
+  isLink,
+  isNonFile,
+  isUnder,
+  readBounded,
+  realPathOf,
+} from "../files.ts";
 
 import { erased, type Success } from "../output.ts";
 
@@ -35,13 +35,12 @@ import { viewMap } from "./worldLines.ts";
 /**
  * Where --svg may write: a .svg file inside the campaign folder, never in .bardo/, never through
  * a symbolic link (the file or a folder on the way: each is resolved and must stay inside), never
- * over a folder or a file that is not an SVG (review m14 P3-3, P3-4). The target, or the refusal.
+ * over a folder or a file that is not an SVG. The target, or the refusal.
  */
 const svgTarget = (root: string, path: string) => {
   const no = (why: string) => ({
     refusal: refuse("NOT_SVG", `“${path}” ${why}`),
   });
-  const realRoot = realpathSync(root);
   const full = resolve(root, path);
   const rel = relative(root, full).split(sep).join("/");
   if (
@@ -59,30 +58,39 @@ const svgTarget = (root: string, path: string) => {
       "is a name some systems read as another file (a dot or space at the end of a name, or a device name such as CON): choose another.",
     );
   }
-  // the deepest folder on the way that exists must resolve inside the campaign
-  let dir = dirname(full);
-  while (!existsSync(dir)) dir = dirname(dir);
-  const real = realpathSync(dir);
-  if (real !== realRoot && !real.startsWith(`${realRoot}${sep}`))
+  const realRoot = realPathOf(root);
+  if (realRoot === "missing" || realRoot === "unresolved")
+    throw new Error("The campaign folder cannot be resolved.");
+  const c = containmentOf(root, realRoot, rel);
+  if (c.kind === "blocked")
+    return no(`has a file, “${c.at}”, where a folder should be.`);
+  if (c.kind === "outside")
     return no("leads out of the campaign folder through a link.");
-  if (existsSync(full) || isLink(full)) {
-    const st = lstatSync(full);
-    if (st.isSymbolicLink())
-      return no("is a link: Bardo writes the picture only to a plain file.");
-    if (st.isDirectory()) return no("is a folder, not a .svg file.");
-    const head = readFileSync(full, "utf8").trimStart().slice(0, 200);
+  let dir = dirname(full);
+  let real = realPathOf(dir);
+  while (real === "missing" && dir !== dirname(dir)) {
+    dir = dirname(dir);
+    real = realPathOf(dir);
+  }
+  const bardo = join(realRoot, ".bardo");
+  const folded = (p: string) =>
+    process.platform === "win32" ? p.toLowerCase() : p;
+  if (
+    real !== "missing" &&
+    real !== "unresolved" &&
+    isUnder(folded(bardo), folded(real))
+  )
+    return no("is not a .svg file inside the campaign folder.");
+  if (isLink(full))
+    return no("is a link: Bardo writes the picture only to a plain file.");
+  if (isNonFile(full)) return no("is a folder, not a .svg file.");
+  const r = readBounded(full, 200);
+  if (r.kind === "file") {
+    const head = r.bytes.toString("utf8").trimStart().slice(0, 200);
     if (!/^(<\?xml[^>]*>\s*)?<svg[\s>]/.test(head))
       return no("exists and is not an SVG: Bardo will not write over it.");
   }
   return { full, rel };
-};
-
-const isLink = (path: string) => {
-  try {
-    return lstatSync(path).isSymbolicLink();
-  } catch {
-    return false;
-  }
 };
 
 export const map = Command.make(
@@ -115,9 +123,8 @@ export const map = Command.make(
           const t = svgTarget(store.root, svg);
           if ("refusal" in t && t.refusal) return yield* fromRefusal(t.refusal);
           if ("full" in t && t.full) {
-            mkdirSync(dirname(t.full), { recursive: true });
-            writeFileSync(
-              t.full,
+            yield* store.writeAtomic(
+              t.rel,
               mapSvg(view, config.world?.seed ?? config.name),
             );
             written = t.rel;

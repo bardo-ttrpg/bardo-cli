@@ -82,10 +82,9 @@ export function restoredFile(
  * when it does not show it at all), and the restored files named through restoredFile: a path
  * holds an id, and an id can give a hidden name away (review r3 F5). A player view hears only of
  * files near its viewers (nearViewers): a file elsewhere would tell whom the event touched where
- * no party member saw it (review m9-effects). Of an event a player view does not show it learns
+ * no party member saw it. Of an event a player view does not show it learns
  * no command, file or roll, whatever hid it (a --gm command, an add, a secret set, a clue not
- * found): which command, which files and how many rolls would tell what it was (review
- * m10-fixes-4 P2-1).
+ * found): which command, which files and how many rolls would tell what it was.
  */
 export function undoView(
   o: UndoOutput,
@@ -278,8 +277,8 @@ function entityIdAt(
 /**
  * Whether undo changes a session journal (sessions/<date>.md) only in its GM-only part: a GM-only
  * consequence that fired, which writes there and nowhere a player view reads. Undo of the same
- * event without it restores no journal, so a player view must not hear of it either (review
- * m10-fixes-2, noninterference).
+ * event without it restores no journal, so a player view must not hear of it either
+ * (noninterference).
  */
 function gmJournalOnly(
   path: string,
@@ -299,10 +298,10 @@ function gmJournalOnly(
 
 /**
  * Whether undo restores an entity file only from ends the view did not see in the undone event
- * (none in its sight's `held`): the end of what a --gm change did, or of a condition the view
- * never knew of (time/masks.ts, perceive.ts heldSeen). Undo of the same event without them
- * writes no such file, so a player view must not hear of it either (review m9-fixes-2,
- * noninterference; the second found at 40 runs in m10b).
+ * (none in its sight's `held`): the end of what a --gm change did, or of a condition the view never
+ * knew of (time/masks.ts, perceive.ts heldSeen). Undo of the same event without them writes no such
+ * file, so a player view must not hear of it either (a noninterference run found the second at 40
+ * runs).
  */
 function unseenEndsOf(target: EventLine, held: readonly SightHeld[]) {
   const seenHeld = new Set(
@@ -440,7 +439,7 @@ export const refuseAgentFile = (path: string): Refusal =>
  * it took back started from). Before event `before`, whose start was not the state the log had
  * left, or after the last event (`before` null), when the file is not the state that left.
  * Null: no such change, or none the log can show. Undo refuses on the same test, and a hand edit
- * that a later command carried on is found here too (review m10-fixes-5 P3-2). The caller passes
+ * that a later command carried on is found here too. The caller passes
  * the events to look over: check, its latest few.
  */
 export function stateEditedAt(

@@ -39,7 +39,7 @@ const refused = async (dir: string, ...args: string[]) => {
 const stateOf = (dir: string) =>
   readFileSync(join(dir, ".bardo/state.json"), "utf8");
 
-describe("P1-1: learn --condition refuses, before it writes, a learner past the told limit", () => {
+describe("learn --condition refuses, before it writes, a learner past the told limit", () => {
   it(
     "the 33rd learner of one told time is refused, nothing is written, and the campaign plays on",
     async () => {
@@ -93,7 +93,7 @@ describe("P1-1: learn --condition refuses, before it writes, a learner past the 
   );
 });
 
-describe("P1-1: the store writes no state.json it could not read back", () => {
+describe("the store writes no state.json it could not read back", () => {
   it("refuses, before it writes, a consequence id past the longest the reader takes", async () => {
     const dir = example();
     await ok(dir, "time", "advance", "1m");
@@ -121,7 +121,7 @@ describe("P1-1: the store writes no state.json it could not read back", () => {
   });
 });
 
-describe("P2-1: the recap check is the previous round's: a pair of everyday words never counts", () => {
+describe("the recap check is the previous round's: a pair of everyday words never counts", () => {
   const refusedRecap = async (dir: string, recap: string) => {
     const r = await bardoIn(dir, "session", "end", "--recap", recap, "--json");
     return r.json?.ok === false
@@ -204,13 +204,8 @@ describe("P2-1: the recap check is the previous round's: a pair of everyday word
   });
 });
 
-describe("P2-2: a secret quest's events part no roll in a party view", () => {
-  const norm = (s: string) =>
-    s
-      .replace(/"revision":\d+/g, '"revision":#')
-      .replace(/"ts":"[^"]*"/g, '"ts":"#"')
-      .replace(/\bev-\d+/g, "ev-#")
-      .replace(/\bevent \d+/g, "event #");
+describe("a secret quest's events part no roll in a party view", () => {
+  const norm = (s: string) => s.replace(/"ts":"[^"]*"/g, '"ts":"#"');
   const ROLL = ["roll", "1d6", "--who", "wren", "--reason", "search"];
   /** A campaign with a secret quest q1, and what each GM-only quest command between two rolls is. */
   const secretQuest = async () => {
@@ -258,12 +253,8 @@ describe("P2-2: a secret quest's events part no roll in a party view", () => {
               ),
             );
         const r = await ok(dir, ...ROLL);
-        // the dice and the numbers events and rolls take are not what is compared
-        const plainer = (s: string) =>
-          norm(s)
-            .replace(/^\d+ /gm, "# ")
-            .replace(/\br-\d+/g, "r-#")
-            .replace(/= \d+/g, "= #");
+        // the dice are not what is compared
+        const plainer = (s: string) => norm(s).replace(/= \d+/g, "= #");
         return {
           codes: r.warnings.map((w) => w.code),
           history: plainer(await text(dir, "history", "-n", "2")),
@@ -345,7 +336,7 @@ const daze = (dir: string, target: string, ...gm: string[]) =>
     "trap",
   );
 
-describe("P3-1: a told end and the truth's own end print one line", () => {
+describe("a told end and the truth's own end print one line", () => {
   it("Tamsin sees her daze end and Wren was told its time: the party hears of it once", async () => {
     const dir = await dazing();
     await ok(dir, "move", "wren", "--to", "square");
@@ -370,7 +361,7 @@ describe("P3-1: a told end and the truth's own end print one line", () => {
   });
 });
 
-describe("P3-3: a party --cancel of a GM-only id refuses as an unknown id does", () => {
+describe("a party --cancel of a GM-only id refuses as an unknown id does", () => {
   const cancel = async (dir: string, id: string) => {
     const r = await bardoIn(dir, "time", "schedule", "--cancel", id, "--json");
     const t = await bardoIn(dir, "time", "schedule", "--cancel", id);
@@ -411,7 +402,7 @@ describe("P3-3: a party --cancel of a GM-only id refuses as an unknown id does",
   });
 });
 
-describe("P3-2: the learner's views show the time learn --condition told them", () => {
+describe("the learner's views show the time learn --condition told them", () => {
   const wrenLine = async (dir: string, ...view: string[]) =>
     (await text(dir, "scene", ...view))
       .split("\n")

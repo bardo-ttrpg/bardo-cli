@@ -22,6 +22,7 @@ import fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { coreHardRules } from "../../cli/src/templates/guide.ts";
 import { SLOW } from "../../cli/test/slow.ts";
+import { budget } from "../../core/test/timing.ts";
 import pkg from "../package.json" with { type: "json" };
 import {
   bardoServer,
@@ -79,15 +80,14 @@ describe("the Bardo MCP server", () => {
       version: pkg.version,
     });
     const instructions = client.getInstructions() ?? "";
-    // every rule word for word, but the sentence about reading files: here there are no file
-    // tools, and the instructions say so (#72)
-    const [before, after] = coreHardRules.split(" To look at campaign files");
+    // every rule word for word, but the shell advice (#72, #203): here there is no shell, no
+    // file tools, and the server runs one call at a time
+    const [before, middle] = coreHardRules.split(" Run each `bardo` command");
+    const after = middle?.slice(middle.indexOf("refuses.") + "refuses.".length);
     expect(instructions).toContain(before);
-    expect(instructions).toContain(
-      after?.slice(after.indexOf("refuses.") + "refuses.".length),
-    );
+    expect(instructions).toContain(after);
     expect(instructions).not.toMatch(
-      /use your own tools|reading and listing files/,
+      /use your own tools|reading and listing files|shell loops|two at once|plain `bardo` commands/,
     );
     expect(instructions).toContain('`args: ["guide"]`');
   });
@@ -134,7 +134,9 @@ setInterval(() => undefined, 1000);
       );
       const started = Date.now();
       const slow = await run(["quiet"], own, fake, 300);
-      expect(Date.now() - started).toBeLessThan(300 + KILL_AFTER_MS + 3000);
+      expect(Date.now() - started).toBeLessThan(
+        budget(300 + KILL_AFTER_MS + 3000),
+      );
       expect(slow.code).toBe(1);
       expect(slow.stderr).toContain("The server stopped this bardo command");
       const loud = await run(["loud"], own, fake, 300);

@@ -366,7 +366,7 @@ describe("scene --in", () => {
       ).data.speechIn;
     expect((await speech("--gm")).followedBy).toEqual(["Hollis"]);
     expect((await speech()).followedBy).toEqual([]);
-    // the party has seen no languages fact of Hollis: unknown, not "not by" (review m17 P3-3)
+    // the party has seen no languages fact of Hollis: unknown, not "not by"
     expect((await speech()).lostTo).not.toContain("Hollis");
     expect(
       (
@@ -400,15 +400,8 @@ const twins = async (setup: string[][], extra: string[][]) => {
 };
 const norm = (t: string) =>
   t
-    .replace(/"revision":\d+/g, '"revision":N')
-    .replace(/ev-\d+/g, "ev-N")
-    .replace(/\b(seq|event|revision)\b[": ]+\d+/g, "$1 N")
-    .replace(/^\d+ /gm, "N ")
-    .replace(/"seq":\d+/g, '"seq":N')
     .replace(/"ts":"[^"]*"/g, '"ts":T')
-    .replace(/"undid":\d+/g, '"undid":N')
-    .replace(/\b(k_)?[0-9a-f]{16,24}\b/g, "H")
-    .replace(/[Ee]vent \d+/g, "event N");
+    .replace(/\b(k_)?[0-9a-f]{16,24}\b/g, "H");
 const PARTY_VIEWS = [
   ["history"],
   ["history", "--json"],
@@ -419,7 +412,7 @@ const PARTY_VIEWS = [
   ["brief"],
 ];
 
-describe("who follows a tongue is the GM's secret where the GM keeps it (review m17 P1-1, P1-2, P2-1, P2-2)", () => {
+describe("who follows a tongue is the GM's secret where the GM keeps it", () => {
   it("twins differing only in an NPC's --gm languages read alike: a telling repeated, and undone", async () => {
     const [a, b] = await twins(
       [
@@ -520,7 +513,7 @@ describe("who follows a tongue is the GM's secret where the GM keeps it (review 
   });
 });
 
-describe("the recap leak check and speech (review m17 P2-3)", () => {
+describe("the recap leak check and speech", () => {
   it("refuses a recap that copies words the party did not follow, and keeps one that copies words it did", async () => {
     const dir = await speaking();
     expect((await bardoIn(dir, "session", "start")).code).toBe(0);
@@ -559,7 +552,7 @@ describe("the recap leak check and speech (review m17 P2-3)", () => {
   });
 });
 
-describe("the lexicon's seed and the languages facts (review m17 P3-1, P3-2)", () => {
+describe("the lexicon's seed and the languages facts", () => {
   it("keeps its words when the world is seeded after the module came on", async () => {
     const dir = await speaking();
     const words = async () =>
@@ -580,7 +573,7 @@ describe("the lexicon's seed and the languages facts (review m17 P3-1, P3-2)", (
   });
 });
 
-describe("what a party character follows is never the GM's secret (review m17 round 2, P1-1, P1-2, P3-1)", () => {
+describe("what a party character follows is never the GM's secret", () => {
   it("refuses a --gm or secret change of any fact that decides it, with the module on or off", async () => {
     for (const dir of [await speaking(), example()]) {
       for (const args of [

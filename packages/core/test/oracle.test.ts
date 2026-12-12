@@ -162,7 +162,7 @@ describe("asking the oracle", () => {
       "inspiration-subject",
     ]);
   });
-  it("refuses before any die when a twist table is missing, twist or not, naming the starter to copy back (review m8 P3-2)", () => {
+  it("refuses before any die when a twist table is missing, twist or not, naming the starter to copy back", () => {
     for (const missing of ["inspiration-action", "inspiration-subject"])
       for (const gm of [false, true]) {
         const files = new Map(STARTERS);
@@ -206,7 +206,7 @@ describe("asking the oracle", () => {
     expect(gm.rolls.every((r) => r.gm === true)).toBe(true);
     expect(gm.summary).toMatch(/^GM-only: /);
   });
-  it("a twist table that some dice could not roll refuses the question before any die, twist or not (review m8 P2-1)", () => {
+  it("a twist table that some dice could not roll refuses the question before any die, twist or not", () => {
     const own = (id: string, entries: string[]) => {
       const text = `---\nbardo: table\nid: ${id}\nname: "${id}"\n---\n\n${entries.map((e) => `- ${e}`).join("\n")}\n`;
       return [id, { text, parse: parseTableFile(text) }] as const;
@@ -301,7 +301,7 @@ describe("asking the oracle", () => {
   });
 });
 
-describe("a question asked again is the same question whatever its case, spacing or final punctuation (review m8 P3-1)", () => {
+describe("a question asked again is the same question whatever its case, spacing or final punctuation", () => {
   it("compares the question normalized", () => {
     for (const again of [
       "is the bridge out",
@@ -342,7 +342,7 @@ describe("a question asked again is the same question whatever its case, spacing
   });
 });
 
-describe("one question makes at most MAX_TABLE_ROLLS rolls, its twist included (review m8 fixes P3-B)", () => {
+describe("one question makes at most MAX_TABLE_ROLLS rolls, its twist included", () => {
   const own = (id: string, entries: string[]) => {
     const text = `---\nbardo: table\nid: ${id}\nname: "${id}"\n---\n\n${entries.map((e) => `- ${e}`).join("\n")}\n`;
     return [id, { text, parse: parseTableFile(text) }] as const;

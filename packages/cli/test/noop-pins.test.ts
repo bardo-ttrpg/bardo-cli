@@ -81,7 +81,7 @@ describe("learn: a fact the holder already has", () => {
   });
 });
 
-// Review m9-fixes-2 P2-1, P2-2: a condition change is an event whatever it changed, so what the
+// a condition change is an event whatever it changed, so what the
 // party sees of it never tells what the truth was.
 describe("condition: already so", () => {
   const setup = async () => {

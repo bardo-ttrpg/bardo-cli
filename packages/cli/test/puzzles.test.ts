@@ -48,9 +48,7 @@ const views = async (dir: string) => {
   for (const v of PLAYER_VIEWS)
     for (const json of [[], ["--json"]])
       out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout
-          .replace(/"revision":\d+/g, "")
-          .replace(/"ts":"[^"]*"/g, ""),
+        (await bardoIn(dir, ...v, ...json)).stdout.replace(/"ts":"[^"]*"/g, ""),
       );
   return out;
 };
@@ -185,7 +183,7 @@ describe("puzzles", () => {
       "night",
       "--gm",
     );
-    // without --gm a GM-only puzzle's id answers as no puzzle (review m14 P3-8)
+    // without --gm a GM-only puzzle's id answers as no puzzle
     expect(await code(dir, "puzzle", "hint", "add", "door", "Look up.")).toBe(
       "UNKNOWN_PUZZLE",
     );

@@ -39,7 +39,7 @@ export function statsOf(
 
 /**
  * Whether a roll adds one of the roller's secret stats (a fact or counter that is also under
- * secret:): its total gives the value away, so summaries leave the total out (review m2 F5).
+ * secret:): its total gives the value away, so summaries leave the total out.
  */
 export const addsSecretStat = (
   names: readonly string[],

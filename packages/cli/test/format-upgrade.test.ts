@@ -9,8 +9,8 @@ import {
   bardoIn,
   cleanup,
   copyShippedExample,
-  hasBin,
   lines,
+  noBinUnderStryker,
   snapshot,
 } from "./helpers.ts";
 
@@ -169,7 +169,7 @@ describe("a campaign made before modules", () => {
         ok: false,
         error: { code: "CAMPAIGN_TOO_NEW" },
       });
-      // review m7 P3-14: the hint says to update Bardo too, not to fix the campaign
+      // the hint says to update Bardo too, not to fix the campaign
       const hint = (r.json?.error as { hint: string } | undefined)?.hint;
       expect(hint, args.join(" ")).toMatch(/Update Bardo/);
       expect(hint).not.toMatch(/fix what it reports/);
@@ -184,8 +184,8 @@ describe("a campaign made before modules", () => {
   });
 });
 
-describe.skipIf(!hasBin())(
-  "a command stopped while it upgrades the campaign (review m7 P3-9)",
+describe.skipIf(noBinUnderStryker)(
+  "a command stopped while it upgrades the campaign",
   () => {
     const FAULT = (step: string) => ({
       BARDO_TESTING: "1",

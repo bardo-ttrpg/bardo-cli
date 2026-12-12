@@ -1,4 +1,4 @@
-// Review m9-effects P3: what the guide and the README claim is what Bardo does.
+// what the guide and the README claim is what Bardo does.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";

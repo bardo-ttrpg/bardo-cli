@@ -61,13 +61,13 @@ export interface Lens {
    */
   readonly redact: (text: string, opts?: RedactOptions) => string;
   /**
-   * `redact` by origin/main's matching alone (a name or a secret value as written, in any case):
+   * `redact` by the matching before #68 alone (a name or a secret value as written, in any case):
    * what `redact` runs first, and what the recap check also refuses a recap for.
    */
   readonly mainRedact: (text: string, opts?: RedactOptions) => string;
   /**
-   * One fact value: text redacted. A number or a boolean is never hidden by its value (issue #67,
-   * review m2 r2 R7): a secret one is hidden by its key (`hides`).
+   * One fact value: text redacted. A number or a boolean is never hidden by its value (issue #67):
+   * a secret one is hidden by its key (`hides`).
    */
   readonly redactValue: (value: Scalar) => Scalar;
   /**
@@ -78,7 +78,7 @@ export interface Lens {
   /**
    * Where `redact(text, { fixedWords: true })` may leave a hidden name alone because it is one
    * of Bardo's words: [start, end) of each such word in `text` (NFC). The boundary redacts it
-   * after all when it overlaps campaign text (review m2 r4 F1). [] for the GM.
+   * after all when it overlaps campaign text. [] for the GM.
    */
   readonly fixedWordHits: (
     text: string,
@@ -86,10 +86,10 @@ export interface Lens {
   /**
    * Text with every name the view has not learned written as its entity's name token
    * (sight/sight.ts nameToken), and nothing else changed: what a sight holds, so a name learned
-   * later renames it when it is read. Written as origin/main wrote it (mainMatching.ts): a variant
-   * spelling of a hidden name stays as written, like a secret value, and `redact` hides it when the
-   * sight is read back. A name two hidden entities share reads as `redact` reads it. The identity
-   * for the GM.
+   * later renames it when it is read. Written as the matching before #68 wrote it
+   * (mainMatching.ts): a variant spelling of a hidden name stays as written, like a secret value,
+   * and `redact` hides it when the sight is read back. A name two hidden entities share reads as
+   * `redact` reads it. The identity for the GM.
    */
   readonly tokenize: (text: string) => string;
   /**
@@ -133,7 +133,7 @@ export interface RedactOptions {
   /**
    * The text was rendered from data whose campaign fields were already redacted: a hidden name
    * that is one of Bardo's own words (PROTOCOL_WORDS, such as "End" or "Party") is left alone,
-   * since what is left of it is Bardo's fixed text (review m2 r3 F4).
+   * since what is left of it is Bardo's fixed text.
    */
   readonly fixedWords?: boolean;
   /**
@@ -160,11 +160,11 @@ export const MIN_REDACTED = 2;
 /**
  * Words Bardo's own output is made of: the keys and fixed values of its JSON, the words of its
  * fixed text, booleans, and the placeholders a player view shows. A secret value that is one of
- * them cannot be searched for without breaking the output or asserting something false (review
- * m2 r2 R6, R7), so it is not searched for at all: check reports SECRET_NOT_HIDEABLE, and the
- * player views hide the field by its key (a secret: field is never shown; a fact or counter
- * under the same key is a secret stat). The core and each module list the words of their own
- * output (ModuleSpec.words); leaks-all.test.ts checks that every JSON key Bardo prints is here.
+ * them cannot be searched for without breaking the output or asserting something false, so it is
+ * not searched for at all: check reports SECRET_NOT_HIDEABLE, and the player views hide the field
+ * by its key (a secret: field is never shown; a fact or counter under the same key is a secret
+ * stat). The core and each module list the words of their own output (ModuleSpec.words);
+ * leaks-all.test.ts checks that every JSON key Bardo prints is here.
  */
 export const PROTOCOL_WORDS: ReadonlySet<string> = new Set(
   [
@@ -218,7 +218,7 @@ const written = (s: string) => stripControl(s).normalize("NFC").toLowerCase();
 const key = (s: string) => {
   const f = fold(s).replace(LEADING_MARKS, "");
   // a name of nothing but marks has no key once they are left out: it is searched for as written,
-  // as origin/main did (Words.legacy)
+  // as the matching before #68 did (Words.legacy)
   return f === "" ? written(s) : f;
 };
 /**
@@ -259,7 +259,7 @@ interface Words {
   readonly keysOf: (match: string) => readonly string[];
   /**
    * The matches of the keys no fold reads (LEGACY_KEY: a name of nothing but marks), found in
-   * `text` as written at origin/main's word edges.
+   * `text` as written at the word edges of the matching before #68.
    */
   readonly legacy: (text: string) => readonly FoldMatch[];
 }
@@ -539,7 +539,7 @@ function replacer(
   owner: (term: string) => unknown = (t) => terms.get(t),
   // the marks a name or value written with a key begins and ends with, which the fold reads
   // through: a match takes them along where they stand right before or after it at a word's edge,
-  // as main's match of the whole name did
+  // as the match of the whole name did before #68
   marks: Marks = { leads: new Map(), tails: new Map() },
 ) {
   if (terms.size === 0)
@@ -635,12 +635,13 @@ function replacer(
       }
       let rep = got ?? HIDDEN;
       // The marks the name is written with at its start, and at its end, are part of it: taken
-      // along where a word's edge stands beside them, as origin/main's match of the whole name did.
+      // along where a word's edge stands beside them, as the match before #68 of the whole name
+      // did.
       const leads = [...(marks.leads.get(t) ?? NONE)].filter(
         (m) => at - m.length >= last && text.startsWith(m, at - m.length),
       );
-      // ...or where one stands once the matches before are replaced (origin/main read the name in
-      // its second pass)
+      // ...or where one stands once the matches before are replaced (the matching before #68 read
+      // the name in its second pass)
       const lead =
         leads.find((m) => edgeAt(EDGE_BEFORE, text, at - m.length)) ??
         leads.find((m) => {
@@ -654,7 +655,7 @@ function replacer(
       // Other marks beside it are taken along only where nothing but a space or the text's end
       // stands beyond them: a letter, a digit or a sign next to what replaces it would be a word's
       // edge lost for a name or a value that begins or ends there (`Elenaัfire-opal`), which
-      // origin/main's match left as it was. A mark left on a shown-as is no leak.
+      // the match before #68 left as it was. A mark left on a shown-as is no leak.
       const start = Math.min(
         marksBefore(text, at, last),
         at - (lead?.length ?? 0),
@@ -666,7 +667,7 @@ function replacer(
           : Math.max(own + (tail?.length ?? 0), at);
       let head = text.slice(last, start);
       // the marks a name ends with, left because a letter followed them, go with it when what
-      // follows them is replaced by this match, and ends at an edge: origin/main's second pass
+      // follows them is replaced by this match, and ends at an edge: the second pass before #68
       // reads the name there
       if (
         pending !== undefined &&
@@ -821,7 +822,7 @@ type Disguised = Pick<EntityHeader, "id" | "name" | "shownAs"> & {
 /**
  * Whether `a`'s shown_as holds the hidden name (or an alias) of another entity `b` that hides
  * behind a shown_as: replacing b's name with a's shown_as would then name b, so a disguise name
- * must not hold any hidden name (review m2 r2 R2).
+ * must not hold any hidden name.
  */
 export function shownAsHoldsOtherName(a: Disguised, b: Disguised): boolean {
   if (a.shownAs === undefined || b.shownAs === undefined || a.id === b.id)
@@ -901,7 +902,7 @@ function protectionOf(h: EntityHeader): Protected | null {
 
 /**
  * A protection with its names, shown_as and secrets normalized the way output is sanitized:
- * control and invisible characters stripped (review m2 r4 F2), so the protection matches the
+ * control and invisible characters stripped, so the protection matches the
  * output it guards. A secret that is too short or not searchable once normalized is dropped,
  * as secretToken drops it. Null when nothing is left to hide.
  */
@@ -1386,9 +1387,9 @@ export function makeLens(
       out = base(out, shownOrHidden, opts);
     return termsIn(out, opts).length ? base(out, () => HIDDEN, opts) : out;
   };
-  // origin/main's matching (mainMatching.ts), built when a text first needs it: a view runs it
-  // first and the variant matching on what it left, so it never shows what main's hid; a sight is
-  // written with it alone
+  // the matching before #68 (mainMatching.ts), built when a text first needs it: a view runs it
+  // first and the variant matching on what it left, so it never shows what the old matching hid; a
+  // sight is written with it alone
   let main: MainMatching | undefined;
   const asMain = () =>
     (main ??= mainMatching({
@@ -1641,7 +1642,7 @@ function redactBySchema(lens: Lens, value: unknown, numbers: boolean): unknown {
 /**
  * `value` with every non-empty string that is not a fixed field, and every key of a campaign
  * map, wrapped in `open` and `close`: so text rendered from it shows which parts came from the
- * data (boundary.ts; review m2 r4 F1). Empty strings stay empty, so a renderer's tests of them
+ * data (boundary.ts). Empty strings stay empty, so a renderer's tests of them
  * do not change.
  */
 export function markData(value: unknown, open: string, close: string): unknown {
@@ -1665,8 +1666,8 @@ export function redactStrings<T>(lens: Lens, value: T): T {
 /**
  * `value` as a player view may see it, the last safety net of the output boundary: strings
  * redacted by the output schema (fixed values never); a number is never hidden by its value
- * (issue #67). Object keys are the output's schema and stay as they are
- * (review m2 r2 R6): a key taken from the campaign (a band label, a fact key) is redacted where
+ * (issue #67). Object keys are the output's schema and stay as they are;
+ * a key taken from the campaign (a band label, a fact key) is redacted where
  * it is made, with `redactKeys`. A boolean stays as it is (R7). The GM view is the identity. The
  * result is typed `unknown`.
  */

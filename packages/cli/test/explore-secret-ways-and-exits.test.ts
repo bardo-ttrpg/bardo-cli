@@ -1,4 +1,4 @@
-// Review m14-explore round 1: each repro, as a failing test first.
+// each repro, as a failing test first.
 import {
   existsSync,
   mkdirSync,
@@ -33,7 +33,7 @@ const campaign = async () => {
   await ok(dir, "setup", "done");
   return dir;
 };
-/** Every party view, normalized for event and revision numbers. */
+/** Every party view, with the time stamps removed. */
 const VIEWS = [
   ["scene"],
   ["history", "-n", "100"],
@@ -50,20 +50,15 @@ const views = async (dir: string) => {
   for (const v of VIEWS)
     for (const json of [[], ["--json"]])
       out.push(
-        (await bardoIn(dir, ...v, ...json)).stdout
-          .replace(/"revision":\d+/g, "")
-          .replace(/"ts":"[^"]*"/g, "")
-          .replace(/"(seq|sinceEvent|undoes)":\d+/g, '"$1":N')
-          .replace(/\bev-\d+/g, "ev-N")
-          .replace(/^(\s*)\d+ (?=[a-z])/gm, "$1N "),
+        (await bardoIn(dir, ...v, ...json)).stdout.replace(/"ts":"[^"]*"/g, ""),
       );
   out.push(readFileSync(join(dir, "twin.svg"), "utf8"));
   return out;
 };
 
-describe("review m14-explore round 1", () => {
+describe("secret ways and exits: removing, hiding and undoing them", () => {
   it(
-    "P1-1: removing a way into a secret place, or with --both, or undoing it, shows the party nothing",
+    "removing a way into a secret place, or with --both, or undoing it, shows the party nothing",
     async () => {
       const twin = async (secret: boolean) => {
         const dir = await campaign();
@@ -99,7 +94,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P2-1: an exit change no party character saw leaves the party's map as it was",
+    "an exit change no party character saw leaves the party's map as it was",
     async () => {
       const twin = async (change: boolean) => {
         const dir = await campaign();
@@ -121,7 +116,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P2-2: hide refuses a place the party saw as an exit; exit --gm refuses a way it saw",
+    "hide refuses a place the party saw as an exit; exit --gm refuses a way it saw",
     async () => {
       const dir = await campaign();
       await ok(dir, "add", "place", "The Garden", "--id", "garden");
@@ -140,7 +135,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P2-3: travel and route refuse a secret place as they refuse no place at all, whatever else is wrong",
+    "travel and route refuse a secret place as they refuse no place at all, whatever else is wrong",
     async () => {
       const twin = async (secret: boolean) => {
         const dir = await campaign();
@@ -168,7 +163,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P2-4: the scene's world line, world and the GM report read the weather that was set",
+    "the scene's world line, world and the GM report read the weather that was set",
     async () => {
       const dir = await campaign();
       await ok(
@@ -193,7 +188,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P3-1: the place a journey starts from is visited, with its exits",
+    "the place a journey starts from is visited, with its exits",
     async () => {
       const dir = await campaign();
       await ok(dir, "move", "wren", "tamsin", "--to", "square");
@@ -207,7 +202,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P3-2, an accepted limit since round 2: an NPC on a hidden way runs the one clock, and a seen departure carries its minutes",
+    "an accepted limit: an NPC on a hidden way runs the one clock, and a seen departure carries its minutes",
     async () => {
       const dir = await campaign();
       await ok(dir, "add", "place", "The Cellar", "--id", "cellar");
@@ -220,7 +215,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P3-3, P3-4: --svg refuses a symlink out of the campaign, a symlinked folder, and a folder",
+    "--svg refuses a symlink out of the campaign, a symlinked folder, and a folder",
     async () => {
       const dir = await campaign();
       const outside = tempDir();
@@ -238,7 +233,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P3-5: a far hidden way discovered out of a secret place teaches the place too, so the views agree",
+    "a far hidden way discovered out of a secret place teaches the place too, so the views agree",
     async () => {
       const dir = await campaign();
       await ok(dir, "add", "place", "The Crypt", "--id", "crypt", "--gm");
@@ -251,7 +246,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P3-7: an NPC's journey alone spends none of the party's supplies",
+    "an NPC's journey alone spends none of the party's supplies",
     async () => {
       const dir = await campaign();
       writeFileSync(
@@ -280,7 +275,7 @@ describe("review m14-explore round 1", () => {
   );
 
   it(
-    "P3-8: check warns of a secret place while the exploration module is off",
+    "check warns of a secret place while the exploration module is off",
     async () => {
       const dir = copyExample();
       made.push(join(dir, ".."));

@@ -1,7 +1,7 @@
-// Issue #68: a stored sight is written exactly as origin/main writes it (Lens.tokenize), and the
-// branch's redact, which reads it back, hides at least what main's does. Each case is a text the
-// fourth review's fuzzer found the branch hiding less than main on: `main` is what main's lens
-// shows of it, `now` what this one does (the same, or more).
+// Issue #68: a stored sight is written exactly as the matching before #68 wrote it (Lens.tokenize),
+// and the branch's redact, which reads it back, hides at least what main's does. Each case is a
+// text the fourth review's fuzzer found the branch hiding less than main on: `main` is what main's
+// lens shows of it, `now` what this one does (the same, or more).
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { recapChecker } from "../src/commands/recap.ts";
@@ -9,6 +9,7 @@ import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { resolveNames } from "../src/sight/sight.ts";
 import { makeLens } from "../src/views/lens.ts";
 import { makeLens as mainMakeLens } from "./main68/lens.ts";
+import { budget, fastest, skipTiming } from "./timing.ts";
 
 const yaml = (s: string) => JSON.stringify(s);
 /** A hidden entity is `name`, or `name|alias|alias`, with `@id` for an id; every one is shown as `shown`. */
@@ -284,10 +285,9 @@ describe("fourth review: names with two-way letters stay fast", () => {
       );
     const lens = makeLens({ kind: "party" }, world([...names], [], "a tinker"));
     const text = "ΝΥΗα ".repeat(40_000);
-    const started = Date.now();
-    lens.redact(text);
     // measured at about 0.1 s; the limit leaves room for a slow runner
-    expect(Date.now() - started).toBeLessThan(1000);
+    if (!skipTiming)
+      expect(fastest(() => lens.redact(text))).toBeLessThan(budget(1000));
   });
 });
 
