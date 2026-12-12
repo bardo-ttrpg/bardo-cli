@@ -2,7 +2,7 @@
 // shrink until Vitest cuts it off with nothing to replay (CI runs 48875359271, 48787831124 and
 // 48900832015).
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { bounded } from "./noninterference/bounded.ts";
 
 const slowPlay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -20,13 +20,23 @@ describe("bounded fc.assert", () => {
     ).rejects.toThrow(/Property failed after 1 tests\n\{ seed: 42,/);
     expect(plays).toBe(1);
   });
-  it("fails a play that hangs, with the seed, before the test's own timeout", async () => {
+  it("fails a play that hangs, with the seed and its input, before the test's own timeout", async () => {
+    const write = vi
+      .spyOn(process.stderr, "write")
+      .mockImplementation(() => true);
     const property = fc.asyncProperty(
-      fc.nat(),
+      fc.constant("the play"),
       () => new Promise<boolean>(() => {}),
     );
-    await expect(
-      fc.assert(property, { ...bounded(10, 1_500, 1_000), seed: 7 }),
-    ).rejects.toThrow(/seed: 7/);
+    try {
+      await expect(
+        fc.assert(property, { ...bounded(10, 1_500, 1_000), seed: 7 }),
+      ).rejects.toThrow(/seed: 7/);
+      expect(write).toHaveBeenCalledWith(
+        'play interrupted at its input: ["the play"]\n',
+      );
+    } finally {
+      write.mockRestore();
+    }
   });
 });
