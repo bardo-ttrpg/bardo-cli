@@ -6,7 +6,6 @@ type TupleOf<T, N extends number, R extends T[] = []> = R["length"] extends N
   ? R
   : TupleOf<T, N, [T, ...R]>;
 
-/** `x` and everything in it frozen, so callers can share it without changing it for each other. */
 /**
  * The id grammar, for a pattern that embeds it (an unanchored, ungrouped regular expression
  * source). It lives here because a player view may import this file alone; `isIdShape` and
@@ -22,6 +21,7 @@ export const isNat = (x: unknown, max = Number.MAX_SAFE_INTEGER): x is number =>
 export const parseNat = (s: string | undefined) =>
   s !== undefined && /^\d{1,15}$/.test(s) ? Number(s) : null;
 
+/** `x` and everything in it frozen, so callers can share it without changing it for each other. */
 export const deepFreeze = <T>(x: T): T => {
   if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {
     Object.freeze(x);

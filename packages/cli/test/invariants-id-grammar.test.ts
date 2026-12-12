@@ -17,22 +17,58 @@ const sources = (dir: string): string[] =>
         : [],
   );
 
-/** The files that may hold the literal: the definition and the grammars that differ from it on purpose. */
-const ALLOWED = new Set([
-  "core/src/guards.ts",
-  "core/src/world/atlas.ts",
-  "core/src/story/threads.ts",
-  "mcp/src/server.ts",
+/** The one line of each file that may hold the id pattern: the definition and the grammars that differ from it on purpose. */
+const ID_LINES = new Map([
+  ["core/src/guards.ts", 'export const ID_SOURCE = "[a-z][a-z0-9_-]{0,63}";'],
+  ["core/src/world/atlas.ts", "const ATLAS_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;"],
+  [
+    "core/src/story/threads.ts",
+    "const FACT_KEY = /^[a-z0-9_][a-z0-9_-]{0,63}$/;",
+  ],
+  ["mcp/src/server.ts", null],
 ]);
+/** The lines that read a run of digits inside a larger pattern; a bare number is `parseNat` (guards.ts). */
+const NAT_LINES = new Map([
+  [
+    "core/src/guards.ts",
+    "s !== undefined && /^\\d{1,15}$/.test(s) ? Number(s) : null;",
+  ],
+  [
+    "core/src/hash.ts",
+    'export const MADE_TAIL = "(?:\\\\d{1,15}|[0-9a-f]{12})";',
+  ],
+  [
+    "core/src/story/threads.ts",
+    "const fd = /^Found: (\\S+) ev:(\\d{1,15})$/.exec(line);",
+  ],
+  [
+    "cli/src/journal.ts",
+    "const PRUNE_PATH = /^\\.bardo\\/undo\\/(\\d{1,15})\\.json$/;",
+  ],
+]);
+
+const linesWith = (needle: string) =>
+  readdirSync(PACKAGES)
+    .flatMap((p) => sources(join(PACKAGES, p, "src")))
+    .flatMap((f) =>
+      readFileSync(f, "utf8")
+        .split("\n")
+        .filter((l) => l.includes(needle))
+        .map((l) => `${relative(PACKAGES, f)}: ${l.trim()}`),
+    );
+const unlisted = (needle: string, allowed: Map<string, string | null>) =>
+  linesWith(needle).filter((l) => {
+    const file = l.slice(0, l.indexOf(": "));
+    const want = allowed.get(file);
+    return want === undefined || (want !== null && l !== `${file}: ${want}`);
+  });
 
 describe("the id grammar", () => {
   it("has no copy of the id pattern outside its definition and the named variants", () => {
-    const copies = readdirSync(PACKAGES)
-      .flatMap((p) => sources(join(PACKAGES, p, "src")))
-      .filter((f) => readFileSync(f, "utf8").includes("{0,63}"))
-      .map((f) => relative(PACKAGES, f))
-      .filter((f) => !ALLOWED.has(f));
-    expect(copies).toEqual([]);
+    expect(unlisted("{0,63}", ID_LINES)).toEqual([]);
+  });
+  it("has no copy of the whole-number pattern outside parseNat and the listed lines", () => {
+    expect(unlisted("\\d{1,15}", NAT_LINES)).toEqual([]);
   });
 });
 
