@@ -1,7 +1,7 @@
 import { isRecord } from "../guards.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
 import { eventSpecOf } from "../log/registry.ts";
-import { stockPercent } from "../sim/stock.ts";
+import { offOf, stockPercent } from "../sim/stock.ts";
 import { simTuning } from "../sim/tuning.ts";
 import {
   type CalendarDef,
@@ -270,12 +270,7 @@ export function pricesAt(
       stock === undefined
         ? eventPercent(events, placeId, good, day)
         : // the next unit's price: what a buy of one charges (sim/stock.ts tradeLot)
-          stockPercent(
-            profile,
-            good,
-            (stock[placeId]?.[good] ?? 0) - 1,
-            tuning,
-          ),
+          stockPercent(profile, good, offOf(stock, placeId, good) - 1, tuning),
     festival: festivalAt(w, minute, faithsAt(w, [placeId])) !== null,
   });
 }

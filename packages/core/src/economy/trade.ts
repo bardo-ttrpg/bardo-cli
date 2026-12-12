@@ -12,7 +12,7 @@ import {
 import { type Refusal, refuse } from "../errors.ts";
 import { badLine, engineOf, type Plan, plan, validLine } from "../plan.ts";
 import { simState } from "../sim/state.ts";
-import { setStock, tradeLot } from "../sim/stock.ts";
+import { offOf, setStock, tradeLot } from "../sim/stock.ts";
 import { simTuning } from "../sim/tuning.ts";
 import type { EngineState } from "../state.ts";
 import type { CalendarDef } from "../time/calendar.ts";
@@ -72,7 +72,7 @@ export function rateOf(
   if (base?.id === id) return [1, 1];
   const c = currencyIn(pack, id);
   const [a, b] = c ? packRate(c) : [1, 1];
-  const shift = simulating ? (engine.shifts?.[id] ?? 0) : 0;
+  const shift = simulating ? (own(engine.shifts ?? {}, id) ?? 0) : 0;
   if (shift === 0) return [a, b];
   // in lowest terms, so the exchange line reads as a rate, not a thousandfold one
   const x = a * 1000;
@@ -401,7 +401,7 @@ export function marketLot(
         )
       : null;
   if (curve) {
-    const off = engine.sim?.stock?.[marketId]?.[good] ?? 0;
+    const off = offOf(engine.sim?.stock, marketId, good);
     return tradeLot(
       curve,
       off,
@@ -835,7 +835,7 @@ function tradedStock(
   const stock = Object.fromEntries(
     Object.entries(engine.sim?.stock ?? {}).map(([m, g]) => [m, { ...g }]),
   );
-  setStock(stock, market, good, (stock[market]?.[good] ?? 0) + by);
+  setStock(stock, market, good, offOf(stock, market, good) + by);
   return {
     ...engine,
     sim: simState(stock, engine.sim?.rumours ?? []),

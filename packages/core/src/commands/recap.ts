@@ -1,4 +1,3 @@
-import { own } from "../entity/entityFile.ts";
 import { type RecapLeak, STOP } from "../safety/recapLeak.ts";
 /**
  * The recap leak check: a safety net, never a guarantee, against a player-facing recap (or a
@@ -22,6 +21,7 @@ import { type RecapLeak, STOP } from "../safety/recapLeak.ts";
  * The refusal names what counted, so the agent can rewrite: it is the GM's, never the player's.
  */
 
+import { own } from "../entity/entityFile.ts";
 import { believedFacts, type Seen } from "../knowledge/beliefs.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";

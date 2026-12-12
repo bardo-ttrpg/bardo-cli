@@ -1,4 +1,3 @@
-import { own } from "../entity/entityFile.ts";
 /**
  * Character creation by the campaign's creation rule (rules/growth.ts): Bardo rolls each rolled
  * stat (logged dice) or checks the point buy, and makes the party character as `bardo add
@@ -8,7 +7,7 @@ import { own } from "../entity/entityFile.ts";
 
 import { parseExpr, rollExpr } from "../dice/expr.ts";
 import type { Scalar } from "../entity/entityFile.ts";
-import { serializeEntityFile } from "../entity/entityFile.ts";
+import { own, serializeEntityFile } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { type Beliefs, believedAt } from "../knowledge/beliefs.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";

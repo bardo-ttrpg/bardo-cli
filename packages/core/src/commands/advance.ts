@@ -1,4 +1,3 @@
-import { own } from "../entity/entityFile.ts";
 /**
  * Experience and advancement by the campaign's advancement rule (rules/growth.ts). Experience is
  * a counter, so `xp` is a counter change and joins the belief machinery unchanged. `advance`
@@ -10,6 +9,7 @@ import {
   type EntityHeader,
   MAX_COUNTER,
   MAX_ENTITY_FILE_BYTES,
+  own,
   type Scalar,
   serializeEntityFile,
 } from "../entity/entityFile.ts";
