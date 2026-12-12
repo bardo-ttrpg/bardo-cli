@@ -1,4 +1,4 @@
-// What reaches AGENTS.md from bardo.json (review m7 P1-2): Bardo renders the campaign's guide again
+// What reaches AGENTS.md from bardo.json: Bardo renders the campaign's guide again
 // after a commit, so a value it interpolates must not carry agent instructions. The campaign name
 // is one line of plain text wherever it is read, and the title renders it as text, never as
 // Markdown structure.
@@ -34,7 +34,7 @@ const configWith = (name: string) =>
   JSON.stringify({ bardo: 2, name, party: [], modules: [] });
 
 // Names main's init wrote (its validLine rule: no control character, no line or paragraph
-// separator, no comment mark): invisible format characters included (review m7-fixes P1-2).
+// separator, no comment mark): invisible format characters included.
 const ZWJ = "\u200d";
 const MAIN_NAMES = [
   `\u{1f9d9}${ZWJ}\u2642\ufe0f Wizards`,
@@ -99,7 +99,7 @@ describe("the campaign name in bardo.json", () => {
       expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_TEXT" } });
     }
   });
-  it("init's README shows the name as the guide's title does (review m7-fixes-2 P3-4)", async () => {
+  it("init's README shows the name as the guide's title does", async () => {
     const root = tempDir();
     made.push(root);
     const dir = join(root, "camp");
@@ -234,7 +234,7 @@ describe("the guide's title", () => {
     );
   });
 
-  // review m7-fixes-2 P3-4: what could carry hidden text to an agent, or render as a link
+  // what could carry hidden text to an agent, or render as a link
   const titleOf = (name: string) =>
     (agentsGuide(name, []).split("\n")[0] ?? "").slice(
       "# Game Master guide: ".length,

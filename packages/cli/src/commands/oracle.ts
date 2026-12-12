@@ -43,7 +43,6 @@ export const oracle = Command.make(
         const { store } = yield* view;
         yield* requireModule(store, "oracle");
         yield* waitsForSetup(store, "oracle");
-        const before = yield* store.logs;
         const r = yield* store.commit((ctx) =>
           Effect.gen(function* () {
             return decideOracle(
@@ -59,7 +58,7 @@ export const oracle = Command.make(
         const of =
           first === undefined
             ? null
-            : yield* replyRerollOf(store, before, first, r.seq);
+            : yield* replyRerollOf(store, r.before, first, r.seq);
         if (of && first)
           warnings.push({
             code: "REROLL",

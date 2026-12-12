@@ -14,11 +14,12 @@ import { bardoError } from "../errors.ts";
 import { erased, type Success } from "../output.ts";
 import {
   agentsGuide,
+  claudeGuide,
   errorRow,
-  geminiGuide,
   guideAll,
   guideBody,
   guideTopic,
+  POINTER_FILES,
   readGuideFile,
   TOPICS,
   withoutHardRules,
@@ -42,6 +43,8 @@ interface GuideWritten {
   readonly guideKept: string | null;
   /** Whether there were notes under ## Your notes to carry over. */
   readonly notesKept: boolean;
+  /** Whether CLAUDE.md was missing and is written now. */
+  readonly claudeWritten: boolean;
   /** Whether GEMINI.md was missing and is written now (a campaign made before it existed). */
   readonly geminiWritten: boolean;
 }
@@ -130,6 +133,7 @@ const write = (force: boolean) =>
             guideForced: false,
             guideKept: null,
             notesKept: text !== null && readGuideFile(text).notes !== "",
+            claudeWritten: false,
             geminiWritten: false,
           };
           if (g.kind === "same") return { noop: true as const, output };
@@ -150,22 +154,29 @@ const write = (force: boolean) =>
         }),
       );
       // Never over one that is there: the owner may have written their own.
-      const geminiWritten = (yield* store.readRaw("GEMINI.md")) === null;
-      if (geminiWritten) yield* store.writeAtomic("GEMINI.md", geminiGuide);
+      const missing = new Set<string>();
+      for (const [file] of POINTER_FILES)
+        if ((yield* store.readRaw(file)) === null) {
+          yield* store.writeAtomic(file, claudeGuide);
+          missing.add(file);
+        }
       const o = {
         ...("noop" in r ? r.output : r.plan.output),
-        geminiWritten,
+        claudeWritten: missing.has("CLAUDE.md"),
+        geminiWritten: missing.has("GEMINI.md"),
       };
-      const gemini = (d: GuideWritten) =>
-        d.geminiWritten
-          ? " Wrote GEMINI.md, which points Gemini CLI at AGENTS.md."
-          : "";
+      const pointers = POINTER_FILES.filter(([file]) => missing.has(file))
+        .map(
+          ([file, agent]) =>
+            ` Wrote ${file}, which points ${agent} at AGENTS.md.`,
+        )
+        .join("");
       const text = (d: GuideWritten) =>
         `${
           "noop" in r
             ? `Unchanged: ${GUIDE_PATH} already is the guide for ${d.modulesOn.length ? d.modulesOn.join(", ") : "the core only"}.`
             : `Wrote ${GUIDE_PATH} for ${d.modulesOn.length ? `the core and ${d.modulesOn.join(", ")}` : "the core only"}; ${d.notesKept ? `your notes under ${NOTES_HEADING} are kept` : `there were no notes under ${NOTES_HEADING} to carry over`}.${d.guideKept ? ` The hand-edited file is kept in ${d.guideKept}.` : ""}`
-        }${gemini(d)}`;
+        }${pointers}`;
       return {
         command: "guide",
         revision: r.seq,

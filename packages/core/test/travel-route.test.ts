@@ -110,7 +110,7 @@ describe("planRoute", () => {
       },
     );
   });
-  // Review m2 F8: the cheapest route overall is too long, but a dearer one fits the cap.
+  // the cheapest route overall is too long, but a dearer one fits the cap.
   it("finds the cheapest route within the leg cap when a cheaper one is too long", () => {
     const edges: Record<string, [string, number][]> = {
       start: [

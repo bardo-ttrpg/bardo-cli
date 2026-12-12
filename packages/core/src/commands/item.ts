@@ -171,7 +171,7 @@ export function decideItemRoll(
         ? "--to names a character or an NPC who receives the item."
         : "--at names the place the item lies at.",
     );
-  // a --gm item is no player view's: it cannot be in a party character's hands (review m13 P3-11)
+  // a --gm item is no player view's: it cannot be in a party character's hands
   if (input.gm && person && (world.party ?? []).includes(where.header.id))
     return refuse(
       "USAGE",

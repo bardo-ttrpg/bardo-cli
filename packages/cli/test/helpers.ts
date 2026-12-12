@@ -28,6 +28,7 @@ import { Command } from "effect/cli";
 import { emission } from "../src/boundary.ts";
 import { command } from "../src/commands.ts";
 import { invocationOf } from "../src/typed.ts";
+import { SLOW } from "./slow.ts";
 import { underStryker } from "./stryker.ts";
 
 export const BIN = fileURLToPath(
@@ -165,7 +166,7 @@ export function bardoInAfter(
 }
 
 /** How long one spawned bin may run in a test before it is killed: a hang fails, never waits. */
-const SPAWN_TIMEOUT = 20_000;
+const SPAWN_TIMEOUT = 20_000 * SLOW;
 
 /**
  * spawnSync with a timeout: a synchronous spawn blocks the worker, so vitest's own timeout cannot

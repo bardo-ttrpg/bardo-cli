@@ -169,7 +169,6 @@ export function decideClockAdd(
     every = d.minutes;
   }
   // a clock's value is the fact <id>#progress, so a clock and an entity never share an id
-  // (review m11 P2-4)
   const taken = new Set(clocks.map((c) => c.id));
   const held = (x: string) => taken.has(x) || world.entities.has(x);
   let id: string;
@@ -194,7 +193,7 @@ export function decideClockAdd(
       );
     id = input.id;
   } else {
-    // from the event alone, never stepping past ids in use (review m13 P2-2)
+    // from the event alone, never stepping past ids in use
     id = madeId(slugify(input.name) ?? "clock", ctx.seq, saltOf(ctx));
     if (held(id))
       return refuse(
@@ -370,7 +369,7 @@ export function clockWarnings(
 ): Warning[] {
   const out: Warning[] = [];
   for (const c of engine.clocks ?? []) {
-    // made before ids were one space, or by a hand-made file since (review m11 P2-4)
+    // made before ids were one space, or by a hand-made file since
     if (world.entities.has(c.id))
       out.push({
         code: "CLOCK_ID_CLASH",

@@ -420,7 +420,7 @@ describe("a secret learned by a split part's whole", () => {
   });
 });
 
-// The views run origin/main's matching first, which reads a name as written; each text below is
+// The views run the matching before #68 first, which reads a name as written; each text below is
 // written in full-width letters, so that only the variant matching of the lens reads it.
 describe("variant spellings of hidden names read as the lens decides (full-width letters)", () => {
   const wide = (s: string) =>

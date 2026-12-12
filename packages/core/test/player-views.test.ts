@@ -592,7 +592,7 @@ describe("firedView and the time views", () => {
       fired: [firedOf({ gm: true })],
     };
     const v = timeAdvanceView(o, party);
-    // a player view never reads the GM's reason (review m10b P2-2); the GM's view keeps it in place
+    // a player view never reads the GM's reason; the GM's view keeps it in place
     expect(Object.keys(v)).toEqual([
       "from",
       "to",
@@ -859,8 +859,7 @@ describe("restoredFile and undoView", () => {
       undoable: true,
     };
     // an event the view does not show, whatever hid it (a record nobody in the party witnessed,
-    // a GM-only one): no command, file or roll, which would tell what it was (review m8 P3-2,
-    // P3-D; m10-fixes-4 P2-1)
+    // a GM-only one): no command, file or roll, which would tell what it was
     const unseen = { ...event, data: { ...event.data, gm: false } };
     const hidden = { hidden: true, command: null, files: [], voided: [] };
     for (const e of [unseen, event]) {
@@ -914,7 +913,7 @@ describe("restoredFile and undoView", () => {
     expect(undo(null, `${head}${gmPart}`)).toEqual([]);
     expect(undo(head, `${head}${gmPart}`)).toEqual([]);
     expect(undo(null, `${head}${gmPart}`, gm)).toEqual([path]);
-    // a public firing nobody saw is time passing to the party: no file of it (review m14 round 2)
+    // a public firing nobody saw is time passing to the party: no file of it
     expect(
       undo(head, `${head}\n- A bell rings <!-- ev-2 c2 -->\n${gmPart}`),
     ).toEqual([]);

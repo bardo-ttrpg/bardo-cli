@@ -65,7 +65,7 @@ const stamps = new Map<string, string>();
 
 /**
  * The stamp a name claim stores for the name learned: 16 hex of SHA-256, case-blind, and blind to
- * the control and invisible characters output strips (review m2 r4 F2).
+ * the control and invisible characters output strips.
  */
 export const nameStamp = (name: string): string => {
   const known = stamps.get(name);
@@ -187,7 +187,7 @@ export const claimId = (
 
 /**
  * Whether a handout taught this claim. A handout is one player's: their characters' own views
- * read it, the party's view (the shared screen) does not (review m12 P3-C).
+ * read it, the party's view (the shared screen) does not.
  */
 export const isHandoutClaim = (c: Pick<Claim, "source">) =>
   c.source.kind === "handout";

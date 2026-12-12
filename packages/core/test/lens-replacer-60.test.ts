@@ -48,7 +48,7 @@ const told = (entityId: string, key: string, value: string): Claim => ({
   valued: nameStamp(value),
 });
 
-// Every spelling below differs from the name as written, so origin/main's matching, which runs
+// Every spelling below differs from the name as written, so the matching before #68, which runs
 // first, leaves it to the replacer.
 const FIGURE = "a hooded figure";
 const FULL_KAI = "\uff2b\uff41\uff49"; // full-width Kai

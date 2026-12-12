@@ -7,7 +7,7 @@ import type { EngineState, Mask, Timer } from "../state.ts";
  * happened: the truth, but where a --gm change left a condition otherwise (EngineState.masks).
  * Every change but a --gm one happens in both worlds alike; a --gm change only in the truth.
  * Player views and witnesses read the party's world, so no output they see depends on what a
- * --gm change did (review m9-fixes-2).
+ * --gm change did.
  */
 export interface Layer {
   readonly held: boolean;
@@ -134,7 +134,7 @@ export const handStep = (
  * What a check's condition effect does to one world: a remove takes it and its end away; an add
  * with a duration gives it that end, unless the holder has it already with none (it keeps none);
  * an add without one keeps the end a condition the holder has already, as `bardo condition`
- * does (handStep; review m9-fixes-3 P3-4), and a new one lasts until it is removed.
+ * does (handStep), and a new one lasts until it is removed.
  */
 export const effectStep = (
   l: Layer,
@@ -168,7 +168,7 @@ export function withTimer(
 /**
  * What a defeat does to `defeated` (`condition`), the same step in both worlds: the holder has it
  * until it is removed, whatever end it had. A step that kept the truth's end alone would hide
- * that end from the party with no --gm change (review m9-fixes-3 P3-1).
+ * that end from the party with no --gm change.
  */
 export function defeatIn(
   engine: Pick<EngineState, "timers" | "masks">,
@@ -193,7 +193,7 @@ interface ConditionStep {
  * One condition change, in the truth and in the party's world: the one rule `bardo condition`
  * and a check's effects both follow. A `--gm` change steps the truth alone. A public change makes
  * the truth what the party now sees, so no hidden end outlives the party's view or ends it out of
- * their sight (review m17); `replaced` is the end a `--gm` change had given the truth, which it
+ * their sight; `replaced` is the end a `--gm` change had given the truth, which it
  * drops.
  */
 export function conditionChange(

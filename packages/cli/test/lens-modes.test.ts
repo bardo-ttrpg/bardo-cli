@@ -1,4 +1,4 @@
-// How each view's lens fails today (refactor m5-lens): pinned before the lens builders become
+// How each view's lens fails today: pinned before the lens builders become
 // one module. Each call site keeps its failure behaviour: the guarded views and the boundary
 // fail closed, check builds what it can, undo goes on without naming anything, history --gm
 // needs no entity, and scene and history refuse a view the caller may not take.
@@ -162,9 +162,9 @@ describe("tolerant: check builds the party lens from whatever reads", () => {
     breakEntity(dir);
     put(dir, "notes.md", "Sister Ide waits.\n");
     const r = await json(dir, "check");
-    expect(r.code).toBe(2);
-    expect(r.out).toContain("BAD_FILE");
     expect(r.out).not.toContain("Sister Ide");
+    expect(r.out).not.toContain("ENTITY_FILE_ISSUE");
+    expect((await json(dir, "check", "--gm")).code).toBe(2);
   });
   it("with a broken bardo.json the lens has no viewers and hides every protected name", async () => {
     const dir = campaign();
@@ -175,7 +175,7 @@ describe("tolerant: check builds the party lens from whatever reads", () => {
   });
 });
 
-// Review m5-lens P2-1, P3-3: scene reads the lens data, then the state and the world, and only
+// scene reads the lens data, then the state and the world, and only
 // then refuses a view (base 8550ea5). history reads the state before its lens, so the two agree.
 const unreadable = (dir: string, rel: string) => {
   rmSync(join(dir, rel), { recursive: true, force: true });
@@ -229,7 +229,7 @@ describe("scene's order: lens data, then state and world, then the refusal", () 
   });
 });
 
-// Review m5-lens P2-2: scene --gm reads the event log for its lens, as it always did; the
+// scene --gm reads the event log for its lens, as it always did; the
 // guarded GM views never did.
 describe("which GM views read the event and dice logs", () => {
   for (const rel of [".bardo/events.jsonl", ".bardo/dice.jsonl"])

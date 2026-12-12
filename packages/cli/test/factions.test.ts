@@ -1,5 +1,11 @@
 // M11 part 3: factions (a module), membership, reputation and bonds between factions.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
@@ -124,7 +130,7 @@ describe("factions", () => {
   );
 
   it(
-    "bond reads a --gm faction as a view that never heard of it reads a missing one (review m11 P2-1)",
+    "bond reads a --gm faction as a view that never heard of it reads a missing one",
     async () => {
       const twin = async (gm: boolean) => {
         const dir = await campaign();
@@ -351,7 +357,7 @@ describe("factions", () => {
         '---\nbardo: npc\nid: orla\nname: "Orla"\nat: square\n---\nA guild woman.\n',
       );
       await ok(dir, "check", "--accept");
-      const check = await bardoIn(dir, "check");
+      const check = await bardoIn(dir, "check", "--gm");
       expect(check.code, check.stdout).toBe(0);
       expect(check.stdout).toContain("warning NOT_AN_ENTITY");
       expect(check.stdout).toContain("warning FACTIONS_FOLDER");
@@ -362,7 +368,7 @@ describe("factions", () => {
   );
 
   it(
-    "an older campaign's factions/ folder never fails a command: only a faction's file there reads (review m11 P3-1)",
+    "an older campaign's factions/ folder never fails a command: only a faction's file there reads",
     async () => {
       const dir = copyShippedExample();
       made.push(join(dir, ".."));
@@ -380,7 +386,7 @@ describe("factions", () => {
         join(dir, "factions/broken.md"),
         "---\nbardo: npc\nid: broken\nat: [\n---\n",
       );
-      const check = await bardoIn(dir, "check");
+      const check = await bardoIn(dir, "check", "--gm");
       expect(check.code, check.stdout).toBe(0);
       expect(check.stdout).not.toContain("DUPLICATE_ID");
       expect(check.stdout).not.toContain("BAD_FILE");
@@ -412,5 +418,94 @@ describe("factions", () => {
       );
     },
     90_000 * SLOW,
+  );
+  it(
+    "a hand edit or deletion of a faction file is reported by check, and --accept adopts the edit",
+    async () => {
+      const dir = await campaign();
+      await ok(dir, "add", "faction", "The Red Hand", "--id", "red-hand");
+      const path = join(dir, "factions/red-hand.md");
+      writeFileSync(path, `${readFileSync(path, "utf8")}\nA scar.\n`);
+      const warned = async () =>
+        (
+          ((await bardoIn(dir, "check", "--json")).json?.data as {
+            warnings: { code: string; path: string }[];
+          }) ?? { warnings: [] }
+        ).warnings;
+      expect(await warned()).toEqual([
+        expect.objectContaining({
+          code: "HAND_EDIT",
+          path: "factions/red-hand.md",
+        }),
+      ]);
+      expect(
+        (await bardoIn(dir, "check", "--accept", "--json")).json,
+      ).toMatchObject({ data: { accepted: ["factions/red-hand.md"] } });
+      expect(await warned()).toEqual([]);
+      rmSync(path);
+      expect((await bardoIn(dir, "check", "--gm", "--json")).stdout).toContain(
+        "factions/red-hand.md",
+      );
+    },
+    90_000 * SLOW,
+  );
+  it(
+    "check's party view says nothing of an entity file the party does not know, edited or deleted, and --gm names it",
+    async () => {
+      const kinds = [
+        ["faction", "factions"],
+        ["place", "places"],
+        ["npc", "npcs"],
+      ] as const;
+      for (const [kind, folder] of kinds) {
+        for (const act of ["edit", "delete", "accept"] as const) {
+          const outs: string[][] = [];
+          for (const name of ["Hidden Cabal", "Sunken Order"]) {
+            const dir = await campaign();
+            if (kind === "place") await ok(dir, "module", "on", "exploration");
+            await ok(
+              dir,
+              "add",
+              kind,
+              name,
+              ...(kind === "npc" ? ["--at", "old-mill"] : ["--gm"]),
+            );
+            const id = name.toLowerCase().replace(" ", "-");
+            const path = join(dir, folder, `${id}.md`);
+            if (act === "delete") rmSync(path);
+            else writeFileSync(path, `${readFileSync(path, "utf8")}\nx\n`);
+            const run = (...a: string[]) =>
+              act === "accept"
+                ? bardoIn(dir, "check", "--accept", ...a)
+                : bardoIn(dir, "check", ...a);
+            const text = await run();
+            const json = act === "accept" ? text : await run("--json");
+            const gm = await bardoIn(dir, "check", "--gm");
+            if (act !== "accept")
+              expect(gm.stdout).toContain(`${folder}/${id}`);
+            const party =
+              act === "accept"
+                ? [text.stdout]
+                : [text.stdout, JSON.stringify(json.json)];
+            for (const o of party) {
+              expect(o).not.toContain(id);
+              expect(o).not.toContain(name);
+              expect(o).not.toContain("HAND_EDIT");
+              expect(o).not.toContain("a campaign file");
+              expect(o).toMatch(
+                act === "accept" ? /Accepted 0/ : /0 warning|"warnings":\[\]/,
+              );
+            }
+            if (act === "accept") {
+              const h = await bardoIn(dir, "history", "-n", "5", "--json");
+              expect(JSON.stringify(h.json)).not.toContain(id);
+            }
+            outs.push(party);
+          }
+          expect(outs[0], `${kind} ${act}`).toEqual(outs[1]);
+        }
+      }
+    },
+    300_000 * SLOW,
   );
 });

@@ -439,7 +439,7 @@ export const ERROR_CODES = {
   ],
   RECOVERY_CONFLICT: [
     "campaign",
-    "An unfinished command would overwrite a file that changed since it stopped. Nothing was changed. Keep the version you want, then remove .bardo/pending.json by hand.",
+    "An unfinished command would overwrite a file that changed since it stopped. Nothing was changed. Run bardo check --fix to finish it and keep your edits; it lists the changes your edits kept out of those files.",
   ],
   PENDING_RECOVERY: [
     "refusal",
@@ -601,7 +601,7 @@ export const warningsSeen = (
 /**
  * The refusal for an id Bardo makes from its event (madeId, questId, threadId, clueId) that a
  * file made by hand holds already: the GM's own refusal, never a step to another id, which
- * would depend on what exists (review m13 P2-2, fixes 1 P3-7).
+ * would depend on what exists.
  */
 export const madeIdTaken = (id: string): Refusal =>
   refuse(

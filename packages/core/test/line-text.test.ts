@@ -1,4 +1,4 @@
-// Re-review m5-sec P2-2: `withoutComment` and `joinLines` replace two quadratic regular
+// `withoutComment` and `joinLines` replace two quadratic regular
 // expressions (`/\s+#.*$/` in rule.ts, `/\s*\n\s*/g` in scene.ts). Each is pinned against the
 // expression it replaces, on every string of a small alphabet and on random longer ones, and
 // timed on a 60 kB line.

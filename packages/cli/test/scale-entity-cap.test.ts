@@ -2,7 +2,7 @@
 // NPCs, 4,000 things, half of them carried) and 5,000 events are written directly, not made by
 // commands. Each command below runs as its own process, as a player's would, so nothing is
 // cached between them but the index. The budgets are about three times the times measured on
-// the development machine (see private/reports/m15-scale.md); BARDO_PERF=1 prints the times.
+// the development machine when the test was written; BARDO_PERF=1 prints the times.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_ENTITIES } from "@bardo/core";

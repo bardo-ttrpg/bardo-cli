@@ -484,7 +484,9 @@ export const GM_TABLE = "a GM-only table";
 export function isGmTableText(text: string): boolean {
   const p = parseTableFile(text);
   if (p.ok) return p.table.gm;
-  const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "";
+  const head =
+    /^---\r?\n([\s\S]*?)\r?\n---/.exec(text.replace(/^\uFEFF?\s*/, ""))?.[1] ??
+    "";
   return /^gm:\s*true\s*$/m.test(head);
 }
 

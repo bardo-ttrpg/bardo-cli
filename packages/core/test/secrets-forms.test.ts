@@ -1,4 +1,4 @@
-// Review m5-format #4: tests for the regular expressions and anchors of secrets.ts that mutation
+// tests for the regular expressions and anchors of secrets.ts that mutation
 // testing showed nothing pinned. Each case is one way a GM-only marker is, or is not, a marker.
 import { describe, expect, it } from "vitest";
 import { gmSection, stripForPlayer, stripGmOnly } from "../src/secrets.ts";

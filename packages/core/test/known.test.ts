@@ -1,5 +1,5 @@
 // What a player view knows of (sight/named.ts, commands/known.ts): a move's `from` names the places the viewers
-// left, and no one else's (review m10-fixes P3-3).
+// left, and no one else's.
 import { describe, expect, it } from "vitest";
 import type { EventLine } from "../src/log/events.ts";
 import { namedIn } from "../src/sight/named.ts";
@@ -35,7 +35,7 @@ describe("namedIn", () => {
   it("still names a travel's single start", () => {
     expect(namedIn(move("ford"), ["wren"])).toContain("ford");
   });
-  it("a move none of the viewers went on names its movers alone (review m10-fixes-6 P1-1)", () => {
+  it("a move none of the viewers went on names its movers alone", () => {
     const e = move({ wren: "lantern-inn", hollis: "cellar" });
     expect(namedIn(e, ["tamsin"]).sort()).toEqual(["hollis", "wren"]);
     expect(namedIn(e).sort()).toEqual(["hollis", "wren"]);

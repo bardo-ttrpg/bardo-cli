@@ -19,7 +19,7 @@ import type { Data, PlayerSummary, StandIn } from "./types.ts";
 /**
  * A time advance as a player view sees it: the time passed and what the view saw end, never the
  * GM's `--reason`, which is the GM's note, so one with a reason reads as one without and as a
- * stand-in (timePassed) does (review m10-fixes-10 P3-3). The reason closes the line it shows in.
+ * stand-in (timePassed) does. The reason closes the line it shows in.
  */
 const advanced = (s: PlayerSummary<Data>): string => {
   const { reason } = s.data;
@@ -53,7 +53,7 @@ const isSight = (x: unknown): x is Sight =>
  * A move or a journey: to those who went, the whole of it; to those who saw some of them set out
  * from where they stand or arrive there (`sights`), a witness line alone: "<names> leaves." or
  * "<names> arrives.", as the view knows them, and the conditions it saw end meanwhile. It names
- * no other place, no leg and no reason (review m10-fixes-6 P1-1), and reads `move` whether it
+ * no other place, no leg and no reason, and reads `move` whether it
  * was a move or a journey, naming only the movers the view saw. When it ran the clock, the time
  * passed follows as `time advance` words it (`passedText`): every clock movement a player view
  * shows reads alike.

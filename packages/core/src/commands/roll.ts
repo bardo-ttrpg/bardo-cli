@@ -530,7 +530,7 @@ export function decideRoll(
   if (label !== null) {
     if (label.trim() === "" || !validLine(label, MAX_LABEL))
       return refuse("BAD_TEXT", badLine("--label", label, MAX_LABEL));
-    // the label is the party's to read: the recap's leak check guards it (review m10-fixes-8 P3-1)
+    // the label is the party's to read: the recap's leak check guards it
     const leak = world.leaks?.(label) ?? null;
     if (leak) return leakRefusal("The --label", leak);
   }
@@ -599,7 +599,7 @@ export function decideRoll(
       'roll --force puts the target out of reach aside, so it needs --reason "<why>".',
     );
   // a plain roll about someone follows a check's reach rule: the target is where the roller is,
-  // or the GM forces it, and then it is the GM's alone (review m10-fixes-9 P3-2)
+  // or the GM forces it, and then it is the GM's alone
   let far = false;
   const reach = world.effects;
   if (rule === null && target !== null && world.roller !== null && reach) {

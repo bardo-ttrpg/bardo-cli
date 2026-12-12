@@ -124,7 +124,7 @@ export function realmReport(
       faith: atlas.faiths.find((f) => f.id === p.faith)?.name ?? null,
       regions: byPolity(p.id),
       // the atlas's relation is where it starts; a bond the GM set since (a fact of the polity's
-      // faction) is what holds now (review m17 fixes-1 P3-2)
+      // faction) is what holds now
       relations: atlas.polities
         .filter((o) => o.id !== p.id)
         .flatMap((o) => {

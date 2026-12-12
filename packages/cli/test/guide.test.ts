@@ -108,7 +108,7 @@ describe("the guide (M2)", () => {
   });
 });
 
-describe("the guide (M2 fixes, round 2)", () => {
+describe("the guide: hard rules and secret values", () => {
   // The second playtest: the agent named an unlearned NPC in a parenthesis while explaining
   // a rule to the player.
   it("hard rules: an unlearned NPC only by its shown_as, also in rule explanations and asides", () => {
@@ -124,7 +124,7 @@ describe("the guide (M2 fixes, round 2)", () => {
   });
 });
 
-describe("the guide (M2 fixes, round 3)", () => {
+describe("the guide on check --gm", () => {
   it("names check --gm as the repair view, never to be shown to the player", () => {
     expect(g).toMatch(
       /Use `bardo check --gm` when you need to repair files[^\n]*Never paste its output to the player\./,
@@ -220,7 +220,7 @@ describe("the guide (playtest 2026-11-21)", () => {
   });
 });
 
-describe("the guide (review m5-reveal)", () => {
+describe("the guide", () => {
   it("says what SECRET_STILL_HIDDEN means and that a secret counter stays hidden", () => {
     const s = section("The game loop");
     expect(s).toMatch(/SECRET_STILL_HIDDEN/);

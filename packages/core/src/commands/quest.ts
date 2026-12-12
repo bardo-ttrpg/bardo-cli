@@ -620,7 +620,7 @@ export const questLine = (v: QuestView) =>
 /**
  * How many events came after event `seq` that a view `sees`: the GM's every one, a player view's
  * those it shows (rerollView), so no hidden event (a secret quest's, an add, a --gm one, an undo
- * of one) moves its count (review m10).
+ * of one) moves its count.
  */
 export function seenSince<E extends { readonly seq: number }>(
   events: readonly E[],
@@ -641,7 +641,7 @@ export interface Touch {
  * back: where the view's stall count of it starts. A quest is touched by its add, steps, clues and
  * deadline; a thread by its add, close and reopen, and by a found clue that moved it. An event the
  * view does not see touches nothing there, so a --gm clue or a find no party member saw leaves the
- * party's count as it was (review m10-fixes-5 P1-1, P2-2). Null: no event the view sees touched
+ * party's count as it was. Null: no event the view sees touched
  * it, and the file's own start stands (a quest written before the log).
  */
 export function lastTouches<
@@ -711,6 +711,8 @@ export function questIssues(
     readonly entities: ReadonlyMap<string, Entity>;
     /** The entities check could not read: what may name one of them is no issue. */
     readonly unread?: Unread;
+    /** The quests a player view may not see (not questVisible): their issues are the GM's alone. */
+    readonly unseen?: (q: Quest) => boolean;
   },
 ): QuestIssue[] {
   const out: QuestIssue[] = [];
@@ -719,7 +721,7 @@ export function questIssues(
       code,
       message,
       path: QUESTS_PATH,
-      secret: q?.kind === "secret",
+      secret: q !== null && (q.kind === "secret" || world.unseen?.(q) === true),
     });
   const day = minutesPerDay(world.calendar);
   const mains = quests.filter((q) => q.kind === "main" && q.status === "open");

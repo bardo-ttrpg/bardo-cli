@@ -1,4 +1,4 @@
-// Invariants the review of m5 no-comments found unpinned in the CLI: malformed data marks in the
+// Invariants a review found unpinned in the CLI: malformed data marks in the
 // output boundary and the repair hint on an error that carries a report.
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -66,7 +66,7 @@ describe("undo names an entity it removes as the party knows it, from the file a
     expect(r.json, r.stdout + r.stderr).toMatchObject({ ok: true });
     const files = (r.json as unknown as { data: { files: unknown[] } }).data
       .files;
-    // an add is not in the party's view: undo names no file of it (review m10-fixes-4 P2-1)
+    // an add is not in the party's view: undo names no file of it
     expect(files).toEqual([]);
     expect(JSON.stringify(r.json)).not.toMatch(/marrow/i);
     const text = await bardoIn(
@@ -98,7 +98,7 @@ describe("a report that fails names check --gm when a path is shown with a hidde
   const hintOf = (r: { json: unknown }) =>
     JSON.stringify((r.json as { warnings?: unknown }).warnings);
 
-  it("a pending journal that writes a hidden-name path gets the hint, and no hidden name", async () => {
+  it("a pending journal that writes a hidden-name path names no path and no hidden name in a party view", async () => {
     const dir = fresh();
     sisterIde(dir);
     crash(dir, "sister-ide");
@@ -107,8 +107,7 @@ describe("a report that fails names check --gm when a path is shown with a hidde
       ok: false,
       error: { code: "PENDING_RECOVERY" },
     });
-    expect(hintOf(r)).toContain(PATHS_HIDDEN_HINT);
-    expect(JSON.stringify(r.json)).not.toMatch(/sister/i);
+    expect(JSON.stringify(r.json)).not.toMatch(/sister|npcs\//i);
     const text = await bardoIn(dir, "check");
     expect(text.stderr + text.stdout).not.toMatch(/sister/i);
   });
