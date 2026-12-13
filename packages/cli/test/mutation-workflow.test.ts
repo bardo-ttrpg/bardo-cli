@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { posix, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
@@ -26,18 +26,19 @@ const callers = (file: string) => {
   const srcDir = root("packages/cli/src");
   const graph = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
     .filter((f) => f.endsWith(".ts"))
+    // Windows lists commands\x.ts; the graph compares forward-slash paths, as the JSON lists hold them.
+    .map((f) => f.replaceAll(sep, "/"))
     .map((f) => {
       const imports = [
         ...read(`packages/cli/src/${f}`).matchAll(
           /from "(\.[^"]+)"|import\("(\.[^"]+)"\)/g,
         ),
       ].map((m) =>
-        join("packages/cli/src", dirname(f), m[1] ?? m[2] ?? "").replace(
-          /\.js$/,
-          ".ts",
-        ),
+        posix
+          .join("packages/cli/src", posix.dirname(f), m[1] ?? m[2] ?? "")
+          .replace(/\.js$/, ".ts"),
       );
-      return [join("packages/cli/src", f), imports] as const;
+      return [posix.join("packages/cli/src", f), imports] as const;
     });
   const found = new Set([file]);
   for (let grew = true; grew; ) {
