@@ -119,7 +119,7 @@ describe("history --gm reads no entity file", () => {
     expect(gm.json.ok).toBe(true);
     expect((gm.json.data as { view: string }).view).toBe("gm");
     const party = await json(dir, "history");
-    expect(errorOf(party.json).code).toBe("BAD_FILE");
+    expect(party.json.ok).toBe(true);
     const gmAs = await json(dir, "history", "--gm", "--as", "hollis");
     expect(errorOf(gmAs.json).code).toBe("BAD_FILE");
   });
@@ -220,7 +220,8 @@ describe("scene's order: lens data, then state and world, then the refusal", () 
     breakEntity(dir);
     for (const view of [[], ["--gm"], ...REFUSED]) {
       const r = await json(dir, "scene", ...view);
-      expect(errorOf(r.json).code, `scene ${view.join(" ")}`).toBe("BAD_FILE");
+      expect(r.json.ok, `scene ${view.join(" ")}`).toBe(false);
+      expect(r.out, `scene ${view.join(" ")}`).not.toContain("broken.md");
     }
     const k = campaign();
     put(k, ".bardo/state.json", "{");

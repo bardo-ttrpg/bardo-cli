@@ -439,7 +439,7 @@ describe("errors and envelopes", () => {
       join(dir, "npcs/hollis.md"),
       "---\nbardo: npc\nid: hollis\nfacts:\n  mood: unquoted\n---\n",
     );
-    const r = await bardoIn(dir, "scene", "--json");
+    const r = await bardoIn(dir, "quest", "--gm", "--json");
     expect(r.code).toBe(4);
     expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
     const c = await bardoIn(dir, "check", "--gm", "--json");

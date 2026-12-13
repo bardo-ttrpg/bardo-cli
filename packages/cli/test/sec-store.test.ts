@@ -226,7 +226,7 @@ describe("format #5: a file is read only up to its cap", () => {
   const smallHeap = ["--max-old-space-size=32"];
 
   it(
-    "a 64 MB NPC file is refused under a 32 MB heap, by scene and by check",
+    "a 64 MB NPC file is refused under a 32 MB heap, by quest and by check",
     async () => {
       const dir = campaign();
       huge(
@@ -235,7 +235,7 @@ describe("format #5: a file is read only up to its cap", () => {
       );
       const s = await bardoBinAsync(
         dir,
-        ["scene", "--gm", "--json"],
+        ["quest", "--gm", "--json"],
         {},
         smallHeap,
       );
@@ -380,11 +380,18 @@ describe("store #3: reads do not follow a link out of the campaign", () => {
       '---\nbardo: npc\nid: outsider\nname: "Outsider"\nat: lantern-inn\n---\n\nOUTSIDE-PRIVATE-PROSE token=abc123\n',
     );
     symlinkSync(join(out, "outsider.md"), join(d2, "npcs/outsider.md"));
-    for (const args of [["scene"], ["scene", "--gm"], ["check", "--gm"]]) {
+    for (const args of [
+      ["quest", "--gm"],
+      ["check", "--gm"],
+    ]) {
       const r = await bardoIn(d2, "--json", ...args);
       expect(r.stdout, args.join(" ")).not.toContain("OUTSIDE-PRIVATE");
       expect(r.json, args.join(" ")).toMatchObject({ ok: false });
     }
+    // the party's scene reads past it, and the GM's names it
+    const scene = await bardoIn(d2, "--json", "scene");
+    expect(scene.stdout).not.toContain("OUTSIDE-PRIVATE");
+    expect(scene.json).toMatchObject({ ok: true });
     // the party's check leaves a refused entity file out altogether
     const party = await bardoIn(d2, "--json", "check");
     expect(party.stdout).not.toContain("OUTSIDE-PRIVATE");
@@ -463,7 +470,7 @@ describe.skipIf(process.platform === "win32")(
       };
     };
     for (const [rel, args] of [
-      ["npcs/pipe.md", ["scene", "--json"]],
+      ["npcs/pipe.md", ["quest", "--gm", "--json"]],
       ["npcs/pipe.md", ["check", "--gm", "--json"]],
       ["rules/pipe.md", ["rules", "--json"]],
       [".bardo/events.jsonl", ["record", "x", "--json"]],
@@ -591,12 +598,12 @@ describe("store #9: an id the path gate refuses is refused where it is read, not
         join(dir, "npcs/evil.md"),
         `---\nbardo: npc\nid: ${id}\nname: "Evil"\nat: lantern-inn\n---\n\nAn evil thing.\n`,
       );
-      const r = await bardoIn(dir, "--json", "record", "Something happened");
+      const r = await bardoIn(dir, "--json", "quest", "--gm");
       expect(r.json).toMatchObject({
         ok: false,
         error: { code: "BAD_FILE" },
       });
-      const gm = await bardoIn(dir, "--json", "scene", "--gm");
+      const gm = await bardoIn(dir, "--json", "quest", "--gm");
       expect(gm.json).toMatchObject({
         ok: false,
         error: {

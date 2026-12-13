@@ -239,13 +239,16 @@ setInterval(() => undefined, 1000);
       join(root, "torn", "npcs", "mara.md"),
       "---\nbardo: npc\nid: mara\nname: [\n---\n",
     );
-    const r = await call({ campaign: "torn", args: ["scene"] });
+    const r = await call({ campaign: "torn", args: ["quest", "--gm"] });
     expect(r.isError).toBe(true);
-    expect(r.text).toContain("Fix it by hand");
+    expect(r.text).toMatch(/by hand/);
     expect(r.text.endsWith(HAND_EDIT_HERE)).toBe(true);
     expect(HAND_EDIT_HERE).toMatch(/ask the player/);
     // JSON stays JSON; a refusal that asks for no hand edit gets no note
-    const j = await call({ campaign: "torn", args: ["--json", "scene"] });
+    const j = await call({
+      campaign: "torn",
+      args: ["--json", "quest", "--gm"],
+    });
     expect(JSON.parse(j.text)).toMatchObject({ error: { code: "BAD_FILE" } });
     const other = await call({ campaign: "ash-road", args: ["show", "x"] });
     expect(other.isError).toBe(true);

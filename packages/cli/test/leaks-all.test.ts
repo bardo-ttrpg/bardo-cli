@@ -816,11 +816,16 @@ describe("a party view that cannot be built fails closed", () => {
               (re) => `${a.join(" ")} -> ${re}`,
             ),
           );
-          // Fails closed: an error, never a success without the party view.
-          expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).not.toBe(0);
+          // Fails closed: an error, never a success without the party view. A file the party
+          // may not see is read past, as if it were absent.
+          if (how === "knowledge")
+            expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).not.toBe(
+              0,
+            );
         }
       expect(leaks).toEqual([]);
-      expect(lines(join(dir, ".bardo/events.jsonl")).length).toBe(before);
+      if (how === "knowledge")
+        expect(lines(join(dir, ".bardo/events.jsonl")).length).toBe(before);
     });
 });
 
@@ -1812,8 +1817,8 @@ describe("review r4 F2: invisible characters in protected metadata are refused a
         ["scene"],
       ]);
       expect(leaked(outs, SECRET)).toEqual([]);
-      // Commands that read entities fail closed with BAD_FILE.
-      const r = await bardoIn(dir, "rules", "show", "notice", "--json");
+      // The GM's commands that read entities refuse with BAD_FILE.
+      const r = await bardoIn(dir, "quest", "--gm", "--json");
       expect(r.code).not.toBe(0);
       expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
     });

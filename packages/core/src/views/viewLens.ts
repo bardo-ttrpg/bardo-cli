@@ -159,3 +159,18 @@ export function tolerantEntities(
     }
   return { entities, duplicates, recovered, unparsed };
 }
+
+/** What files a view read past (it could not read them) still say to hide: their names and secrets. */
+export function skippedProtections(
+  files: readonly { readonly path: string; readonly text: string }[],
+): Protected[] {
+  const { entities, duplicates, recovered } = tolerantEntities(files);
+  return [
+    ...duplicates,
+    ...recovered,
+    ...[...entities.values()].flatMap((e) => {
+      const p = protectedOf(e.header);
+      return p ? [p] : [];
+    }),
+  ];
+}

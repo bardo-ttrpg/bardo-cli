@@ -13,7 +13,6 @@ import {
   ERROR_CODES,
   type ErrorCode,
   type EventLine,
-  eventContext,
   type Issue,
   imageMatches,
   isCurrentGuide,
@@ -24,7 +23,6 @@ import {
   itemWarnings,
   kindForFolder,
   knowledgePath,
-  knownSets,
   lastSeq,
   lastTouches,
   limitsNotices,
@@ -34,7 +32,6 @@ import {
   minutesPerDay,
   modulesOn,
   NOTES_HEADING,
-  namedInLog,
   openMainQuest,
   PACK_PATH,
   PLAY_SESSIONS_DIR,
@@ -63,8 +60,6 @@ import {
   seenStalls,
   sessionZeroIssues,
   setupRecordIssues,
-  sightLogOf,
-  standingAt,
   stateEditedAt,
   THREADS_DIR,
   TRACKED_FOLDERS,
@@ -85,6 +80,12 @@ import { sizeText } from "../files.ts";
 import { sha256Hex } from "../hash.ts";
 import { checkPartyLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
+import {
+  NO_PARTY,
+  type PartyContext,
+  partyContext,
+  unreadKnown,
+} from "../partyContext.ts";
 import {
   type RepairedLog,
   SECRET_STATE_KEY,
@@ -419,31 +420,6 @@ const partyCounts = (
   };
 };
 
-interface PartyContext {
-  readonly shown: {
-    readonly entities: number;
-    readonly claims: number;
-    readonly events: number;
-  } | null;
-  readonly paths: ReadonlySet<string>;
-  readonly ids: ReadonlySet<string>;
-  readonly hidden: RegExp | null;
-  readonly tables: ReadonlySet<string>;
-  /** What the party's events and claims name, and where its characters stand: known without any file. */
-  readonly named: ReadonlySet<string>;
-  /** The numbers of the events the party saw a line of. */
-  readonly seen: ReadonlySet<number>;
-}
-const NO_PARTY: PartyContext = {
-  shown: null,
-  paths: new Set(),
-  ids: new Set(),
-  hidden: null,
-  tables: new Set(),
-  named: new Set(),
-  seen: new Set(),
-};
-
 const WITHHELD_TEXT =
   "A campaign file has a problem: bardo check --gm names it.";
 const ENTITY_FILE_ISSUE = "ENTITY_FILE_ISSUE";
@@ -453,36 +429,6 @@ const WITHHELD_CODES: ReadonlySet<string> = new Set(["LOG_BEHIND_STATE"]);
 /** Files that name no entity and no hidden story: a party view may show an issue about them. */
 const PARTY_SAFE_FILE =
   /^(?:bardo\.json|story\/(?:session-zero|limits|players)\.md|AGENTS\.md|CLAUDE\.md|GEMINI\.md|README\.md|\.bardo\/[^/]+|rules\/(?:world\/)?[^/]+)$/;
-
-const hiddenTerms = (
-  all: ReadonlyMap<
-    string,
-    {
-      readonly header: {
-        readonly name: string;
-        readonly aliases?: readonly string[];
-      };
-    }
-  >,
-  ids: ReadonlySet<string>,
-) => {
-  const terms = [...all]
-    .filter(([id]) => !ids.has(id))
-    .flatMap(([id, e]) => [
-      id,
-      id.replace(/-/g, " "),
-      e.header.name,
-      ...(e.header.aliases ?? []),
-    ])
-    .filter((t) => t.length >= 1)
-    .map((t) => t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return terms.length === 0
-    ? null
-    : new RegExp(
-        `(?<![\\p{L}\\p{N}])(?:${terms.join("|")})(?![\\p{L}\\p{N}])`,
-        "iu",
-      );
-};
 
 const QUEST_PARTY_CODES: ReadonlySet<string> = new Set([
   "NO_MAIN_QUEST",
@@ -499,14 +445,6 @@ const safeIssue = (i: Issue) =>
   (i.path === QUESTS_PATH && QUEST_PARTY_CODES.has(i.code)) ||
   (i.code === "THREAD_STALLED" &&
     /^story\/threads\/[^/]+\.md$/.test(i.path ?? ""));
-
-/** A file that does not read, of an entity the party's own events, claims or characters name. */
-const unreadKnown = (i: Issue, ctx: PartyContext) => {
-  const m = /^(?:characters|npcs|places|things)\/([^/]+)\.md$/.exec(
-    i.path ?? "",
-  );
-  return i.code === "BAD_FILE" && m !== null && ctx.named.has(m[1] ?? "");
-};
 
 const pathShown = (path: string, ctx: PartyContext) =>
   ctx.tables.has(path) ||
@@ -527,7 +465,7 @@ const partyIssue = (i: Issue, ctx: PartyContext): Issue | null => {
     i.path === undefined ||
     pathShown(i.path, ctx) ||
     safeIssue(i) ||
-    unreadKnown(i, ctx);
+    (i.code === "BAD_FILE" && unreadKnown(i.path, ctx));
   if (!shown) return null;
   if (i.code === "HAND_EDIT") return i;
   const entity = i.path !== undefined && isEntityPath(i.path);
@@ -553,73 +491,6 @@ const partyIssue = (i: Issue, ctx: PartyContext): Issue | null => {
     ...(i.path === undefined ? {} : { path: i.path }),
   };
 };
-
-const partyContext = (store: Store) =>
-  Effect.gen(function* () {
-    // a file the store refuses is read as absent: the party's counts are those of the rest
-    const party = yield* checkPartyLens(store);
-    const config = yield* Effect.result(store.config);
-    if (party === null) return NO_PARTY;
-    const logs = yield* Effect.result(store.logs);
-    if (logs._tag === "Failure")
-      return { ...NO_PARTY, hidden: hiddenTerms(party.entities, new Set()) };
-    const { clock } = parseEngine(yield* store.state) ?? defaultEngine;
-    const { calendar } = yield* calendarOf(store);
-    const claims = party.claims.filter(
-      (c) => party.lens.viewers.includes(c.holder) && !c.gmOnly,
-    );
-    const events = logs.success.events.lines;
-    const standing = standingAt(party.entities, calendar, clock);
-    const { known, nameOnly } = knownSets(
-      {
-        entities: standing,
-        events,
-        context: eventContext(events, claims),
-        claims,
-      },
-      party.lens,
-    );
-    // the party's event count: only the events it saw a line of (#96), as its history numbers
-    // them, with all of its claims read for old events, as partySightLog does (commands/shared.ts)
-    const thatLog = sightLogOf(party.lens, {
-      events,
-      dice: logs.success.dice.lines,
-      claims: party.claims,
-    });
-    const ids = new Set([...known].filter((id) => !nameOnly.has(id)));
-    return {
-      shown: {
-        entities: known.size,
-        claims: claims.length,
-        events: thatLog.filter((e) => e.sight.line !== null).length,
-      },
-      ids,
-      paths: new Set(
-        [...ids].flatMap((id) => {
-          const e = standing.get(id);
-          return e ? [e.path] : [];
-        }),
-      ),
-      hidden: hiddenTerms(party.entities, ids),
-      tables: new Set<string>(),
-      seen: new Set(
-        thatLog.filter((e) => e.sight.line !== null).map((e) => e.seq),
-      ),
-      named: new Set([
-        ...(config._tag === "Success" ? config.success.party : []),
-        ...namedInLog(thatLog),
-        ...claims.flatMap((c) =>
-          c.about.kind === "place" || c.about.kind === "name"
-            ? [c.about.id]
-            : [],
-        ),
-        ...party.lens.viewers.flatMap((v) => {
-          const at = party.entities.get(v)?.header.at;
-          return at === null || at === undefined ? [] : [at];
-        }),
-      ]),
-    } satisfies PartyContext;
-  });
 
 /** CLAUDE.md or GEMINI.md missing: a warning, never an error, as the owner may have left it out. */
 const pointerIssues = (store: Store) =>
