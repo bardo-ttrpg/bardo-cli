@@ -1338,7 +1338,7 @@ describe("review r3 F1: a fight remembers which initiative used a secret stat", 
 });
 
 describe("review r3 F2: check protects the names of every header that parses", () => {
-  it("a duplicate-id file's hidden name stays out of check's paths and messages", async () => {
+  it("a duplicate-id file's hidden name stays out of check's paths and messages, which say only that two files share an id", async () => {
     const dir = fresh();
     writeFileSync(
       join(dir, "npcs/vesper.md"),
@@ -1347,7 +1347,10 @@ describe("review r3 F2: check protects the names of every header that parses", (
     const outs = await collect(dir, [["check"]]);
     expect(leaked(outs, [/vesper/i, /ravenmark/i])).toEqual([]);
     const all = outs.map((o) => o.out).join("\n");
-    expect(all).not.toMatch(/DUPLICATE_ID|npcs\//);
+    expect(all).not.toMatch(/npcs\//);
+    expect(all).toContain(
+      "Two campaign files use the same id. Run bardo check --gm to see which.",
+    );
   });
 });
 

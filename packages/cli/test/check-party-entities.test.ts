@@ -51,18 +51,6 @@ const put = (dir: string, path: string, text: string) => {
 };
 
 const SCENARIOS: Record<string, Scenario> = {
-  duplicate: {
-    codes: ["DUPLICATE_ID", "FACTIONS_FOLDER"],
-    variants: HIDDEN.filter((h) => h.folder !== "factions"),
-    build: (dir, v) => {
-      put(dir, `${v.folder}/${v.id}.md`, file(v.kind, v.id, v.name));
-      put(
-        dir,
-        `${v.folder === "things" ? "places" : "things"}/${v.id}.md`,
-        file(v.folder === "things" ? "place" : "thing", v.id, "Other"),
-      );
-    },
-  },
   idMismatch: {
     codes: ["ID_MISMATCH"],
     variants: HIDDEN,
@@ -336,7 +324,7 @@ const reAt = (dir: string, path: string, at: string) =>
 SCENARIOS.rollsTwin = {
   codes: ["BAD_FILE"],
   events: true,
-  variants: [NPC, NPC, NPC],
+  variants: [NPC, NPC],
   build: (dir, v, i) => {
     expect(bardoBin(dir, ["roll", "1d6", "--reason", "x"]).code).toBe(0);
     const valid = file(v.kind, "mara-venn", "Mara Venn");
@@ -347,11 +335,15 @@ SCENARIOS.rollsTwin = {
         valid.replace("at: old-mill", "at: [old-mill"),
       );
     else put(dir, "npcs/mara-venn.md", valid);
-    if (i === 2) put(dir, "npcs/mara-venn-2.md", valid);
   },
 };
 
 const SOLO = new Set([
+  // each reuses the id another scenario puts in another folder: a campaign with both reports two files of one id
+  "idMismatch",
+  "containerLoop",
+  "danglingExit",
+  "knowledgeUnknownHolder",
   "rollsTwin",
   "tornLog",
   "stoppedCommand",
@@ -361,6 +353,8 @@ const SOLO = new Set([
   "twoHidden",
   "refusedLink",
 ]);
+/** Two files of one id: the party's report is that one error with a fixed text, whoever may see the copies (party-views-hidden-files.test.ts). */
+const ID_SHARED = ["DUPLICATE_ID"];
 const PATH_GATED = [
   "BAD_ID",
   "BAD_ROUTINE",
@@ -474,6 +468,7 @@ describe("check's party view and entity files the party does not know", () => {
     );
     const covered = new Set([
       ...Object.values(SCENARIOS).flatMap((s) => s.codes),
+      ...ID_SHARED,
       ...PATH_GATED,
       ...NOT_ENTITY_FILES,
       ...SAFE_SHOWN,

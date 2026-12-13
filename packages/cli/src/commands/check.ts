@@ -40,7 +40,6 @@ import {
   parseConfig,
   parseDiceLine,
   parseEngine,
-  parseEntityFile,
   parseEventLine,
   parseLog,
   parsePlaySession,
@@ -82,7 +81,6 @@ import { sha256Hex } from "../hash.ts";
 import { checkPartyLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import {
-  hiddenUnread,
   NO_PARTY,
   type PartyContext,
   partyContext,
@@ -205,16 +203,10 @@ const campaignReport = (store: Store, gm: boolean) =>
             dice: parseLog("", parseDiceLine),
           };
     const packText = yield* store.read(PACK_PATH);
-    // the party's own copy of an id two files share, as every party view keeps it
-    if (!gm) store.pastUnreadableBy(hiddenUnread(store), true);
     const partyKnowledge = gm ? null : yield* partyKnown(store);
-    const considered =
-      partyKnowledge === null
-        ? files
-        : withoutHiddenCopies(files, partyKnowledge.ctx);
     const checked = checkCampaign({
       configText,
-      files: considered,
+      files,
       events,
       dice,
       packText,
@@ -227,6 +219,27 @@ const campaignReport = (store: Store, gm: boolean) =>
             partyKnown: partyKnowledge.ctx.ids,
           }),
     } satisfies CheckInput);
+    // two files that share an id: the party's report is that one error and no count, the same
+    // whether the party may see the copies or not (the GM's names both files)
+    if (
+      !gm &&
+      checked.errors.some(
+        (e) =>
+          e.code === "DUPLICATE_ID" &&
+          e.path !== undefined &&
+          isEntityPath(e.path),
+      )
+    )
+      return {
+        errors: [
+          { code: "DUPLICATE_ID", message: SHARED_ID_TEXT },
+          ...unwritable,
+        ],
+        warnings: [],
+        counts: {},
+        handEdits: [],
+        gmTablePaths: [],
+      };
     // a log that cannot be read is reported, never counted as empty (#125)
     const {
       events: _events,
@@ -237,7 +250,7 @@ const campaignReport = (store: Store, gm: boolean) =>
     } = checked.counts;
     const report =
       logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
-    const story = yield* storyIssues(store, considered, gm, refusedPaths);
+    const story = yield* storyIssues(store, files, gm, refusedPaths);
     const state = yield* stateIssues(
       store,
       events.lines,
@@ -417,26 +430,6 @@ const partyKnown = (store: Store) =>
     ctx: r._tag === "Success" ? r.success : NO_PARTY,
   }));
 
-/**
- * A file that shares the id of one the party may see, and is not that one: GM-only, so a party
- * view reads as if it were not there (the copy the store keeps is the party's, partyContext).
- */
-const withoutHiddenCopies = (
-  files: readonly CheckInput["files"][number][],
-  ctx: PartyContext,
-) =>
-  ctx.shown === null
-    ? files
-    : files.filter((f) => {
-        if (!isEntityPath(f.path) || ctx.paths.has(f.path)) return true;
-        try {
-          const { header } = parseEntityFile(f.text);
-          return !(header && ctx.ids.has(header.id));
-        } catch {
-          return true;
-        }
-      });
-
 const partyCounts = (
   { ctx }: { readonly ctx: PartyContext },
   counts: CheckReport["counts"],
@@ -451,6 +444,8 @@ const partyCounts = (
 const WITHHELD_TEXT =
   "A campaign file has a problem: bardo check --gm names it.";
 const ENTITY_FILE_ISSUE = "ENTITY_FILE_ISSUE";
+const SHARED_ID_TEXT =
+  "Two campaign files use the same id. Run bardo check --gm to see which.";
 /** Issues whose message holds event numbers, which are numbered per view (#96). */
 const WITHHELD_CODES: ReadonlySet<string> = new Set(["LOG_BEHIND_STATE"]);
 

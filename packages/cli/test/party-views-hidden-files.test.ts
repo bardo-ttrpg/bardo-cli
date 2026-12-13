@@ -154,124 +154,165 @@ describe("party views read past a GM-only file that cannot be read", () => {
   });
 
   describe("a duplicate id", () => {
-    const COPY = entity("place", "lantern-inn", "Dup Inn");
-    for (const folder of ["npcs", "things"])
-      it(`skips the file the party may not see (in ${folder}/)`, async () => {
-        const dir = campaign(null);
-        put(dir, `${folder}/dup-inn.md`, COPY);
-        for (const args of [...VIEWS, ["scene"]]) {
-          const a = await whole(twin(), ...args);
-          expect(a.code[0], args.join(" ")).toBe(0);
-          expect(await whole(dir, ...args), args.join(" ")).toEqual(a);
-        }
-        const check = await bardoIn(dir, "check", "--gm");
-        expect(check.stdout).toContain("DUPLICATE_ID");
-        const scene = await bardoIn(dir, "scene");
-        expect(scene.stdout).toContain("The Lantern Inn");
-        expect(scene.stdout).not.toContain("Dup Inn");
-      });
-    describe("a file named for the id, GM-only, beside the party's copy of it", () => {
-      const HIDDEN = "npcs/ghost-mill.md";
-      const pair = (withHidden: boolean) => {
-        const dir = campaign(null);
-        put(
-          dir,
-          "places/lantern-inn.md",
-          entity("place", "ghost-mill", "Mill"),
-        );
-        if (withHidden)
-          put(dir, HIDDEN, entity("npc", "ghost-mill", "Mill Ghost"));
-        return dir;
-      };
-      const files = (dir: string) =>
-        new Map(
-          (readdirSync(dir, { recursive: true }) as string[])
-            .filter((f) => /\.(md|json|jsonl)$/.test(f))
-            .map((f) => [f, readFileSync(join(dir, f), "utf8")] as const),
-        );
-      const changed = (
-        before: Map<string, string>,
-        after: Map<string, string>,
-      ) =>
-        [...after]
-          .filter(([f, t]) => before.get(f) !== t)
-          .map(([f]) => f)
-          .sort();
-      const run = async (dir: string, args: string[]) => {
-        const before = files(dir);
-        const r = await bardoIn(dir, ...args);
-        const out = (r.stdout + r.stderr).replace(
-          /\d{4}-\d\d-\d\dT[\d:.]+Z/g,
-          "T",
-        );
-        return { code: r.code, out, changed: changed(before, files(dir)) };
-      };
-      const CHANGES: readonly string[][] = [
-        ["set", "ghost-mill", "grit=3"],
-        ["condition", "ghost-mill", "add", "prone"],
-        ["roll", "1d6", "--reason", "x", "--target", "ghost-mill"],
-        ["roll", "1d6", "--reason", "x", "--vs", "ghost-mill"],
-      ];
-      for (const args of CHANGES)
-        it(`${args.slice(0, 2).join(" ")} acts as without the GM-only file`, async () => {
-          const a = await run(pair(false), args);
-          const dir = pair(true);
-          const hidden = readFileSync(join(dir, HIDDEN), "utf8");
-          const b = await run(dir, args);
-          expect(b).toEqual(a);
-          expect(readFileSync(join(dir, HIDDEN), "utf8")).toBe(hidden);
-        });
-      for (const args of [
-        ["brief", "--gm"],
-        ["scene", "--gm"],
-      ])
-        it(`${args.join(" ")} is as it is without the fix`, async () => {
-          const r = await bardoIn(pair(true), ...args);
-          expect(r.code, args.join(" ")).toBe(0);
-        });
-      it("check --gm still reports the duplicate with both paths", async () => {
-        const r = await bardoIn(pair(true), "check", "--gm");
-        expect(r.stdout).toContain("DUPLICATE_ID");
-        expect(r.stdout).toContain(HIDDEN);
-        expect(r.stdout).toContain("places/lantern-inn.md");
-      });
-    });
+    const KINDS = {
+      characters: "character",
+      npcs: "npc",
+      places: "place",
+      things: "thing",
+    } as const;
+    type Folder = keyof typeof KINDS;
+    const FOLDERS = Object.keys(KINDS) as Folder[];
+    const GENERIC =
+      "Two campaign files use the same id. Run bardo check --gm to see which.";
+    const UNREADABLE =
+      "A campaign file cannot be read. Fix it by hand, then run bardo check.";
+    const files = (dir: string) =>
+      new Map(
+        (readdirSync(dir, { recursive: true }) as string[])
+          .filter((f) => /\.(md|json|jsonl)$/.test(f))
+          .map((f) => [f, readFileSync(join(dir, f), "utf8")] as const),
+      );
+    const stamp = (s: string) => s.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "T");
+    const once = async (dir: string, ...args: string[]) => {
+      const r = await bardoIn(dir, ...args);
+      return { code: r.code, stdout: stamp(r.stdout), stderr: stamp(r.stderr) };
+    };
 
-    describe("party check", () => {
-      const out = async (dir: string, ...args: string[]) => {
-        const plain = await bardoIn(dir, "check", ...args);
-        const json = await bardoIn(dir, "--json", "check", ...args);
-        return {
-          code: [plain.code, json.code],
-          text: plain.stdout + plain.stderr,
-          json: json.stdout + json.stderr,
-        };
-      };
-      for (const [path, id, kind, mate] of [
-        ["characters/dup-wren.md", "wren", "character", "characters/wren.md"],
-        ["npcs/dup-inn.md", "lantern-inn", "place", "places/lantern-inn.md"],
-        ["things/dup-inn.md", "lantern-inn", "place", "places/lantern-inn.md"],
-      ] as const)
-        it(`does not name a GM-only ${path} that repeats an id of the party's`, async () => {
-          const dir = campaign(null);
-          put(dir, path, entity(kind, id, "Dup"));
-          const a = await out(twin());
-          expect(await out(dir)).toEqual(a);
-          const gm = await bardoIn(dir, "check", "--gm");
-          expect(gm.stdout).toContain("DUPLICATE_ID");
-          expect(gm.stdout).toContain(path);
-          expect(gm.stdout).toContain(mate);
-        });
-    });
-
-    it("still refuses when both files are ones the party may see", async () => {
+    /** Two files of one id in two folders: GM-only (a new id) or ones the party may see (lantern-inn, wren). */
+    const pairOf = (a: Folder, b: Folder, visible: boolean) => {
       const dir = campaign(null);
-      put(dir, "things/lantern-inn.md", COPY);
-      for (const args of [["history"], ["brief"], ["time"], ["scene"]]) {
-        const r = await bardoIn(dir, ...args);
-        expect(r.code, args.join(" ")).not.toBe(0);
-        expect(r.stdout + r.stderr).toMatch(/BAD_FILE/);
-      }
+      const id = visible ? "lantern-inn" : "ghost-mill";
+      const at = (f: Folder) => `${f}/${id}.md`;
+      for (const f of [a, b])
+        if (!(visible && f === "places"))
+          put(dir, at(f), entity(KINDS[f], id, "Dup Name"));
+      return { dir, paths: [a, b].map(at), id };
+    };
+    const PAIRS = FOLDERS.flatMap((a, i) =>
+      FOLDERS.slice(i + 1).map((b) => [a, b] as const),
+    );
+    const PARTY_COMMANDS: readonly string[][] = [
+      ["history"],
+      ["brief"],
+      ["time"],
+      ["map"],
+      ["scene"],
+      ["set", "wren", "grit=3"],
+      ["roll", "1d6", "--reason", "x"],
+      ["record", "Smoke rises."],
+    ];
+
+    it("refuses with one message that names no file, whichever folders and whoever may see the copies", async () => {
+      const seen = new Map<string, string>();
+      for (const [a, b] of PAIRS)
+        for (const visible of [false, true]) {
+          const { dir } = pairOf(a, b, visible);
+          for (const args of PARTY_COMMANDS) {
+            const label = `${a}+${b} ${visible ? "visible" : "hidden"} ${args.join(" ")}`;
+            const r = await once(dir, ...args);
+            const plain = await once(dir, ...args);
+            const json = await once(dir, "--json", ...args);
+            expect(r.code, label).not.toBe(0);
+            expect(r.stdout + r.stderr, label).toContain(UNREADABLE);
+            expect(r.stdout + r.stderr, label).not.toMatch(
+              /ghost-mill|lantern-inn\.md|\.md/,
+            );
+            for (const [k, v] of [
+              ["plain", plain],
+              ["json", json],
+            ] as const) {
+              const key = `${args.join(" ")} ${k}`;
+              const text = JSON.stringify(v);
+              seen.set(key, seen.get(key) ?? text);
+              expect(text, label).toBe(seen.get(key));
+            }
+          }
+        }
+    }, 600_000);
+
+    it("reports it in party check the same way, with no path, whichever folders and whoever may see the copies", async () => {
+      let first: unknown = null;
+      for (const [a, b] of PAIRS)
+        for (const visible of [false, true]) {
+          const { dir } = pairOf(a, b, visible);
+          const label = `${a}+${b} ${visible ? "visible" : "hidden"}`;
+          const got = {
+            plain: await once(dir, "check"),
+            json: await once(dir, "--json", "check"),
+          };
+          expect(got.plain.code, label).not.toBe(0);
+          expect(got.plain.stdout, label).toContain(`DUPLICATE_ID: ${GENERIC}`);
+          expect(got.plain.stdout + got.json.stdout, label).not.toMatch(
+            /ghost-mill|\.md/,
+          );
+          first ??= got;
+          expect(got, label).toEqual(first);
+        }
+    }, 600_000);
+
+    it("names both files to the GM in check --gm", async () => {
+      const { dir, paths } = pairOf("npcs", "things", false);
+      const r = await bardoIn(dir, "check", "--gm");
+      expect(r.stdout).toContain("DUPLICATE_ID");
+      for (const p of paths) expect(r.stdout).toContain(p);
+    });
+
+    it("leaves every file as it was when a party write is refused", async () => {
+      for (const [a, b] of [
+        ["characters", "npcs"],
+        ["npcs", "things"],
+        ["places", "things"],
+      ] as const)
+        for (const visible of [false, true]) {
+          const { dir } = pairOf(a, b, visible);
+          const before = files(dir);
+          for (const args of PARTY_COMMANDS.slice(5)) {
+            expect((await bardoIn(dir, ...args)).code).not.toBe(0);
+            expect(files(dir), args.join(" ")).toEqual(before);
+          }
+          expect(
+            (await bardoIn(dir, "condition", "wren", "add", "prone")).code,
+          ).not.toBe(0);
+          expect(files(dir)).toEqual(before);
+        }
+    });
+
+    describe("a command run with --gm refuses as it does on main", () => {
+      // the replies origin/main gives for the same campaign (checked by running its build)
+      const MAIN_GM = {
+        code: 4,
+        stdout: "",
+        stderr:
+          "error BAD_FILE: A campaign file cannot be read. Fix it by hand, then run bardo check.\nhint: The party view could not be built, so Bardo shows no details. Run bardo check, fix what it reports, then run the command again.\n",
+      };
+      for (const args of [
+        ["set", "ghost-mill", "grit=3", "--gm"],
+        ["record", "Smoke rises.", "--who", "ghost-mill", "--gm"],
+        ["thread", "add", "Knot", "--about", "ghost-mill", "--gm"],
+        ["clue", "add", "A sign", "--points-to", "ghost-mill", "--gm"],
+      ])
+        it(args.join(" "), async () => {
+          const { dir } = pairOf("npcs", "things", false);
+          const before = files(dir);
+          expect(await once(dir, ...args)).toEqual(MAIN_GM);
+          expect(files(dir)).toEqual(before);
+        });
+      it("hide, which only the GM runs, names both files", async () => {
+        const { dir } = pairOf("npcs", "things", false);
+        const before = files(dir);
+        const r = await once(dir, "hide", "ghost-mill");
+        expect(r.code).toBe(4);
+        expect(r.stderr).toMatch(
+          /^error BAD_FILE: (npcs|things)\/ghost-mill\.md and (npcs|things)\/ghost-mill\.md both use the id ghost-mill\.\n$/,
+        );
+        expect(files(dir)).toEqual(before);
+      });
+    });
+
+    it("still reads past the file the party may not see when it cannot be read and the other copy is not there", async () => {
+      const dir = campaign(null);
+      put(dir, "npcs/ghost-mill.md", "---\nbardo: npc\nid: [x\n---\n");
+      expect((await bardoIn(dir, "history")).code).toBe(0);
     });
   });
 

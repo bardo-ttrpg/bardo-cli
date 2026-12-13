@@ -921,7 +921,6 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
      * only after a read failed, and not again while it is being worked out.
      */
     let pastUnreadable: Effect.Effect<(rel: string) => boolean> | null = null;
-    let oneCopy = false;
     let resolving = false;
     const pastUnreadableTest = Effect.suspend(() => {
       if (pastUnreadable === null || resolving)
@@ -947,7 +946,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       readonly paths: Set<string>;
       readonly entries: Map<string, IndexEntry>;
       readonly shards: ReadonlyMap<number, readonly IndexEntry[] | null>;
-      /** Files read past on purpose (pastUnreadable): unreadable, or an id another file holds. */
+      /** Files read past on purpose (pastUnreadable): those that cannot be read. */
       readonly skipped: readonly {
         readonly path: string;
         readonly text: string;
@@ -990,18 +989,6 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             if (dup && folder === SHARED_FOLDER) return;
             if (dup) {
               if (overlay) return;
-              if (skip?.(rel)) {
-                skipped.push({ path: rel, text: texts.get(rel) ?? "" });
-                return;
-              }
-              if (skip?.(dup.path)) {
-                skipped.push({
-                  path: dup.path,
-                  text: texts.get(dup.path) ?? "",
-                });
-                map.set(entity.header.id, entity);
-                return;
-              }
               throw bardoError(
                 "BAD_FILE",
                 `${rel} and ${dup.path} both use the id ${entity.header.id}.`,
@@ -1172,12 +1159,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
                 ),
             ),
           );
-          if (found && found.header.id === id) {
-            // a party view keeps one copy of a shared id (the one in `entities`): this is that one
-            if (pastUnreadable === null || !oneCopy) return found;
-            const kept = (yield* entities).map.get(id);
-            return kept ?? null;
-          }
+          if (found && found.header.id === id) return found;
         }
         return (yield* entities).map.get(id) ?? null;
       });
@@ -2502,12 +2484,8 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       config,
       entities,
       entity,
-      pastUnreadableBy: (
-        test: Effect.Effect<(rel: string) => boolean>,
-        keepsOneCopy = false,
-      ) => {
+      pastUnreadableBy: (test: Effect.Effect<(rel: string) => boolean>) => {
         pastUnreadable = test;
-        oneCopy = keepsOneCopy;
       },
       knowledge,
       logs,
