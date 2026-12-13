@@ -437,9 +437,9 @@ describe("errors and envelopes", () => {
     const dir = campaign();
     writeFileSync(
       join(dir, "npcs/hollis.md"),
-      "---\nbardo: npc\nid: hollis\nfacts:\n  mood: unquoted\n---\n",
+      "---\nbardo: npc\nid: hollis\nfacts:\n  mood: unquoted\nsecret:\n  token: [x\n---\n",
     );
-    const r = await bardoIn(dir, "quest", "--gm", "--json");
+    const r = await bardoIn(dir, "scene", "--json");
     expect(r.code).toBe(4);
     expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
     const c = await bardoIn(dir, "check", "--gm", "--json");

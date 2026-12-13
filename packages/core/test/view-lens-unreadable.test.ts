@@ -5,7 +5,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { isRefusal } from "../src/errors.ts";
-import { recoverProtected } from "../src/views/recover.ts";
+import { recoverProtected, skippedProtection } from "../src/views/recover.ts";
 import { lensFor, tolerantEntities } from "../src/views/viewLens.ts";
 import { budget, skipTiming } from "./timing.ts";
 
@@ -243,5 +243,65 @@ describe("a party view of a campaign with such a file", () => {
     );
     if (isRefusal(lens)) throw new Error(lens.message);
     expect(lens.redact("npcs/Sister Ide.md")).toBe("npcs/Sister Ide.md");
+  });
+});
+
+describe("skippedProtection names what a file hides only when every line of it reads", () => {
+  const head = (...lines: string[]) =>
+    ["---", "bardo: npc", "id: ghost", ...lines, "---", "body", ""].join("\n");
+  it("reads a name, shown_as and secrets written as the format writes them", () => {
+    const got = skippedProtection(
+      head(
+        'name: "Sister Ide"',
+        'shown_as: "a hooded pilgrim"',
+        "at: [broken",
+        "secret:",
+        '  token: "silver-ghost"',
+      ),
+    );
+    expect(got?.protection).toMatchObject({
+      id: "ghost",
+      names: ["Sister Ide"],
+      shownAs: "a hooded pilgrim",
+      secrets: ["silver-ghost"],
+    });
+  });
+  it("is certain of a file that hides nothing", () => {
+    expect(skippedProtection(head("at: [broken"))).toEqual({
+      protection: null,
+    });
+  });
+  it.each([
+    [
+      "a secret line that does not read",
+      head("secret:", "  token: [silver-ghost"),
+    ],
+    [
+      "an unclosed quote in a secret",
+      head("secret:", '  token: "silver-ghost'),
+    ],
+    [
+      "a badly indented secret line",
+      head("secret:", '  a: "x-y-z-1"', ' b: "silver-ghost"'),
+    ],
+    ["a secret with text after the colon", head("secret: silver-ghost")],
+    ["a shown_as that is no quoted text", head("shown_as: [a hooded")],
+    [
+      "a name that does not read beside a shown_as",
+      head('shown_as: "a pilgrim"', "name: [Sister"),
+    ],
+    [
+      "aliases that do not read beside a shown_as",
+      head('shown_as: "a pilgrim"', "aliases: [oops"),
+    ],
+    ["an unknown line at the top", head("secret :", '  token: "silver-ghost"')],
+    [
+      "a header that does not close",
+      '---\nbardo: npc\nsecret:\n  token: "silver-ghost"\n',
+    ],
+    ["a file over 64 KB", head(`x: "${"a".repeat(70000)}"`)],
+    ["no header", "No header.\n"],
+  ])("is uncertain of %s", (_, text) => {
+    expect(skippedProtection(text)).toBeNull();
   });
 });

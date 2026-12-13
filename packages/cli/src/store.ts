@@ -90,6 +90,7 @@ import {
   setupPhase,
   shardNumber,
   shardPath,
+  skippedProtection,
   specWrites,
   stateObject,
   TRACKED_FOLDERS,
@@ -855,9 +856,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     };
     /** The file as it is on disk now, past this phase's reads: what an index entry is built from. */
     const readEntityFileNow = (rel: string): string | null => {
-      const text = readCapped(rel, rawText);
-      texts.set(rel, text);
-      return text;
+      try {
+        const text = readCapped(rel, rawText);
+        texts.set(rel, text);
+        return text;
+      } catch (e) {
+        texts.delete(rel);
+        throw e;
+      }
     };
     const parsedEntity = (
       rel: string,
@@ -1058,8 +1064,13 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
                 } catch (e) {
                   // tolerant (an overlay): a file Bardo cannot read or parse is no entity
                   if (overlay) continue;
-                  if (skip?.(rel)) {
-                    skipped.push({ path: rel, text: texts.get(rel) ?? "" });
+                  const seen = texts.get(rel);
+                  if (
+                    skip?.(rel) &&
+                    typeof seen === "string" &&
+                    skippedProtection(seen) !== null
+                  ) {
+                    skipped.push({ path: rel, text: seen });
                     continue;
                   }
                   throw e;
@@ -1154,9 +1165,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             Effect.catchIf(
               (e) => e.code === "BAD_FILE",
               (e) =>
-                Effect.flatMap(pastUnreadableTest, (skip) =>
-                  skip?.(rel) ? Effect.succeed(null) : Effect.fail(e),
-                ),
+                Effect.flatMap(pastUnreadableTest, (skip) => {
+                  const seen = reads.get(rel);
+                  return skip?.(rel) &&
+                    typeof seen === "string" &&
+                    skippedProtection(seen) !== null
+                    ? Effect.succeed(null)
+                    : Effect.fail(e);
+                }),
             ),
           );
           if (found && found.header.id === id) return found;

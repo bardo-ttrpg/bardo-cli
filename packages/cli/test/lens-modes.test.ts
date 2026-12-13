@@ -24,9 +24,14 @@ const put = (dir: string, rel: string, text: string) => {
 // A knowledge file of a party member that does not parse: the party lens cannot be built.
 const breakKnowledge = (dir: string) =>
   put(dir, "knowledge/wren.md", "---\nbardo: knowledge\nholder: [\n---\n");
-// An entity file that does not parse: no command can load the entities.
+// An entity file that does not parse and whose secret does not read either, so that nothing is
+// known of what it hides: no command can load the entities.
 const breakEntity = (dir: string) =>
-  put(dir, "npcs/broken.md", "---\nbardo: npc\nid: [\n---\n");
+  put(
+    dir,
+    "npcs/broken.md",
+    "---\nbardo: npc\nid: [\nsecret:\n  token: [x\n---\n",
+  );
 
 const json = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args, "--json");
@@ -119,7 +124,7 @@ describe("history --gm reads no entity file", () => {
     expect(gm.json.ok).toBe(true);
     expect((gm.json.data as { view: string }).view).toBe("gm");
     const party = await json(dir, "history");
-    expect(party.json.ok).toBe(true);
+    expect(errorOf(party.json).code).toBe("BAD_FILE");
     const gmAs = await json(dir, "history", "--gm", "--as", "hollis");
     expect(errorOf(gmAs.json).code).toBe("BAD_FILE");
   });
@@ -220,8 +225,7 @@ describe("scene's order: lens data, then state and world, then the refusal", () 
     breakEntity(dir);
     for (const view of [[], ["--gm"], ...REFUSED]) {
       const r = await json(dir, "scene", ...view);
-      expect(r.json.ok, `scene ${view.join(" ")}`).toBe(false);
-      expect(r.out, `scene ${view.join(" ")}`).not.toContain("broken.md");
+      expect(errorOf(r.json).code, `scene ${view.join(" ")}`).toBe("BAD_FILE");
     }
     const k = campaign();
     put(k, ".bardo/state.json", "{");

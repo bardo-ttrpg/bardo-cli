@@ -878,7 +878,7 @@ describe("files Bardo cannot read (issue #125)", () => {
           ],
         ]);
         // any command, party or GM: the store's refusal, never INTERNAL
-        for (const args of [["quest", "--gm"]]) {
+        for (const args of [["scene"], ["scene", "--gm"], ["record", "x"]]) {
           const r = await bardoIn(dir, ...args, "--json");
           replies.push(r);
           expect(r.code, args.join(" ")).toBe(4);
@@ -886,17 +886,11 @@ describe("files Bardo cannot read (issue #125)", () => {
             code: "BAD_FILE",
           });
         }
-        const gmScene = await bardoIn(dir, "quest", "--gm");
+        const gmScene = await bardoIn(dir, "scene", "--gm");
         expect(gmScene.stderr).toContain(
           "npcs/sister-ide.md cannot be read: Bardo may not read it (permission denied).",
         );
         replies.push(gmScene);
-        // the party's own views read past the files it may not see
-        for (const args of [["scene"], ["record", "x"]]) {
-          const r = await bardoIn(dir, ...args, "--json");
-          replies.push(r);
-          expect(r.code, args.join(" ")).toBe(0);
-        }
         for (const r of replies) {
           expect(r.stdout + r.stderr).not.toContain(dir);
           expect(r.stdout + r.stderr).not.toMatch(

@@ -12,7 +12,9 @@ import {
   protectedOf,
   type ViewSpec,
 } from "./lens.ts";
-import { recoverProtected } from "./recover.ts";
+import { recoverProtected, skippedProtection } from "./recover.ts";
+
+export { skippedProtection };
 
 export interface LensSource {
   readonly config: CampaignConfig;
@@ -164,13 +166,8 @@ export function tolerantEntities(
 export function skippedProtections(
   files: readonly { readonly path: string; readonly text: string }[],
 ): Protected[] {
-  const { entities, duplicates, recovered } = tolerantEntities(files);
-  return [
-    ...duplicates,
-    ...recovered,
-    ...[...entities.values()].flatMap((e) => {
-      const p = protectedOf(e.header);
-      return p ? [p] : [];
-    }),
-  ];
+  return files.flatMap(({ text }) => {
+    const p = skippedProtection(text)?.protection;
+    return p ? [p] : [];
+  });
 }

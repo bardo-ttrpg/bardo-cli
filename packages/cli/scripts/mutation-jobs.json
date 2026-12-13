@@ -17,17 +17,17 @@
   {
     "name": "store-1",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:1-693"
+    "mutate": "packages/cli/src/store.ts:1-694"
   },
   {
     "name": "store-2",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:694-1305"
+    "mutate": "packages/cli/src/store.ts:695-1321"
   },
   {
     "name": "store-3",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:1306-99999"
+    "mutate": "packages/cli/src/store.ts:1322-99999"
   },
   {
     "name": "journal",

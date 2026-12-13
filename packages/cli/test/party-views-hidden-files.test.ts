@@ -154,6 +154,123 @@ describe("party views read past a GM-only file that cannot be read", () => {
     });
   });
 
+  describe("a GM-only file is read past only when everything it hides is known", () => {
+    const WORD = "silver-ghost";
+    const GHOST = (edit: (s: string) => string = (s) => s) =>
+      edit(
+        `---\nbardo: npc\nid: ghost\nname: "Sister Ide"\nshown_as: "a hooded pilgrim"\nat: old-mill\nsecret:\n  token: "${WORD}"\n---\n\nText.\n`,
+      );
+    const PARTY_VIEWS: readonly string[][] = [
+      ["history"],
+      ["brief"],
+      ["scene"],
+      ["search", "silver"],
+      ["search", "Sister"],
+      ["quest"],
+    ];
+    const named = (text: string | null) => {
+      const dir = campaign(null);
+      expect(
+        bardoBin(dir, [
+          "record",
+          `Sister Ide keeps the ${WORD} in her coat.`,
+          "--who",
+          "wren",
+        ]).code,
+      ).toBe(0);
+      if (text !== null) put(dir, "npcs/ghost.md", text);
+      return dir;
+    };
+    const everything = async (dir: string, args: readonly string[]) => {
+      const plain = await bardoIn(dir, ...args);
+      const json = await bardoIn(dir, "--json", ...args);
+      return {
+        code: [plain.code, json.code],
+        text: plain.stdout + plain.stderr,
+        json: (json.stdout + json.stderr).replace(
+          /\d{4}-\d\d-\d\dT[\d:.]+Z/g,
+          "T",
+        ),
+      };
+    };
+    const noWords = (w: { text: string; json: string }, label: string) =>
+      expect(w.text + w.json, label).not.toMatch(
+        /silver|Sister|Ide\b|ghost\.md|npcs\//i,
+      );
+
+    it("never prints the secret or the name when one line of secret: does not read, and refuses with a reply that names no file", async () => {
+      const readable = named(GHOST());
+      for (const broken of [
+        GHOST((s) => s.replace(`"${WORD}"`, `[${WORD}`)),
+        GHOST((s) => s.replace(`"${WORD}"`, `"${WORD}`)),
+        GHOST((s) =>
+          s.replace(`  token: "${WORD}"`, `  token: "${WORD}"\n bad`),
+        ),
+        GHOST((s) => s.replace(`  token: "${WORD}"`, `\ttoken: "${WORD}"`)),
+        GHOST((s) =>
+          s.replace('shown_as: "a hooded pilgrim"', "shown_as: [a hooded"),
+        ),
+        GHOST((s) => s.replace('name: "Sister Ide"', "name: [Sister Ide")),
+        GHOST((s) => s.replace("\n---\n", "\n")),
+      ]) {
+        const dir = named(broken);
+        for (const args of PARTY_VIEWS) {
+          const label = `${args.join(" ")} ${broken}`;
+          const got = await everything(dir, args);
+          const twin = await everything(readable, args);
+          noWords(got, label);
+          if (got.code[0] === 0) expect(got, label).toEqual(twin);
+          else {
+            expect(got.code, label).toEqual([4, 4]);
+            expect(got.text, label).toContain(
+              "A campaign file cannot be read.",
+            );
+          }
+        }
+        // the party's commands refuse, they are not answered without the file
+        expect((await bardoIn(dir, "history")).code).toBe(4);
+        expect((await bardoIn(dir, "scene")).code).toBe(4);
+        // the GM's commands name it
+        expect((await bardoIn(dir, "quest", "--gm")).code).toBe(4);
+      }
+    });
+
+    it("reads past a file with a broken line elsewhere in its header, with the output of the same file readable", async () => {
+      const readable = named(GHOST());
+      for (const broken of [
+        GHOST((s) => s.replace("at: old-mill", "at: [old-mill")),
+        GHOST((s) => s.replace("bardo: npc", "bardo: nonsense")),
+        GHOST((s) => s.replace("id: ghost", "id: Bad Id!")),
+        GHOST((s) => s.replace("at: old-mill", "at: old-mill\n  bad: : :")),
+      ]) {
+        const dir = named(broken);
+        for (const args of PARTY_VIEWS) {
+          const label = `${args.join(" ")} ${broken}`;
+          const got = await everything(dir, args);
+          noWords(got, label);
+          expect(got.code[0], label).toBe(0);
+          expect(got, label).toEqual(await everything(readable, args));
+        }
+      }
+    });
+
+    it("treats a file with no entity header as no entity, as the unchanged build does", async () => {
+      const absent = named(null);
+      for (const text of [
+        `---\nname: "Sister Ide"\nsecret:\n  token: "${WORD}"\n---\n`,
+        `---\n: : :\nname: "Sister Ide"\n---\n`,
+        `No header here.\n`,
+      ]) {
+        const dir = named(text);
+        for (const args of PARTY_VIEWS)
+          expect(
+            await everything(dir, args),
+            `${args.join(" ")} ${text}`,
+          ).toEqual(await everything(absent, args));
+      }
+    });
+  });
+
   describe("a duplicate id", () => {
     const KINDS = {
       characters: "character",
@@ -260,6 +377,25 @@ describe("party views read past a GM-only file that cannot be read", () => {
       },
       600_000 * SLOW,
     );
+
+    it("also reports the findings that read no entity, the same whoever may see the copies", async () => {
+      const got = [];
+      for (const visible of [false, true]) {
+        const { dir } = pairOf("npcs", "things", visible);
+        rmSync(join(dir, "CLAUDE.md"), { force: true });
+        got.push({
+          plain: await once(dir, "check"),
+          json: await once(dir, "--json", "check"),
+        });
+      }
+      expect(got[0]).toEqual(got[1]);
+      expect(got[0]?.plain.stdout).toContain(`DUPLICATE_ID: ${GENERIC}`);
+      expect(got[0]?.plain.stdout).toContain("POINTER_MISSING");
+      expect(got[0]?.json.stdout).toContain("POINTER_MISSING");
+      expect(got[0]?.plain.stdout).not.toMatch(
+        /ghost-mill|lantern-inn|\.md\b.*ghost/,
+      );
+    });
 
     it("names both files to the GM in check --gm", async () => {
       const { dir, paths } = pairOf("npcs", "things", false);

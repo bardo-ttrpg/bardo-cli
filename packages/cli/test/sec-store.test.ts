@@ -226,7 +226,7 @@ describe("format #5: a file is read only up to its cap", () => {
   const smallHeap = ["--max-old-space-size=32"];
 
   it(
-    "a 64 MB NPC file is refused under a 32 MB heap, by quest and by check",
+    "a 64 MB NPC file is refused under a 32 MB heap, by quest, by the party's scene and by check",
     async () => {
       const dir = campaign();
       huge(
@@ -246,6 +246,17 @@ describe("format #5: a file is read only up to its cap", () => {
           message: "npcs/huge.md: The file is larger than 64 KB.",
         },
       });
+      // the party's view cannot tell what the file hides, so it refuses too, naming no file
+      const p = await bardoBinAsync(dir, ["scene", "--json"], {}, smallHeap);
+      expect(p.json, p.stderr).toMatchObject({
+        ok: false,
+        error: {
+          code: "BAD_FILE",
+          message:
+            "A campaign file cannot be read. Fix it by hand, then run bardo check.",
+        },
+      });
+      expect(p.stdout + p.stderr).not.toContain("huge");
       const c = await bardoBinAsync(
         dir,
         ["check", "--gm", "--json"],
@@ -380,18 +391,11 @@ describe("store #3: reads do not follow a link out of the campaign", () => {
       '---\nbardo: npc\nid: outsider\nname: "Outsider"\nat: lantern-inn\n---\n\nOUTSIDE-PRIVATE-PROSE token=abc123\n',
     );
     symlinkSync(join(out, "outsider.md"), join(d2, "npcs/outsider.md"));
-    for (const args of [
-      ["quest", "--gm"],
-      ["check", "--gm"],
-    ]) {
+    for (const args of [["scene"], ["scene", "--gm"], ["check", "--gm"]]) {
       const r = await bardoIn(d2, "--json", ...args);
       expect(r.stdout, args.join(" ")).not.toContain("OUTSIDE-PRIVATE");
       expect(r.json, args.join(" ")).toMatchObject({ ok: false });
     }
-    // the party's scene reads past it, and the GM's names it
-    const scene = await bardoIn(d2, "--json", "scene");
-    expect(scene.stdout).not.toContain("OUTSIDE-PRIVATE");
-    expect(scene.json).toMatchObject({ ok: true });
     // the party's check leaves a refused entity file out altogether
     const party = await bardoIn(d2, "--json", "check");
     expect(party.stdout).not.toContain("OUTSIDE-PRIVATE");
@@ -470,6 +474,7 @@ describe.skipIf(process.platform === "win32")(
       };
     };
     for (const [rel, args] of [
+      ["npcs/pipe.md", ["scene", "--json"]],
       ["npcs/pipe.md", ["quest", "--gm", "--json"]],
       ["npcs/pipe.md", ["check", "--gm", "--json"]],
       ["rules/pipe.md", ["rules", "--json"]],
@@ -598,8 +603,11 @@ describe("store #9: an id the path gate refuses is refused where it is read, not
         join(dir, "npcs/evil.md"),
         `---\nbardo: npc\nid: ${id}\nname: "Evil"\nat: lantern-inn\n---\n\nAn evil thing.\n`,
       );
-      const r = await bardoIn(dir, "--json", "quest", "--gm");
-      expect(r.json).toMatchObject({
+      // the party's own command reads past a file it may not see, never INTERNAL
+      const r = await bardoIn(dir, "--json", "scene");
+      expect(r.json).toMatchObject({ ok: true });
+      const q = await bardoIn(dir, "--json", "quest", "--gm");
+      expect(q.json).toMatchObject({
         ok: false,
         error: { code: "BAD_FILE" },
       });

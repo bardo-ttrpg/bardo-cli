@@ -235,7 +235,14 @@ const campaignReport = (store: Store, gm: boolean) =>
           { code: "DUPLICATE_ID", message: SHARED_ID_TEXT },
           ...unwritable,
         ],
-        warnings: [],
+        // the campaign-level findings that read no entity: the same whoever may see the copies
+        warnings: [
+          ...(yield* guideIssues(store, configText)),
+          ...(yield* pointerIssues(store)),
+        ].flatMap((i) => {
+          const v = partyIssue(i, NO_PARTY);
+          return v === null ? [] : [v];
+        }),
         counts: {},
         handEdits: [],
         gmTablePaths: [],

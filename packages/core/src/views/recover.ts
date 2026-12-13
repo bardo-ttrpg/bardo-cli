@@ -1,3 +1,4 @@
+import { utf8Length } from "../text.ts";
 import { normalProtected, type Protected } from "./lens.ts";
 
 const MAX_SCAN = 64 * 1024;
@@ -116,4 +117,109 @@ export function recoverProtected(text: string): Protected | null {
     ...(shownAs === undefined ? {} : { shownAs }),
     secrets,
   });
+}
+
+const MAX_FILE_BYTES = 64 * 1024;
+
+/** A value as the header format writes one: a number, true, false or a JSON string. */
+const exactScalar = (raw: string): string | null => {
+  const text = raw.trim();
+  if (text === "true" || text === "false" || /^-?\d+(\.\d+)?$/.test(text))
+    return text;
+  if (!text.startsWith('"')) return null;
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === "string" ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * What a file that cannot be read still hides, only when that is certain: every name, shown_as
+ * and secret the header holds was read as written. `protection` is null when the file hides
+ * nothing; the whole result is null when any of them is in a line that does not read (a broken
+ * secret line, a shown_as that is no quoted text, names beside a shown_as that do not read, an
+ * unknown unindented line, a header that does not close), so the caller must refuse the file.
+ */
+export function skippedProtection(
+  text: string,
+): { readonly protection: Protected | null } | null {
+  if (utf8Length(text) > MAX_FILE_BYTES) return null;
+  const normalized = text.replace(/\r\n/g, "\n");
+  if (!normalized.startsWith("---\n")) return null;
+  const end = normalized.indexOf("\n---\n", 3);
+  const closed =
+    end >= 0 ? end : normalized.endsWith("\n---") ? normalized.length - 4 : -1;
+  if (closed < 0) return null;
+  const headLines = normalized.slice(4, closed + 1).split("\n");
+  const names: string[] = [];
+  const secrets: string[] = [];
+  const shown: string[] = [];
+  let shownBroken = false;
+  let namesBroken = false;
+  let id = "unreadable";
+  let inSecret = false;
+  for (const raw of headLines) {
+    if (raw.trim() === "" || raw.trimStart().startsWith("#")) continue;
+    const top = /^([A-Za-z_][A-Za-z0-9_-]*):(?: (.*))?$/.exec(raw);
+    if (top === null) {
+      if (/^\s/.test(raw)) {
+        if (!inSecret) continue;
+        const m = /^ {2}([^:\s][^:]*): ?(.*)$/.exec(raw);
+        const value = m === null ? null : exactScalar(m[2] ?? "");
+        if (value === null) return null;
+        secrets.push(value);
+        continue;
+      }
+      return null;
+    }
+    inSecret = false;
+    const key = top[1] ?? "";
+    const value = (top[2] ?? "").trim();
+    switch (key) {
+      case "secret":
+        if (value !== "") return null;
+        inSecret = true;
+        break;
+      case "name": {
+        const v = exactScalar(value);
+        if (v === null || !value.startsWith('"')) namesBroken = true;
+        else names.push(v);
+        break;
+      }
+      case "shown_as": {
+        const v = value.startsWith('"') ? exactScalar(value) : null;
+        if (v === null) shownBroken = true;
+        else shown.push(v);
+        break;
+      }
+      case "aliases": {
+        let list: unknown;
+        try {
+          list = JSON.parse(value);
+        } catch {
+          list = null;
+        }
+        if (Array.isArray(list) && list.every((a) => typeof a === "string"))
+          names.push(...(list as string[]));
+        else namesBroken = true;
+        break;
+      }
+      case "id":
+        if (BARE_ID.test(value)) id = value;
+        break;
+    }
+  }
+  if (shownBroken || new Set(shown).size > 1) return null;
+  const shownAs = shown[0];
+  if (shownAs !== undefined && namesBroken) return null;
+  return {
+    protection: normalProtected({
+      id,
+      names: shownAs === undefined ? [] : names,
+      ...(shownAs === undefined ? {} : { shownAs }),
+      secrets,
+    }),
+  };
 }
