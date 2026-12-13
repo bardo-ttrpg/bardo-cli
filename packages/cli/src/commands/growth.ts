@@ -15,12 +15,14 @@ import {
   parseCreation,
   seenBondReply,
   storedSight,
+  veil,
 } from "@bardo/core";
 import { Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import type { Store } from "../store.ts";
 import { growthRules } from "./growthLines.ts";
+import { veiled } from "./people.ts";
 import { counterReply, unchangedForParty } from "./replies.ts";
 import { unseatedLines } from "./sessionLines.ts";
 import {
@@ -291,22 +293,32 @@ export const create = Command.make(
             const { store, lens } = yield* view;
             const config = yield* store.config;
             const { map } = yield* store.entities;
-            const r = yield* store.commitWitnessed(
-              ({ ctx, knowledge, events }) =>
-                decidePlace(
-                  { id: input.id, assign: input.assign },
-                  {
-                    entities: map,
-                    events,
-                    party: config.party,
-                    beliefs: {
-                      facts: factHistory(events),
-                      claims: config.party.flatMap((p) => knowledge(p).claims),
-                    },
-                  },
-                  ctx,
-                ),
-              { events: true },
+            const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+              store.commitWitnessed(
+                ({ ctx, knowledge, events }) =>
+                  veil(
+                    (entities) =>
+                      decidePlace(
+                        { id: input.id, assign: input.assign },
+                        {
+                          entities,
+                          events,
+                          party: config.party,
+                          beliefs: {
+                            facts: factHistory(events),
+                            claims: config.party.flatMap(
+                              (p) => knowledge(p).claims,
+                            ),
+                          },
+                        },
+                        ctx,
+                      ),
+                    map,
+                    unmet,
+                    ["USAGE"],
+                  ),
+                { events: true },
+              ),
             );
             // the party's sight of the placing, as advance's: the summary is the GM's
             const line = yield* sightLine(store, lens, r.seq, "create");
@@ -355,18 +367,26 @@ export const create = Command.make(
                   : `No creation rule has the id “${opt(input.byRule)}”.`,
                 "Write one from the player's rulebook, in your own words (rules/<id>.md with bardo: creation), then bardo check --accept. Or make the character with bardo add character.",
               );
-            const r = yield* store.commit((ctx) =>
-              decideCreate(
-                {
-                  id: input.id,
-                  name,
-                  at: opt(input.at) ?? undefined,
-                  text: opt(input.text) ?? undefined,
-                  assign: input.assign,
-                },
-                { config, entities: map, paths, rule },
-                ctx,
-                cryptoRng,
+            const r = yield* veiled(store, false, (unmet) =>
+              store.commit((ctx) =>
+                veil(
+                  (entities) =>
+                    decideCreate(
+                      {
+                        id: input.id,
+                        name,
+                        at: opt(input.at) ?? undefined,
+                        text: opt(input.text) ?? undefined,
+                        assign: input.assign,
+                      },
+                      { config, entities, paths, rule },
+                      ctx,
+                      cryptoRng,
+                    ),
+                  map,
+                  unmet,
+                  ["USAGE"],
+                ),
               ),
             );
             const o = r.plan.output;

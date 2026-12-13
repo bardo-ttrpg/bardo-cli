@@ -10,6 +10,7 @@ import {
   type ThreadView,
   threadList,
   threadView,
+  veil,
   type Warning,
 } from "@bardo/core";
 import { Effect, type Option } from "effect";
@@ -19,6 +20,7 @@ import { lensOf, lensSource } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { clocksSeen, clockText } from "./clockLines.ts";
+import { veiled } from "./people.ts";
 import {
   asFlag,
   gmFlag,
@@ -398,11 +400,24 @@ const clueFound = Command.make(
         const knowledge = map.has(input.by)
           ? yield* store.knowledge(input.by)
           : { path: "", holder: input.by, text: null, claims: [] };
-        const r = yield* store.commitProbed((ctx) =>
-          decideClueFound(
-            { id: input.id, by: input.by, reason: opt(input.reason) },
-            { clues, threads, entities: map, knowledge, party: config.party },
-            ctx,
+        const r = yield* veiled(store, false, (unmet) =>
+          store.commitProbed((ctx) =>
+            veil(
+              (entities) =>
+                decideClueFound(
+                  { id: input.id, by: input.by, reason: opt(input.reason) },
+                  {
+                    clues,
+                    threads,
+                    entities,
+                    knowledge,
+                    party: config.party,
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         const o = "noop" in r ? r.output : r.plan.output;

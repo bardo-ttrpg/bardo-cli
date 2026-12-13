@@ -292,6 +292,7 @@ describe("rolling a check with effects", () => {
         "--check",
         "strike",
         ...args,
+        "--gm-reply",
         "--json",
       );
       expect(r.json, args.join(" ")).toMatchObject({
