@@ -170,3 +170,32 @@ describe("composeBrief (property)", () => {
     );
   });
 });
+
+describe("search ignores the hash tail of a made id", () => {
+  // the same event in two campaigns: the made ids differ, one hash beginning like the word `the`
+  const docs = (hash: string): SearchDoc[] => [
+    {
+      kind: "history",
+      id: "ev-3",
+      title: "event",
+      text: `New thread th${hash}: Mira owes the miller a favour. See torch-e${hash}.`,
+    },
+    { kind: "history", id: "ev-4", title: "event", text: "The the weather." },
+  ];
+  it("ranks and counts alike, whatever the hash is", () => {
+    for (const word of ["the", "e", "ee", "torch"]) {
+      // the snippet shows the id as it is; the rank and the counts are what a hash must not move
+      const read = (hash: string) =>
+        search(docs(hash), word).map((h) => [h.id, h.hitMatched]);
+      expect(read("e1b2c3d4e5f6"), word).toEqual(read("0a1b2c3d4e5f"));
+    }
+  });
+  it("counts the words around an id, never the id", () => {
+    expect(
+      search(docs("e1b2c3d4e5f6"), "the").map((h) => [h.id, h.hitMatched]),
+    ).toEqual([
+      ["ev-4", "text ×2"],
+      ["ev-3", "text ×1"],
+    ]);
+  });
+});

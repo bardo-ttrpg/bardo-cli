@@ -138,6 +138,14 @@ export const searchTerms = (text: string): string[] => [
   ),
 ];
 
+/**
+ * What a search reads of a text: the hash tails of the ids Bardo makes (`th` and twelve hex digits,
+ * `torch-e` and twelve) are left out. They hold no words, and their letters vary with the event
+ * that made them, so a tail that began with `the` would count for that word in one campaign only.
+ */
+const readable = (s: string) =>
+  fold(s).replace(/\b(?:q|th|cl)[0-9a-f]{12}\b|-e[0-9a-f]{12}\b/g, "");
+
 const occurrences = (hay: string, term: string) => {
   let n = 0;
   const re = new RegExp(
@@ -172,8 +180,8 @@ export function search(
   }[] = [];
   for (const [at, doc] of docs.entries()) {
     if (opts.kind && doc.kind !== opts.kind) continue;
-    const title = fold(doc.title);
-    const body = fold(doc.text);
+    const title = readable(doc.title);
+    const body = readable(doc.text);
     let inTitle = 0;
     let inText = 0;
     let all = true;
