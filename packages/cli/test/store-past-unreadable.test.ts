@@ -411,3 +411,91 @@ describe("an entity file that cannot be read", () => {
     });
   });
 });
+
+describe("a GM-only copy of an id, for a party view", () => {
+  const COPY = "npcs/hollis-copy.md";
+  const withCopies = async (copies: boolean | undefined) => {
+    const store = await run(openStore(dir));
+    if (copies !== undefined)
+      store.pastUnreadableBy(Effect.succeed(yes), copies);
+    return store;
+  };
+
+  it("refuses with BAD_FILE naming both files unless the view asks to read past copies", async () => {
+    put(COPY, file("npc", "hollis", "at: old-mill\n"));
+    for (const asked of [undefined, false]) {
+      const e = await failed((await withCopies(asked)).entities);
+      expect(e.code).toBe("BAD_FILE");
+      expect(e.message).toContain("npcs/hollis.md");
+      expect(e.message).toContain(COPY);
+    }
+  });
+
+  it("reads past a copy and lists it, with its text, as a copy", async () => {
+    const text = file("npc", "hollis", "at: old-mill\n");
+    put(COPY, text);
+    const seen = await run((await withCopies(true)).entities);
+    expect(seen.map.get("hollis")?.path).toBe("npcs/hollis.md");
+    expect(seen.copies).toEqual([{ path: COPY, text }]);
+    expect(seen.paths.has(COPY)).toBe(true);
+    expect(seen.skipped).toEqual([]);
+  });
+
+  it("lists no copies when there are none", async () => {
+    const seen = await run((await withCopies(true)).entities);
+    expect(seen.copies).toEqual([]);
+  });
+
+  it("reads past an unreadable copy of a party character's file, as a copy and not as skipped", async () => {
+    put("npcs/wren.md", broken("wren"));
+    const seen = await run((await withCopies(true)).entities);
+    expect(seen.map.get("wren")?.path).toBe("characters/wren.md");
+    expect(seen.copies.map((c) => c.path)).toEqual(["npcs/wren.md"]);
+    expect(seen.skipped).toEqual([]);
+  });
+
+  it("reads past a copy whose file name differs from its id", async () => {
+    put("npcs/gossip.md", file("npc", "hollis", "at: old-mill\n"));
+    const seen = await run((await withCopies(true)).entities);
+    expect(seen.copies.map((c) => c.path)).toEqual(["npcs/gossip.md"]);
+  });
+
+  it("still refuses a file that is not a copy of anything", async () => {
+    put(COPY, file("npc", "hollis", "at: old-mill\n"));
+    put(STRANGER, broken("stranger"));
+    const store = await withCopies(true);
+    const seen = await run(store.entities);
+    expect(seen.copies.map((c) => c.path)).toEqual([COPY]);
+    expect(seen.skipped.map((s) => s.path)).toEqual([STRANGER]);
+    const none = await run(openStore(dir));
+    none.pastUnreadableBy(
+      Effect.succeed(() => false),
+      true,
+    );
+    expect((await failed(none.entities)).code).toBe("BAD_FILE");
+  });
+
+  it("refuses under the lock, where a command that writes decides, and then reads strictly", async () => {
+    put(COPY, file("npc", "hollis", "at: old-mill\n"));
+    const store = await withCopies(true);
+    expect((await run(store.entities)).copies).toHaveLength(1);
+    const e = await failed(store.locked(Effect.succeed(1)));
+    expect(e.code).toBe("BAD_FILE");
+    expect(e.message).toContain(COPY);
+    expect((await failed(store.entities)).code).toBe("BAD_FILE");
+  });
+
+  it("takes the lock without a refusal when no copy is read past", async () => {
+    put(COPY, file("npc", "hollis", "at: old-mill\n"));
+    const store = await withCopies(false);
+    expect((await failed(store.entities)).code).toBe("BAD_FILE");
+    const plainDir = copyExample();
+    try {
+      const other = await run(openStore(plainDir));
+      other.pastUnreadableBy(Effect.succeed(yes), true);
+      expect(await run(other.locked(Effect.succeed(1)))).toBe(1);
+    } finally {
+      cleanup(plainDir);
+    }
+  });
+});

@@ -13,23 +13,25 @@ const put = (dir: string, path: string, text: string) => {
   writeFileSync(join(dir, path), text);
 };
 
-type Kind = "character" | "npc" | "place" | "thing";
+type Kind = "character" | "npc" | "place" | "thing" | "faction";
 const FOLDER: Record<Kind, string> = {
   character: "characters",
   npc: "npcs",
   place: "places",
   thing: "things",
+  faction: "factions",
 };
-const FOLDERS = Object.values(FOLDER);
+const FOLDERS = [...Object.values(FOLDER), "factions"];
 const KIND_OF: Record<string, Kind> = {
   characters: "character",
   npcs: "npc",
   places: "place",
   things: "thing",
+  factions: "faction",
 };
 
 const file = (kind: Kind, id: string, name: string) =>
-  `---\nbardo: ${kind}\nid: ${id}\nname: "${name}"\n${kind === "place" ? "" : "at: old-mill\n"}---\n\nText.\n`;
+  `---\nbardo: ${kind}\nid: ${id}\nname: "${name}"\n${kind === "place" || kind === "faction" ? "" : "at: old-mill\n"}---\n\nText.\n`;
 const broken = (kind: Kind, id: string, name: string) =>
   `---\nbardo: ${kind}\nid: ${id}\nname: "${name}"\nat: [old-mill\n---\n\nText.\n`;
 
@@ -64,15 +66,32 @@ const SUBJECTS: readonly Subject[] = [
   { label: "party's place", id: "lantern-inn", folder: "places" },
 ];
 
-const whole = async (dir: string) => {
-  const plain = await bardoIn(dir, "check");
-  const json = await bardoIn(dir, "--json", "check");
+const VIEWS: readonly string[][] = [
+  ["check"],
+  ["scene"],
+  ["scene", "--as", "wren"],
+  ["brief"],
+  ["history"],
+  ["search", "Text"],
+  ["time"],
+  ["map"],
+];
+
+const once = async (dir: string, args: readonly string[]) => {
+  const plain = await bardoIn(dir, ...args);
+  const json = await bardoIn(dir, "--json", ...args);
   return {
     code: [plain.code, json.code],
     text: plain.stdout + plain.stderr,
     json: (json.stdout + json.stderr).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "T"),
   };
 };
+const whole = async (dir: string) =>
+  Object.fromEntries(
+    await Promise.all(
+      VIEWS.map(async (v) => [v.join(" "), await once(dir, v)]),
+    ),
+  );
 
 /**
  * With nothing saying which kind the party knows an id as (not a party member, not where one
@@ -131,7 +150,7 @@ describe("party check: a GM-only copy of an id leaves no trace", () => {
 
 describe("party check: the party's own broken file is still reported beside a readable copy", () => {
   for (const s of SUBJECTS.filter(
-    (x) => x.id === "wren" || x.id === "lantern-inn",
+    (x) => x.id === "wren" || x.id === "lantern-inn" || x.id === "hollis",
   ))
     describe(s.label, () => {
       const root = base(s);
@@ -139,7 +158,12 @@ describe("party check: the party's own broken file is still reported beside a re
         for (const [when, name] of NAMES) {
           if (folder === s.folder && when === "same name") continue;
           it(`${folder}/ ${when}`, async () => {
-            const text = file(KIND_OF[folder] as Kind, s.id, "Copy Name");
+            // an NPC the party knows only from play: its copies say they are NPCs, whatever the folder
+            const kind =
+              s.id === "hollis"
+                ? (KIND_OF[s.folder] as Kind)
+                : (KIND_OF[folder] as Kind);
+            const text = file(kind, s.id, "Copy Name");
             const withCopy = join(root, "..", `with-${Math.random()}`);
             cpSync(root, withCopy, { recursive: true });
             made.push(withCopy);
@@ -148,7 +172,8 @@ describe("party check: the party's own broken file is still reported beside a re
             cpSync(root, plain, { recursive: true });
             made.push(plain);
             const twin = await whole(plain);
-            expect(twin.text).toContain(`${s.folder}/${s.id}.md`);
+            if (s.id !== "hollis")
+              expect(twin.check?.text).toContain(`${s.folder}/${s.id}.md`);
             expect(await whole(withCopy)).toEqual(twin);
           });
         }

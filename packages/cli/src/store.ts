@@ -92,6 +92,7 @@ import {
   shardPath,
   skippedProtection,
   specWrites,
+  splitPartyFiles,
   stateObject,
   strictHeaderId,
   TRACKED_FOLDERS,
@@ -948,6 +949,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
      * only after a read failed, and not again while it is being worked out.
      */
     let pastUnreadable: Effect.Effect<PastTest> | null = null;
+    let pastCopies = false;
     let resolving = false;
     const pastUnreadableTest = Effect.suspend(() => {
       if (pastUnreadable === null || resolving)
@@ -979,6 +981,11 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         readonly text: string;
         readonly error: unknown;
       }[];
+      /** GM-only files that share an id with the party's file, read past by a party view (splitPartyFiles). */
+      readonly copies: readonly {
+        readonly path: string;
+        readonly text: string;
+      }[];
     }
     const loadEntities = (opts: {
       readonly record: boolean;
@@ -1006,7 +1013,28 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         for (const es of shards.values())
           for (const e of es ?? []) indexed.set(e.path, e);
         const nowMs = Date.now();
-        const readAll = (skip: PastTest | null) => {
+        const copiesGone = Effect.gen(function* () {
+          const read = yield* Effect.result(config);
+          const files: { path: string; text: string }[] = [];
+          for (const [folder, names] of listed)
+            for (const name of names) {
+              const rel = `${folder}/${name}`;
+              try {
+                const text = readEntityFileNow(rel);
+                if (text !== null) files.push({ path: rel, text });
+              } catch {}
+            }
+          const { dropped } = splitPartyFiles(
+            files,
+            read._tag === "Success" ? read.success.party : [],
+          );
+          return new Set(dropped.map((f) => f.path));
+        });
+        const readAll = (
+          skip: PastTest | null,
+          gone: ReadonlySet<string> = new Set(),
+        ) => {
+          const copies: { path: string; text: string }[] = [];
           const map = new Map<string, Entity>();
           const paths = new Set<string>();
           const entries = new Map<string, IndexEntry>();
@@ -1048,6 +1076,13 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
                 paths.add(rel);
                 if (!isSafePath(rel))
                   throw bardoError("INTERNAL", `Unsafe path ${rel}.`);
+                if (gone.has(rel)) {
+                  copies.push({
+                    path: rel,
+                    text: readEntityFileNow(rel) ?? "",
+                  });
+                  continue;
+                }
                 if (overlay?.has(rel)) {
                   const text = overlay.get(rel) ?? null;
                   if (text === null) continue;
@@ -1124,12 +1159,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             const id = stemOf(s.path);
             if (
               map.has(id) ||
-              [...paths].some((p) => p !== s.path && stemOf(p) === id) ||
+              [...paths].some(
+                (p) => p !== s.path && !gone.has(p) && stemOf(p) === id,
+              ) ||
               skipped.some((o) => o !== s && strictHeaderId(o.text) === id)
             )
               throw s.error;
           }
-          return { map, paths, entries, shards, skipped };
+          return { map, paths, entries, shards, skipped, copies };
         };
         const first = yield* Effect.result(
           Effect.try({ try: () => readAll(null), catch: internal }),
@@ -1137,7 +1174,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         if (first._tag === "Success") return first.success;
         const skip = yield* pastUnreadableTest;
         if (skip === null) return yield* Effect.fail(first.failure);
-        return yield* Effect.try({ try: () => readAll(skip), catch: internal });
+        // a party view also reads past the GM-only files that share an id with the party's file;
+        // a command that writes decides under the lock, where it refuses them
+        const gone =
+          pastCopies && !held ? yield* copiesGone : new Set<string>();
+        return yield* Effect.try({
+          try: () => readAll(skip, gone),
+          catch: internal,
+        });
       });
 
     const entities = Effect.gen(function* () {
@@ -1146,6 +1190,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         map: loaded.map,
         paths: loaded.paths,
         skipped: loaded.skipped,
+        copies: loaded.copies,
       };
     });
 
@@ -1641,7 +1686,23 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           ),
           Effect.tap(() => fault("lock").pipe(Effect.orDie)),
         ),
-        body,
+        // a command that writes refuses a GM-only copy of an id, which only a party view reads
+        // past: under the lock the entities are read strictly
+        (token) =>
+          pastCopies
+            ? Effect.flatMap(
+                entities.pipe(
+                  // the refusal is the strict one for the reply too: nothing is read past after it
+                  Effect.tapError(() =>
+                    Effect.sync(() => {
+                      pastCopies = false;
+                      loaded = null;
+                    }),
+                  ),
+                ),
+                () => body(token),
+              )
+            : body(token),
         (token) =>
           release(token).pipe(
             Effect.ensuring(
@@ -2530,8 +2591,9 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       config,
       entities,
       entity,
-      pastUnreadableBy: (test: Effect.Effect<PastTest>) => {
+      pastUnreadableBy: (test: Effect.Effect<PastTest>, copies = false) => {
         pastUnreadable = test;
+        pastCopies = copies;
       },
       knowledge,
       logs,

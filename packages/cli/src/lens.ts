@@ -52,9 +52,10 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
         claims: [],
         retired: [],
       } satisfies LensSource;
-    const { map, skipped } = yield* store.entities;
+    const { map, skipped, copies } = yield* store.entities;
     const retired = [
       ...skippedProtections(skipped),
+      ...droppedProtections(copies),
       ...(reads === "entities"
         ? []
         : retiredOf((yield* store.peekLogs).events.lines)),

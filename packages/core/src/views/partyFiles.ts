@@ -1,4 +1,5 @@
 import {
+  ENTITY_FOLDERS,
   type EntityKind,
   folderFor,
   parseEntityFile,
@@ -10,8 +11,14 @@ interface PartyFile {
   readonly text: string;
 }
 
-const ORDER: readonly EntityKind[] = ["character", "npc", "place", "thing"];
-const FOLDERS = new Set(ORDER.map(folderFor));
+const ORDER: readonly EntityKind[] = [
+  "character",
+  "npc",
+  "place",
+  "thing",
+  "faction",
+];
+const FOLDERS: ReadonlySet<string> = new Set(ENTITY_FOLDERS);
 
 interface Seen<F> {
   readonly file: F;
@@ -23,9 +30,9 @@ interface Seen<F> {
 }
 
 const seen = <F extends PartyFile>(file: F): Seen<F> | null => {
-  const [folder = "", name = ""] = file.path.split("/");
-  if (!FOLDERS.has(folder) || !name.endsWith(".md")) return null;
-  const stem = name.slice(0, -".md".length);
+  const named = /^([^/]+)\/([^/]+)\.md$/.exec(file.path);
+  if (named === null || !FOLDERS.has(named[1] as string)) return null;
+  const stem = named[2] as string;
   try {
     const { header } = parseEntityFile(file.text);
     if (!header) return null;
@@ -44,10 +51,10 @@ const rank = (path: string) =>
 
 /**
  * The entity files a party view of check may know. Files that share an id are one entity to the
- * party, and one of them is its file: the one at `<folder of the kind>/<id>.md`, the kind being
- * the one a party member (character) or the place a party character stands at tells, else the
- * one that reads when only one does, else the first such path in the order characters, npcs,
- * places, things (never the order of file names). Every other file with that id, readable or
+ * party, and one of them is its file: always the one at `<folder of the kind>/<id>.md`, the kind
+ * being the one a party member (character) or the place a party character stands at tells, else
+ * the kind of the only file that reads, else the first such path in the order characters, npcs,
+ * places, things, factions (never the order of file names). Every other file with that id, readable or
  * not, in whatever folder, is GM-only here: `dropped`. Files that share no id stay in `kept`.
  */
 export function splitPartyFiles<F extends PartyFile>(
@@ -67,19 +74,19 @@ export function splitPartyFiles<F extends PartyFile>(
     g: readonly Seen<F>[],
     hint: EntityKind | null,
   ) => {
-    const at = (kind: EntityKind) =>
-      g.find(
-        (s) =>
-          s.file.path === `${folderFor(kind)}/${id}.md` &&
-          (hint !== null || s.readable === null || s.readable.kind === kind),
-      );
-    const readable = g.filter((s) => s.readable !== null);
+    const canonical = (kind: EntityKind) =>
+      g.find((s) => s.file.path === `${folderFor(kind)}/${id}.md`);
+    const kinds = g.flatMap((s) => (s.readable ? [s.readable.kind] : []));
+    const kind = hint || (kinds.length === 1 ? kinds[0] : undefined);
     const found =
-      hint !== null
-        ? at(hint)
-        : readable.length === 1
-          ? readable[0]
-          : ORDER.map(at).find((s) => s !== undefined);
+      (kind ? canonical(kind) : undefined) ??
+      ORDER.map((k) =>
+        g.find(
+          (s) =>
+            s.file.path === `${folderFor(k)}/${id}.md` &&
+            (s.readable === null || s.readable.kind === k),
+        ),
+      ).find((s) => s !== undefined);
     return (
       found ??
       [...g].sort(
@@ -90,18 +97,18 @@ export function splitPartyFiles<F extends PartyFile>(
     );
   };
   const dropped = new Set<F>();
-  const standing = new Set<string>();
-  const decide = (id: string, hint: EntityKind | null) => {
-    const g = groups.get(id);
+  const standing = new Set<string | null | undefined>();
+  const decide = (id: string | null | undefined, hint: EntityKind | null) => {
+    const g = groups.get(id as string);
     if (g === undefined) return undefined;
-    const k = g.length > 1 ? keeper(id, g, hint) : g[0];
+    const k = keeper(id as string, g, hint);
     for (const s of g) if (s !== k) dropped.add(s.file);
-    groups.delete(id);
+    groups.delete(id as string);
     return k;
   };
   for (const id of party) {
-    const at = decide(id, "character")?.readable?.at;
-    if (at) standing.add(at);
+    // a character that stands nowhere adds undefined, which names no group
+    standing.add(decide(id, "character")?.readable?.at);
   }
   for (const id of standing) decide(id, "place");
   for (const id of [...groups.keys()]) decide(id, null);

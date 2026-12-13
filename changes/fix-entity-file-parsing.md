@@ -5,4 +5,5 @@
 
 ### Changed
 
-- `bardo check` for the party no longer names a GM-only file that shares an id with another (a copy such as `npcs/hollis-copy.md` next to `npcs/hollis.md`), whichever sorts first, readable or broken: the party's file is the one at the canonical path of the kind the party knows the id as, and the report is that of the campaign without the other files. `check --gm` reports them all.
+- `bardo check` for the party no longer names a GM-only file that shares an id with another (a copy such as `npcs/hollis-copy.md` next to `npcs/hollis.md`), whichever sorts first, readable or broken: the party's file is the one at the canonical path of the kind the party knows the id as (a copy in `factions/` counts too), and the report is that of the campaign without the other files. `check --gm` reports them all.
+- The party's other views (scene, brief, history, search, time, map, guide, `--json`, `scene --as`) read past such a copy instead of refusing with "A campaign file cannot be read": their output is that of the campaign without it. A command that writes, and any `--gm` view, still refuse and name both files.
