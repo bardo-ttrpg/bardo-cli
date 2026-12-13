@@ -13,7 +13,7 @@
 // are relabelled by what each event was (normRaw). The dice are a fixed sequence that the
 // inserted --gm checks do not use up, so the two runs roll alike.
 //
-// Undo takes back the latest event: before a step's undo, the second run first undoes the --gm
+// Undo (--gm: it is the GM's, so its reply is not compared) takes back the latest event: before a step's undo, the second run first undoes the --gm
 // changes put in after the event it takes back, so both runs undo the same step.
 //
 // M10 adds --gm story material to the second run (GM threads and clues, a --gm clue on the
@@ -526,7 +526,7 @@ const argsOf = (s: Step, ids: Ids, second = false): string[] => {
         ? ["fight", "start", "wren", "hollis", "--order", "wren,hollis"]
         : ["fight", s.action];
     case "undo":
-      return ["undo"];
+      return ["undo", "--gm"];
     case "thread":
       return s.action === "add"
         ? ["thread", "add", "Mira owes the miller a favour.", "--about", "mira"]
@@ -1577,7 +1577,7 @@ const property = (mixed: boolean) =>
           if (s.kind === "undo") {
             if (a.stack.at(-1)?.startsWith("p") !== true) continue;
             while (b.stack.at(-1)?.startsWith("gm-"))
-              await b.run(`ungm-${i}`, ["undo"]);
+              await b.run(`ungm-${i}`, ["undo", "--gm"]);
           }
           const json = i % 2 === 0 ? ["--json"] : [];
           const args = [...argsOf(s, a.ids), ...json];
@@ -1587,9 +1587,11 @@ const property = (mixed: boolean) =>
             .run(label, [...argsOf(s, b.ids, true), ...json]);
           const what = `step ${i}: ${args.join(" ")}`;
           expect(rb.code, what).toBe(ra.code);
-          expect(b.norm(rb.stdout + rb.stderr), what).toBe(
-            a.norm(ra.stdout + ra.stderr),
-          );
+          // undo is the GM's: its reply is no player view
+          if (s.kind !== "undo")
+            expect(b.norm(rb.stdout + rb.stderr), what).toBe(
+              a.norm(ra.stdout + ra.stderr),
+            );
           // what each viewer perceived is the same in both, event by event
           const [sa, sb] = [a.sightLogs(), b.sightLogs()];
           for (const [j, v] of sa.entries()) expect(sb[j], what).toBe(v);
@@ -3132,7 +3134,8 @@ const UNSEEN_VIEWS = (ids: Ids): string[][] => [
 
 /** Undo the latest events that are not the play's own (an unseen step's, or the second twin's). */
 const unwind = async (r: Run, label: string) => {
-  while (/^(u|gm-)/.test(r.stack.at(-1) ?? "")) await r.run(label, ["undo"]);
+  while (/^(u|gm-)/.test(r.stack.at(-1) ?? ""))
+    await r.run(label, ["undo", "--gm"]);
 };
 
 const unseenProperty = () =>
@@ -3283,9 +3286,11 @@ const unseenPlay = async (play: readonly Mixed[]) => {
         const rb = await b.seed(100 + i).run(label, args);
         const what = `step ${i}: ${args.join(" ")}`;
         expect(rb.code, what).toBe(ra.code);
-        expect(b.norm(rb.stdout + rb.stderr), what).toBe(
-          a.norm(ra.stdout + ra.stderr),
-        );
+        // undo is the GM's: its reply is no player view
+        if (m.step.kind !== "undo")
+          expect(b.norm(rb.stdout + rb.stderr), what).toBe(
+            a.norm(ra.stdout + ra.stderr),
+          );
       } else if (
         stillUnseen(a.dir, m.unseen.kind) &&
         !(m.unseen.kind === "wren-in" && moorChanged) &&

@@ -157,7 +157,7 @@ describe("rules", () => {
     expect(show.stdout).toMatch(/climb \(draft\): roll 2d6\+GRIT/);
     expect(show.stdout).toMatch(/Roll to climb a wall/);
     await json(dir, "rules", "approve", "climb");
-    const undo = await json(dir, "undo");
+    const undo = await json(dir, "undo", "--gm");
     expect(undo.ok).toBe(true);
     expect(
       await errorOf(dir, "roll", "--check", "climb", "--who", "tamsin"),

@@ -505,7 +505,7 @@ describe("errors and envelopes", () => {
       2,
       "UNKNOWN_CLAIM",
     ]);
-    expect(await code("undo")).toEqual([2, "NOTHING_TO_UNDO"]);
+    expect(await code("undo", "--gm")).toEqual([2, "NOTHING_TO_UNDO"]);
     // nothing above wrote an event
     expect((await bardoIn(dir, "history", "--json")).json).toMatchObject({
       data: { total: 0 },
@@ -740,12 +740,10 @@ describe("spoiler-safe output", () => {
     ).toMatchObject({
       data: { view: "gm" },
     });
-    // undoing the GM-only record neither echoes it nor brings it into history
-    expect((await bardoIn(dir, "undo")).code).toBe(0); // the fire
-    expect((await bardoIn(dir, "undo")).code).toBe(0); // the learn
-    const u = await bardoIn(dir, "undo", "--json");
-    expect(u.code).toBe(0);
-    expect(u.stdout).not.toContain("GM_SENTINEL");
+    // undoing the GM-only record does not bring it into the party's history
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0); // the fire
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0); // the learn
+    expect((await bardoIn(dir, "undo", "--gm", "--json")).code).toBe(0);
     expect((await bardoIn(dir, "history", "--json")).stdout).not.toContain(
       "GM_SENTINEL",
     );
@@ -938,7 +936,7 @@ describe("player views", () => {
         )
       ).json,
     ).toMatchObject({ ok: false, error: { code: "UNKNOWN_SECRET" } });
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(await history()).not.toContain("cellar key");
   });
 
@@ -992,7 +990,7 @@ describe("undo", () => {
       "--reason",
       "Search the cellar door",
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     const again = await bardoIn(
       dir,
       "roll",
@@ -1022,7 +1020,7 @@ describe("undo", () => {
       k,
       `${readFileSync(k, "utf8")}- An edit. <!-- k:x observed ev:1 -->\n`,
     );
-    const r = await bardoIn(dir, "undo", "--json");
+    const r = await bardoIn(dir, "undo", "--gm", "--json");
     expect(r.code).toBe(3);
     expect(r.json).toMatchObject({ error: { code: "UNDO_CONFLICT" } });
   });
@@ -1104,11 +1102,11 @@ describe("undo", () => {
             undone += before.length;
             while (before.length) {
               const want = before.pop() as Record<string, string>;
-              const u = await bardoIn(dir, "undo", "--json");
+              const u = await bardoIn(dir, "undo", "--gm", "--json");
               expect(u.code, u.stdout).toBe(0);
               expect(snapshot(dir)).toEqual(want);
             }
-            const done = await bardoIn(dir, "undo", "--json");
+            const done = await bardoIn(dir, "undo", "--gm", "--json");
             expect(done.json).toMatchObject({
               error: { code: "NOTHING_TO_UNDO" },
             });
@@ -1626,8 +1624,8 @@ describe("history keeps its redaction when an entity is removed", () => {
       (await bardoIn(dir, "record", "Duchess Umbra uses BLUE_SENTINEL")).code,
     ).toBe(0);
     await expectHidden(dir);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(existsSync(join(dir, "npcs/stranger.md"))).toBe(false);
     await expectHidden(dir);
     // the GM view still shows everything
@@ -1652,8 +1650,8 @@ describe("history keeps its redaction when an entity is removed", () => {
     expect(
       (await bardoIn(dir, "record", "Duchess Umbra uses BLUE_SENTINEL")).code,
     ).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     const reuse = await bardoIn(
       dir,
       "add",
@@ -1739,7 +1737,7 @@ describe("hidden identities stay out of ids and paths", () => {
       (await bardoIn(dir, ...args, "--id", "veiled", "--json")).json,
     ).toMatchObject({ data: { id: "veiled" } });
   });
-  it("record, undo, scene and history name entities by what the party knows", async () => {
+  it("record, scene and history name entities by what the party knows", async () => {
     const dir = campaign();
     // bardo add refuses an --id that gives the hidden name away (finding 10a), so the file is
     // written by hand, as an author might, and adopted.
@@ -1784,14 +1782,6 @@ describe("hidden identities stay out of ids and paths", () => {
       const r = await bardoIn(dir, ...args);
       expect(leaks(r.stdout), `${args.join(" ")}: ${r.stdout}`).toBe(false);
     }
-    for (const json of [[], ["--json"]]) {
-      const u = await bardoIn(dir, "undo", ...json);
-      expect(u.code).toBe(0);
-      expect(leaks(u.stdout), u.stdout).toBe(false);
-    }
-    const u = await bardoIn(dir, "undo", "--json");
-    expect(leaks(u.stdout), u.stdout).toBe(false);
-    expect(u.stdout).toContain("a cloaked guest");
   });
   it("check warns ID_REVEALS_NAME when a shown_as entity's id holds a word of its name", async () => {
     const dir = campaign();

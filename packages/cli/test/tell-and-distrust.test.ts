@@ -70,7 +70,7 @@ describe("bardo tell", () => {
     const again = await ok(dir, "tell", "hollis", "wren", "--about", "hollis");
     expect(again.warnings.map((w) => w.code)).toContain("ALREADY_TOLD");
     expect(events(dir)).toBe(before);
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(existsSync(join(dir, "knowledge/wren.md"))).toBe(false);
   });
 
@@ -243,7 +243,7 @@ describe("bardo distrust", () => {
       error?: { code: string };
     };
     expect(code.error?.code).toBe("UNKNOWN_CLAIM");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(await text(dir, "scene", "--as", "wren")).not.toContain(
       "Rain is coming. (doubted)",
     );

@@ -149,7 +149,7 @@ const solvedRefusal = (p: Puzzle) =>
   refuse(
     "PUZZLE_SOLVED",
     `Puzzle ${p.id} is solved already.`,
-    "bardo undo takes a solve back, if it was a mistake.",
+    "bardo undo --gm takes a solve back, if it was a mistake.",
   );
 
 export interface PuzzleAddInput {

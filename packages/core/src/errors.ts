@@ -108,7 +108,7 @@ export const ERROR_CODES = {
   ],
   PAUSED: [
     "refusal",
-    "The game is paused (a safety stop): nothing changes until bardo resume, but undo, the limits and the read-only views. bardo guide safety lists what still works while paused.",
+    "The game is paused (a safety stop): nothing changes until bardo resume, but undo (with --gm), the limits and the read-only views. bardo guide safety lists what still works while paused.",
   ],
   UNKNOWN_LIMIT: ["refusal", "No limit has this id (bardo limits lists them)."],
   NO_ADVANCEMENT_RULE: [

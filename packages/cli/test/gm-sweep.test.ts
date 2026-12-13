@@ -36,13 +36,17 @@ interface Node {
   readonly subcommands: readonly { readonly commands: readonly Node[] }[];
 }
 
-/** The command paths that take a --gm flag, from the registry itself. */
+/**
+ * The command paths that take a --gm flag, from the registry itself. `undo` is left out: it is a
+ * GM command that refuses without --gm, with no party reply to compare (undo-gm-only.test.ts).
+ */
 const gmCommands = (): string[] => {
   const out: string[] = [];
   const walk = (c: Node, path: string[]) => {
     const flags = c.buildHelpDoc(path).flags.map((f) => f.name);
     for (const flag of ["gm", "gm-reply"])
-      if (flags.includes(flag)) out.push(`${path.join(" ")} --${flag}`);
+      if (path.join(" ") !== "undo" && flags.includes(flag))
+        out.push(`${path.join(" ")} --${flag}`);
     for (const g of c.subcommands)
       for (const s of g.commands) walk(s, [...path, s.name]);
   };
@@ -510,11 +514,6 @@ const SWEEP: Readonly<Record<string, Case>> = {
   "clock tick --gm-reply": {
     kind: "reply",
     args: ["clock", "tick", "harvest", "--reason", "a sickle"],
-  },
-  "undo --gm-reply": {
-    kind: "reply",
-    before: [["record", "The cultist sharpens a sickle."]],
-    args: ["undo"],
   },
 };
 

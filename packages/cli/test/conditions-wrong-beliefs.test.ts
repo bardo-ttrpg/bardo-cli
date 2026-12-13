@@ -147,7 +147,7 @@ describe("a condition the party believes wrongly can be put right", () => {
     const views = await partyViews(dir);
     expect(views).not.toMatch(/still|already/);
     expect(await lastLine(dir)).toContain("Wren is now cursed (for 1h)");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(await lastLine(dir)).toContain(
       "Undid event 4: Wren is now cursed (for 1h)",
     );
@@ -250,7 +250,7 @@ describe("the party sees a holder's conditions when it arrives", () => {
       "no longer cursed",
     );
     // undoing the arrival gives back what they believed before it
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(
       (await ok(dir, "condition", "hollis", "add", "tired")).stdout,
     ).toContain("Conditions as the party knows them: cursed.");

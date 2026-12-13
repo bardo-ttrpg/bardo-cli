@@ -152,7 +152,9 @@ describe("the guide (M3: the world)", () => {
     const s = section("The world");
     expect(s).toMatch(/Set the pack before `bardo world seed`/);
     expect(s).toContain("`PACK_IN_USE`");
-    expect(s).toMatch(/`bardo undo` the seed, set the pack, and seed again/);
+    expect(s).toMatch(
+      /`bardo undo --gm` to take the seed back, set the pack, and seed again/,
+    );
   });
   it("routines and pinned", () => {
     const s = section("The world");

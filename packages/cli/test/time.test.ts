@@ -48,7 +48,7 @@ describe("time", () => {
       data: { minutes: 1680, to: { text: "Day 2, 04:00" } },
     });
     expect(JSON.parse(state(dir) as string).clock).toBe(1680);
-    expect((await json(dir, "undo")).ok).toBe(true);
+    expect((await json(dir, "undo", "--gm")).ok).toBe(true);
     expect(engineText(dir)).toBe(before);
     expect(await json(dir, "time", "advance", "soon")).toMatchObject({
       error: { code: "BAD_DURATION" },
@@ -160,9 +160,9 @@ describe("time", () => {
     const s1 = engineText(dir);
     await json(dir, "time", "advance", "1h");
     expect(engineText(dir)).not.toBe(s1);
-    await json(dir, "undo");
+    await json(dir, "undo", "--gm");
     expect(engineText(dir)).toBe(s1);
-    await json(dir, "undo");
+    await json(dir, "undo", "--gm");
     expect(engineText(dir)).toBe(s0);
   });
 
@@ -174,7 +174,7 @@ describe("time", () => {
       p,
       readFileSync(p, "utf8").replace('"clock":30', '"clock":31'),
     );
-    expect(await json(dir, "undo")).toMatchObject({
+    expect(await json(dir, "undo", "--gm")).toMatchObject({
       error: { code: "UNDO_CONFLICT" },
     });
   });

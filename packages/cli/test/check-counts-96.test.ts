@@ -74,7 +74,7 @@ describe("check counts only what the party perceives (issue #96)", () => {
       expect(ca).not.toBeNull();
       expect(cb).toEqual(ca);
       // undone, the roll is voided: the party does not see that either
-      await ok("undo");
+      await ok("undo", "--gm");
       const undone = await bardoIn(b, "check", "--json");
       expect(countsOf(undone.json)).toEqual(ca);
       // nor does check name a roll it never saw

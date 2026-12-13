@@ -67,7 +67,7 @@ describe("learn: a fact the holder already has", () => {
   it("leaves no undo target: undo takes back the earlier learn", async () => {
     const dir = await setup();
     await json(dir, "learn", "wren", "The well is poisoned.");
-    const u = await json(dir, "undo");
+    const u = await json(dir, "undo", "--gm");
     expect(u.json.ok).toBe(true);
     expect(u.json.data).toMatchObject({ undid: 1 });
   });
@@ -123,9 +123,15 @@ describe("condition: already so", () => {
     expect(
       (await json(dir, "condition", "wren", "add", "stunned")).json.ok,
     ).toBe(true);
-    expect((await json(dir, "undo")).json.data).toMatchObject({ undid: 3 });
-    expect((await json(dir, "undo")).json.data).toMatchObject({ undid: 2 });
-    expect((await json(dir, "undo")).json.data).toMatchObject({ undid: 1 });
+    expect((await json(dir, "undo", "--gm")).json.data).toMatchObject({
+      undid: 3,
+    });
+    expect((await json(dir, "undo", "--gm")).json.data).toMatchObject({
+      undid: 2,
+    });
+    expect((await json(dir, "undo", "--gm")).json.data).toMatchObject({
+      undid: 1,
+    });
   });
 });
 
@@ -171,11 +177,11 @@ describe("rules approve: already approved", () => {
     expect((await json(dir, "condition", "wren", "add", "prone")).json.ok).toBe(
       true,
     );
-    await json(dir, "undo");
+    await json(dir, "undo", "--gm");
     // The undo before this one took back the condition; the next takes back the approval.
-    const u = await json(dir, "undo");
+    const u = await json(dir, "undo", "--gm");
     expect(u.json.ok).toBe(true);
-    expect(u.json.data).toMatchObject({ undid: 1 });
+    expect(u.json.data).toMatchObject({ undid: 2, command: "rules" });
   });
 });
 
@@ -215,9 +221,9 @@ describe("world seed: the world already holds everything", () => {
     expect((await json(dir, "condition", "wren", "add", "prone")).json.ok).toBe(
       true,
     );
-    expect((await json(dir, "undo")).json.ok).toBe(true);
-    const u = await json(dir, "undo");
-    expect(u.json.data).toMatchObject({ undid: null });
+    expect((await json(dir, "undo", "--gm")).json.ok).toBe(true);
+    const u = await json(dir, "undo", "--gm");
+    expect(u.json.data).toMatchObject({ undid: 1, command: "world" });
     expect(readFileSync(join(dir, "bardo.json"), "utf8")).toBeTruthy();
   });
 });

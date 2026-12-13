@@ -141,7 +141,7 @@ describe("where someone stands is where their routine has them", () => {
   it("undo of a change to Vask names his file to the party he stands beside", async () => {
     const dir = await withVaskAtInn();
     await ok(dir, "condition", "vask", "add", "cursed");
-    expect((await ok(dir, "undo")).stdout).toContain("Restored: Vask.");
+    expect((await ok(dir, "undo", "--gm")).stdout).toContain("Restored: Vask.");
   });
 
   it("Hollis away by routine is not seen at the inn: neither a condition nor its end", async () => {
@@ -232,9 +232,11 @@ const twins = async (
     const ra = await bardoIn(a, ...c);
     dice.n = 1000 + i;
     const rb = await bardoIn(b, ...c);
-    expect(norm(rb.stdout + rb.stderr), c.join(" ")).toBe(
-      norm(ra.stdout + ra.stderr),
-    );
+    // undo is the GM's: its reply is no player view, so only what it leaves behind is compared
+    if (c[0] !== "undo")
+      expect(norm(rb.stdout + rb.stderr), c.join(" ")).toBe(
+        norm(ra.stdout + ra.stderr),
+      );
     expect(await partyViews(b), c.join(" ")).toBe(await partyViews(a));
   }
   return { a, b };
@@ -261,9 +263,9 @@ const RULES = [
 describe("a condition change in front of the party reads the same whatever the truth was", () => {
   const undoAfter = (cmd: string[]) => [
     cmd,
-    ["undo"],
+    ["undo", "--gm"],
     [...cmd, "--json"],
-    ["undo", "--json"],
+    ["undo", "--gm", "--json"],
   ];
   it("a teaching add, and its undo, read as a real add", async () => {
     const { a, b } = await twins(
@@ -272,9 +274,9 @@ describe("a condition change in front of the party reads the same whatever the t
       [gmRoll("curse", "wren", "hollis")],
       [
         ["condition", "hollis", "add", "cursed"],
-        ["undo"],
+        ["undo", "--gm"],
         ["condition", "hollis", "add", "cursed", "--json"],
-        ["undo", "--json"],
+        ["undo", "--gm", "--json"],
       ],
     );
     expect(read(a, "npcs/hollis.md")).not.toContain("cursed");
@@ -340,9 +342,9 @@ describe("the end of what a --gm change did is the GM's alone (found by the diff
       [gmRoll("daze", "hollis", "wren")],
       [
         ["time", "advance", "15m"],
-        ["undo"],
+        ["undo", "--gm"],
         ["time", "advance", "15m"],
-        ["undo", "--json"],
+        ["undo", "--gm", "--json"],
       ],
     );
   });
@@ -360,8 +362,8 @@ describe("meetings are symmetric, and show no --gm change", () => {
     await ok(dir, "time", "advance", "3d");
     expect(await sceneLine(dir, "Hollis")).not.toContain("poisoned");
     // undo of the advance, then of the walk-in: the stale belief is back
-    await ok(dir, "undo");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
+    await ok(dir, "undo", "--gm");
     expect(
       (await ok(dir, "condition", "hollis", "add", "tired")).stdout,
     ).toContain("Conditions as the party knows them: poisoned.");
@@ -387,7 +389,7 @@ describe("meetings are symmetric, and show no --gm change", () => {
     expect(await sceneLine(dir, "Hollis", "--as", "tamsin")).not.toContain(
       "poisoned",
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(
       (await ok(dir, "condition", "hollis", "add", "tired")).stdout,
     ).toContain("Conditions as the party knows them: poisoned.");
@@ -416,7 +418,7 @@ describe("meetings are symmetric, and show no --gm change", () => {
       "x",
     );
     expect(await sceneLine(dir, "Vask")).toContain("[cursed]");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     await ok(dir, "travel", "wren", "--to", "old-mill");
     expect(await sceneLine(dir, "Vask", "--as", "wren")).toContain("[cursed]");
   });

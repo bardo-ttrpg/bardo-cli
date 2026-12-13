@@ -79,11 +79,11 @@ describe("bardo quest", () => {
     expect((await bardoIn(dir, "time", "schedule", "--list")).stdout).toContain(
       "The fair opens without the bell.",
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect((await bardoIn(dir, "time", "schedule", "--list")).stdout).toBe(
       "Nothing is scheduled.\n",
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(quests(dir)).toBe(before);
     const show = await bardoIn(dir, "quest", "show", id);
     expect(show.stdout).toContain(
@@ -287,7 +287,7 @@ describe("quest close and its deadline", () => {
     expect((await bardoIn(dir, "time", "schedule", "--list")).stdout).toBe(
       "Nothing is scheduled.\n",
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(quests(dir)).toBe(before);
     expect((await bardoIn(dir, "time", "schedule", "--list")).stdout).toContain(
       "The fair opens without the bell.",

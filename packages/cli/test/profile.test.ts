@@ -100,7 +100,7 @@ describe("bardo profile", () => {
       expect(file()).toContain(
         'profile:\n  goal: "Keep the inn"\n  fear: "Fire"',
       );
-      expect((await bardoIn(dir, "undo")).code).toBe(0);
+      expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
       expect(file()).not.toContain("fear");
       expect(
         (await bardoIn(dir, "profile", "hollis", "--clear", "goal")).code,

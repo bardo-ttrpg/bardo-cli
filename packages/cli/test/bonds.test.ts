@@ -94,7 +94,7 @@ describe("bardo bond", () => {
       expect(
         (await ok(dir, "bond", "hollis", "wren", "+1", "--gm")).stdout,
       ).toContain("Unchanged");
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(
         (await ok(dir, "bond", "hollis", "wren", "--gm")).stdout,
       ).toContain("friendly to Wren");

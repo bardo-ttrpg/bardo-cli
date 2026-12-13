@@ -17,9 +17,10 @@ The fight begins. Initiative: Wren [hidden], a hooded pilgrim [hidden], Hollis 1
 Round 1: Wren's turn.
 Order: Wren ([hidden]), Hollis (14), a hooded pilgrim ([hidden])
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 2 (fight: Fight started: Wren, Hollis (14), a hooded pilgrim (10). Round 1: Wren's turn). Voided: r-1, r-2, r-3.
+GM VIEW (spoilers)
+Undid event 3 (fight: Fight started: Wren, Hollis (14), a hooded pilgrim (10). Round 1: Wren's turn). Voided: r-1, r-2, r-3.
 
 $ bardo fight start wren hooded-pilgrim hollis --initiative 2d6+HP --json
 exit 0
@@ -51,9 +52,10 @@ exit 0
 Round 1: a hooded pilgrim's turn.
 Order: Wren ([hidden]), a hooded pilgrim ([hidden]), Hollis (14)
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 7 (fight: Round 1: a hooded pilgrim's turn (Steel rings)).
+GM VIEW (spoilers)
+Undid event 9 (fight: Round 1: a hooded pilgrim's turn (Steel rings)).
 
 $ bardo fight turn --note Steel rings --json
 exit 0
@@ -65,9 +67,10 @@ Tamsin joins the fight.
 Round 1: a hooded pilgrim's turn.
 Order: Wren ([hidden]), Tamsin, a hooded pilgrim ([hidden]), Hollis (14)
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 10 (fight: Tamsin joined the fight after Wren).
+GM VIEW (spoilers)
+Undid event 12 (fight: Tamsin joined the fight after Wren).
 
 $ bardo fight join tamsin --after wren --json
 exit 0
@@ -79,9 +82,10 @@ Hollis leaves the fight.
 Round 1: a hooded pilgrim's turn.
 Order: Wren ([hidden]), Tamsin, a hooded pilgrim ([hidden]), Hollis (14) [out]
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 13 (fight: Hollis left the fight).
+GM VIEW (spoilers)
+Undid event 15 (fight: Hollis left the fight (fled)).
 
 $ bardo fight leave hollis --reason fled --json
 exit 0
@@ -93,9 +97,10 @@ a hooded pilgrim leaves the fight.
 Round 1: whoever had the turn has left; bardo fight turn passes it on.
 Order: Wren ([hidden]), Tamsin, a hooded pilgrim ([hidden]) [out], Hollis (14) [out]
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 16 (fight: a hooded pilgrim left the fight).
+GM VIEW (spoilers)
+Undid event 18 (fight: a hooded pilgrim left the fight).
 
 $ bardo fight leave hooded-pilgrim --json
 exit 0
@@ -114,9 +119,10 @@ $ bardo fight end --note A truce
 exit 0
 The fight ends after 1 round(s), 1 turn(s): 2 checks: 2 trade.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 19 (fight: Fight ended after 1 round(s), 1 turn(s); 2 checks: 2 trade (A truce)).
+GM VIEW (spoilers)
+Undid event 21 (fight: Fight ended after 1 round(s), 1 turn(s); 2 checks: 2 trade (A truce)).
 
 $ bardo fight end --note A truce --json
 exit 0
@@ -128,9 +134,10 @@ The fight begins.
 Round 1: Hollis's turn.
 Order: Hollis, Tamsin
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 22 (fight: Fight started: Hollis, Tamsin. Round 1: Hollis's turn).
+GM VIEW (spoilers)
+Undid event 24 (fight: Fight started: Hollis, Tamsin. Round 1: Hollis's turn).
 
 $ bardo fight start tamsin hollis --order hollis,tamsin --json
 exit 0

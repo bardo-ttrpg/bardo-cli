@@ -70,8 +70,8 @@ describe("bardo session", () => {
     );
     const two = await ok(dir, "session", "start");
     expect(two.data.sessionNo).toBe(2);
-    await ok(dir, "undo");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
+    await ok(dir, "undo", "--gm");
     expect(await text(dir, "session")).toContain(
       "Session 1: The silent bell (running)",
     );

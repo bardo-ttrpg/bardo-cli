@@ -104,7 +104,7 @@ const COMMANDS: Record<string, Step> = {
     bardoIn(d, "move", "hollis", "--to", n % 2 ? "square" : "lantern-inn"),
   set: (d, n) => bardoIn(d, "set", "hollis", `mood="m${n}"`),
   advance: (d) => bardoIn(d, "time", "advance", "10m"),
-  undo: (d) => bardoIn(d, "undo"),
+  undo: (d) => bardoIn(d, "undo", "--gm"),
   add: (d, n) =>
     bardoIn(
       d,
