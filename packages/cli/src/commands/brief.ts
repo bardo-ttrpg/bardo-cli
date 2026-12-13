@@ -84,6 +84,7 @@ import {
   open,
   opt,
   run,
+  unreadableWarnings,
   viewSpec,
 } from "./shared.ts";
 import { cluesOf, questsOf, threadsOf } from "./storyFiles.ts";
@@ -521,11 +522,11 @@ export const brief = Command.make(
         return {
           command: "brief",
           revision: v.st.revision,
-          warnings: [],
+          warnings: yield* unreadableWarnings(store, gm),
           ...erased(b, (d) => gmMark(d.view, briefText(d))),
         } satisfies Success;
       }),
-      { gm: input.gm },
+      { gm: input.gm, pastBroken: true },
     ),
 ).pipe(
   Command.withDescription(

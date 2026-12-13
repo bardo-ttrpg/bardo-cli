@@ -12,7 +12,13 @@ import {
   protectedOf,
   type ViewSpec,
 } from "./lens.ts";
-import { recoverProtected } from "./recover.ts";
+import {
+  recoverProtected,
+  skippedProtection,
+  strictHeaderId,
+} from "./recover.ts";
+
+export { skippedProtection, strictHeaderId };
 
 export interface LensSource {
   readonly config: CampaignConfig;
@@ -158,4 +164,14 @@ export function tolerantEntities(
       if (p) recovered.push(p);
     }
   return { entities, duplicates, recovered, unparsed };
+}
+
+/** What files a view read past (it could not read them) still say to hide: their names and secrets. */
+export function skippedProtections(
+  files: readonly { readonly path: string; readonly text: string }[],
+): Protected[] {
+  return files.flatMap(({ text }) => {
+    const p = skippedProtection(text)?.protection;
+    return p ? [p] : [];
+  });
 }
