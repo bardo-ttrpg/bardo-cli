@@ -225,12 +225,28 @@ describe("the guide (playtest 2026-11-21)", () => {
 describe("the guide's game loop (#206)", () => {
   it("states the session start as conditions, each with its command", () => {
     const s = section("The game loop");
-    expect(s).toMatch(/first turn needs three things true/);
+    expect(s).toMatch(/first turn needs, in this order: the brief read/);
     expect(s).toMatch(
       /the brief read \(run `bardo brief --gm` and read it silently/,
     );
     expect(s).toMatch(/session zero done \(run `bardo setup --all`/);
     expect(s).toMatch(/the session started \(`bardo session start`\)/);
+  });
+  it("keeps the session start's order: the brief, then session zero, then the session", () => {
+    const s = section("The game loop");
+    expect(s).toMatch(/first turn needs, in this order:/);
+    const brief = s.indexOf("`bardo brief --gm`");
+    const setup = s.indexOf("`bardo setup --all`");
+    const start = s.indexOf("`bardo session start`");
+    expect(brief).toBeGreaterThan(-1);
+    expect(brief).toBeLessThan(setup);
+    expect(setup).toBeLessThan(start);
+  });
+  it("asks about an unclear intent before acting, not after", () => {
+    const s = section("The game loop");
+    const ask = s.indexOf("ask one short question before you act");
+    expect(ask).toBeGreaterThan(s.indexOf("Look first"));
+    expect(ask).toBeLessThan(s.indexOf("Roll when the outcome is uncertain"));
   });
   it("makes recording come before narrating, and the roll before its result", () => {
     const s = section("The game loop");
