@@ -207,7 +207,7 @@ export function decideRulesPut(
   if (world.existing !== null && !isDraftFile(kind, world.existing))
     return refuse(
       "RULE_EXISTS",
-      `${path} already exists and is in use.`,
+      `The ${kind} rule ${id} already exists and is in use.`,
       "Ask the player to change or remove it by hand.",
     );
   return plan({
@@ -240,7 +240,7 @@ export function decideRuleFileApprove(
   if (problem !== null)
     return refuse(
       "BAD_INPUT",
-      `${path} would not read back: ${problem}.`,
+      `The ${kind} rule ${id} would not read back: ${problem}.`,
       "Fix the file, or put the rule again with bardo rules put (a draft is replaced), before approving.",
     );
   return plan({

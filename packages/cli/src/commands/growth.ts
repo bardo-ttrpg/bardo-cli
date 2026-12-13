@@ -22,7 +22,7 @@ import { Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import type { Store } from "../store.ts";
-import { draftRuleIds, growthRules, waitingFor } from "./growthLines.ts";
+import { draftRefusal, draftRules, growthRules } from "./growthLines.ts";
 import { veiled } from "./people.ts";
 import { counterReply, unchangedForParty } from "./replies.ts";
 import { unseatedLines } from "./sessionLines.ts";
@@ -53,10 +53,9 @@ const advancementRule = (store: Store) =>
     );
     const first = all[0];
     if (first === undefined) {
-      const [draft] = yield* draftRuleIds(store, "advancement");
+      const [draft] = yield* draftRules(store, "advancement", parseAdvancement);
       if (draft === undefined) return null;
-      const [message, hint] = waitingFor(draft);
-      return yield* bardoError("NO_ADVANCEMENT_RULE", message, hint);
+      return yield* draftRefusal("NO_ADVANCEMENT_RULE", "advancement", draft);
     }
     if (all.length > 1)
       return yield* bardoError(
@@ -88,12 +87,10 @@ const creationRule = (store: Store, id: string | null) =>
           : undefined
         : all.find((r) => r.id === id);
     if (found === undefined) {
-      const drafts = yield* draftRuleIds(store, "creation");
-      const draft = id === null ? drafts[0] : drafts.find((d) => d === id);
-      if (draft !== undefined && (id !== null || all.length === 0)) {
-        const [message, hint] = waitingFor(draft);
-        return yield* bardoError("NO_CREATION_RULE", message, hint);
-      }
+      const drafts = yield* draftRules(store, "creation", parseCreation);
+      const draft = id === null ? drafts[0] : drafts.find((d) => d.id === id);
+      if (draft !== undefined && (id !== null || all.length === 0))
+        return yield* draftRefusal("NO_CREATION_RULE", "creation", draft);
       if (id === null && all.length > 1)
         return yield* bardoError(
           "USAGE",

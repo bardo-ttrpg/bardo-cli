@@ -464,7 +464,7 @@ describe("rules put, the review's cases", () => {
     unlinkSync(join(dir, "rules/world/calendar.md"));
     await ok(dir, "rules", "put", "calendar", `--text=${CALENDAR}`);
     const t = await bardoIn(dir, "time", "--json");
-    expect(JSON.stringify(t.json)).toContain("rules approve calendar");
+    expect(JSON.stringify(t.json)).toContain("waits for the player");
     expect((await ok(dir, "check")).stdout).toContain("RULE_PENDING");
     await ok(dir, "module", "on", "downtime");
     await ok(dir, "rules", "put", "activity", `--text=${ACTIVITY}`);
@@ -528,5 +528,92 @@ describe("rules put, the review's cases", () => {
     );
     expect(real.json?.data).toMatchObject({ supplySpent: { supplyDays: 1 } });
     expect(read(dir, "things/packs.md")).toContain("rations: 4");
+  });
+});
+
+describe("rules put, the second review's cases", () => {
+  it("a broken hand-written draft is a file that does not read, not a rule that waits", async () => {
+    const dir = campaign();
+    writeFileSync(
+      join(dir, "rules/advancement.md"),
+      ADVANCEMENT.replace("levels:", "status: draft\nlevels:").replace(
+        "counter hp +2",
+        "counter level +1",
+      ),
+    );
+    writeFileSync(
+      join(dir, "rules/making.md"),
+      CREATION.replace("points: 3", "points: lots").replace(
+        "counters:",
+        "status: draft\ncounters:",
+      ),
+    );
+    await ok(dir, "check", "--accept").catch(() => undefined);
+    for (const args of [
+      ["xp", "wren", "12"],
+      ["create", "ana", "Ana", "--by-rule", "making"],
+    ]) {
+      const r = await bardoIn(dir, ...args, "--json");
+      expect(r.json?.error, args.join(" ")).toMatchObject({
+        code: "BAD_FILE",
+        message: expect.stringContaining("does not read"),
+      });
+      expect(errorOf(r).message).not.toContain("waits");
+    }
+  });
+
+  it("names the rule where the veil would hide its path: approve of a broken draft, and downtime of a draft", async () => {
+    const dir = campaign();
+    unlinkSync(join(dir, "rules/world/calendar.md"));
+    await ok(dir, "rules", "put", "calendar", `--text=${CALENDAR}`);
+    writeFileSync(
+      join(dir, "rules/world/calendar.md"),
+      read(dir, "rules/world/calendar.md").replace("leap: none", "leap: maybe"),
+    );
+    const a = await bardoIn(dir, "rules", "approve", "calendar", "--json");
+    expect(errorOf(a).message).toContain(
+      "The calendar rule calendar would not read back",
+    );
+    await ok(dir, "module", "on", "downtime");
+    await ok(dir, "rules", "put", "activity", `--text=${ACTIVITY}`);
+    const d = await bardoIn(
+      dir,
+      "downtime",
+      "wren",
+      "training",
+      "--for",
+      "7d",
+      "--json",
+    );
+    expect(errorOf(d).message).toContain("The activity training waits");
+    expect(errorOf(d).message).not.toContain("\u2026");
+    expect(errorOf(d).hint).toContain("rules approve");
+    expect(errorOf(d).hint).not.toContain("\u2026");
+    expect(errorOf(d).hint).not.toContain("--gm-reply");
+  });
+
+  it("keeps the GM's instruction out of party views of the clock and the scene, and in check", async () => {
+    const dir = campaign();
+    unlinkSync(join(dir, "rules/world/calendar.md"));
+    await ok(dir, "rules", "put", "calendar", `--text=${CALENDAR}`);
+    for (const args of [["time"], ["scene"]]) {
+      const r = await bardoIn(dir, ...args, "--json");
+      const out = JSON.stringify(r.json);
+      expect(out, args.join(" ")).toContain("waits for the player's approval");
+      expect(out, args.join(" ")).not.toContain("rules approve");
+    }
+    expect((await ok(dir, "check")).stdout).toContain("rules approve calendar");
+  });
+
+  it("says a draft whose id: line was changed cannot be approved until it matches its file name", async () => {
+    const dir = campaign();
+    await ok(dir, "rules", "put", "creation", `--text=${CREATION}`);
+    writeFileSync(
+      join(dir, "rules/making.md"),
+      read(dir, "rules/making.md").replace("id: making", "id: other"),
+    );
+    const c = (await ok(dir, "check")).stdout;
+    expect(c).toContain("does not match its file name");
+    expect(c).not.toContain("rules approve other");
   });
 });

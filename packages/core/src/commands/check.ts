@@ -707,7 +707,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
       if (g.ok && isDraftRule(f.text))
         warn(
           "RULE_PENDING",
-          `The ${kind} rule waits for the player's approval, so nothing uses it yet. Show it to the player, then run bardo rules approve ${g.rule.id} after a yes.`,
+          g.rule.id === m[1]
+            ? `The ${kind} rule waits for the player's approval, so nothing uses it yet. Show it to the player, then run bardo rules approve ${g.rule.id} after a yes.`
+            : `The ${kind} rule waits for the player's approval, but its id: line does not match its file name, so it cannot be approved: make them match first.`,
           f.path,
         );
       // the stock the supplies are counters of: a thing or a character there is

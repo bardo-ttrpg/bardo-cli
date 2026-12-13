@@ -119,8 +119,8 @@ export function activityOf(
   if (p.ok && isDraftRule(f.text))
     return refuse(
       "UNKNOWN_ACTIVITY",
-      `rules/${id}.md waits for the player's approval.`,
-      `Show the player the activity, then bardo rules approve ${id} after a yes.`,
+      `The activity ${id} waits for the player's approval, so Bardo does not use it yet.`,
+      "Show the player the activity, then run bardo rules approve with its id (named above) after a yes.",
     );
   if (!p.ok)
     return p.issue === "BAD_KIND"
