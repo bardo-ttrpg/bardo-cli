@@ -183,6 +183,7 @@ describe("where someone stands is where their routine has them", () => {
       "hollis",
       "--reason",
       "r1",
+      "--gm-reply",
     );
     expect(refused.stdout + refused.stderr).toContain("NOT_TOGETHER");
     expect(read(dir, "npcs/hollis.md")).toContain("at: lantern-inn");

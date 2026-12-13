@@ -498,10 +498,9 @@ describe("errors and envelopes", () => {
       2,
       "UNKNOWN_ENTITY",
     ]);
-    expect(await code("roll", "2d6", "--who", "brass-key")).toEqual([
-      2,
-      "NOT_A_CHARACTER",
-    ]);
+    expect(
+      await code("roll", "2d6", "--who", "brass-key", "--gm-reply"),
+    ).toEqual([2, "NOT_A_CHARACTER"]);
     expect(await code("learn", "wren", "--forget", "k_none")).toEqual([
       2,
       "UNKNOWN_CLAIM",

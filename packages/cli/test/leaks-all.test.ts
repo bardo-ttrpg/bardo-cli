@@ -565,7 +565,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       await both(
         ["roll", "--check", "smite", "--who", "wren", "--target", "brass-key"],
         {
-          fails: "NOT_TOGETHER",
+          fails: "UNKNOWN_ENTITY",
         },
       );
       await both(
@@ -2047,7 +2047,7 @@ describe("M3: the world keeps every planted secret out of player views", () => {
       );
       await both(["scene"]);
       await both(["fight", "start", "wren", "tamsin", "hooded-pilgrim"], {
-        fails: "NOT_HERE",
+        fails: "UNKNOWN_ENTITY",
       });
       await both(["world", "routine", "hooded-pilgrim", "--resume"], {
         mutates: true,

@@ -444,10 +444,11 @@ describe("a duration in rounds needs a fight its holder takes part in", () => {
       "burning",
       "--for",
       "2r",
+      "--gm-reply",
     );
     expect(place.error.code).toBe("NOT_IN_FIGHT");
     expect(place.error.message).toMatch(
-      /“…” \(<id>\) takes no part in the running fight/,
+      /“old-mill” takes no part in the running fight/,
     );
     expect(place.error.hint).toMatch(/clock duration/);
     // a thing lying far off, carried by no one in it
@@ -469,6 +470,7 @@ describe("a duration in rounds needs a fight its holder takes part in", () => {
       "frayed",
       "--for",
       "2r",
+      "--gm-reply",
     );
     expect(thing.error.code).toBe("NOT_IN_FIGHT");
     expect(thing.error.hint).toMatch(/clock duration/);
@@ -606,10 +608,29 @@ describe("--target on a plain roll follows a check's reach rule", () => {
       "wren",
       "--reason",
       "does the curse find Wren",
+      "--gm-reply",
     );
     expect(r.error.code).toBe("NOT_TOGETHER");
     expect(r.error.hint).toMatch(/--force --reason/);
     expect(await text(dir, "history", "--gm", "-n", "300")).toBe(before);
+    // an NPC the party has met, far off, is read as it is in the party's own reply
+    await ok(
+      dir,
+      "move",
+      "hollis",
+      "--to",
+      "old-mill",
+      "--force",
+      "--reason",
+      "q",
+    );
+    const known = await refused(
+      dir,
+      ...["roll", "1d20", "--who", "hollis", "--target", "wren"],
+      ...["--reason", "does the curse find Wren"],
+    );
+    expect(known.error.code).toBe("NOT_TOGETHER");
+    expect(known.error.hint).toMatch(/--force --reason/);
     const f = await refused(
       dir,
       "roll",
@@ -619,6 +640,7 @@ describe("--target on a plain roll follows a check's reach rule", () => {
       "--target",
       "wren",
       "--force",
+      "--gm-reply",
     );
     expect(f.error.code).toBe("REASON_REQUIRED");
   });
