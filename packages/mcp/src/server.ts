@@ -210,7 +210,7 @@ const text = (t: string, isError = false) => ({
  * that can open the campaign's files, and here it cannot (#72).
  */
 export const GUIDE_HERE =
-  "Through this server you cannot open, read, write or edit the campaign's files: skip what the guide says about doing so by hand (`bardo.json`, `AGENTS.md` and its `## Your notes`, files in `rules/` such as `rules/world/pack.json` and `rules/world/calendar.md`, files in `tables/`), and leave out `--campaign`. Use `bardo` commands for everything; where no command does it, ask the player to make that change in the campaign folder.\n\n";
+  'Through this server you cannot open, read, write or edit the campaign\'s files: skip what the guide says about doing so by hand (`bardo.json`, `AGENTS.md` and its `## Your notes`, files in `rules/` such as `rules/world/pack.json` and `rules/world/calendar.md`, files in `tables/`), and leave out `--campaign`. The flags that read a file (`--file`, `--recap-file`) are refused: give the text inline, as `handout <player> "<text>"` and `session end --recap "<text>"`. Use `bardo` commands for everything; where no command does it, ask the player to make that change in the campaign folder.\n\n';
 
 /**
  * What the model reads after a refusal that asks for a change by hand (`BAD_FILE`'s "Fix it by
@@ -245,6 +245,31 @@ const answer = (args: readonly string[], r: Ran) => {
       ? HAND_EDIT_HERE
       : "";
   return text(`${said}${tail}`, r.code !== 0);
+};
+
+/**
+ * The flags that name a file on the machine for the CLI to read, and what to give inline. The
+ * model chooses the words, and the file's text would land in the campaign and come back to it,
+ * so no file outside the campaign is named through this server. The CLI takes a flag by its exact
+ * name, as `--name` or `--name=value`, with no prefix and no change of case (effect/cli's lexer).
+ * `--svg` is not here: the CLI itself writes it only to a plain .svg inside the campaign folder.
+ */
+export const PATH_FLAGS: Readonly<Record<string, string>> = {
+  "--file":
+    'Give the handout\'s text in quotes: ["handout", "<player>", "<text>"].',
+  "--recap-file": 'Give the recap inline: --recap "<text>".',
+};
+
+/** The refusal for a call that names a path flag, or null. */
+export const pathFlagRefusal = (args: readonly string[]) => {
+  for (const a of args) {
+    const flag = Object.keys(PATH_FLAGS).find(
+      (f) => a === f || a.startsWith(`${f}=`),
+    );
+    if (flag !== undefined)
+      return `${flag} is not available through this server: it would read a file on this machine. ${PATH_FLAGS[flag]}`;
+  }
+  return null;
 };
 
 const ALONE = ["--help", "-h", "--version", "-v"];
@@ -396,6 +421,8 @@ export function bardoServer(root: string, version: string) {
           "USAGE",
           "Leave out --campaign: name the campaign's folder as `campaign`.",
         );
+      const pathRefusal = pathFlagRefusal(given);
+      if (pathRefusal !== null) return refused("USAGE", pathRefusal);
       const args = commandFirst(given);
       if (args === null)
         return refused(
