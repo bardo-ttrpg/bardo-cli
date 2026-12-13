@@ -1,5 +1,5 @@
 // Fails when a file's mutation score is below its floor in mutation-floors.json (the scores
-// mutation.yml reached with --ignoreStatic: lens and boundary in run 49039728121 at 665fdfdc; store.ts:1-693
+// mutation.yml reached with --ignoreStatic: lens in run 49049011304 at 90c9dc3d; boundary in run 49039728121 at 665fdfdc; store.ts:1-693
 // and :694-1247 in run 49023295440 at 0368482a; store.ts:1248- from run 48989013353, counting the mutants that
 // start on line 1248 or later (the set --mutate store.ts:1248-99999 makes); the rest in run 48956290706 at afc63d02). It runs
 // after Stryker, one file or one line range of a file a job:
