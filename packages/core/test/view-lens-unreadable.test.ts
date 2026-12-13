@@ -5,7 +5,11 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { isRefusal } from "../src/errors.ts";
-import { recoverProtected, skippedProtection } from "../src/views/recover.ts";
+import {
+  recoverProtected,
+  skippedProtection,
+  strictHeaderId,
+} from "../src/views/recover.ts";
 import { lensFor, tolerantEntities } from "../src/views/viewLens.ts";
 import { budget, skipTiming } from "./timing.ts";
 
@@ -303,5 +307,40 @@ describe("skippedProtection names what a file hides only when every line of it r
     ["no header", "No header.\n"],
   ])("is uncertain of %s", (_, text) => {
     expect(skippedProtection(text)).toBeNull();
+  });
+});
+
+describe("strictHeaderId", () => {
+  const head = (lines: string) => `---\nbardo: npc\n${lines}name: x\n---\n`;
+  it("reads one id line, bare or plainly quoted, with ASCII spaces around it", () => {
+    for (const line of [
+      "id: zed",
+      'id: "zed"',
+      "id: 'zed'",
+      "id:  zed ",
+      "id: zed  ",
+    ])
+      expect(strictHeaderId(head(`${line}\n`)), line).toBe("zed");
+  });
+  it("refuses two id lines, even identical", () => {
+    expect(strictHeaderId(head("id: zed\nid: zed\n"))).toBeNull();
+    expect(strictHeaderId(head("id: zed\nid: other\n"))).toBeNull();
+  });
+  it("refuses any whitespace but an ASCII space", () => {
+    for (const line of [
+      "id: zed ",
+      "id:\tzed",
+      "id: zed\t",
+      "id: zed",
+      "id:zed",
+    ])
+      expect(
+        strictHeaderId(head(`${line}\n`)),
+        JSON.stringify(line),
+      ).toBeNull();
+  });
+  it("refuses an indented, commented or missing id line", () => {
+    for (const lines of ["  id: zed\n", "id: zed # c\n", ""])
+      expect(strictHeaderId(head(lines)), lines).toBeNull();
   });
 });

@@ -156,37 +156,42 @@ export const hiddenUnread = (store: Store) =>
   });
 
 /**
- * Whether a file that does not read, and would be read past by its id line and name, shares its id
- * with another entity file: that id as the id (a readable file's header, a broken file's id line)
- * or the name of any other. Such a file is never read past. Only the files main's duplicate
- * detection counts are looked at: factions/ keeps an id it shares.
+ * The entity files that share an id with another: files that read with one header id, and a file
+ * that does not read whose id line (strictHeaderId) matches its name while another file has that
+ * id as its id or its name. Only the files main's duplicate detection counts are looked at:
+ * factions/ keeps an id it shares.
  */
-export const brokenIdClash = (
+export const sharedIdCopies = (
   files: readonly { readonly path: string; readonly text: string }[],
-) => {
+): ReadonlySet<string> => {
   const stem = (path: string) => path.slice(path.indexOf("/") + 1, -3);
   const counted = files.filter(
     (f) => isEntityPath(f.path) && !f.path.startsWith(`${SHARED_FOLDER}/`),
   );
   const ids = new Map<string, string | null>();
-  const broken: string[] = [];
+  const broken = new Set<string>();
   for (const f of counted) {
     try {
       ids.set(f.path, parseEntityFile(f.text).header?.id ?? null);
     } catch {
-      broken.push(f.path);
+      broken.add(f.path);
       ids.set(f.path, strictHeaderId(f.text));
     }
   }
-  return broken.some((path) => {
-    const id = ids.get(path);
-    return (
-      id !== null &&
-      id === stem(path) &&
-      counted.some(
-        (o) =>
-          o.path !== path && (ids.get(o.path) === id || stem(o.path) === id),
-      )
+  const sharing = new Set<string>();
+  for (const f of counted) {
+    const id = ids.get(f.path);
+    if (id === null || id === undefined) continue;
+    const brokenHere = broken.has(f.path);
+    if (brokenHere && id !== stem(f.path)) continue;
+    const others = counted.filter(
+      (o) =>
+        o.path !== f.path &&
+        (ids.get(o.path) === id || (brokenHere && stem(o.path) === id)),
     );
-  });
+    if (others.length === 0) continue;
+    sharing.add(f.path);
+    for (const o of others) sharing.add(o.path);
+  }
+  return sharing;
 };

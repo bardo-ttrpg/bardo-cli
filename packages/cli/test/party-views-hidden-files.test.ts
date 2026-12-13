@@ -275,8 +275,6 @@ describe("party views read past a GM-only file that cannot be read", () => {
     } as const;
     type Folder = keyof typeof KINDS;
     const FOLDERS = Object.keys(KINDS) as Folder[];
-    const GENERIC =
-      "Two campaign files use the same id. Run bardo check --gm to see which.";
     const UNREADABLE =
       "A campaign file cannot be read. Fix it by hand, then run bardo check.";
     const files = (dir: string) =>
@@ -347,49 +345,91 @@ describe("party views read past a GM-only file that cannot be read", () => {
       600_000 * SLOW,
     );
 
+    const checks = async (dir: string) => ({
+      plain: await once(dir, "check"),
+      json: await once(dir, "--json", "check"),
+    });
+    const BROKEN = (kind: string, id: string) =>
+      `---\nbardo: ${kind}\nid: ${id}\nname: [x\n---\n`;
+
     it(
-      "reports it in party check the same way, with no path, whichever folders and whoever may see the copies",
+      "party check leaves no trace of a GM-only copy: it equals the campaign without it, whichever folders",
       async () => {
-        let first: unknown = null;
-        for (const [a, b] of PAIRS)
-          for (const visible of [false, true]) {
-            const { dir } = pairOf(a, b, visible);
-            const label = `${a}+${b} ${visible ? "visible" : "hidden"}`;
-            const got = {
-              plain: await once(dir, "check"),
-              json: await once(dir, "--json", "check"),
-            };
-            expect(got.plain.code, label).not.toBe(0);
-            expect(got.plain.stdout, label).toContain(
-              `DUPLICATE_ID: ${GENERIC}`,
-            );
-            expect(got.plain.stdout + got.json.stdout, label).not.toMatch(
-              /ghost-mill|\.md/,
-            );
-            first ??= got;
-            expect(got, label).toEqual(first);
-          }
+        for (const [a, b] of PAIRS) {
+          const { dir } = pairOf(a, b, false);
+          const label = `${a}+${b}`;
+          const got = await checks(dir);
+          expect(got, label).toEqual(await checks(campaign(null)));
+          expect(got.plain.code, label).toBe(0);
+          expect(got.plain.stdout + got.json.stdout, label).not.toMatch(
+            /DUPLICATE_ID|ghost-mill|\.md/,
+          );
+        }
       },
       600_000 * SLOW,
     );
 
-    it("also reports the findings that read no entity, the same whoever may see the copies", async () => {
-      const got = [];
-      for (const visible of [false, true]) {
-        const { dir } = pairOf("npcs", "things", visible);
-        rmSync(join(dir, "CLAUDE.md"), { force: true });
-        got.push({
-          plain: await once(dir, "check"),
-          json: await once(dir, "--json", "check"),
+    describe("party check equals the campaign without the GM-only copy", () => {
+      const CASES: Record<string, readonly (readonly [string, string])[]> = {
+        "npcs/zed.md and places/zed.md, both readable": [
+          ["npcs/zed.md", entity("npc", "zed", "Zed")],
+          ["places/zed.md", entity("place", "zed", "Zed")],
+        ],
+        "two broken copies of zed": [
+          ["npcs/zed.md", BROKEN("npc", "zed")],
+          ["places/zed.md", BROKEN("place", "zed")],
+        ],
+        "a readable npcs/hollis2.md with id hollis": [
+          ["npcs/hollis2.md", entity("npc", "hollis", "Hollis")],
+        ],
+        "a readable npcs/wren.md with id wren": [
+          ["npcs/wren.md", entity("npc", "wren", "Wren")],
+        ],
+        "a broken npcs/wren.md with id wren": [
+          ["npcs/wren.md", BROKEN("npc", "wren")],
+        ],
+        "a broken npcs/hollis2.md with id hollis": [
+          ["npcs/hollis2.md", BROKEN("npc", "hollis")],
+        ],
+      };
+      for (const [name, list] of Object.entries(CASES))
+        it(name, async () => {
+          const dir = campaign(null);
+          for (const [path, text] of list) put(dir, path, text);
+          const got = await checks(dir);
+          expect(got).toEqual(await checks(campaign(null)));
+          expect(got.plain.code).toBe(0);
         });
+    });
+
+    it(
+      "party check on copies the party may see is what main reports",
+      async () => {
+        for (const [a, b] of PAIRS) {
+          const { dir } = pairOf(a, b, true);
+          const got = await checks(dir);
+          const label = `${a}+${b}`;
+          expect(got.plain.code, label).toBe(0);
+          expect(got.plain.stdout, label).toBe(
+            `check: 0 error(s), 0 warning(s). entities ${a === "places" && b === "things" ? 6 : 2}, claims 0, events 2, rolls 0, voided 0, rerolls 0\n`,
+          );
+          expect(got.json.stdout, label).not.toMatch(/DUPLICATE_ID|\.md/);
+        }
+      },
+      600_000 * SLOW,
+    );
+
+    it("also reports the findings that read no entity, the same with or without the GM-only copy", async () => {
+      const got = [];
+      for (const copy of [false, true]) {
+        const { dir } = pairOf("npcs", "things", false);
+        if (!copy) rmSync(join(dir, "npcs/ghost-mill.md"));
+        if (!copy) rmSync(join(dir, "things/ghost-mill.md"));
+        rmSync(join(dir, "CLAUDE.md"), { force: true });
+        got.push(await checks(dir));
       }
       expect(got[0]).toEqual(got[1]);
-      expect(got[0]?.plain.stdout).toContain(`DUPLICATE_ID: ${GENERIC}`);
       expect(got[0]?.plain.stdout).toContain("POINTER_MISSING");
-      expect(got[0]?.json.stdout).toContain("POINTER_MISSING");
-      expect(got[0]?.plain.stdout).not.toMatch(
-        /ghost-mill|lantern-inn|\.md\b.*ghost/,
-      );
     });
 
     it("names both files to the GM in check --gm", async () => {
@@ -556,6 +596,28 @@ describe("party views read past a GM-only file that cannot be read", () => {
               expect(r, args.join(" ")).toEqual(await once(nameless, ...args));
             }
           });
+
+        const NBSP = "\u00a0";
+        for (const [label, idLines] of [
+          ["two identical id lines", "id: zed\nid: zed\n"],
+          ["a trailing no-break space", `id: zed${NBSP}\n`],
+          ["a tab after the colon", "id:\tzed\n"],
+        ] as const)
+          it(`a hidden file named for its id is refused, not read past, with ${label}`, async () => {
+            const dir = campaign(null);
+            put(dir, "npcs/zed.md", file(idLines, SECRET));
+            for (const args of [["history"], ["brief"]]) {
+              const r = await once(dir, ...args);
+              expect(r.code, args.join(" ")).not.toBe(0);
+              expect(r.stdout + r.stderr, args.join(" ")).toContain(UNREADABLE);
+            }
+          });
+
+        it("a hidden file named for its id with one id line, spaces around it, is read past", async () => {
+          const dir = campaign(null);
+          put(dir, "npcs/zed.md", file("id:  zed \n", SECRET));
+          expect((await once(dir, "history")).code).toBe(0);
+        });
 
         it("a party character's file replaced by one with a comment after a quoted id", async () => {
           const dir = campaign(null);

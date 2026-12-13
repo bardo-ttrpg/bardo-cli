@@ -353,7 +353,7 @@ const SOLO = new Set([
   "twoHidden",
   "refusedLink",
 ]);
-/** Two files of one id: the party's report is that one error with a fixed text, whoever may see the copies (party-views-hidden-files.test.ts). */
+/** Two files of one id: the party's report leaves no trace of a GM-only copy (party-views-hidden-files.test.ts). */
 const ID_SHARED = ["DUPLICATE_ID"];
 const PATH_GATED = [
   "BAD_ID",

@@ -231,16 +231,17 @@ export function skippedProtection(
 export function strictHeaderId(text: string): string | null {
   const normalized = text.replace(/\r\n/g, "\n");
   if (!normalized.startsWith("---\n")) return null;
-  const ids = new Set<string | null>();
+  const lines: string[] = [];
   for (const raw of normalized.slice(4).split("\n")) {
     if (raw === "---") break;
-    const m = /^id:(?: (.*))?$/.exec(raw);
-    if (m === null) continue;
-    const value = (m[1] ?? "").trim();
-    const quoted = /^(["'])(.*)\1$/.exec(value);
-    const bare = quoted === null ? value : (quoted[2] ?? "");
-    ids.add(BARE_ID.test(bare) ? bare : null);
+    if (raw.startsWith("id:")) lines.push(raw);
   }
-  const [only] = ids;
-  return ids.size === 1 && only !== undefined ? only : null;
+  const [line] = lines;
+  if (lines.length !== 1 || line === undefined) return null;
+  const m = /^id:(?: +(.*?))? *$/.exec(line);
+  if (m === null) return null;
+  const value = m[1] ?? "";
+  const quoted = /^(["'])(.*)\1$/.exec(value);
+  const bare = quoted === null ? value : (quoted[2] ?? "");
+  return BARE_ID.test(bare) ? bare : null;
 }

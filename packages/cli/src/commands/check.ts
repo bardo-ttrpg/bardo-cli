@@ -81,10 +81,10 @@ import { sha256Hex } from "../hash.ts";
 import { checkPartyLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import {
-  brokenIdClash,
   NO_PARTY,
   type PartyContext,
   partyContext,
+  sharedIdCopies,
   unreadKnown,
 } from "../partyContext.ts";
 import {
@@ -205,6 +205,14 @@ const campaignReport = (store: Store, gm: boolean) =>
           };
     const packText = yield* store.read(PACK_PATH);
     const partyKnowledge = gm ? null : yield* partyKnown(store);
+    if (partyKnowledge !== null) {
+      // a copy of an id that is not the party's own file is a GM-only file: it leaves no trace
+      const shared = sharedIdCopies(files);
+      const kept = files.filter(
+        (f) => !shared.has(f.path) || partyKnowledge.ctx.paths.has(f.path),
+      );
+      files.splice(0, files.length, ...kept);
+    }
     const checked = checkCampaign({
       configText,
       files,
@@ -220,35 +228,6 @@ const campaignReport = (store: Store, gm: boolean) =>
             partyKnown: partyKnowledge.ctx.ids,
           }),
     } satisfies CheckInput);
-    // two files that share an id: the party's report is that one error and no count, the same
-    // whether the party may see the copies or not (the GM's names both files)
-    if (
-      !gm &&
-      (checked.errors.some(
-        (e) =>
-          e.code === "DUPLICATE_ID" &&
-          e.path !== undefined &&
-          isEntityPath(e.path),
-      ) ||
-        brokenIdClash(files))
-    )
-      return {
-        errors: [
-          { code: "DUPLICATE_ID", message: SHARED_ID_TEXT },
-          ...unwritable,
-        ],
-        // the campaign-level findings that read no entity: the same whoever may see the copies
-        warnings: [
-          ...(yield* guideIssues(store, configText)),
-          ...(yield* pointerIssues(store)),
-        ].flatMap((i) => {
-          const v = partyIssue(i, NO_PARTY);
-          return v === null ? [] : [v];
-        }),
-        counts: {},
-        handEdits: [],
-        gmTablePaths: [],
-      };
     // a log that cannot be read is reported, never counted as empty (#125)
     const {
       events: _events,
@@ -453,8 +432,6 @@ const partyCounts = (
 const WITHHELD_TEXT =
   "A campaign file has a problem: bardo check --gm names it.";
 const ENTITY_FILE_ISSUE = "ENTITY_FILE_ISSUE";
-const SHARED_ID_TEXT =
-  "Two campaign files use the same id. Run bardo check --gm to see which.";
 /** Issues whose message holds event numbers, which are numbered per view (#96). */
 const WITHHELD_CODES: ReadonlySet<string> = new Set(["LOG_BEHIND_STATE"]);
 
