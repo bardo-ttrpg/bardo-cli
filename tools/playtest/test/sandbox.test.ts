@@ -2,7 +2,7 @@
 // each agent (built, not run), the platform guard, and, where bwrap is installed, a real run:
 // a write outside the run folder fails, and a detached child that dropped the run's marker
 // still dies with the run.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -10,6 +10,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
@@ -20,15 +21,19 @@ import { MARKER, run } from "../src/proc.ts";
 import { emptyFile, REPO } from "../src/run.ts";
 import {
   agentHiddenPaths,
+  createStageRoot,
   findBwrap,
   type Hidden,
   hiddenPaths,
   REAL_AGENTS,
+  removeStageRoot,
   type Sealed,
+  STAGE_PREFIX,
   sandboxed,
   sealedPaths,
   stageState,
   stateDirs,
+  sweepStaleStages,
 } from "../src/sandbox.ts";
 
 const HOME = "/home/user";
@@ -825,5 +830,74 @@ process.stdout.write(JSON.stringify(out));`;
           ).toBe(false);
         }, 30_000);
     },
+  );
+});
+
+describe("stage folders of a run that ended without cleaning up", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "bardo-sweep-"));
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+  const dead = (() => {
+    const r = spawn(process.execPath, ["-e", ""]);
+    return r.pid ?? 0;
+  })();
+
+  it("the sweep removes a folder whose process is gone, keeps a live one, ignores other names", async () => {
+    await new Promise((ok) => setTimeout(ok, 300)); // the child has exited
+    const stale = join(tmp, `${STAGE_PREFIX}${dead}-abc`);
+    const mine = join(tmp, `${STAGE_PREFIX}${process.pid}-abc`);
+    const other = join(tmp, `other-${dead}-abc`);
+    const noPid = join(tmp, `${STAGE_PREFIX}abc`);
+    for (const d of [stale, mine, other, noPid]) {
+      mkdirSync(d);
+      writeFileSync(join(d, "f"), "x");
+    }
+    sweepStaleStages(tmp);
+    expect(existsSync(stale)).toBe(false);
+    for (const d of [mine, other, noPid]) expect(existsSync(d)).toBe(true);
+  });
+  it("a stage folder is private, named with the prefix and the owner's pid, and removeStageRoot deletes it", () => {
+    const d = createStageRoot(tmp);
+    expect(d.startsWith(join(tmp, `${STAGE_PREFIX}${process.pid}-`))).toBe(
+      true,
+    );
+    expect(statSync(d).mode & 0o777).toBe(0o700);
+    removeStageRoot(d);
+    expect(existsSync(d)).toBe(false);
+  });
+  it.skipIf(process.platform !== "linux")(
+    "SIGTERM to the pnpm process of a run removes its stage folder",
+    async () => {
+      const script = join(tmp, "stage.ts");
+      writeFileSync(
+        script,
+        `import { createStageRoot } from ${JSON.stringify(join(REPO, "tools/playtest/src/sandbox.ts"))};
+const d = createStageRoot(${JSON.stringify(tmp)});
+console.log("READY " + d);
+setInterval(() => {}, 1000);`,
+      );
+      const child = spawn("pnpm", ["exec", "node", script], {
+        cwd: REPO,
+        stdio: ["ignore", "pipe", "inherit"],
+      });
+      const dir = await new Promise<string>((ok, no) => {
+        let out = "";
+        child.stdout.on("data", (b) => {
+          out += b;
+          const m = /READY (\S+)/.exec(out);
+          if (m) ok(m[1] as string);
+        });
+        child.on("exit", () => no(new Error("exited before ready")));
+      });
+      expect(existsSync(dir)).toBe(true);
+      const code = new Promise<number | null>((ok) =>
+        child.on("exit", (c) => ok(c)),
+      );
+      child.kill("SIGTERM");
+      // pnpm ends with the signal itself or with the child's 128+15
+      expect([143, null]).toContain(await code);
+      await new Promise((ok) => setTimeout(ok, 500)); // the node child under pnpm
+      expect(existsSync(dir)).toBe(false);
+    },
+    30_000,
   );
 });

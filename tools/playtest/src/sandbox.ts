@@ -12,12 +12,17 @@ import {
   chmodSync,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
+  mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { type Agent, MATRIX_AGENTS } from "./args.ts";
 import type { Invocation } from "./proc.ts";
@@ -127,6 +132,77 @@ export function stageState(
     binds.push({ from: copy, to: real });
   }
   return binds;
+}
+
+/** Every stage folder is named with this prefix and its owner's pid: `<prefix><pid>-<random>`. */
+export const STAGE_PREFIX = "bardo-playtest-state-";
+
+const live = new Set<string>();
+let hooked = false;
+
+function removeAll(): void {
+  for (const d of live) rmSync(d, { recursive: true, force: true });
+  live.clear();
+}
+
+/**
+ * A new private (0700) stage folder in the host's temporary folder, deleted when the process
+ * exits or gets SIGINT, SIGTERM or SIGHUP (exit code 128 plus the signal number). SIGKILL
+ * cannot be caught: sweepStaleStages removes what it leaves at the next start.
+ */
+export function createStageRoot(tmp: string = tmpdir()): string {
+  const dir = mkdtempSync(join(tmp, `${STAGE_PREFIX}${process.pid}-`));
+  live.add(dir);
+  if (!hooked) {
+    hooked = true;
+    process.once("exit", removeAll);
+    for (const [name, n] of [
+      ["SIGINT", 2],
+      ["SIGTERM", 15],
+      ["SIGHUP", 1],
+    ] as const)
+      process.once(name, () => {
+        removeAll();
+        process.exit(128 + n);
+      });
+  }
+  return dir;
+}
+
+export function removeStageRoot(dir: string): void {
+  rmSync(dir, { recursive: true, force: true });
+  live.delete(dir);
+}
+
+/**
+ * Deletes the stage folders in `tmp` whose owning process is gone: only names with the prefix
+ * and a pid, only folders this user owns, never one whose process still runs.
+ */
+export function sweepStaleStages(
+  tmp: string = tmpdir(),
+  alive: (pid: number) => boolean = pidAlive,
+): void {
+  const uid = process.getuid?.();
+  for (const name of readdirSync(tmp)) {
+    const m = new RegExp(`^${STAGE_PREFIX}(\\d+)-`).exec(name);
+    if (!m) continue;
+    const path = join(tmp, name);
+    try {
+      const st = lstatSync(path);
+      if (!st.isDirectory() || (uid !== undefined && st.uid !== uid)) continue;
+      if (alive(Number(m[1]))) continue;
+      rmSync(path, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
+function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
 }
 
 function readText(path: string): string | null {

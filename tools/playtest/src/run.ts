@@ -41,11 +41,14 @@ import { run } from "./proc.ts";
 import { resolveRefs } from "./refs.ts";
 import {
   agentHiddenPaths,
+  createStageRoot,
   findBwrap,
   hiddenPaths,
+  removeStageRoot,
   sandboxed,
   sealedPaths,
   stageState,
+  sweepStaleStages,
 } from "./sandbox.ts";
 import type { Script } from "./script.ts";
 import { callsPath, HARNESS_ENV, logCall } from "./shim.ts";
@@ -255,9 +258,9 @@ export async function playRun(
   const turnTimeout = options.timeoutSec * 1000;
   // Throwaway copies of the agent's login and config, bound at their real paths; deleted after
   // the turns, never copied back.
-  const stageRoot = mkdtempSync(join(tmpdir(), "bardo-playtest-state-"));
-  const unstage = () => rmSync(stageRoot, { recursive: true, force: true });
-  process.once("exit", unstage);
+  sweepStaleStages();
+  const stageRoot = createStageRoot();
+  const unstage = () => removeStageRoot(stageRoot);
   const state =
     options.agent === "scripted"
       ? []
@@ -463,7 +466,6 @@ export async function playRun(
   }
 
   unstage();
-  process.removeListener("exit", unstage);
 
   // Collect.
   // What Bardo itself printed for the player: the evidence that a leak was Bardo's.
