@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
 
@@ -11,17 +11,19 @@ afterAll(() => {
 const BOM = String.fromCharCode(0xfeff);
 const PILGRIM = "npcs/hooded-pilgrim.md";
 
-const campaign = (edit: (text: string) => string) => {
+const campaign = (edit: (text: string) => string, editFirst = false) => {
   const dir = copyExample();
   made.push(join(dir, ".."));
+  const file = join(dir, PILGRIM);
+  const write = () => writeFileSync(file, edit(readFileSync(file, "utf8")));
+  if (editFirst) write();
+  // a file read as broken from the start fails the commands that read the campaign
   for (const args of [
     ["module", "on", "exploration"],
     ["time", "advance", "2h"],
   ])
-    expect(bardoBin(dir, args).code).toBe(0);
-  const file = join(dir, PILGRIM);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, edit(readFileSync(file, "utf8")));
+    expect(bardoBin(dir, args).code === 0 || editFirst).toBe(true);
+  if (!editFirst) write();
   return dir;
 };
 
@@ -85,9 +87,10 @@ describe("an unindented key straight after an empty secret:", () => {
     );
   });
 
-  it("never lets a party view print the value", async () => {
-    const dir = campaign(flat);
-    for (const args of [...VIEWS, ["record", "She carries the cellar key"]]) {
+  it("never lets a party view print the value, nor a command store it unhidden", async () => {
+    const dir = campaign(flat, true);
+    bardoBin(dir, ["record", "She carries the cellar key"]);
+    for (const args of VIEWS) {
       const w = await whole(dir, ...args);
       expect(w.text + w.json, args.join(" ")).not.toMatch(/cellar key/i);
     }

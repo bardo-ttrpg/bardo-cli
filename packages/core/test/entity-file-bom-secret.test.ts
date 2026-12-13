@@ -92,6 +92,14 @@ describe("an unindented key straight after an empty secret:", () => {
     expect(recoverProtected(flat)?.secrets).toContain("forty crowns");
   });
 
+  it("hides the items of a list under it too", () => {
+    const text = file(
+      `secret:\nowes:\n  - "forty crowns"\n  - "a name"\nnote: "open"\n`,
+    );
+    expect(recoverProtected(text)?.secrets).toEqual(["forty crowns", "a name"]);
+    expect(skippedProtection(text)).toBeNull();
+  });
+
   it("does not make the next key a secret when the secret already has one", () => {
     const text = file(`secret:\n  a: "kept secret"\nnote: "open"\n`);
     expect(recoverProtected(text)?.secrets).toEqual(["kept secret"]);

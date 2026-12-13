@@ -175,3 +175,16 @@ export function skippedProtections(
     return p ? [p] : [];
   });
 }
+
+/** What files a party view left out as GM-only duplicates (splitPartyFiles) still say to hide. */
+export function droppedProtections(
+  files: readonly { readonly path: string; readonly text: string }[],
+): Protected[] {
+  return files.flatMap((f) => {
+    const { entities, recovered } = tolerantEntities([f]);
+    return [
+      ...[...entities.values()].flatMap((e) => protectedOf(e.header) ?? []),
+      ...recovered,
+    ];
+  });
+}

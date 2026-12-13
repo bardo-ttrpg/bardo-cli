@@ -110,7 +110,10 @@ export function recoverProtected(text: string): Protected | null {
     if (indent > base) {
       bareSecret = false;
       const colon = rest.indexOf(":");
-      if (inSecret && colon > 0) secrets.push(looseText(rest.slice(colon + 1)));
+      if (inSecret && rest.startsWith("- "))
+        secrets.push(looseText(rest.slice(2)));
+      else if (inSecret && colon > 0)
+        secrets.push(looseText(rest.slice(colon + 1)));
       continue;
     }
     inSecret = false;
@@ -118,8 +121,10 @@ export function recoverProtected(text: string): Protected | null {
     const afterSecret = bareSecret;
     bareSecret = false;
     if (field === null) continue;
-    if (afterSecret && !KEYS.has(field.key))
+    if (afterSecret && !KEYS.has(field.key)) {
       secrets.push(looseText(field.value));
+      inSecret = field.value.trim() === "";
+    }
     switch (field.key) {
       case "secret":
         inSecret = field.value.trim() === "";
