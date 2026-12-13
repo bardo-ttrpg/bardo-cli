@@ -675,7 +675,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       { bytes: Buffer; decode: (b: Buffer) => string; text: string }
     >();
     const utf8Text = (b: Buffer) => utf8.decode(b);
-    const rawText = (b: Buffer) => b.toString("utf8");
+    const rawText = (b: Buffer) => utf8.decode(b);
     const utf8 = new TextDecoder();
     // Bardo's own files and bardo.json, and the folders' listings, are read once per phase: before
     // the lock, under it while the command decides, and again after the decision, from which the

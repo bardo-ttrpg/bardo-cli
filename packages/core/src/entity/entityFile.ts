@@ -6,7 +6,7 @@ import {
   MAX_BOND_NOTE,
   parseBondKey,
 } from "../playerView/bonds.ts";
-import { hasControl, utf8Length } from "../text.ts";
+import { hasControl, headerText, utf8Length } from "../text.ts";
 import {
   formatSlot,
   parseSlot,
@@ -212,7 +212,7 @@ export function parseEntityFile(text: string): {
 } {
   if (utf8Length(text) > MAX_ENTITY_FILE_BYTES)
     fail("TOO_LARGE", "The file is larger than 64 KB.");
-  const normalized = text.replace(/\r\n/g, "\n");
+  const normalized = headerText(text);
   if (!normalized.startsWith("---\n")) return { header: null, body: text };
   if (!/^bardo:/m.test(normalized.split("\n").slice(0, 200).join("\n")))
     return { header: null, body: text };
@@ -399,6 +399,8 @@ export function parseEntityFile(text: string): {
     const key = groupAt(top, 1);
     const value = (top[2] ?? "").trim();
     endProfile();
+    const bareSecret =
+      block === "secret" && Object.keys(header.secret).length === 0;
     block = null;
     switch (key) {
       case "profile":
@@ -577,6 +579,12 @@ export function parseEntityFile(text: string): {
         block = key;
         break;
       default:
+        if (bareSecret)
+          fail(
+            "BAD_BLOCK",
+            `${key}: follows an empty secret: but is not indented under it, so it would not be secret: indent it by two spaces.`,
+            line,
+          );
         header.extra.push(rawLine);
         block = "extra";
     }

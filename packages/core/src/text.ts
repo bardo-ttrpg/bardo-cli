@@ -16,6 +16,10 @@ export function utf8Length(text: string): number {
   return n;
 }
 
+/** An entity file's text as every reader parses it: without a leading byte-order mark, line ends as `\n`. */
+export const headerText = (text: string): string =>
+  text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+
 export const LINE_CONTROL = /[\p{Cc}\u2028\u2029]/u;
 export const COMMENT_MARK = /<!--|-->/;
 export const PROSE_CONTROL = /(?![\t\n])\p{Cc}/u;
