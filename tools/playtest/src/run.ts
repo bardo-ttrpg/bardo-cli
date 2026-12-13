@@ -41,11 +41,14 @@ import { run } from "./proc.ts";
 import { resolveRefs } from "./refs.ts";
 import {
   agentHiddenPaths,
+  createStageRoot,
   findBwrap,
   hiddenPaths,
+  removeStageRoot,
   sandboxed,
   sealedPaths,
-  stateDirs,
+  stageState,
+  sweepStaleStages,
 } from "./sandbox.ts";
 import type { Script } from "./script.ts";
 import { callsPath, HARNESS_ENV, logCall } from "./shim.ts";
@@ -219,6 +222,26 @@ export async function playRun(
   env: Readonly<Record<string, string | undefined>> = process.env,
   log: (line: string) => void = () => {},
 ): Promise<RunReport> {
+  // The copies of the agent's login and config live in a private folder that always goes, however
+  // the run ends (a matrix keeps the process alive across cells).
+  if (options.agent === "scripted")
+    return playRunIn(options, script, env, log, null);
+  sweepStaleStages();
+  const stageRoot = createStageRoot();
+  try {
+    return await playRunIn(options, script, env, log, stageRoot);
+  } finally {
+    removeStageRoot(stageRoot);
+  }
+}
+
+async function playRunIn(
+  options: Options,
+  script: Script,
+  env: Readonly<Record<string, string | undefined>>,
+  log: (line: string) => void,
+  stageRoot: string | null,
+): Promise<RunReport> {
   if (!existsSync(DIST))
     throw new Error(`${DIST} is missing: run pnpm build first.`);
   // Every real agent runs inside bubblewrap; without it, no run starts.
@@ -253,6 +276,12 @@ export async function playRun(
   const shim = writeShim(p.bin, p.campaign);
   const childEnv = agentEnv(env, p.bin, p.dir);
   const turnTimeout = options.timeoutSec * 1000;
+  // Throwaway copies of the agent's login and config, bound at their real paths; deleted after
+  // the turns, never copied back.
+  const state =
+    options.agent === "scripted" || stageRoot === null
+      ? []
+      : stageState(options.agent, childEnv, stageRoot);
   const bardo = async (args: readonly string[], json = true) => {
     const r = await run(
       {
@@ -397,7 +426,7 @@ export async function playRun(
         {
           bwrap: bwrap.path,
           runDir: p.dir,
-          writable: stateDirs(options.agent, childEnv),
+          writable: state,
           hide: hide(),
           sealed: sealedPaths(options.agent, p.campaign),
           emptyFile: emptyFile(),
@@ -452,6 +481,8 @@ export async function playRun(
     // Without a session to resume, the later turns cannot run.
     if (options.agent !== "scripted" && turn === 1 && sessionId === null) break;
   }
+
+  if (stageRoot !== null) removeStageRoot(stageRoot);
 
   // Collect.
   // What Bardo itself printed for the player: the evidence that a leak was Bardo's.
