@@ -84,7 +84,6 @@ import {
   NO_PARTY,
   type PartyContext,
   partyContext,
-  sharedIdCopies,
   unreadKnown,
 } from "../partyContext.ts";
 import {
@@ -205,14 +204,6 @@ const campaignReport = (store: Store, gm: boolean) =>
           };
     const packText = yield* store.read(PACK_PATH);
     const partyKnowledge = gm ? null : yield* partyKnown(store);
-    if (partyKnowledge !== null) {
-      // a copy of an id that is not the party's own file is a GM-only file: it leaves no trace
-      const shared = sharedIdCopies(files);
-      const kept = files.filter(
-        (f) => !shared.has(f.path) || partyKnowledge.ctx.paths.has(f.path),
-      );
-      files.splice(0, files.length, ...kept);
-    }
     const checked = checkCampaign({
       configText,
       files,

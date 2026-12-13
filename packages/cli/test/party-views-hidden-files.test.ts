@@ -345,98 +345,54 @@ describe("party views read past a GM-only file that cannot be read", () => {
       600_000 * SLOW,
     );
 
-    const checks = async (dir: string) => ({
-      plain: await once(dir, "check"),
-      json: await once(dir, "--json", "check"),
-    });
-    const BROKEN = (kind: string, id: string) =>
-      `---\nbardo: ${kind}\nid: ${id}\nname: [x\n---\n`;
-
-    it(
-      "party check leaves no trace of a GM-only copy: it equals the campaign without it, whichever folders",
-      async () => {
-        for (const [a, b] of PAIRS) {
-          const { dir } = pairOf(a, b, false);
-          const label = `${a}+${b}`;
-          const got = await checks(dir);
-          expect(got, label).toEqual(await checks(campaign(null)));
-          expect(got.plain.code, label).toBe(0);
-          expect(got.plain.stdout + got.json.stdout, label).not.toMatch(
-            /DUPLICATE_ID|ghost-mill|\.md/,
-          );
-        }
-      },
-      600_000 * SLOW,
-    );
-
-    describe("party check equals the campaign without the GM-only copy", () => {
+    describe("party check on duplicate ids is as it was before this change", () => {
+      const BROKEN = (kind: string, id: string) =>
+        `---\nbardo: ${kind}\nid: ${id}\nname: [x\n---\n`;
       const CASES: Record<string, readonly (readonly [string, string])[]> = {
-        "npcs/zed.md and places/zed.md, both readable": [
+        "npcs/zed.md and places/zed.md": [
           ["npcs/zed.md", entity("npc", "zed", "Zed")],
           ["places/zed.md", entity("place", "zed", "Zed")],
         ],
+        "npcs/hollis2.md with id hollis": [
+          ["npcs/hollis2.md", entity("npc", "hollis", "Hollis")],
+        ],
+        "npcs/hollis-copy.md with id hollis": [
+          ["npcs/hollis-copy.md", entity("npc", "hollis", "Hollis")],
+        ],
+        "characters/lantern-inn.md as a place": [
+          ["characters/lantern-inn.md", entity("place", "lantern-inn", "Inn")],
+        ],
+        "a readable npcs/wren.md": [
+          ["npcs/wren.md", entity("npc", "wren", "Wren")],
+        ],
+        "a broken npcs/wren.md": [["npcs/wren.md", BROKEN("npc", "wren")]],
         "two broken copies of zed": [
           ["npcs/zed.md", BROKEN("npc", "zed")],
           ["places/zed.md", BROKEN("place", "zed")],
         ],
-        "a readable npcs/hollis2.md with id hollis": [
-          ["npcs/hollis2.md", entity("npc", "hollis", "Hollis")],
-        ],
-        "a readable npcs/wren.md with id wren": [
-          ["npcs/wren.md", entity("npc", "wren", "Wren")],
-        ],
-        "a broken npcs/wren.md with id wren": [
-          ["npcs/wren.md", BROKEN("npc", "wren")],
-        ],
-        "a broken npcs/hollis2.md with id hollis": [
-          ["npcs/hollis2.md", BROKEN("npc", "hollis")],
-        ],
       };
+      // what the build before this change gives for each campaign (party check, then --gm, text then --json)
+      const PINS: Record<string, unknown> = JSON.parse(
+        readFileSync(
+          new URL(
+            "./fixtures/party-check-duplicates-main.json",
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      );
       for (const [name, list] of Object.entries(CASES))
         it(name, async () => {
           const dir = campaign(null);
           for (const [path, text] of list) put(dir, path, text);
-          const got = await checks(dir);
-          expect(got).toEqual(await checks(campaign(null)));
-          expect(got.plain.code).toBe(0);
+          const got = [];
+          for (const args of [["check"], ["check", "--gm"]])
+            got.push(
+              await once(dir, ...args),
+              await once(dir, "--json", ...args),
+            );
+          expect(got).toEqual(PINS[name]);
         });
-    });
-
-    it(
-      "party check on copies the party may see is what main reports",
-      async () => {
-        for (const [a, b] of PAIRS) {
-          const { dir } = pairOf(a, b, true);
-          const got = await checks(dir);
-          const label = `${a}+${b}`;
-          expect(got.plain.code, label).toBe(0);
-          expect(got.plain.stdout, label).toBe(
-            `check: 0 error(s), 0 warning(s). entities ${a === "places" && b === "things" ? 6 : 2}, claims 0, events 2, rolls 0, voided 0, rerolls 0\n`,
-          );
-          expect(got.json.stdout, label).not.toMatch(/DUPLICATE_ID|\.md/);
-        }
-      },
-      600_000 * SLOW,
-    );
-
-    it("also reports the findings that read no entity, the same with or without the GM-only copy", async () => {
-      const got = [];
-      for (const copy of [false, true]) {
-        const { dir } = pairOf("npcs", "things", false);
-        if (!copy) rmSync(join(dir, "npcs/ghost-mill.md"));
-        if (!copy) rmSync(join(dir, "things/ghost-mill.md"));
-        rmSync(join(dir, "CLAUDE.md"), { force: true });
-        got.push(await checks(dir));
-      }
-      expect(got[0]).toEqual(got[1]);
-      expect(got[0]?.plain.stdout).toContain("POINTER_MISSING");
-    });
-
-    it("names both files to the GM in check --gm", async () => {
-      const { dir, paths } = pairOf("npcs", "things", false);
-      const r = await bardoIn(dir, "check", "--gm");
-      expect(r.stdout).toContain("DUPLICATE_ID");
-      for (const p of paths) expect(r.stdout).toContain(p);
     });
 
     it("leaves every file as it was when a party write is refused", async () => {
@@ -518,16 +474,6 @@ describe("party views read past a GM-only file that cannot be read", () => {
           expect(r.stdout + r.stderr).toContain(UNREADABLE);
           expect(r.stdout + r.stderr).not.toMatch(/hollis/i);
         });
-
-      it("party check shows what it shows without the file, and check --gm names the files", async () => {
-        const dir = hollis();
-        const party = await once(dir, "check");
-        expect(party.stdout + party.stderr).not.toMatch(
-          /DUPLICATE_ID|hollis2|\.md/i,
-        );
-        const gm = await bardoIn(dir, "check", "--gm");
-        expect(gm.stdout).toContain("npcs/hollis2.md");
-      });
 
       it("refuses a party-known entity whose file name differs from its id as it does with the file named for it", async () => {
         const text = "---\nbardo: place\nid: lantern-inn\nname: [Inn\n---\n";
@@ -643,8 +589,6 @@ describe("party views read past a GM-only file that cannot be read", () => {
             expect(r.code, args.join(" ")).not.toBe(0);
             expect(r.stdout + r.stderr).toContain(UNREADABLE);
           }
-          const check = await once(dir, "check");
-          expect(check.stdout + check.stderr).not.toMatch(/zed|\.md/i);
         });
 
         it("a broken copy of a readable file, with a comment after its id", async () => {
@@ -666,23 +610,6 @@ describe("party views read past a GM-only file that cannot be read", () => {
           expect(r.code).not.toBe(0);
           expect(r.stdout + r.stderr).not.toMatch(/\.md/);
         });
-      });
-
-      it("party check does not report a duplicate for a broken factions/ file that main only warns of", async () => {
-        const dir = campaign(null);
-        put(dir, "npcs/hollis.md", entity("npc", "hollis", "Hollis"));
-        const before = await once(dir, "check");
-        put(
-          dir,
-          "factions/hollis.md",
-          '---\nbardo: faction\nid: guild  # c\nname: "Guild"\nfacts:\n  mood: [unclosed\n---\n',
-        );
-        const after = await once(dir, "check");
-        expect(after.stdout + after.stderr).not.toMatch(/DUPLICATE_ID/);
-        expect(after).toEqual(before);
-        const gm = await bardoIn(dir, "check", "--gm");
-        expect(gm.stdout).toContain("FACTIONS_FOLDER");
-        expect(gm.stdout).not.toContain("DUPLICATE_ID");
       });
     });
   });

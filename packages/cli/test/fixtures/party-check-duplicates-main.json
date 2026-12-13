@@ -1,0 +1,156 @@
+{
+  "npcs/zed.md and places/zed.md": [
+    {
+      "code": 0,
+      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stderr": ""
+    },
+    {
+      "code": 0,
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "code": 2,
+      "stdout": "GM VIEW (spoilers)\ncheck: 1 error(s), 2 warning(s). entities 11, claims 0, events 3, rolls 0, voided 0, rerolls 0\nerror DUPLICATE_ID: Its id is also used by npcs/zed.md. (places/zed.md)\nwarning HAND_EDIT: Bardo did not write this file. (npcs/zed.md)\nwarning HAND_EDIT: Bardo did not write this file. (places/zed.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":3,\"data\":{\"errors\":[{\"code\":\"DUPLICATE_ID\",\"message\":\"Its id is also used by npcs/zed.md.\",\"path\":\"places/zed.md\"}],\"warnings\":[{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"npcs/zed.md\"},{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"places/zed.md\"}],\"counts\":{\"entities\":11,\"claims\":0,\"events\":3,\"rolls\":0,\"voided\":0,\"rerolls\":0},\"view\":\"gm\"},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    }
+  ],
+  "npcs/hollis2.md with id hollis": [
+    {
+      "code": 0,
+      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stderr": ""
+    },
+    {
+      "code": 0,
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "code": 2,
+      "stdout": "GM VIEW (spoilers)\ncheck: 1 error(s), 2 warning(s). entities 10, claims 0, events 3, rolls 0, voided 0, rerolls 0\nerror DUPLICATE_ID: Its id is also used by npcs/hollis.md. (npcs/hollis2.md)\nwarning ID_MISMATCH: The file name does not match its id (line 3). (npcs/hollis2.md)\nwarning HAND_EDIT: Bardo did not write this file. (npcs/hollis2.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":3,\"data\":{\"errors\":[{\"code\":\"DUPLICATE_ID\",\"message\":\"Its id is also used by npcs/hollis.md.\",\"path\":\"npcs/hollis2.md\"}],\"warnings\":[{\"code\":\"ID_MISMATCH\",\"message\":\"The file name does not match its id (line 3).\",\"path\":\"npcs/hollis2.md\"},{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"npcs/hollis2.md\"}],\"counts\":{\"entities\":10,\"claims\":0,\"events\":3,\"rolls\":0,\"voided\":0,\"rerolls\":0},\"view\":\"gm\"},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    }
+  ],
+  "npcs/hollis-copy.md with id hollis": [
+    {
+      "code": 0,
+      "stdout": "check: 0 error(s), 0 warning(s). entities 5, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stderr": ""
+    },
+    {
+      "code": 0,
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":5,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "code": 2,
+      "stdout": "GM VIEW (spoilers)\ncheck: 1 error(s), 2 warning(s). entities 10, claims 0, events 3, rolls 0, voided 0, rerolls 0\nerror DUPLICATE_ID: Its id is also used by npcs/hollis-copy.md. (npcs/hollis.md)\nwarning ID_MISMATCH: The file name does not match its id (line 3). (npcs/hollis-copy.md)\nwarning HAND_EDIT: Bardo did not write this file. (npcs/hollis-copy.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":3,\"data\":{\"errors\":[{\"code\":\"DUPLICATE_ID\",\"message\":\"Its id is also used by npcs/hollis-copy.md.\",\"path\":\"npcs/hollis.md\"}],\"warnings\":[{\"code\":\"ID_MISMATCH\",\"message\":\"The file name does not match its id (line 3).\",\"path\":\"npcs/hollis-copy.md\"},{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"npcs/hollis-copy.md\"}],\"counts\":{\"entities\":10,\"claims\":0,\"events\":3,\"rolls\":0,\"voided\":0,\"rerolls\":0},\"view\":\"gm\"},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    }
+  ],
+  "characters/lantern-inn.md as a place": [
+    {
+      "code": 2,
+      "stdout": "check: 1 error(s), 1 warning(s). entities 5, claims 0, events 2, rolls 0, voided 0, rerolls 0\nerror ENTITY_FILE_ISSUE: A campaign file has a problem: bardo check --gm names it. (characters/lantern-inn.md)\nwarning HAND_EDIT: Bardo did not write this file. (characters/lantern-inn.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[{\"code\":\"ENTITY_FILE_ISSUE\",\"message\":\"A campaign file has a problem: bardo check --gm names it.\",\"path\":\"characters/lantern-inn.md\"}],\"warnings\":[{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"characters/lantern-inn.md\"}],\"counts\":{\"entities\":5,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    },
+    {
+      "code": 2,
+      "stdout": "GM VIEW (spoilers)\ncheck: 2 error(s), 1 warning(s). entities 10, claims 0, events 3, rolls 0, voided 0, rerolls 0\nerror WRONG_FOLDER: A place belongs in places/. (characters/lantern-inn.md)\nerror DUPLICATE_ID: Its id is also used by characters/lantern-inn.md. (places/lantern-inn.md)\nwarning HAND_EDIT: Bardo did not write this file. (characters/lantern-inn.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":3,\"data\":{\"errors\":[{\"code\":\"WRONG_FOLDER\",\"message\":\"A place belongs in places/.\",\"path\":\"characters/lantern-inn.md\"},{\"code\":\"DUPLICATE_ID\",\"message\":\"Its id is also used by characters/lantern-inn.md.\",\"path\":\"places/lantern-inn.md\"}],\"warnings\":[{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"characters/lantern-inn.md\"}],\"counts\":{\"entities\":10,\"claims\":0,\"events\":3,\"rolls\":0,\"voided\":0,\"rerolls\":0},\"view\":\"gm\"},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    }
+  ],
+  "a readable npcs/wren.md": [
+    {
+      "code": 0,
+      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stderr": ""
+    },
+    {
+      "code": 0,
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "code": 2,
+      "stdout": "GM VIEW (spoilers)\ncheck: 1 error(s), 1 warning(s). entities 10, claims 0, events 3, rolls 0, voided 0, rerolls 0\nerror DUPLICATE_ID: Its id is also used by characters/wren.md. (npcs/wren.md)\nwarning HAND_EDIT: Bardo did not write this file. (npcs/wren.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":3,\"data\":{\"errors\":[{\"code\":\"DUPLICATE_ID\",\"message\":\"Its id is also used by characters/wren.md.\",\"path\":\"npcs/wren.md\"}],\"warnings\":[{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"npcs/wren.md\"}],\"counts\":{\"entities\":10,\"claims\":0,\"events\":3,\"rolls\":0,\"voided\":0,\"rerolls\":0},\"view\":\"gm\"},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    }
+  ],
+  "a broken npcs/wren.md": [
+    {
+      "code": 2,
+      "stdout": "check: 1 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\nerror ENTITY_FILE_ISSUE: A campaign file has a problem: bardo check --gm names it. (npcs/wren.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[{\"code\":\"ENTITY_FILE_ISSUE\",\"message\":\"A campaign file has a problem: bardo check --gm names it.\",\"path\":\"npcs/wren.md\"}],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    },
+    {
+      "code": 2,
+      "stdout": "GM VIEW (spoilers)\ncheck: 1 error(s), 1 warning(s). entities 10, claims 0, events 3, rolls 0, voided 0, rerolls 0\nerror BAD_FILE: Values must be \"text in quotes\", a number, true or false. (line 4) [BAD_VALUE] (npcs/wren.md)\nwarning HAND_EDIT: Bardo did not write this file. (npcs/wren.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":3,\"data\":{\"errors\":[{\"code\":\"BAD_FILE\",\"message\":\"Values must be \\\"text in quotes\\\", a number, true or false. (line 4) [BAD_VALUE]\",\"path\":\"npcs/wren.md\"}],\"warnings\":[{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"npcs/wren.md\"}],\"counts\":{\"entities\":10,\"claims\":0,\"events\":3,\"rolls\":0,\"voided\":0,\"rerolls\":0},\"view\":\"gm\"},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    }
+  ],
+  "two broken copies of zed": [
+    {
+      "code": 0,
+      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stderr": ""
+    },
+    {
+      "code": 0,
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "code": 2,
+      "stdout": "GM VIEW (spoilers)\ncheck: 2 error(s), 2 warning(s). entities 10, claims 0, events 3, rolls 0, voided 0, rerolls 0\nerror BAD_FILE: Values must be \"text in quotes\", a number, true or false. (line 4) [BAD_VALUE] (npcs/zed.md)\nerror BAD_FILE: Values must be \"text in quotes\", a number, true or false. (line 4) [BAD_VALUE] (places/zed.md)\nwarning HAND_EDIT: Bardo did not write this file. (npcs/zed.md)\nwarning HAND_EDIT: Bardo did not write this file. (places/zed.md)\n",
+      "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
+    },
+    {
+      "code": 2,
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":3,\"data\":{\"errors\":[{\"code\":\"BAD_FILE\",\"message\":\"Values must be \\\"text in quotes\\\", a number, true or false. (line 4) [BAD_VALUE]\",\"path\":\"npcs/zed.md\"},{\"code\":\"BAD_FILE\",\"message\":\"Values must be \\\"text in quotes\\\", a number, true or false. (line 4) [BAD_VALUE]\",\"path\":\"places/zed.md\"}],\"warnings\":[{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"npcs/zed.md\"},{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"places/zed.md\"}],\"counts\":{\"entities\":10,\"claims\":0,\"events\":3,\"rolls\":0,\"voided\":0,\"rerolls\":0},\"view\":\"gm\"},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stderr": ""
+    }
+  ]
+}
