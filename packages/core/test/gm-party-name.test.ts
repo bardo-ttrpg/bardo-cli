@@ -92,7 +92,7 @@ describe("Lens.partyName (issue #52)", () => {
   });
   it("writes it in one form beside the name", () => {
     expect(withShownAs("Sister Ide", "a hooded pilgrim")).toBe(
-      "Sister Ide (to the party: a hooded pilgrim)",
+      "a hooded pilgrim (GM only, real name: Sister Ide)",
     );
     expect(withShownAs("Hollis", undefined)).toBe("Hollis");
   });
