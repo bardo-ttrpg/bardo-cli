@@ -51,12 +51,16 @@ export function veil<P>(
   unmet: ReadonlySet<string>,
   /** Refusals that say it too, for a command whose own `USAGE` is one. */
   also: readonly ErrorCode[] = [],
+  /** Only these refusals are decided again: a command with its own reading of the others. */
+  only?: readonly ErrorCode[],
 ): P | Refusal {
   const first = decide(entities);
   if (
     !isRefusal(first) ||
     unmet.size === 0 ||
-    (!KIND_OR_PLACE.has(first.code) && !also.includes(first.code))
+    (only
+      ? !only.includes(first.code)
+      : !KIND_OR_PLACE.has(first.code) && !also.includes(first.code))
   )
     return first;
   const without = decide(

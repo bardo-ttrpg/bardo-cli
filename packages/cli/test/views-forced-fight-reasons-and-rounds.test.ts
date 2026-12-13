@@ -613,6 +613,24 @@ describe("--target on a plain roll follows a check's reach rule", () => {
     expect(r.error.code).toBe("NOT_TOGETHER");
     expect(r.error.hint).toMatch(/--force --reason/);
     expect(await text(dir, "history", "--gm", "-n", "300")).toBe(before);
+    // an NPC the party has met, far off, is read as it is in the party's own reply
+    await ok(
+      dir,
+      "move",
+      "hollis",
+      "--to",
+      "old-mill",
+      "--force",
+      "--reason",
+      "q",
+    );
+    const known = await refused(
+      dir,
+      ...["roll", "1d20", "--who", "hollis", "--target", "wren"],
+      ...["--reason", "does the curse find Wren"],
+    );
+    expect(known.error.code).toBe("NOT_TOGETHER");
+    expect(known.error.hint).toMatch(/--force --reason/);
     const f = await refused(
       dir,
       "roll",

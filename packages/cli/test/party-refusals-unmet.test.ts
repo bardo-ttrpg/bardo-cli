@@ -133,6 +133,8 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "discover @",
     "discover square --by @",
     "clue found CLUE --by @",
+    "move wren --to @",
+    "travel wren --to @",
   ],
   vault: [
     "counter @ hp +1",
@@ -150,6 +152,7 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "record x --at @ --who nonesuch2",
     "record x --who nonesuch2 --at @",
   ],
+  "old-mill": ["discover @", "move wren --to nonesuch2"],
   cabal: [
     "faction join @ wren",
     "faction leave @ wren",
@@ -183,11 +186,11 @@ describe("an id of a hidden thing is refused as an id that names nothing, and no
         `${hidden}: the party's reply to ${lines.length} commands is a miss's`,
         async () => {
           for (const line of lines) {
+            const before = files(dir());
             const m = await reply(
               dir(),
               line.replace("CLUE", clue).replace("@", MISS).split(" "),
             );
-            const before = files(dir());
             const h = await reply(
               dir(),
               line.replace("CLUE", clue).replace("@", hidden).split(" "),
@@ -228,6 +231,43 @@ describe("an id of a hidden thing is refused as an id that names nothing, and no
         "UNKNOWN_FACTION",
       );
       expect(await code("faction", "join", "cabal", "wren", "--gm")).toBe("ok");
+    },
+    120_000 * SLOW,
+  );
+
+  it(
+    "a clue found by an NPC the party has not met names the finder as the party sees them",
+    async () => {
+      const dir = await campaign(false);
+      const id = (
+        (await bardoIn(dir, "clue", "list", "--gm", "--json"))
+          .json as unknown as {
+          data: { clueList: { clueId: string }[] };
+        }
+      ).data.clueList[0]?.clueId;
+      const r = await bardoIn(
+        dir,
+        ...["clue", "found", String(id), "--by", "hooded-pilgrim"],
+      );
+      const j = await bardoIn(
+        dir,
+        ...["clue", "found", String(id), "--by", "hooded-pilgrim", "--json"],
+      );
+      for (const out of [r.stdout, j.stdout, j.stderr, r.stderr])
+        expect(out).not.toContain("hooded-pilgrim");
+      expect(r.stdout).toContain("a hooded pilgrim");
+      expect(j.json?.data).toMatchObject({ clueFinder: "a hooded pilgrim" });
+    },
+    120_000 * SLOW,
+  );
+
+  it(
+    "a bare discover of a secret place is the find itself and succeeds, naming the place",
+    async () => {
+      const dir = await campaign(false);
+      const r = await bardoIn(dir, "discover", "vault");
+      expect(r.code).toBe(0);
+      expect(r.stdout).toContain("The party found the secret place Vault.");
     },
     120_000 * SLOW,
   );
