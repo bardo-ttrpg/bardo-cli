@@ -371,6 +371,11 @@ describe("party views read past a GM-only file that cannot be read", () => {
           ["places/zed.md", BROKEN("place", "zed")],
         ],
       };
+      const NO_TRACE: ReadonlySet<string> = new Set([
+        "npcs/hollis-copy.md with id hollis",
+        "characters/lantern-inn.md as a place",
+        "a broken npcs/wren.md",
+      ]);
       // what the build before this change gives for each campaign (party check, then --gm, text then --json)
       const PINS: Record<string, unknown> = JSON.parse(
         readFileSync(
@@ -391,7 +396,19 @@ describe("party views read past a GM-only file that cannot be read", () => {
               await once(dir, ...args),
               await once(dir, "--json", ...args),
             );
-          expect(got).toEqual(PINS[name]);
+          const pinned = PINS[name] as unknown[];
+          if (!NO_TRACE.has(name)) return expect(got).toEqual(pinned);
+          // the party's check leaves no trace of a GM-only file that shares an id with another
+          // (entity-copies-twin.test.ts): it is the check of the campaign without the file
+          const absent = campaign(null);
+          const party = [];
+          for (const args of [["check"]])
+            party.push(
+              await once(absent, ...args),
+              await once(absent, "--json", ...args),
+            );
+          expect(got.slice(0, 2)).toEqual(party);
+          expect(got.slice(2)).toEqual(pinned.slice(2));
         });
     });
 
