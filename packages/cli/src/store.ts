@@ -93,6 +93,7 @@ import {
   skippedProtection,
   specWrites,
   stateObject,
+  strictHeaderId,
   TRACKED_FOLDERS,
   UNDO_KEEP,
   type UndoBlob,
@@ -574,6 +575,21 @@ const WITNESS_ROUNDS = 4;
 
 export type Store = Effect.Success<ReturnType<typeof openStore>>;
 
+/** Whether an unreadable entity file may be read past: by its path and the id its header states, if certain. */
+export type PastTest = (rel: string, id: string | null) => boolean;
+
+const stemOf = (rel: string) => rel.slice(rel.indexOf("/") + 1, -".md".length);
+
+const passes = (
+  skip: PastTest | null,
+  rel: string,
+  text: string | null | undefined,
+): text is string =>
+  typeof text === "string" &&
+  skip !== null &&
+  skippedProtection(text) !== null &&
+  skip(rel, strictHeaderId(text));
+
 export const openStore = (root: string, options: StoreOptions = {}) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -926,11 +942,11 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
      * not see). Set by the command that opens the store, never by default: the test is asked
      * only after a read failed, and not again while it is being worked out.
      */
-    let pastUnreadable: Effect.Effect<(rel: string) => boolean> | null = null;
+    let pastUnreadable: Effect.Effect<PastTest> | null = null;
     let resolving = false;
     const pastUnreadableTest = Effect.suspend(() => {
       if (pastUnreadable === null || resolving)
-        return Effect.succeed<((rel: string) => boolean) | null>(null);
+        return Effect.succeed<PastTest | null>(null);
       resolving = true;
       return pastUnreadable.pipe(
         Effect.ensuring(
@@ -956,6 +972,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       readonly skipped: readonly {
         readonly path: string;
         readonly text: string;
+        readonly error: unknown;
       }[];
     }
     const loadEntities = (opts: {
@@ -984,11 +1001,15 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         for (const es of shards.values())
           for (const e of es ?? []) indexed.set(e.path, e);
         const nowMs = Date.now();
-        const readAll = (skip: ((rel: string) => boolean) | null) => {
+        const readAll = (skip: PastTest | null) => {
           const map = new Map<string, Entity>();
           const paths = new Set<string>();
           const entries = new Map<string, IndexEntry>();
-          const skipped: { path: string; text: string }[] = [];
+          const skipped: {
+            path: string;
+            text: string;
+            error: unknown;
+          }[] = [];
           const add = (rel: string, folder: string, entity: Entity | null) => {
             if (!entity) return;
             const dup = map.get(entity.header.id);
@@ -1065,12 +1086,8 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
                   // tolerant (an overlay): a file Bardo cannot read or parse is no entity
                   if (overlay) continue;
                   const seen = texts.get(rel);
-                  if (
-                    skip?.(rel) &&
-                    typeof seen === "string" &&
-                    skippedProtection(seen) !== null
-                  ) {
-                    skipped.push({ path: rel, text: seen });
+                  if (passes(skip, rel, seen)) {
+                    skipped.push({ path: rel, text: seen, error: e });
                     continue;
                   }
                   throw e;
@@ -1097,6 +1114,18 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             }
           };
           pass();
+          // a skipped file is passed over only while no other file claims its id or its stem
+          for (const s of skipped) {
+            const keys = new Set([stemOf(s.path), strictHeaderId(s.text)]);
+            if (
+              [...keys].some((k) => k !== null && map.has(k)) ||
+              skipped.some(
+                (o) =>
+                  o !== s && keys.has(strictHeaderId(o.text) ?? stemOf(o.path)),
+              )
+            )
+              throw s.error;
+          }
           return { map, paths, entries, shards, skipped };
         };
         const first = yield* Effect.result(
@@ -1167,9 +1196,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
               (e) =>
                 Effect.flatMap(pastUnreadableTest, (skip) => {
                   const seen = reads.get(rel);
-                  return skip?.(rel) &&
-                    typeof seen === "string" &&
-                    skippedProtection(seen) !== null
+                  return passes(skip, rel, seen)
                     ? Effect.succeed(null)
                     : Effect.fail(e);
                 }),
@@ -2500,7 +2527,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       config,
       entities,
       entity,
-      pastUnreadableBy: (test: Effect.Effect<(rel: string) => boolean>) => {
+      pastUnreadableBy: (test: Effect.Effect<PastTest>) => {
         pastUnreadable = test;
       },
       knowledge,

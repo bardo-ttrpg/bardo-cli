@@ -235,6 +235,7 @@ setInterval(() => undefined, 1000);
       args: ["init", "--name", "T"],
     });
     expect(made.isError, made.text).toBe(false);
+    // the broken secret line keeps the file on the refusal path: what it hides is not known
     writeFileSync(
       join(root, "torn", "npcs", "mara.md"),
       "---\nbardo: npc\nid: mara\nname: [\nsecret:\n  token: [x\n---\n",

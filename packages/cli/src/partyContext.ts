@@ -1,11 +1,14 @@
 import {
   defaultEngine,
   eventContext,
+  isEntityPath,
   knownSets,
   namedInLog,
   parseEngine,
+  parseEntityFile,
   sightLogOf,
   standingAt,
+  strictHeaderId,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { calendarOf } from "./calendar.ts";
@@ -147,5 +150,38 @@ export const partyContext = (store: Store) =>
 export const hiddenUnread = (store: Store) =>
   Effect.map(Effect.result(partyContext(store)), (r) => {
     const ctx = r._tag === "Success" ? r.success : NO_PARTY;
-    return (rel: string) => ctx.shown !== null && !unreadKnown(rel, ctx);
+    return (rel: string, id: string | null) =>
+      ctx.shown !== null &&
+      !unreadKnown(rel, ctx) &&
+      (id === null || !ctx.named.has(id));
   });
+
+/**
+ * Whether a file that does not read shares an id with another entity file: its header's id or its
+ * name, against the id of every other (a file that does not read stands for its header id, else
+ * its name). Such a duplicate is never read past.
+ */
+export const brokenIdClash = (
+  files: readonly { readonly path: string; readonly text: string }[],
+) => {
+  const stem = (path: string) => path.slice(path.indexOf("/") + 1, -3);
+  const claims = new Map<string, readonly string[]>();
+  const broken: string[] = [];
+  for (const f of files) {
+    if (!isEntityPath(f.path)) continue;
+    try {
+      const { header } = parseEntityFile(f.text);
+      if (header !== null) claims.set(f.path, [header.id]);
+    } catch {
+      broken.push(f.path);
+      claims.set(f.path, [strictHeaderId(f.text) ?? stem(f.path)]);
+    }
+  }
+  return broken.some((path) => {
+    const text = files.find((f) => f.path === path)?.text ?? "";
+    const keys = [stem(path), strictHeaderId(text)];
+    return [...claims].some(
+      ([other, ids]) => other !== path && ids.some((id) => keys.includes(id)),
+    );
+  });
+};

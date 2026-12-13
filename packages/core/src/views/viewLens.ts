@@ -12,9 +12,13 @@ import {
   protectedOf,
   type ViewSpec,
 } from "./lens.ts";
-import { recoverProtected, skippedProtection } from "./recover.ts";
+import {
+  recoverProtected,
+  skippedProtection,
+  strictHeaderId,
+} from "./recover.ts";
 
-export { skippedProtection };
+export { skippedProtection, strictHeaderId };
 
 export interface LensSource {
   readonly config: CampaignConfig;

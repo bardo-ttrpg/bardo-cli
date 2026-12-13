@@ -223,3 +223,24 @@ export function skippedProtection(
     }),
   };
 }
+
+/**
+ * The id a file's header states, when that is certain: one unindented `id:` line in a header that
+ * opens the file, holding a bare id or one in plain quotes. Null for any other file.
+ */
+export function strictHeaderId(text: string): string | null {
+  const normalized = text.replace(/\r\n/g, "\n");
+  if (!normalized.startsWith("---\n")) return null;
+  const ids = new Set<string | null>();
+  for (const raw of normalized.slice(4).split("\n")) {
+    if (raw === "---") break;
+    const m = /^id:(?: (.*))?$/.exec(raw);
+    if (m === null) continue;
+    const value = (m[1] ?? "").trim();
+    const quoted = /^(["'])(.*)\1$/.exec(value);
+    const bare = quoted === null ? value : (quoted[2] ?? "");
+    ids.add(BARE_ID.test(bare) ? bare : null);
+  }
+  const [only] = ids;
+  return ids.size === 1 && only !== undefined ? only : null;
+}

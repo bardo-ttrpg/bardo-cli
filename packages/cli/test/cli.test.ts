@@ -435,6 +435,7 @@ describe("errors and envelopes", () => {
   });
   it("reports a broken file as BAD_FILE (exit 4) and check names it", async () => {
     const dir = campaign();
+    // the broken secret line keeps the file on the refusal path: what it hides is not known
     writeFileSync(
       join(dir, "npcs/hollis.md"),
       "---\nbardo: npc\nid: hollis\nfacts:\n  mood: unquoted\nsecret:\n  token: [x\n---\n",

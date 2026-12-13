@@ -116,7 +116,9 @@ const openCampaign = Effect.gen(function* () {
   const past = emission.pastUnreadable;
   if (past !== "none")
     store.pastUnreadableBy(
-      past === "all" ? Effect.succeed(() => true) : hiddenUnread(store),
+      past === "all"
+        ? Effect.succeed((): boolean => true)
+        : hiddenUnread(store),
     );
   emission.opened(store);
   return store;

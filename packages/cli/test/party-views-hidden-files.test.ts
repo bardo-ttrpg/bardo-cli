@@ -461,6 +461,61 @@ describe("party views read past a GM-only file that cannot be read", () => {
       put(dir, "npcs/ghost-mill.md", "---\nbardo: npc\nid: [x\n---\n");
       expect((await bardoIn(dir, "history")).code).toBe(0);
     });
+
+    describe("a broken file is judged by the id in its header as well as its name", () => {
+      const BROKEN_FACTS = (id: string) =>
+        `---\nbardo: npc\nid: ${id}\nname: "Hollis"\nat: old-mill\nfacts:\n  mood: unquoted\n---\n`;
+      const hollis = () => {
+        const dir = campaign(null);
+        put(dir, "npcs/hollis.md", entity("npc", "hollis", "Hollis"));
+        put(dir, "npcs/hollis2.md", BROKEN_FACTS("hollis"));
+        return dir;
+      };
+
+      for (const args of [["scene"], ["history"], ["brief"]])
+        it(`party ${args.join(" ")} refuses a broken copy of a readable id`, async () => {
+          const r = await once(hollis(), ...args);
+          expect(r.code).not.toBe(0);
+          expect(r.stdout + r.stderr).toContain(UNREADABLE);
+          expect(r.stdout + r.stderr).not.toMatch(/hollis/i);
+        });
+
+      it("party check reports the duplicate with no path, and check --gm names the files", async () => {
+        const dir = hollis();
+        const party = await once(dir, "check");
+        expect(party.code).not.toBe(0);
+        expect(party.stdout).toContain(`DUPLICATE_ID: ${GENERIC}`);
+        expect(party.stdout + party.stderr).not.toMatch(/hollis|\.md/i);
+        const gm = await bardoIn(dir, "check", "--gm");
+        expect(gm.stdout).toContain("npcs/hollis2.md");
+      });
+
+      it("refuses a party-known entity whose file name differs from its id as it does with the file named for it", async () => {
+        const text = "---\nbardo: place\nid: lantern-inn\nname: [Inn\n---\n";
+        const same = campaign(null);
+        rmSync(join(same, "places/lantern-inn.md"));
+        put(same, "places/lantern-inn.md", text);
+        const renamed = campaign(null);
+        rmSync(join(renamed, "places/lantern-inn.md"));
+        put(renamed, "places/lantern-copy.md", text);
+        for (const args of [["scene"], ["history"], ["brief"]]) {
+          const a = await once(same, ...args);
+          expect(a.code, args.join(" ")).not.toBe(0);
+          expect(await once(renamed, ...args), args.join(" ")).toEqual(a);
+        }
+      });
+
+      it("still reads past a GM-only file whose name and id both differ from every other file", async () => {
+        const dir = campaign(null);
+        put(dir, "npcs/ghost-copy.md", BROKEN_FACTS("ghost-mill"));
+        const absent = campaign(null);
+        for (const args of [["history"], ["brief"]]) {
+          const r = await once(dir, ...args);
+          expect(r.code, args.join(" ")).toBe(0);
+          expect(r, args.join(" ")).toEqual(await once(absent, ...args));
+        }
+      });
+    });
   });
 
   it("still refuses when the broken file is one the party may see", async () => {

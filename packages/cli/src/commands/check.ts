@@ -81,6 +81,7 @@ import { sha256Hex } from "../hash.ts";
 import { checkPartyLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import {
+  brokenIdClash,
   NO_PARTY,
   type PartyContext,
   partyContext,
@@ -223,12 +224,13 @@ const campaignReport = (store: Store, gm: boolean) =>
     // whether the party may see the copies or not (the GM's names both files)
     if (
       !gm &&
-      checked.errors.some(
+      (checked.errors.some(
         (e) =>
           e.code === "DUPLICATE_ID" &&
           e.path !== undefined &&
           isEntityPath(e.path),
-      )
+      ) ||
+        brokenIdClash(files))
     )
       return {
         errors: [
