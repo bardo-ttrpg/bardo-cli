@@ -222,6 +222,33 @@ describe("the guide (playtest 2026-11-21)", () => {
   });
 });
 
+describe("the guide's game loop (#206)", () => {
+  it("states the session start as conditions, each with its command", () => {
+    const s = section("The game loop");
+    expect(s).toMatch(/first turn needs three things true/);
+    expect(s).toMatch(
+      /the brief read \(run `bardo brief --gm` and read it silently/,
+    );
+    expect(s).toMatch(/session zero done \(run `bardo setup --all`/);
+    expect(s).toMatch(/the session started \(`bardo session start`\)/);
+  });
+  it("makes recording come before narrating, and the roll before its result", () => {
+    const s = section("The game loop");
+    expect(s).toMatch(/Record every outcome before you narrate it/);
+    expect(s.indexOf("Record every outcome")).toBeGreaterThan(
+      s.indexOf("Roll when the outcome is uncertain"),
+    );
+    expect(s.indexOf("Record every outcome")).toBeLessThan(
+      s.indexOf("Narrate from the results"),
+    );
+  });
+  it("gives no numbered steps", () => {
+    const s = section("The game loop");
+    expect(s).not.toMatch(/^\d\. /m);
+    expect(s).not.toMatch(/Understand the intent|for every turn/);
+  });
+});
+
 describe("the guide", () => {
   it("says what SECRET_STILL_HIDDEN means and that a secret counter stays hidden", () => {
     const s = section("The game loop");
