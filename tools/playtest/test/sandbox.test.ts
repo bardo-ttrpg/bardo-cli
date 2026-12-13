@@ -717,6 +717,8 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
   put(".config/opencode/opencode.json", '{"provider":{"strata":{}}}');
   put(".config/opencode/plugins/p.js", "plugin");
   put(".config/opencode/package.json", "{}");
+  put(".config/opencode/node_modules/pkg", "installed");
+  put(".cache/opencode/bin/tool", "bin");
   put(".local/share/opencode/auth.json", '{"k":1}');
   put(".local/share/opencode/opencode.db", "sessions");
   const e = { PATH: "/usr/bin", HOME: tmpHome };
@@ -736,7 +738,12 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
     const binds = stageState("opencode", e, join(stage, "o"));
     expect(binds.map((b) => b.to)).toEqual(stateDirs("opencode", e));
     expect(list(binds[0]?.from ?? "")).toEqual(["auth.json"]);
-    expect(list(binds[2]?.from ?? "")).toEqual(["opencode.json"]);
+    expect(list(binds[2]?.from ?? "")).toEqual([
+      "node_modules",
+      "node_modules/pkg",
+      "opencode.json",
+      "package.json",
+    ]);
     expect(
       readFileSync(join(binds[2]?.from ?? "", "opencode.json"), "utf8"),
     ).toBe('{"provider":{"strata":{}}}');

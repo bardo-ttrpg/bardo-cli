@@ -11,6 +11,7 @@
 import {
   chmodSync,
   copyFileSync,
+  cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -75,6 +76,8 @@ export interface Bind {
  */
 interface Needs {
   readonly files?: readonly string[];
+  /** Folders copied whole (installed packages and binaries the agent would fetch again). */
+  readonly dirs?: readonly string[];
   readonly drop?: readonly string[];
 }
 
@@ -89,10 +92,20 @@ const NEEDS: Record<RealAgent, readonly Needs[]> = {
     {},
     {},
   ],
+  // OpenCode also needs the packages it installed (config node_modules, the cache's bin): a
+  // start without them fetches them from the network on every turn and a local run times out.
   opencode: [
     { files: ["auth.json", "mcp-auth.json"] },
-    {},
-    { files: ["opencode.json", "opencode.jsonc"] },
+    { dirs: ["bin", "node_modules"] },
+    {
+      files: [
+        "opencode.json",
+        "opencode.jsonc",
+        "package.json",
+        "package-lock.json",
+      ],
+      dirs: ["node_modules"],
+    },
     {},
   ],
 };
@@ -126,6 +139,11 @@ export function stageState(
         try {
           copyFileSync(join(real, f), join(copy, f));
           chmodSync(join(copy, f), 0o600);
+        } catch {}
+      }
+      for (const d of need.dirs ?? []) {
+        try {
+          cpSync(join(real, d), join(copy, d), { recursive: true });
         } catch {}
       }
     } else continue;
