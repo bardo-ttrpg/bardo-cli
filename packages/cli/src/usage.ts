@@ -52,6 +52,7 @@ const expected = (text: string, value: string) =>
 export const usageMessage = (
   errors: readonly CliError.NonShowHelpErrors[],
   takesGmReply = false,
+  commandPath: readonly string[] = [],
 ): string => {
   const flags = errors.filter((e) => e._tag === "UnrecognizedOption");
   const offered = [...new Set(flags.flatMap((e) => e.suggestions))];
@@ -63,10 +64,21 @@ export const usageMessage = (
   const oldGm =
     takesGmReply &&
     flags.some((e) => e.option === "--gm" || e.option.startsWith("--gm="));
+  const oldUndo =
+    commandPath.join(" ") === "bardo undo" &&
+    flags.some(
+      (e) => e.option === "--gm-reply" || e.option.startsWith("--gm-reply="),
+    );
   return stripControl(
-    [...new Set(messages), ...(oldGm ? [GM_REPLY_HINT] : [])].join(" "),
+    [
+      ...new Set(messages),
+      ...(oldGm ? [GM_REPLY_HINT] : []),
+      ...(oldUndo ? [UNDO_GM_HINT] : []),
+    ].join(" "),
   );
 };
+
+export const UNDO_GM_HINT = "undo is a GM command: run bardo undo --gm.";
 
 /**
  * What an old `--gm` on a change with no secret form is told (known issue C): the flag that shows

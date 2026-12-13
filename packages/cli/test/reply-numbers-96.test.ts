@@ -32,20 +32,11 @@ const twins = async (then: (dir: string) => Promise<void> = async () => {}) => {
 
 describe("replies name events by the view's count (issue #96)", () => {
   it(
-    "undo's reply and its line in history and search shift with no hidden event",
+    "undo's line in history and search shifts with no hidden event",
     async () => {
       const [a, b] = await twins();
-      const ua = await bardoIn(a, "undo", "--json");
-      const ub = await bardoIn(b, "undo", "--json");
-      expect(ua.code).toBe(0);
-      const undid = (r: typeof ua) =>
-        (r.json as unknown as { data: { undid: number } }).data.undid;
-      expect(undid(ub)).toBe(undid(ua));
-      expect(undid(ub)).toBe(2);
-      // the whole reply but its revision (a later step of #96) reads alike: no campaign number
-      const data = (r: typeof ua) =>
-        (r.json as unknown as { data: unknown }).data;
-      expect(data(ub)).toEqual(data(ua));
+      expect((await bardoIn(a, "undo", "--gm", "--json")).code).toBe(0);
+      expect((await bardoIn(b, "undo", "--gm", "--json")).code).toBe(0);
       for (const args of [["history"], ["search", "coins"]]) {
         const ra = await bardoIn(a, ...args);
         const rb = await bardoIn(b, ...args);
@@ -57,33 +48,6 @@ describe("replies name events by the view's count (issue #96)", () => {
       // the GM's history keeps the campaign's number
       expect((await bardoIn(b, "history", "--gm")).stdout).toContain(
         "Undid event 3: Pell counts coins.",
-      );
-    },
-    60_000 * SLOW,
-  );
-  it(
-    "undo's text reply is the same in both, and names no hidden event",
-    async () => {
-      const [a, b] = await twins(async (dir) => {
-        await ok(dir, "roll", "1d20", "--gm", "--reason", "x");
-      });
-      const ra = await bardoIn(a, "undo");
-      const rb = await bardoIn(b, "undo");
-      expect(rb.stdout).toEqual(ra.stdout);
-      expect(rb.stdout).toMatch(/^Undid the latest event\.\n$/);
-      expect(rb.stdout).not.toContain("hidden from the party");
-    },
-    60_000 * SLOW,
-  );
-  it(
-    "a seen undo's text reply carries the view's number",
-    async () => {
-      const [a, b] = await twins();
-      const ra = await bardoIn(a, "undo");
-      const rb = await bardoIn(b, "undo");
-      expect(rb.stdout).toEqual(ra.stdout);
-      expect(rb.stdout).toMatch(
-        /^Undid event 2 \(record: Pell counts coins\.\)/,
       );
     },
     60_000 * SLOW,
@@ -131,8 +95,8 @@ describe("replies name events by the view's count (issue #96)", () => {
         for (const f of readdirSync(sessions))
           appendFileSync(join(sessions, f), "\nedited by hand\n");
       });
-      const ra = await bardoIn(a, "undo");
-      const rb = await bardoIn(b, "undo");
+      const ra = await bardoIn(a, "undo", "--gm");
+      const rb = await bardoIn(b, "undo", "--gm");
       expect(ra.code).not.toBe(0);
       expect(rb.stderr).toContain("Changed since the latest event");
       expect(rb.stderr).toEqual(ra.stderr);

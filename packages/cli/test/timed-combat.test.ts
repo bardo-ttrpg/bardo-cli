@@ -58,7 +58,7 @@ describe("a condition with a duration", () => {
     expect(read(dir, "characters/wren.md")).not.toContain("dazed");
     const h = await ok(dir, "history");
     expect(h.stdout).toContain("Wren is no longer dazed");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(read(dir, "characters/wren.md")).toContain("- dazed");
     expect(read(dir, ".bardo/state.json")).toContain('"condition":"dazed"');
   });
@@ -133,7 +133,7 @@ describe("a fight with sides, a round length and a defeat rule", () => {
     const r3 = await ok(dir, "fight", "turn", "--json");
     expect(r3.json?.data).toMatchObject({ round: 3, minutes: 1 });
     // undo of a round takes the clock back too
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(JSON.parse(read(dir, ".bardo/state.json")).fight.carry).toBe(30);
     // the defeat rule, through counter
     const c = await ok(dir, "counter", "hollis", "hp", "-6", "--json");
@@ -147,7 +147,7 @@ describe("a fight with sides, a round length and a defeat rule", () => {
     const f = await ok(dir, "fight");
     expect(f.stdout).toContain("Hollis [out: defeated]");
     expect(f.stdout).toContain("Only party is still standing");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(read(dir, "npcs/hollis.md")).not.toContain("defeated");
     expect((await ok(dir, "fight")).stdout).not.toContain("[out");
   });
@@ -263,7 +263,7 @@ describe("fight settings", () => {
         error: { code: "USAGE" },
       });
     }
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(JSON.parse(read(dir, "bardo.json")).combat).toMatchObject({
       round: "6s",
     });

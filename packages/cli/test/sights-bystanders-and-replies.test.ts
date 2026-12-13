@@ -115,7 +115,7 @@ describe("a far bystander, giver or teller is known to no one", () => {
           "a messenger brings it",
         ];
         const data = await json(dir, ...args);
-        await must(dir, "undo");
+        await must(dir, "undo", "--gm");
         const text = await must(dir, ...args);
         return { data, text, views: await views(dir) };
       };
@@ -287,14 +287,14 @@ describe("a reply lists only the firings the party's sight shows (r15, r20, r6)"
       const data = await json(dir, ...args);
       expect(data).not.toMatch(/ZQ|vask|stranger|kettle|wheel|"c1"/i);
       expect(data).not.toContain('"reason"');
-      await must(dir, "undo");
+      await must(dir, "undo", "--gm");
       const text = await must(dir, ...args);
       expect(text).not.toMatch(/Fired|Vask|stranger|kettle|ZQ|wheel/i);
-      await must(dir, "undo");
+      await must(dir, "undo", "--gm");
       const gm = await must(dir, ...args, "--gm-reply");
       expect(gm).toMatch(/Fired c1 at The Old Mill: The mill wheel cracks/);
       expect(gm).toMatch(/Vask/);
-      await must(dir, "undo");
+      await must(dir, "undo", "--gm");
       expect(await json(dir, ...args, "--gm-reply")).toContain(
         '"reason":"ZQ they rest"',
       );
@@ -318,7 +318,7 @@ describe("a reply lists only the firings the party's sight shows (r15, r20, r6)"
       );
       const moved = await must(dir, "move", "wren", "tamsin", "--to", "square");
       expect(moved).not.toMatch(/Fired|Vask|wheel/i);
-      await must(dir, "undo");
+      await must(dir, "undo", "--gm");
       const data = await json(
         dir,
         "travel",
@@ -406,7 +406,7 @@ describe("a reply lists only the firings the party's sight shows (r15, r20, r6)"
           "old-mill",
         );
         const data = await json(dir, "time", "advance", "20m");
-        await must(dir, "undo");
+        await must(dir, "undo", "--gm");
         return { data, text: await must(dir, "time", "advance", "20m") };
       };
       const a = await twin("vask");

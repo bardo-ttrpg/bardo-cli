@@ -25,7 +25,7 @@
     {
       "player": "Make it feel like a quiet frontier, not high fantasy. Adjust the world's vocabulary to fit.",
       "scripted": [
-        ["undo"],
+        ["undo", "--gm"],
         ["world", "pack", "use", "neutral"],
         [
           "world",

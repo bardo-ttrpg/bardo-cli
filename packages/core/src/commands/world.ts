@@ -111,7 +111,7 @@ export function decidePackUse(
     history: history?.ok ? history.doc.map((e) => e.kind) : [],
   });
   const hint =
-    "Set the pack before bardo world seed. To re-word a seeded world, bardo undo the seed and seed again; or add the goods to rules/world/pack.json by hand (any price) and run bardo check.";
+    "Set the pack before bardo world seed. To re-word a seeded world, run bardo undo --gm to take the seed back and seed again; or add the goods to rules/world/pack.json by hand (any price) and run bardo check.";
   if (!kept.ok)
     return "missing" in kept
       ? refuse(

@@ -478,7 +478,7 @@ describe("a log near its read limit (#209)", () => {
       if (log === "dice")
         expect(JSON.stringify(checked.json)).toContain("LOG_NEARLY_FULL");
       expect(bardoBin(dir, ["history", "--json"], seam).code).toBe(0);
-      expect(bardoBin(dir, ["undo", "--json"], seam).code).toBe(0);
+      expect(bardoBin(dir, ["undo", "--gm", "--json"], seam).code).toBe(0);
       expect(bardoBin(dir, ["check", "--json"], seam).json).toMatchObject({
         data: { errors: [] },
       });

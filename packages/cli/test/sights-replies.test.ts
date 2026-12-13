@@ -40,7 +40,7 @@ describe("move's and travel's replies are the party's sight of them", () => {
       );
       expect(out).toContain("Hollis leaves.");
       expect(out).not.toMatch(/square|Millbrook|errand/i);
-      const json = await bardoIn(dir, "undo");
+      const json = await bardoIn(dir, "undo", "--gm");
       expect(json.code).toBe(0);
       const j = await bardoIn(
         dir,
@@ -130,47 +130,6 @@ describe("move's and travel's replies are the party's sight of them", () => {
 // Found by the noninterference property at 40 runs: a timed condition the party never knew of,
 // on a thing an NPC carried, ends while a party character carries it. Undo of that time advance
 // must not name the thing's file in one twin and not the other.
-describe("undo's restored files are named only for changes the party saw", () => {
-  it(
-    "a condition the party never knew of ends: undo does not name its holder",
-    async () => {
-      const replies: string[] = [];
-      for (const cracked of [false, true]) {
-        const dir = await example();
-        await run(
-          dir,
-          "add",
-          "thing",
-          "Cult Amulet",
-          "--id",
-          "amulet",
-          "--at",
-          "hollis",
-        );
-        if (cracked)
-          await run(
-            dir,
-            "condition",
-            "amulet",
-            "add",
-            "cracked",
-            "--for",
-            "15m",
-          );
-        await run(dir, "give", "amulet", "--to", "wren");
-        await run(dir, "time", "advance", "15m");
-        const r = await bardoIn(dir, "undo", "--json");
-        expect(r.code).toBe(0);
-        const data = r.json?.data as { files: unknown } | undefined;
-        replies.push(JSON.stringify(data?.files));
-      }
-      expect(replies[1]).toBe(replies[0]);
-      expect(replies[1]).not.toContain("Amulet");
-    },
-    60_000 * SLOW,
-  );
-});
-
 // Every command's reply is the party's sight of the event it made (docs/perception.md, "Replies"):
 // an event no party member perceived replies with nothing but the clock, not even what the GM
 // typed; --gm-reply replies in full.

@@ -56,7 +56,7 @@ describe("limits are a list", () => {
     expect(list.stdout).toContain("veil 2: torture");
     expect((await bardoIn(dir, "limits", "remove", "1")).code).toBe(0);
     expect((await bardoIn(dir, "limits")).stdout).not.toContain("children");
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect((await bardoIn(dir, "limits")).stdout).toContain(
       "line 1: harm to children",
     );
@@ -202,8 +202,8 @@ describe("the safety stop", () => {
     );
     // the limits, and undo, which rewinds the game and leaves the pause standing
     expect((await bardoIn(dir, "limits", "add", "veil", "x")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
-    const rewind = await bardoIn(dir, "undo");
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
+    const rewind = await bardoIn(dir, "undo", "--gm");
     expect(rewind.stdout).toContain("hp");
     expect(readFileSync(join(dir, "characters/wren.md"), "utf8")).toContain(
       "hp: 8",
@@ -306,7 +306,7 @@ describe("the limits answer joins the list", () => {
       limitsFromAnswer: false,
     });
     // undo takes the answer and its limit back together
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect((await bardoIn(dir, "limits", "--json")).json?.data).toEqual({
       limitList: [],
       limitsFromAnswer: false,
@@ -564,7 +564,7 @@ describe("the limits answer, answered again, and an older campaign's own files",
     expect(
       list.ok && list.limits.map((l) => `${l.kind} ${l.id}: ${l.text}`),
     ).toEqual(["veil 1: torture", "line 2: no spiders"]);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect((await bardoIn(dir, "limits")).stdout).toContain(
       "line 2: no spidrs",
     );

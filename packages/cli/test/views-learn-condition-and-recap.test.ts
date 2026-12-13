@@ -81,7 +81,7 @@ describe("learn --condition refuses, before it writes, a learner past the told l
       expect(told.flatMap((t) => t.learners)).toHaveLength(32);
       await text(dir, "scene");
       await text(dir, "check");
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       await ok(dir, "learn", "w32", "told", "--condition", "wren:dazed");
       // once the told time runs out, a new one has room for them all
       await ok(dir, "time", "advance", "15m");
@@ -266,39 +266,6 @@ describe("a secret quest's events part no roll in a party view", () => {
       expect(plain.codes).toContain("REROLL");
       expect(hidden).toEqual(plain);
     });
-
-  it("the guide counts a secret quest's commands among the hidden events undo names nothing of", async () => {
-    expect(await text(example(), "guide", "--all")).toContain(
-      "of an event the party's view does not show (any `--gm` command, a secret quest's,",
-    );
-  });
-
-  it("undo of a secret quest's event reads as undo of any GM-only event", async () => {
-    const undoAfter = async (args: string[]) => {
-      const dir = example();
-      await ok(dir, ...args);
-      return [
-        norm(await text(dir, "undo")),
-        norm((await bardoIn(dir, "history", "-n", "3")).stdout),
-      ];
-    };
-    const quest = await undoAfter([
-      "quest",
-      "add",
-      "Flood the tunnel",
-      "--kind",
-      "secret",
-      "--goal",
-      "Hollis floods it.",
-    ]);
-    const thread = await undoAfter([
-      "thread",
-      "add",
-      "Hollis floods the tunnel.",
-      "--gm",
-    ]);
-    expect(quest).toEqual(thread);
-  });
 });
 
 /** The example with a check that always dazes its target for 10 minutes. */
@@ -351,7 +318,7 @@ describe("a told end and the truth's own end print one line", () => {
       const mine = await text(dir, "history", "-n", "1", "--as", who);
       expect(mine.match(/Tamsin is no longer dazed/g), who).toHaveLength(1);
     }
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const j = await ok(dir, "time", "advance", "15m");
     expect(
       (j.data.ended as { condition: string }[]).filter(

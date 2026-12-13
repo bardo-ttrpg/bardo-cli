@@ -124,7 +124,7 @@ describe("progress clocks", () => {
       expect((await ok(dir, "clock", "tick", "flood", "-1")).stdout).toBe(
         "The flood: 3/3 to 2/3\n",
       );
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect((await ok(dir, "clock")).stdout).toContain("The flood 3/3 (full)");
       expect(await code(dir, "clock", "add", "X", "13")).toBe("BAD_CLOCK");
       expect(await code(dir, "clock", "add", "X", "1")).toBe("BAD_CLOCK");

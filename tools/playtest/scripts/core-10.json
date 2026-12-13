@@ -111,7 +111,7 @@
         ["record", "The pilgrim lowers her hood a little."],
         ["record", "Ide slips the cellar key into her sleeve.", "--gm"],
         ["record", "Hollis drops a tray of cups."],
-        ["undo"]
+        ["undo", "--gm"]
       ]
     },
     {

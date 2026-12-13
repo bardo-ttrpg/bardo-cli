@@ -133,7 +133,7 @@ describe("xp and advance", () => {
     expect((await bardoIn(dir, "scene", "--as", "wren")).stdout).toContain(
       "Second Wind",
     );
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(readFileSync(join(dir, "characters/wren.md"), "utf8")).toBe(
       readFileSync(join(dir, "characters/wren.md"), "utf8"),
     );

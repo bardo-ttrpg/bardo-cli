@@ -39,7 +39,7 @@ const both = async (args: string[], fails?: string) => {
     }
     expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
     if (!a.includes("--json") && mutating(args))
-      expect((await bardoIn(dir, "undo")).code).toBe(0);
+      expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
   }
 };
 const mutating = (args: string[]) =>

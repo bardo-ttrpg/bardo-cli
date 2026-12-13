@@ -595,7 +595,7 @@ describe("counters and conditions in random play follow the visibility rule", ()
                       `${s.holder}:${s.name}`,
                     ];
                   case "undo":
-                    return ["undo"];
+                    return ["undo", "--gm"];
                 }
               };
 
@@ -836,12 +836,14 @@ describe("counters and conditions in random play follow the visibility rule", ()
                     (s.holder === "vask" || s.holder === "mira"));
                 const all = [
                   ...views,
-                  ...(elsewhere || s.kind === "gm" ? [] : [own]),
+                  ...(elsewhere || s.kind === "gm" || s.kind === "undo"
+                    ? []
+                    : [own]),
                 ].join("\n");
-                // a --gm step's own output is the GM's view
+                // a --gm step's own output, and an undo's, is the GM's view
                 const ownAndAll = [
                   ...views,
-                  ...(s.kind === "gm" ? [] : [own]),
+                  ...(s.kind === "gm" || s.kind === "undo" ? [] : [own]),
                 ].join("\n");
                 // nothing of the NPCs at the old mill, but the step that named them
                 expect(all).not.toMatch(/\bVask\b|\bMira\b/);

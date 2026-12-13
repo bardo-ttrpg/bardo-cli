@@ -72,7 +72,7 @@ describe("item roll", () => {
     expect(
       (await ok(dir, "history", "-n", "3", "--as", "tamsin")).stdout,
     ).toContain("Iron Sword was rolled on Loot");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(existsSync(join(dir, `things/${sword}.md`))).toBe(false);
     expect(dice(dir)).toContain("void");
   });

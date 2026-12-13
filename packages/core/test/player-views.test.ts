@@ -27,12 +27,10 @@ import {
   scheduledView,
   timeAdvanceView,
 } from "../src/commands/time.ts";
-import { restoredFile, undoView } from "../src/commands/undo.ts";
 import { routineView } from "../src/commands/world.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
 import { secretStats } from "../src/fight/status.ts";
-import type { EventLine } from "../src/log/events.ts";
 import type { RollDraft } from "../src/plan.ts";
 import type { EngineState } from "../src/state.ts";
 import { clockView } from "../src/time/clock.ts";
@@ -788,163 +786,6 @@ describe("recordView", () => {
           expect(leaks(recordView({ ...o, place, witnesses }, party))).toEqual(
             [],
           );
-        },
-      ),
-    );
-  });
-});
-
-describe("restoredFile and undoView", () => {
-  const viewing = { lens: party, entities };
-  it("names entity and knowledge files as the view knows them, other files by path", () => {
-    expect(restoredFile("npcs/nobody.md", viewing, null)).toEqual({
-      name: "an entity file",
-    });
-    const hooded = entities.get("hooded");
-    const wren = entities.get("wren");
-    if (!hooded || !wren) throw new Error("fixture");
-    expect(restoredFile(hooded.path, viewing, null)).toEqual({
-      name: "a hooded pilgrim",
-    });
-    expect(restoredFile(wren.path, viewing, null)).toEqual({
-      id: "wren",
-      name: "Wren",
-      path: wren.path,
-    });
-    expect(restoredFile("knowledge/hooded.md", viewing, null)).toEqual({
-      name: "knowledge of a hooded pilgrim",
-    });
-    expect(restoredFile("knowledge/wren.md", viewing, null)).toEqual({
-      name: "knowledge of Wren",
-      id: "wren",
-      path: "knowledge/wren.md",
-    });
-    expect(restoredFile("bardo.json", viewing, null)).toEqual({
-      name: "bardo.json",
-      path: "bardo.json",
-    });
-    expect(restoredFile("bardo.json", null, null)).toEqual({ name: "a file" });
-  });
-  it("names an entity the undo removes from its file before the undo", () => {
-    const prior =
-      '---\nbardo: npc\nid: ghost\nname: "Vesper"\nshown_as: "a pale shape"\nat: inn\n---\n';
-    expect(restoredFile("npcs/ghost.md", viewing, prior)).toEqual({
-      name: "a pale shape",
-    });
-    expect(restoredFile("npcs/ghost.md", viewing, "not a file")).toEqual({
-      name: "an entity file",
-    });
-  });
-  it("hides the summary of an event the view does not show, and names nothing without a view", () => {
-    const o = {
-      undid: 2,
-      command: "record",
-      summary: "[GM] A secret.",
-      files: ["sessions/2026-11-20.md", "knowledge/hooded.md"],
-      voided: [],
-      seq: 3,
-    };
-    const event: EventLine = {
-      v: 1,
-      seq: 2,
-      id: "ev-2",
-      ts: "2026-11-20T00:00:00.000Z",
-      minute: 0,
-      command: "record",
-      summary: "[GM] A secret.",
-      data: { text: "A secret.", gm: true, place: null, witnesses: [] },
-      files: [],
-      rolls: [],
-      undoes: null,
-      undoable: true,
-    };
-    // an event the view does not show, whatever hid it (a record nobody in the party witnessed,
-    // a GM-only one): no command, file or roll, which would tell what it was
-    const unseen = { ...event, data: { ...event.data, gm: false } };
-    const hidden = { hidden: true, command: null, files: [], voided: [] };
-    for (const e of [unseen, event]) {
-      const v = undoView({ ...o, voided: ["r-2"] }, viewing, [e], new Map());
-      expect(v).toMatchObject({ ...hidden, summary: null });
-      expect(
-        undoView({ ...o, voided: ["r-2"] }, null, [e], new Map()),
-      ).toMatchObject(hidden);
-    }
-    // the GM's view names it
-    expect(
-      undoView(o, { lens: gm, entities }, [event], new Map()),
-    ).toMatchObject({
-      command: "record",
-      hidden: false,
-    });
-  });
-  it("names a session journal only when its player part changes: a GM-only fire leaves no trace", () => {
-    const path = "sessions/2026-11-20.md";
-    const head = "# Session 2026-11-20\n";
-    const gmPart = "\n## GM only\n\n- Smugglers raid <!-- ev-2 c1 -->\n";
-    const o = {
-      undid: 2,
-      command: "time",
-      summary: "Time passed: 1h",
-      files: [path],
-      voided: [],
-      seq: 3,
-    };
-    const event: { -readonly [K in keyof EventLine]: EventLine[K] } = {
-      v: 1,
-      seq: 2,
-      id: "ev-2",
-      ts: "2026-11-20T00:00:00.000Z",
-      minute: 0,
-      command: "time",
-      summary: "Time passed: 1h",
-      data: { action: "advance", fired: [] },
-      files: [],
-      rolls: [],
-      undoes: null,
-      undoable: true,
-    };
-    const undo = (before: string | null, now: string, lens = party) =>
-      undoView(
-        { ...o, before: { [path]: before } },
-        { lens, entities },
-        [event],
-        new Map([[path, now]]),
-      ).files.map((f) => f.name);
-    expect(undo(null, `${head}${gmPart}`)).toEqual([]);
-    expect(undo(head, `${head}${gmPart}`)).toEqual([]);
-    expect(undo(null, `${head}${gmPart}`, gm)).toEqual([path]);
-    // a public firing nobody saw is time passing to the party: no file of it
-    expect(
-      undo(head, `${head}\n- A bell rings <!-- ev-2 c2 -->\n${gmPart}`),
-    ).toEqual([]);
-    // one a party character saw fire is theirs
-    event.data = {
-      action: "advance",
-      fired: [
-        {
-          id: "c2",
-          text: "A bell rings",
-          gm: false,
-          due: 0,
-          at: 0,
-          place: null,
-          witnesses: ["wren"],
-        },
-      ],
-    };
-    expect(
-      undo(head, `${head}\n- A bell rings <!-- ev-2 c2 -->\n${gmPart}`),
-    ).toEqual([path]);
-  });
-  it("property: a restored file never names a hidden entity to the party", () => {
-    fc.assert(
-      fc.property(
-        fc.constantFrom(...entities.keys()),
-        fc.constantFrom("knowledge/", "x/", "npcs/", "places/"),
-        (id, folder) => {
-          const e = entities.get(id);
-          const path = folder === "x/" && e ? e.path : `${folder}${id}.md`;
-          expect(leaks(restoredFile(path, viewing, null))).toEqual([]);
         },
       ),
     );

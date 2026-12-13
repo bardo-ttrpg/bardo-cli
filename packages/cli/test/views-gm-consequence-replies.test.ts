@@ -526,7 +526,7 @@ describe("learn --condition reveals a timed condition with its time left (held-p
     const dir = await dazing();
     await gmDaze(dir);
     await ok(dir, "learn", "wren", "told of wren", "--condition", "wren:dazed");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const st = JSON.parse(readFileSync(join(dir, ".bardo/state.json"), "utf8"));
     expect(st.told).toBeUndefined();
   });

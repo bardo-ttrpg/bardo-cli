@@ -243,7 +243,7 @@ describe("rules-10", () => {
         const want = image();
         ok(...step);
         expect(image()).not.toEqual(want);
-        ok("undo");
+        ok("undo", "--gm");
         expect(image()).toEqual(want);
       }
 

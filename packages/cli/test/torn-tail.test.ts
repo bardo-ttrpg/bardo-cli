@@ -72,7 +72,10 @@ describe("a damaged event log is never buried (issue #73)", () => {
     lines[1] = "garbage";
     writeFileSync(log(dir), lines.join("\n"));
     const before = readFileSync(log(dir), "utf8");
-    for (const args of [["record", "Four."], ["undo"]]) {
+    for (const args of [
+      ["record", "Four."],
+      ["undo", "--gm"],
+    ]) {
       const r = await bardoIn(dir, ...args, "--json");
       expect(r.json).toMatchObject({
         ok: false,

@@ -2,12 +2,14 @@ import { MODULES } from "@bardo/core";
 
 /** What --gm means on a command, if it takes one; and whether it takes --gm-reply. */
 export type Flags = {
-  readonly gm: "secret" | "view" | null;
+  readonly gm: "secret" | "view" | "required" | null;
   readonly reply: boolean;
 };
 const SECRET = { gm: "secret", reply: false } as const;
 const SECRET_REPLY = { gm: "secret", reply: true } as const;
 const VIEW = { gm: "view", reply: false } as const;
+/** A GM command: it refuses without --gm, and its reply is the GM view. */
+const GM_ONLY = { gm: "required", reply: false } as const;
 const REPLY = { gm: null, reply: true } as const;
 const NONE = { gm: null, reply: false } as const;
 
@@ -97,7 +99,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   learn: REPLY,
   tell: REPLY,
   distrust: REPLY,
-  undo: REPLY,
+  undo: GM_ONLY,
   // the GM's authoring and the campaign's setup: replies echo only what the GM typed
   init: NONE,
   setup: NONE,
