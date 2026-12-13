@@ -435,9 +435,10 @@ describe("errors and envelopes", () => {
   });
   it("reports a broken file as BAD_FILE (exit 4) and check names it", async () => {
     const dir = campaign();
+    // the broken secret line keeps the file on the refusal path: what it hides is not known
     writeFileSync(
       join(dir, "npcs/hollis.md"),
-      "---\nbardo: npc\nid: hollis\nfacts:\n  mood: unquoted\n---\n",
+      "---\nbardo: npc\nid: hollis\nfacts:\n  mood: unquoted\nsecret:\n  token: [x\n---\n",
     );
     const r = await bardoIn(dir, "scene", "--json");
     expect(r.code).toBe(4);
@@ -497,10 +498,9 @@ describe("errors and envelopes", () => {
       2,
       "UNKNOWN_ENTITY",
     ]);
-    expect(await code("roll", "2d6", "--who", "brass-key")).toEqual([
-      2,
-      "NOT_A_CHARACTER",
-    ]);
+    expect(
+      await code("roll", "2d6", "--who", "brass-key", "--gm-reply"),
+    ).toEqual([2, "NOT_A_CHARACTER"]);
     expect(await code("learn", "wren", "--forget", "k_none")).toEqual([
       2,
       "UNKNOWN_CLAIM",

@@ -56,6 +56,7 @@ import {
   opt,
   run,
   sightLogFor,
+  unreadableWarnings,
   viewSpec,
 } from "./shared.ts";
 import { questsOf } from "./storyFiles.ts";
@@ -486,6 +487,7 @@ export const scene = Command.make(
           revision: st.revision,
           warnings: [
             ...(low ? [low] : []),
+            ...(yield* unreadableWarnings(store, lens.kind === "gm")),
             ...w.warnings,
             ...(isRefusal(zero)
               ? [
@@ -509,7 +511,7 @@ export const scene = Command.make(
           ...erased<SceneShown>(shown, (d) => sceneText(d, base, money)),
         } satisfies Success;
       }),
-      { gm: input.gm },
+      { gm: input.gm, pastBroken: true },
     ),
 ).pipe(
   Command.withDescription(

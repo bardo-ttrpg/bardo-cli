@@ -1,7 +1,6 @@
 import { randomInt } from "node:crypto";
 import {
   believedCounter,
-  CALENDAR_PATH,
   type Claim,
   clockLine,
   clockView,
@@ -23,7 +22,6 @@ import {
   type RollDraft,
   type RollLine,
   type RuleLookup,
-  readCalendar,
   readLine,
   rerollOf,
   rulePath,
@@ -42,10 +40,12 @@ import {
 import { Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 import { emission, type Outcome, type Printed, protect } from "../boundary.ts";
+import { calendarOf } from "../calendar.ts";
 import { BardoError, bardoError, errorText, fromRefusal } from "../errors.ts";
 import { readBounded } from "../files.ts";
 import { checkPartyLens, viewLens } from "../lens.ts";
 import { emitFailure, emitSuccess, erased, type Success } from "../output.ts";
+import { hiddenUnread } from "../partyContext.ts";
 import { readSeams } from "../seams.ts";
 import {
   locateCampaign,
@@ -113,6 +113,13 @@ const openCampaign = Effect.gen(function* () {
     process.cwd(),
   );
   const store = yield* openStore(dir, storeOptions());
+  const past = emission.pastUnreadable;
+  if (past !== "none")
+    store.pastUnreadableBy(
+      past === "all"
+        ? Effect.succeed((): boolean => true)
+        : hiddenUnread(store),
+    );
   emission.opened(store);
   return store;
 });
@@ -130,7 +137,11 @@ const asError = (d: unknown) =>
 
 export const run = <R>(
   body: Effect.Effect<Success, BardoError, R>,
-  opts: { readonly gm?: boolean; readonly tolerant?: boolean } = {},
+  opts: {
+    readonly gm?: boolean;
+    readonly tolerant?: boolean;
+    readonly pastBroken?: boolean;
+  } = {},
 ) =>
   Effect.gen(function* () {
     const root = yield* bardo;
@@ -189,14 +200,19 @@ export const lookupRule = (store: Store, id: string) =>
       : ({ text, parse: parseRuleFile(text) } satisfies RuleLookup);
   });
 
-/** The campaign's calendar: its file when the calendar module is on, else Day N, HH:MM. */
-export const calendarOf = (store: Store) =>
+/** The GM's line naming each entity file the view read past because it cannot be read; none for a party view. */
+export const unreadableWarnings = (store: Store, gm: boolean) =>
   Effect.gen(function* () {
-    const config = yield* store.config;
-    return readCalendar(
-      isModuleOn(config, "calendar") ? yield* store.read(CALENDAR_PATH) : null,
-    );
+    if (!gm) return [];
+    const { skipped } = yield* store.entities;
+    return skipped.map(({ path }) => ({
+      code: "BAD_FILE",
+      message: `${path} cannot be read and is left out of this view. Fix it by hand, then run bardo check --gm.`,
+      path,
+    }));
   });
+
+export { calendarOf };
 
 /** Refuses (MODULE_OFF) a command of a module that is off in this campaign. */
 export const requireModule = (store: Store, id: string) =>

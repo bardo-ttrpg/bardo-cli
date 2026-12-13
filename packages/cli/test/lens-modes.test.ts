@@ -24,9 +24,14 @@ const put = (dir: string, rel: string, text: string) => {
 // A knowledge file of a party member that does not parse: the party lens cannot be built.
 const breakKnowledge = (dir: string) =>
   put(dir, "knowledge/wren.md", "---\nbardo: knowledge\nholder: [\n---\n");
-// An entity file that does not parse: no command can load the entities.
+// An entity file that does not parse and whose secret does not read either, so that nothing is
+// known of what it hides: no command can load the entities.
 const breakEntity = (dir: string) =>
-  put(dir, "npcs/broken.md", "---\nbardo: npc\nid: [\n---\n");
+  put(
+    dir,
+    "npcs/broken.md",
+    "---\nbardo: npc\nid: [\nsecret:\n  token: [x\n---\n",
+  );
 
 const json = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args, "--json");

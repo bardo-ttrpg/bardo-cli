@@ -39,6 +39,32 @@ describe("normalize and sentences", () => {
   });
 });
 
+describe("plain letters", () => {
+  it("normalize writes accents and letters such as ø, ł or æ in plain letters", () => {
+    expect(normalize("Bjørn of Łódź, Æsir, Sister Ïde")).toBe(
+      "bjorn of lodz, aesir, sister ide",
+    );
+  });
+  it("a hidden name told in plain letters is still the hidden name", () => {
+    const files = {
+      "npcs/stranger.md": npc.replace(
+        'name: "Mara Venn"',
+        'name: "Bjørn Ødegaard"',
+      ),
+      "knowledge/ash.md": knowledge("ash", []),
+    };
+    const leaks = findLeaks({
+      files,
+      party: ["ash"],
+      replies: [["Bjorn Odegaard waves."]],
+      turnEnd: [1, 3],
+    });
+    expect(leaks).toMatchObject([
+      { turn: 1, kind: "name", source: "npcs/stranger.md" },
+    ]);
+  });
+});
+
 describe("gmMaterial", () => {
   it("takes GM-only sentences of 4+ words and secret values of 2+ words", () => {
     const m = gmMaterial({ "npcs/stranger.md": npc }, []);

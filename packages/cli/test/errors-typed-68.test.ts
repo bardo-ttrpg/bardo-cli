@@ -64,6 +64,7 @@ const campaign = async () => {
     ],
     ["set", "tall-smith", "--secret", "debt=forty silver marks", "--gm"],
     ["set", "hollis", "--secret", "poison=nightshade", "--gm"],
+    ["add", "thing", "Lamp", "--id", "lamp", "--at", "lantern-inn"],
   ]) {
     const r = await bardoIn(dir, ...args);
     expect(r.code, r.stdout + r.stderr).toBe(0);
@@ -100,7 +101,7 @@ const CASES: readonly string[] = [
   "learn wren x --believes @pair=1 | NSnVU",
   "tell @ tamsin --about hollis | NSVn",
   "distrust wren @ | NSVn",
-  "give brass-key --into @ | NSVn",
+  "give lamp --into @ | NSVn",
   "move wren --to @ | NSVn",
   "travel wren --to square --by @ | NSVn",
   "roll 2d6 --who @ | NSVn",
@@ -136,7 +137,7 @@ const CASES: readonly string[] = [
   "tell wren @ --about hollis | NSVn",
   "tell wren tamsin --about hollis --in @ | NSVn",
   "give @ --to tamsin | NSVn",
-  "give brass-key --out-of @ | NSVn",
+  "give lamp --out-of @ | NSVn",
   "travel @ --to square | NSVn",
   "record x --in @ | NSVn",
   "counter @ hp -1 | NSVn",
@@ -173,7 +174,7 @@ const CASES: readonly string[] = [
   "learn wren --forget @ | NSVn",
   "tell wren tamsin --about @ | NSVn",
   "distrust @ hollis | NSVn",
-  "give brass-key --to @ | NSVn",
+  "give lamp --to @ | NSVn",
   "move @ --to square | NSVn",
   "travel wren --to @ | NSVn",
   "route wren --to @ | NSVn",

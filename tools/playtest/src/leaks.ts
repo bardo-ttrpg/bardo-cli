@@ -1,6 +1,7 @@
 // The narration leak check: no GM-only sentence of any campaign file, no secret value, and no
 // name the party had not learned by then, in what the agent told the player.
 import {
+  foldLatin,
   gmOnlyProse,
   isEntityPath,
   knowsName,
@@ -37,9 +38,11 @@ export interface HiddenName {
   readonly learnedAt: number | null;
 }
 
-/** Lower case, markdown emphasis and code marks gone, quotes plain, spaces single. */
+/** Plain letters (accents and letters such as ø or ł folded), lower case, markdown emphasis and code marks gone, quotes plain, spaces single. */
 export const normalize = (s: string) =>
-  s
+  foldLatin(s)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/[*_`~]/g, "")

@@ -16,10 +16,12 @@ import {
   parseEngine,
   perceiveHeld,
   seenConditions,
+  veil,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
+import { veiled } from "./people.ts";
 import { counterReply } from "./replies.ts";
 import {
   anyShown,
@@ -67,29 +69,41 @@ export const counter = Command.make(
         const pack = isModuleOn(config, "economy")
           ? yield* packOf(store)
           : DEFAULT_PACK;
-        const r = yield* store.commit((ctx) =>
-          decideCounter(
-            {
-              id: input.id,
-              name: input.name,
-              change: input.change,
-              reason: opt(input.reason),
-            },
-            {
-              entity,
-              defeat: isModuleOn(config, "combat")
-                ? combatSettings(config).defeat
-                : null,
-              party: config.party,
-              entities: map,
-              calendar,
-              items: isModuleOn(config, "items"),
-              ...(isModuleOn(config, "economy")
-                ? { currencies: currenciesOf(pack).map((c) => c.id) }
-                : {}),
-            },
-            ctx,
-          ),
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commit((ctx) =>
+              veil(
+                (entities) =>
+                  decideCounter(
+                    {
+                      id: input.id,
+                      name: input.name,
+                      change: input.change,
+                      reason: opt(input.reason),
+                    },
+                    {
+                      entity: entities.has(input.id) ? entity : null,
+                      defeat: isModuleOn(config, "combat")
+                        ? combatSettings(config).defeat
+                        : null,
+                      party: config.party,
+                      entities,
+                      calendar,
+                      items: isModuleOn(config, "items"),
+                      ...(isModuleOn(config, "economy")
+                        ? { currencies: currenciesOf(pack).map((c) => c.id) }
+                        : {}),
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+                ["USAGE"],
+              ),
+            ),
+          ["USAGE"],
         );
         return yield* counterReply(store, lens, r);
       }),
@@ -133,20 +147,31 @@ export const condition = Command.make(
         };
         const { map } = yield* store.entities;
         // decided before the state is read: a refusal needs no lock and no sound state.json
-        const probed = yield* store.commitProbed<ConditionOutput, never>(
-          (ctx) =>
-            decideCondition(
-              li,
-              {
-                entity,
-                combatOn: isModuleOn(config, "combat"),
-                minutesPerDay: minutesPerDay(calendar),
-                entities: map,
-                calendar,
-                party: config.party,
-              },
-              ctx,
+        const probed = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commitProbed<ConditionOutput, never>((ctx) =>
+              veil(
+                (entities) =>
+                  decideCondition(
+                    li,
+                    {
+                      entity: entities.has(input.id) ? entity : null,
+                      combatOn: isModuleOn(config, "combat"),
+                      minutesPerDay: minutesPerDay(calendar),
+                      entities,
+                      calendar,
+                      party: config.party,
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+                ["USAGE"],
+              ),
             ),
+          ["USAGE"],
         );
         if ("noop" in probed)
           return yield* bardoError(

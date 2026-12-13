@@ -15,6 +15,19 @@ export const KIND_OR_PLACE: ReadonlySet<ErrorCode> = new Set([
   "NOT_A_PLACE",
   "NOT_A_CHARACTER",
   "BAD_LOCATION",
+  // what it holds, is part of or has found: a purse, a counter, a membership, a hidden way
+  "NOT_HERE",
+  "NOT_ENOUGH_MONEY",
+  "UNKNOWN_COUNTER",
+  "NOT_A_MEMBER",
+  "NOTHING_HIDDEN",
+  "NOT_IN_FIGHT",
+  "ALREADY_IN_FIGHT",
+  "NOT_PLACEABLE",
+  // a miss typed before the hidden id is read: the miss's own refusal names the first one
+  "UNKNOWN_ENTITY",
+  "UNKNOWN_FACTION",
+  "UNKNOWN_TABLE",
   // what else was typed, read once the id is found: a miss is refused before it is read
   "BAD_TEXT",
   "BAD_AMOUNT",
@@ -38,12 +51,16 @@ export function veil<P>(
   unmet: ReadonlySet<string>,
   /** Refusals that say it too, for a command whose own `USAGE` is one. */
   also: readonly ErrorCode[] = [],
+  /** Only these refusals are decided again: a command with its own reading of the others. */
+  only?: readonly ErrorCode[],
 ): P | Refusal {
   const first = decide(entities);
   if (
     !isRefusal(first) ||
     unmet.size === 0 ||
-    (!KIND_OR_PLACE.has(first.code) && !also.includes(first.code))
+    (only
+      ? !only.includes(first.code)
+      : !KIND_OR_PLACE.has(first.code) && !also.includes(first.code))
   )
     return first;
   const without = decide(

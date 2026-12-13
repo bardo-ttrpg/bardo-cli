@@ -9,6 +9,7 @@ import {
   lensFor,
   lensViewers,
   retiredOf,
+  skippedProtections,
   tolerantEntities,
   type ViewSpec,
   viewClaims,
@@ -49,11 +50,13 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
         claims: [],
         retired: [],
       } satisfies LensSource;
-    const { map } = yield* store.entities;
-    const retired =
-      reads === "entities"
+    const { map, skipped } = yield* store.entities;
+    const retired = [
+      ...skippedProtections(skipped),
+      ...(reads === "entities"
         ? []
-        : retiredOf((yield* store.peekLogs).events.lines);
+        : retiredOf((yield* store.peekLogs).events.lines)),
+    ];
     const known = new Map<string, readonly Claim[]>();
     for (const id of lensViewers(spec, config, map))
       known.set(id, (yield* store.knowledge(id)).claims);

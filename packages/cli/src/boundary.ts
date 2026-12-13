@@ -60,6 +60,7 @@ class Emission {
   });
   #gm = false;
   #tolerant = false;
+  #pastBroken = false;
   #store: Store | null = null;
   #recorded: Recorded | null = null;
   readonly #notices: Warning[] = [];
@@ -69,12 +70,19 @@ class Emission {
     this.#invocation = f;
   }
 
-  begin(opts: { gm?: boolean; tolerant?: boolean }) {
+  begin(opts: { gm?: boolean; tolerant?: boolean; pastBroken?: boolean }) {
     this.#gm = opts.gm ?? false;
     this.#tolerant = opts.tolerant ?? false;
+    this.#pastBroken = opts.pastBroken ?? false;
     this.#store = null;
     this.#recorded = null;
     this.#notices.length = 0;
+  }
+
+  /** Which unreadable entity files this command reads past: the GM's own view names them. */
+  get pastUnreadable(): "hidden" | "all" | "none" {
+    if (this.#gm) return this.#pastBroken ? "all" : "none";
+    return this.#tolerant ? "none" : "hidden";
   }
 
   opened(store: Store) {

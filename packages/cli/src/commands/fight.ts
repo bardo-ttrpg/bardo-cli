@@ -29,6 +29,7 @@ import {
   seenOf,
   sidesOf,
   standingAt,
+  veil,
   viewerOfLens,
   voidedRolls,
   type WithSim,
@@ -39,6 +40,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import type { Committed, Store } from "../store.ts";
 import { type FightStatusView, fightLines } from "./fightLines.ts";
+import { veiled } from "./people.ts";
 import {
   beliefsBefore,
   calendarOf,
@@ -205,25 +207,37 @@ const fightStart = Command.make(
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
         const order = opt(input.order);
-        const r = yield* store.commit((ctx) =>
-          decideFightStart(
-            {
-              ids: splitList(input.ids),
-              order: order === null ? null : splitList([order]),
-              initiative: opt(input.initiative),
-              force: input.force,
-              reason: opt(input.reason),
-              sides: input.side,
-            },
-            {
-              config,
-              entities: map,
-              calendar,
-              display: (id) => lens.display(id),
-            },
-            ctx,
-            cryptoRng,
-          ),
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commit((ctx) =>
+              veil(
+                (entities) =>
+                  decideFightStart(
+                    {
+                      ids: splitList(input.ids),
+                      order: order === null ? null : splitList([order]),
+                      initiative: opt(input.initiative),
+                      force: input.force,
+                      reason: opt(input.reason),
+                      sides: input.side,
+                    },
+                    {
+                      config,
+                      entities,
+                      calendar,
+                      display: (id) => lens.display(id),
+                    },
+                    ctx,
+                    cryptoRng,
+                  ),
+                map,
+                unmet,
+                ["USAGE"],
+              ),
+            ),
+          ["USAGE"],
         );
         return yield* fightCommitted(store, lens, r, (v) => [
           `The fight begins.${v.rolls?.length ? ` Initiative: ${v.rolls.map((x) => `${x.who.name} ${x.total}`).join(", ")}.` : ""}`,
@@ -330,23 +344,35 @@ const fightJoin = Command.make(
         const config = yield* store.config;
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
-        const r = yield* store.commit((ctx) =>
-          decideFightJoin(
-            {
-              id: input.id,
-              after: opt(input.after),
-              side: opt(input.side),
-              force: input.force,
-              reason: opt(input.reason),
-            },
-            {
-              config,
-              entities: map,
-              calendar,
-              display: (id) => lens.display(id),
-            },
-            ctx,
-          ),
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commit((ctx) =>
+              veil(
+                (entities) =>
+                  decideFightJoin(
+                    {
+                      id: input.id,
+                      after: opt(input.after),
+                      side: opt(input.side),
+                      force: input.force,
+                      reason: opt(input.reason),
+                    },
+                    {
+                      config,
+                      entities,
+                      calendar,
+                      display: (id) => lens.display(id),
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+                ["USAGE"],
+              ),
+            ),
+          ["USAGE"],
         );
         return yield* fightCommitted(store, lens, r, (v) => [
           `${v.who?.name ?? "Someone"} joins the fight.`,
@@ -376,11 +402,18 @@ const fightLeave = Command.make(
         const config = yield* store.config;
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
-        const r = yield* store.commit((ctx) =>
-          decideFightLeave(
-            { id: input.id, reason: opt(input.reason) },
-            { config, entities: map, calendar },
-            ctx,
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commit((ctx) =>
+            veil(
+              (entities) =>
+                decideFightLeave(
+                  { id: input.id, reason: opt(input.reason) },
+                  { config, entities, calendar },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         return yield* fightCommitted(store, lens, r, (v) => [
