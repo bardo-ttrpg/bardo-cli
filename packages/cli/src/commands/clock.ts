@@ -229,7 +229,13 @@ const tick = Command.make(
         const r = yield* store.commitWitnessed(
           ({ ctx, knowledge, events }) =>
             decideClockTick(
-              { id: input.id, n, reason: opt(input.reason), gm: input.gm },
+              {
+                id: input.id,
+                n,
+                reason: opt(input.reason),
+                gm: input.gm,
+                party: lens.kind !== "gm",
+              },
               { ...world, knowledge, facts: factHistory(events) },
               ctx,
             ),

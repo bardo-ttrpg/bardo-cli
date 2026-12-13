@@ -259,6 +259,8 @@ export function decideClockTick(
     readonly n: number;
     readonly reason: string | null;
     readonly gm: boolean;
+    /** The reply goes to the party: a GM clock's refusals read as an id that names nothing. */
+    readonly party?: boolean;
   },
   world: ClockWorld,
   ctx: CommitContext,
@@ -266,23 +268,30 @@ export function decideClockTick(
   const engine = engineOf(ctx);
   const clocks = engine.clocks ?? [];
   const c = clocks.find((x) => x.id === input.id);
-  if (!c) return refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
+  const miss = () =>
+    refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
+  if (!c) return miss();
+  const veiled = (r: Refusal) => (input.party === true && c.gm ? miss() : r);
   if (
     !Number.isSafeInteger(input.n) ||
     input.n === 0 ||
     Math.abs(input.n) > MAX_SEGMENTS
   )
-    return refuse(
-      "USAGE",
-      "A tick is a whole number of segments, such as 1, 2 or -1.",
+    return veiled(
+      refuse(
+        "USAGE",
+        "A tick is a whole number of segments, such as 1, 2 or -1.",
+      ),
     );
   if (input.reason !== null && !validLine(input.reason, 200))
-    return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
+    return veiled(refuse("BAD_TEXT", badLine("--reason", input.reason, 200)));
   if (input.n > 0 && c.value >= c.segments)
-    return refuse(
-      "CLOCK_FULL",
-      `${c.name} is full (${c.value}/${c.segments}).`,
-      "Tick it back with a negative tick (bardo clock tick <id> -1), or remove it.",
+    return veiled(
+      refuse(
+        "CLOCK_FULL",
+        `${c.name} is full (${c.value}/${c.segments}).`,
+        "Tick it back with a negative tick (bardo clock tick <id> -1), or remove it.",
+      ),
     );
   const after = Math.max(0, Math.min(c.segments, c.value + input.n));
   if (after === c.value)

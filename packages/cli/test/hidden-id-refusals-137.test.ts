@@ -80,6 +80,8 @@ const reply = async (dir: string, args: readonly string[]) => {
   return out.join("\n--json--\n");
 };
 
+const LONG = "y".repeat(600);
+
 /** `@` is the id under test: a hidden one, or one that names nothing. */
 const CASES: Readonly<Record<string, readonly string[]>> = {
   "hooded-pilgrim": [
@@ -100,6 +102,18 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "world routine @ --resume",
     "world routine @ --home square --slot garbage",
     "world routine @ --resume --home square",
+    // a refusal of what else was typed, read once the id is found, is the miss's too
+    "pay wren @ 0 mark",
+    "pay wren @ 1 zzz",
+    `pay @ wren 1 mark --reason ${LONG}`,
+    `tell @ tamsin --about hollis --reason ${LONG}`,
+    `learn @ ${LONG}`,
+    "bond wren @ bogus",
+    "bond @ wren bogus",
+    `bond wren @ friendly --note ${LONG}`,
+    "set @ a=",
+    `set @ k=v --reason ${LONG}`,
+    "give @ --to tamsin --force",
   ],
   vault: [
     "give @ --to tamsin",
@@ -109,6 +123,8 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "pay wren @ 1 mark",
     "pay @ wren 1 mark",
     "equip @ lamp",
+    "pay wren @ 0 mark",
+    "set @ a=",
   ],
   idol: [
     "give @ --to tamsin",
@@ -119,6 +135,9 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "pay @ wren 1 mark",
     "item roll loot --to @",
     "record x --at @",
+    "give @ --to tamsin --force",
+    "pay @ wren 0 mark",
+    "set @ a=",
   ],
   "secret-loot": [
     "table roll @ --who wren --reason x",

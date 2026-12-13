@@ -145,6 +145,28 @@ const FOLD_LOOKALIKES: ReadonlyMap<string, string> = (() => {
   return out;
 })();
 
+/**
+ * Latin letters that NFKD does not take apart, by the plain ASCII a reader writes for them
+ * (`Bjorn` for `Bjørn`, `Lodz` for `Łódź`). Lower case: the fold is blind to case, and `ß`, `ı` and
+ * `œ` read so already through `caseless` or this table. Applied to the hidden name and to the
+ * text alike, as the lookalike lists are.
+ */
+export const LATIN_ASCII: Readonly<Record<string, string>> = {
+  "\u00e6": "ae", // æ
+  "\u00f8": "o", // ø
+  "\u00fe": "th", // þ
+  "\u00f0": "d", // ð
+  "\u0111": "d", // đ
+  "\u0127": "h", // ħ
+  "\u0142": "l", // ł
+  "\u0153": "oe", // œ
+  "\u00df": "ss", // ß
+  "\u0131": "i", // ı
+  "\u014b": "n", // ŋ
+  "\u0167": "t", // ŧ
+  "\u0138": "q", // ĸ
+};
+
 /** What one code unit of a key matches: itself, and a two-way letter that may read as it. */
 const MATCHES: ReadonlyMap<string, string> = (() => {
   const out = new Map<string, string>();
@@ -243,7 +265,7 @@ const readingOf = (cp: string): Reading => {
       continue;
     }
     base = ACCENTED.test(ch);
-    folded += FOLD_LOOKALIKES.get(ch) ?? ch;
+    folded += LATIN_ASCII[ch] ?? FOLD_LOOKALIKES.get(ch) ?? ch;
   }
   // composed again, as the text it is met in is (Hangul jamo, `㈒` read as `(마)`)
   seen = seen.normalize("NFC");

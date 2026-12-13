@@ -261,7 +261,10 @@ export const discover = Command.make(
           by: o.by === null ? null : lens.display(o.by),
           at: lens.display(o.at),
           from: o.from === null ? null : lens.display(o.from),
-          to: lens.display(o.to),
+          // the lens was read before the discovery: those who learned it know the place's name now
+          to: learners.length
+            ? { id: o.to, name: map.get(o.to)?.header.name ?? o.to }
+            : lens.display(o.to),
           foundWay: o.way,
           foundPlace: o.place,
           learnedBy: learners.map((id) => lens.display(id)),
