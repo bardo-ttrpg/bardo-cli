@@ -67,7 +67,13 @@ export function readCalendar(text: string | null): {
 } {
   if (text === null) return { calendar: null, warnings: [], parsed: null };
   const parsed = parseCalendar(text);
-  if (parsed.ok) return { calendar: parsed.calendar, warnings: [], parsed };
+  // a calendar that waits for the player's approval (rules put) reads as none
+  if (parsed.ok)
+    return {
+      calendar: parsed.draft ? null : parsed.calendar,
+      warnings: [],
+      parsed,
+    };
   return {
     calendar: null,
     warnings: [

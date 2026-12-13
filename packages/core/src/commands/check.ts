@@ -44,15 +44,14 @@ import { isModuleOn, unknownModules } from "../modules/enabled.ts";
 import { NEWLY_RESERVED } from "../modules/modules.ts";
 import { type Plan, plan } from "../plan.ts";
 import { seenRerolls } from "../playerView/rerolls.ts";
-import { ACTIVITY_ISSUE_TEXT, parseActivity } from "../rules/activity.ts";
+import { parseActivity } from "../rules/activity.ts";
 import {
-  GROWTH_ISSUE_TEXT,
   parseAdvancement,
   parseCreation,
   ruleKindOf,
 } from "../rules/growth.ts";
 import { parseRuleFile, ruleApproval } from "../rules/rule.ts";
-import { parseSupplies, SUPPLIES_ISSUE_TEXT } from "../rules/supplies.ts";
+import { parseSupplies } from "../rules/supplies.ts";
 import { gmOnlyLines } from "../secrets.ts";
 import type { SeenEvent } from "../sight/sight.ts";
 import { parseQuests, QUESTS_PATH } from "../story/quests.ts";
@@ -113,6 +112,7 @@ import {
   twistTooManyRolls,
 } from "./oracle.ts";
 import { recordedApprovals } from "./rules.ts";
+import { calendarProblem, growthProblem } from "./rulesPut.ts";
 import { crossIssueText } from "./table.ts";
 
 const NEWLY_RESERVED_SET: ReadonlySet<string> = new Set(NEWLY_RESERVED);
@@ -696,12 +696,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
             : kind === "activity"
               ? parseActivity(f.text)
               : parseSupplies(f.text);
-      if (!g.ok)
-        err(
-          "BAD_RULE",
-          `The ${kind} rule does not read: ${GROWTH_ISSUE_TEXT[g.issue] ?? SUPPLIES_ISSUE_TEXT[g.issue] ?? ACTIVITY_ISSUE_TEXT[g.issue] ?? g.issue} [${g.issue}]${g.line ? ` (line ${g.line})` : ""}.`,
-          f.path,
-        );
+      if (!g.ok) err("BAD_RULE", `${growthProblem(kind, g)}.`, f.path);
       else if (g.rule.id !== m[1])
         warn(
           "ID_MISMATCH",
@@ -918,7 +913,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
   if (parsed.calendar && !parsed.calendar.ok)
     err(
       "BAD_CALENDAR",
-      `The calendar does not read (${parsed.calendar.issues.join(", ")}); time shows as Day N, HH:MM until it is fixed.`,
+      `${calendarProblem(parsed.calendar.issues)}; time shows as Day N, HH:MM until it is fixed.`,
       CALENDAR_PATH,
     );
 

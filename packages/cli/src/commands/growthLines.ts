@@ -1,4 +1,9 @@
-import { type CreationRule, parseCreation, ruleKindOf } from "@bardo/core";
+import {
+  type CreationRule,
+  isDraftRule,
+  parseCreation,
+  ruleKindOf,
+} from "@bardo/core";
 import { Effect } from "effect";
 import type { Store } from "../store.ts";
 /** The ids of the campaign's creation rules, for session zero's characters question. */
@@ -13,7 +18,7 @@ export const creationHintOf = (ids: readonly string[]) =>
     ? null
     : `This campaign has a creation rule (${ids.join(", ")}): make each character by it with bardo create <id> "<name>"${ids.length > 1 ? " --by-rule <rule>" : ""}, show the player the rolls, and let them place rolled values where the rule allows.`;
 
-/** The campaign's rules of one growth kind that read, by id. */
+/** The campaign's rules of one growth kind that read, by id: one still a draft (`rules put`) is not the campaign's yet. */
 export const growthRules = <R>(
   store: Store,
   kind: "advancement" | "creation",
@@ -23,7 +28,8 @@ export const growthRules = <R>(
     const out: { id: string; rule: R | null; issue: string | null }[] = [];
     for (const name of yield* store.listMarkdown("rules")) {
       const text = yield* store.read(`rules/${name}`);
-      if (text === null || ruleKindOf(text) !== kind) continue;
+      if (text === null || ruleKindOf(text) !== kind || isDraftRule(text))
+        continue;
       const p = parse(text);
       out.push({
         id: name.slice(0, -".md".length),

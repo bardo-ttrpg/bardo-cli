@@ -17,7 +17,7 @@ import {
   parseActivity,
 } from "../rules/activity.ts";
 import { COST, type Effect, effectText } from "../rules/effects.ts";
-import { GROWTH_ISSUE_TEXT } from "../rules/growth.ts";
+import { GROWTH_ISSUE_TEXT, isDraftRule } from "../rules/growth.ts";
 import { resolveCheck } from "../rules/resolve.ts";
 import type { Rule } from "../rules/rule.ts";
 import type { SimRecord } from "../sim/output.ts";
@@ -113,9 +113,15 @@ export function activityOf(
     return refuse(
       "UNKNOWN_ACTIVITY",
       `No activity has the id “${id}” (no file rules/${id}.md).`,
-      "Write one (bardo: activity, with its check, every, cost and results), then run bardo check --accept.",
+      "Write one with bardo rules put activity (its check, every, cost and results), and have the player approve it.",
     );
   const p = parseActivity(f.text);
+  if (p.ok && isDraftRule(f.text))
+    return refuse(
+      "UNKNOWN_ACTIVITY",
+      `rules/${id}.md waits for the player's approval.`,
+      `Show the player the activity, then bardo rules approve ${id} after a yes.`,
+    );
   if (!p.ok)
     return p.issue === "BAD_KIND"
       ? refuse(
