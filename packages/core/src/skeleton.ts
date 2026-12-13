@@ -36,7 +36,9 @@ export const foldLookalikes = (text: string): string => {
  * letters of "gm only" read as those letters. Only ever used to widen what is hidden.
  */
 export const skeleton = (text: string): string =>
-  foldLookalikes(stripControl(text.normalize("NFKD")).replace(UNSEEN, ""));
+  foldLatin(
+    foldLookalikes(stripControl(text.normalize("NFKD")).replace(UNSEEN, "")),
+  );
 
 /**
  * Latin letters' look-alikes from other scripts (Cyrillic, Greek) that the leak check reads as
@@ -165,6 +167,22 @@ export const LATIN_ASCII: Readonly<Record<string, string>> = {
   "\u014b": "n", // ŋ
   "\u0167": "t", // ŧ
   "\u0138": "q", // ĸ
+};
+
+/** `text` with each letter of LATIN_ASCII written as its plain ASCII spelling, in the letter's case. */
+export const foldLatin = (text: string): string => {
+  let out = "";
+  for (const ch of text) {
+    const low = ch.toLowerCase();
+    const plain = LATIN_ASCII[low];
+    out +=
+      plain === undefined
+        ? ch
+        : ch === low
+          ? plain
+          : `${plain.slice(0, 1).toUpperCase()}${plain.slice(1)}`;
+  }
+  return out;
 };
 
 /** What one code unit of a key matches: itself, and a two-way letter that may read as it. */

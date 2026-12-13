@@ -51,7 +51,6 @@ const CHANGES_WITHOUT_GM = [
   "limits remove",
   "pause",
   "resume",
-  "clock remove",
   "puzzle hint",
   "hide",
   "create",

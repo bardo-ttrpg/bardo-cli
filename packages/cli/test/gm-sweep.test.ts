@@ -511,6 +511,11 @@ const SWEEP: Readonly<Record<string, Case>> = {
     kind: "hidden",
     args: ["clock", "tick", "harvest", "--gm"],
   },
+  "clock remove --gm": {
+    kind: "reply",
+    args: ["clock", "remove", "harvest"],
+    flag: "--gm",
+  },
   "clock tick --gm-reply": {
     kind: "reply",
     args: ["clock", "tick", "harvest", "--reason", "a sickle"],

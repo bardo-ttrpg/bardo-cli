@@ -160,7 +160,9 @@ describe("progress clocks", () => {
         "--quest",
         "q0",
       );
-      await ok(dir, "clock", "tick", "plan");
+      // without --gm a GM clock is an id nothing has, and ticking it changes nothing
+      expect(await code(dir, "clock", "tick", "plan")).toBe("UNKNOWN_CLOCK");
+      await ok(dir, "clock", "tick", "plan", "--gm");
       expect(await views(dir)).toEqual(before);
       const advance = await ok(dir, "time", "advance", "2h");
       expect(advance.stdout).not.toContain("cult");

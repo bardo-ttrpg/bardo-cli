@@ -46,27 +46,72 @@ const reply = async (dir: string, args: readonly string[]) => {
   return out.join("\n--json--\n");
 };
 
-describe("a party clock tick of a GM-only clock", () => {
-  const BAD = ["x", "0", "99", "1 --reason <!--x", "-1 --reason <!--x"];
+describe("a party clock command on a GM-only clock", () => {
+  const TICKS = ["", "1", "-1", "x", "0", "99", "1 --reason <!--x"];
   it(
-    "is refused as an id nothing has, whatever else is wrong with it",
+    "is refused as an id nothing has, and changes nothing",
     async () => {
       const gm = await twin([
         ["clock", "add", "Doom", "2", "--id", "doom", "--gm"],
         ["clock", "tick", "doom", "2", "--gm"],
       ]);
       const none = await twin([]);
-      const ticks = [["clock", "tick", "doom"]].concat(
-        BAD.map((b) => ["clock", "tick", "doom", ...b.split(" ")]),
-      );
-      for (const args of ticks) {
+      const lines = [
+        ...TICKS.map((t) =>
+          ["clock", "tick", "doom", ...t.split(" ")].filter(Boolean),
+        ),
+        ["clock", "remove", "doom"],
+      ];
+      for (const args of lines) {
         const miss = await reply(none.dir, args);
         expect(miss, args.join(" ")).toContain("UNKNOWN_CLOCK");
         expect(await reply(gm.dir, args), args.join(" ")).toBe(miss);
       }
+      const list = await bardoIn(gm.dir, "clock", "--gm");
+      expect(list.stdout).toContain("Doom 2/2");
       const asGm = await bardoIn(gm.dir, "clock", "tick", "doom", "--gm-reply");
       expect(asGm.stderr).toContain("CLOCK_FULL");
-      expect(asGm.stderr).toContain("Doom is full (2/2)");
+      const back = await bardoIn(gm.dir, "clock", "tick", "doom", "-1", "--gm");
+      expect(back.code, back.stderr).toBe(0);
+      const gone = await bardoIn(gm.dir, "clock", "remove", "doom", "--gm");
+      expect(gone.code, gone.stderr).toBe(0);
+      expect(gone.stdout).toContain("Removed clock doom.");
+    },
+    120_000 * SLOW,
+  );
+});
+
+describe("a hidden name's plain ASCII spelling in text the GM wrote", () => {
+  const setup = (name: string, said: string, before = false) => {
+    const npc = [
+      ["add", "npc", name, "--shown-as", "a stranger", "--at", "lantern-inn"],
+    ];
+    const text = [
+      ["thread", "add", `${said} is late`],
+      ["record", `${said} came in`],
+    ];
+    return before ? [...text, ...npc] : [...npc, ...text];
+  };
+  it(
+    "reads as the hidden name in every party view",
+    async () => {
+      for (const before of [false, true]) {
+        const a = await twin(setup("Bjørn", "Bjorn", before));
+        const b = await twin(setup("Quuxal", "Quuxal", before));
+        for (const view of [
+          ["thread"],
+          ["thread", "--all"],
+          ["history"],
+          ["brief"],
+          ["search", "late"],
+          ["search", "came"],
+          ["scene"],
+        ]) {
+          const shown = await reply(a.dir, view);
+          expect(shown, view.join(" ")).toBe(await reply(b.dir, view));
+          expect(shown, view.join(" ")).not.toMatch(/Bjorn|Bjørn/);
+        }
+      }
     },
     120_000 * SLOW,
   );

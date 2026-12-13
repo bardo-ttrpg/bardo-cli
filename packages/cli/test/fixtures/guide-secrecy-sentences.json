@@ -212,7 +212,7 @@
   "A change takes no `--gm`.",
   "`bardo clock add \"<name>\" <segments> [--id <id>] [--quest <q>] [--faction <f>] [--thread <t>] [--every <duration>] [--npc <id> [--toward <place>]] [--gm]`",
   "A progress clock of 2 to 12 segments; `--every` ticks it as time passes (a countdown); `--gm` makes it yours alone.",
-  "`bardo clock tick <id> [<n>] [--reason] [--gm] [--gm-reply]` / `bardo clock remove <id>`",
+  "`bardo clock tick <id> [<n>] [--reason] [--gm] [--gm-reply]` / `bardo clock remove <id> [--gm]`",
   "`bardo clock [--as <character> \\| --gm]` / `bardo clock show <id> [--as <character>] [--gm]`",
   "`bardo give <thing> --to <id> [--count <n>] [--force --reason] [--gm-reply]` / `--into <container>` / `--out-of <container> [--to <id>]`",
   "`bardo equip <character> <thing> [--slot <slot>] [--gm-reply]` / `bardo unequip <character> <thing> [--gm-reply]`",
