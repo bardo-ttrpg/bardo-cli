@@ -259,6 +259,8 @@ export function decideClockTick(
     readonly n: number;
     readonly reason: string | null;
     readonly gm: boolean;
+    /** The reply goes to the party: a GM clock reads as an id that names nothing. */
+    readonly party?: boolean;
   },
   world: ClockWorld,
   ctx: CommitContext,
@@ -266,7 +268,9 @@ export function decideClockTick(
   const engine = engineOf(ctx);
   const clocks = engine.clocks ?? [];
   const c = clocks.find((x) => x.id === input.id);
-  if (!c) return refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
+  const miss = () =>
+    refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
+  if (!c || (input.party === true && c.gm)) return miss();
   if (
     !Number.isSafeInteger(input.n) ||
     input.n === 0 ||
@@ -327,14 +331,15 @@ export function decideClockTick(
 
 /** `bardo clock remove`. */
 export function decideClockRemove(
-  input: { readonly id: string },
+  input: { readonly id: string; readonly party?: boolean },
   _world: ClockWorld,
   ctx: CommitContext,
 ): Plan<ShownClock> | Refusal {
   const engine = engineOf(ctx);
   const clocks = engine.clocks ?? [];
   const c = clocks.find((x) => x.id === input.id);
-  if (!c) return refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
+  if (!c || (input.party === true && c.gm))
+    return refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
   return plan({
     command: "clock",
     summary: `Clock removed: ${c.name}${c.gm ? " [GM]" : ""}`,

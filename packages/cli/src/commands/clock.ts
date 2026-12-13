@@ -229,7 +229,13 @@ const tick = Command.make(
         const r = yield* store.commitWitnessed(
           ({ ctx, knowledge, events }) =>
             decideClockTick(
-              { id: input.id, n, reason: opt(input.reason), gm: input.gm },
+              {
+                id: input.id,
+                n,
+                reason: opt(input.reason),
+                gm: input.gm,
+                party: lens.kind !== "gm",
+              },
               { ...world, knowledge, facts: factHistory(events) },
               ctx,
             ),
@@ -257,42 +263,54 @@ const tick = Command.make(
           data,
           warnings: noop ? r.warnings : r.plan.warnings,
           text: (d) =>
-            d.clockLine === null && out.clock.gm
-              ? // a GM clock is no player view's: the reply echoes only the id typed
-                `Ticked clock ${input.id}.`
-              : d.clockLine === null
-                ? noop
-                  ? "Unchanged: the clock is at its end."
-                  : "Unchanged as far as the party knows. bardo history --gm shows the truth (never to the player)."
-                : `${d.clockLine}${lens.kind === "gm" && out.filled ? "\nThe clock is full." : ""}${input.gm ? "\nNobody saw it (--gm): every view keeps the value it knew." : ""}`,
+            d.clockLine === null
+              ? noop
+                ? "Unchanged: the clock is at its end."
+                : "Unchanged as far as the party knows. bardo history --gm shows the truth (never to the player)."
+              : `${d.clockLine}${lens.kind === "gm" && out.filled ? "\nThe clock is full." : ""}${input.gm ? "\nNobody saw it (--gm): every view keeps the value it knew." : ""}`,
         } satisfies Shown<typeof data>;
       }),
     ),
 ).pipe(
   Command.withDescription(
-    "Tick a progress clock (n may be negative); a full clock refuses",
+    "Tick a progress clock (n may be negative); a full clock refuses; a GM clock needs --gm or --gm-reply",
   ),
 );
 
-const remove = Command.make("remove", { id: idArg }, (input) =>
-  run(
-    Effect.gen(function* () {
-      const store = yield* open;
-      const world = yield* clockWorld(store);
-      const r = yield* store.commit((ctx) =>
-        decideClockRemove({ id: input.id }, world, ctx),
-      );
-      const c = r.plan.output;
-      // a GM clock's name is the GM's: the reply echoes only the id typed
-      return {
-        ...committed(
-          r,
-          c.gm ? `Removed clock ${c.id}.` : `Clock removed: ${c.name}.`,
-        ),
-        data: c.gm ? { clockId: c.id } : { clockId: c.id, clockName: c.name },
-      };
-    }),
-  ),
+const remove = Command.make(
+  "remove",
+  {
+    id: idArg,
+    gm: Flag.Boolean("gm").pipe(
+      Flag.withDescription(
+        "Remove a GM clock (a party reply refuses it as an id nothing has)",
+      ),
+      Flag.withDefault(false),
+    ),
+  },
+  (input) =>
+    run(
+      Effect.gen(function* () {
+        const store = yield* open;
+        const world = yield* clockWorld(store);
+        const r = yield* store.commit((ctx) =>
+          decideClockRemove({ id: input.id, party: !input.gm }, world, ctx),
+        );
+        const c = r.plan.output;
+        // a GM clock's name is the GM's: the reply echoes only the id typed
+        return {
+          ...committed(
+            r,
+            gmMark(
+              input.gm ? "gm" : "party",
+              c.gm ? `Removed clock ${c.id}.` : `Clock removed: ${c.name}.`,
+            ),
+          ),
+          data: c.gm ? { clockId: c.id } : { clockId: c.id, clockName: c.name },
+        };
+      }),
+      { gm: input.gm },
+    ),
 ).pipe(Command.withDescription("Remove a progress clock"));
 
 export const clock = Command.make(
