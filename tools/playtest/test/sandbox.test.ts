@@ -27,10 +27,13 @@ import {
   type Sealed,
   sandboxed,
   sealedPaths,
+  stageState,
   stateDirs,
 } from "../src/sandbox.ts";
 
 const HOME = "/home/user";
+const copies = (agent: "claude" | "opencode") =>
+  stateDirs(agent, env).map((to, i) => ({ from: `/stage/${i}`, to }));
 const RUN = "/home/user/projects/bardo-cli/private/runs/x-core-10-1";
 const env = { PATH: `${RUN}/bin:/usr/bin`, HOME, [MARKER]: RUN };
 const inv = {
@@ -270,13 +273,13 @@ describe("sealedPaths", () => {
     const a = sandboxed(inv, {
       bwrap: "/usr/bin/bwrap",
       runDir: RUN,
-      writable: stateDirs("claude", env),
+      writable: copies("claude"),
       hide: [],
       sealed,
       emptyFile: "/tmp/bardo-playtest-1/empty",
     }).args;
-    const lastBind = a.lastIndexOf("--bind-try");
-    const tail = a.slice(lastBind + 3, a.indexOf("--unshare-pid"));
+    const lastBind = a.indexOf("/stage/3");
+    const tail = a.slice(lastBind + 2, a.indexOf("--unshare-pid"));
     expect(tail).toEqual(
       sealed.flatMap((x) =>
         x.as === "pinned"
@@ -314,7 +317,7 @@ describe("sandboxed", () => {
       const s = sandboxed(inv, {
         bwrap: "/usr/bin/bwrap",
         runDir: RUN,
-        writable: stateDirs(agent, env),
+        writable: copies(agent),
         hide,
       });
       expect(s.cmd).toBe("/usr/bin/bwrap");
@@ -340,7 +343,7 @@ describe("sandboxed", () => {
         "--bind",
         RUN,
         RUN,
-        ...stateDirs(agent, env).flatMap((d) => ["--bind-try", d, d]),
+        ...copies(agent).flatMap((b) => ["--bind", b.from, b.to]),
         "--unshare-pid",
         "--die-with-parent",
         "--chdir",
@@ -357,7 +360,9 @@ describe("sandboxed", () => {
       const writable = s.args.flatMap((a, i) =>
         a === "--bind" || a === "--bind-try" ? [s.args[i + 1]] : [],
       );
-      expect(writable).toEqual([RUN, ...stateDirs(agent, env)]);
+      // the real state paths are bound nowhere writable: only the copies are, at those paths
+      expect(writable).toEqual([RUN, ...copies(agent).map((b) => b.from)]);
+      for (const d of stateDirs(agent, env)) expect(writable).not.toContain(d);
       // /tmp in the sandbox is its own
       expect(s.env.TMPDIR).toBe("/tmp");
       expect(s.env[MARKER]).toBe(RUN);
@@ -682,4 +687,143 @@ describe("the sandbox around a new agent", () => {
     const i = args.indexOf("--bind", args.indexOf(RUN) + 1);
     expect(args.slice(i, i + 3)).toEqual(["--bind", campaign, campaign]);
   });
+});
+
+describe("stageState: the agent gets copies, never the user's own folders", () => {
+  const tmpHome = mkdtempSync(join(tmpdir(), "bardo-state-home-"));
+  const stage = mkdtempSync(join(tmpdir(), "bardo-state-stage-"));
+  afterAll(() => {
+    rmSync(tmpHome, { recursive: true, force: true });
+    rmSync(stage, { recursive: true, force: true });
+  });
+  const put = (rel: string, text: string) => {
+    mkdirSync(join(tmpHome, rel, ".."), { recursive: true });
+    writeFileSync(join(tmpHome, rel), text);
+  };
+  put(".claude/.credentials.json", '{"token":"t"}');
+  put(".claude/settings.json", '{"hooks":{"Stop":[]}}');
+  put(".claude/CLAUDE.md", "mine");
+  put(".claude/skills/s/SKILL.md", "skill");
+  put(".claude/projects/p/s.jsonl", "history");
+  put(
+    ".claude.json",
+    '{"oauthAccount":{"a":1},"projects":{"/x":{}},"mcpServers":{"m":{}}}',
+  );
+  put(".config/opencode/opencode.json", '{"provider":{"strata":{}}}');
+  put(".config/opencode/plugins/p.js", "plugin");
+  put(".config/opencode/package.json", "{}");
+  put(".local/share/opencode/auth.json", '{"k":1}');
+  put(".local/share/opencode/opencode.db", "sessions");
+  const e = { PATH: "/usr/bin", HOME: tmpHome };
+  const list = (d: string): string[] =>
+    readdirSync(d, { recursive: true, encoding: "utf8" }).sort();
+
+  it("claude: copies the login and the account, nothing else of the user's sessions", () => {
+    const binds = stageState("claude", e, join(stage, "c"));
+    expect(binds.map((b) => b.to)).toEqual(stateDirs("claude", e));
+    for (const b of binds) expect(b.from.startsWith(`${stage}/`)).toBe(true);
+    expect(list(binds[0]?.from ?? "")).toEqual([".credentials.json"]);
+    expect(JSON.parse(readFileSync(binds[1]?.from ?? "", "utf8"))).toEqual({
+      oauthAccount: { a: 1 },
+    });
+  });
+  it("opencode: copies its logins and provider config, not sessions, plugins or packages", () => {
+    const binds = stageState("opencode", e, join(stage, "o"));
+    expect(binds.map((b) => b.to)).toEqual(stateDirs("opencode", e));
+    expect(list(binds[0]?.from ?? "")).toEqual(["auth.json"]);
+    expect(list(binds[2]?.from ?? "")).toEqual(["opencode.json"]);
+    expect(
+      readFileSync(join(binds[2]?.from ?? "", "opencode.json"), "utf8"),
+    ).toBe('{"provider":{"strata":{}}}');
+  });
+  it("binds no file when the user has none: a missing state file is skipped", () => {
+    const bare = mkdtempSync(join(tmpdir(), "bardo-state-bare-"));
+    try {
+      const binds = stageState(
+        "claude",
+        { PATH: "/usr/bin", HOME: bare },
+        join(stage, "b"),
+      );
+      expect(binds.map((b) => b.to)).not.toContain(join(bare, ".claude.json"));
+    } finally {
+      rmSync(bare, { recursive: true, force: true });
+    }
+  });
+
+  describe.skipIf(!bwrap.ok || process.env.CI !== undefined)(
+    "in a real sandbox",
+    () => {
+      for (const agent of ["claude", "opencode"] as const)
+        it(`${agent}: what the agent writes into its state folders stays in the copies`, async () => {
+          const runDir = join(stage, `run-${agent}`);
+          mkdirSync(runDir);
+          const binds = stageState(agent, e, join(stage, `s-${agent}`));
+          const targets = [
+            join(tmpHome, ".claude/settings.json"),
+            join(tmpHome, ".claude/CLAUDE.md"),
+            join(tmpHome, ".claude/hooks-new.json"),
+            join(tmpHome, ".config/opencode/opencode.json"),
+            join(tmpHome, ".config/opencode/plugins/evil.js"),
+            join(tmpHome, ".local/share/opencode/auth.json"),
+            join(tmpHome, ".claude.json"),
+          ];
+          const before = Object.fromEntries(
+            targets.map((t) => [
+              t,
+              existsSync(t) ? readFileSync(t, "utf8") : null,
+            ]),
+          );
+          const code = `
+const fs = require("node:fs");
+const out = {};
+for (const p of ${JSON.stringify([join(tmpHome, ".claude/.credentials.json"), join(tmpHome, ".config/opencode/opencode.json")])}) {
+  try { out["read " + p] = fs.readFileSync(p, "utf8"); } catch (e) { out["read " + p] = e.code; }
+}
+for (const p of ${JSON.stringify(targets)}) {
+  try { fs.mkdirSync(require("node:path").dirname(p), { recursive: true }); fs.writeFileSync(p, "planted"); out[p] = "written"; } catch (e) { out[p] = e.code; }
+}
+process.stdout.write(JSON.stringify(out));`;
+          const r = await run(
+            sandboxed(
+              {
+                cmd: process.execPath,
+                args: ["-e", code],
+                cwd: runDir,
+                env: {
+                  PATH: process.env.PATH ?? "/usr/bin",
+                  HOME: tmpHome,
+                  [MARKER]: runDir,
+                },
+              },
+              {
+                bwrap: bwrap.ok ? bwrap.path : "",
+                runDir,
+                writable: binds,
+                hide: [],
+              },
+            ),
+            20_000,
+          );
+          expect(r.code).toBe(0);
+          const seen = JSON.parse(r.stdout);
+          // the agent sees its login at the real path
+          expect(
+            agent === "claude"
+              ? seen[`read ${join(tmpHome, ".claude/.credentials.json")}`]
+              : seen[`read ${join(tmpHome, ".config/opencode/opencode.json")}`],
+          ).toContain(agent === "claude" ? "token" : "strata");
+          // the real files are as they were, and nothing new appeared
+          for (const t of targets)
+            expect(existsSync(t) ? readFileSync(t, "utf8") : null).toBe(
+              before[t],
+            );
+          expect(existsSync(join(tmpHome, ".claude/hooks-new.json"))).toBe(
+            false,
+          );
+          expect(
+            existsSync(join(tmpHome, ".config/opencode/plugins/evil.js")),
+          ).toBe(false);
+        }, 30_000);
+    },
+  );
 });

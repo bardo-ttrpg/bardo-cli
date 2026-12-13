@@ -45,7 +45,7 @@ import {
   hiddenPaths,
   sandboxed,
   sealedPaths,
-  stateDirs,
+  stageState,
 } from "./sandbox.ts";
 import type { Script } from "./script.ts";
 import { callsPath, HARNESS_ENV, logCall } from "./shim.ts";
@@ -253,6 +253,15 @@ export async function playRun(
   const shim = writeShim(p.bin, p.campaign);
   const childEnv = agentEnv(env, p.bin, p.dir);
   const turnTimeout = options.timeoutSec * 1000;
+  // Throwaway copies of the agent's login and config, bound at their real paths; deleted after
+  // the turns, never copied back.
+  const stageRoot = mkdtempSync(join(tmpdir(), "bardo-playtest-state-"));
+  const unstage = () => rmSync(stageRoot, { recursive: true, force: true });
+  process.once("exit", unstage);
+  const state =
+    options.agent === "scripted"
+      ? []
+      : stageState(options.agent, childEnv, stageRoot);
   const bardo = async (args: readonly string[], json = true) => {
     const r = await run(
       {
@@ -397,7 +406,7 @@ export async function playRun(
         {
           bwrap: bwrap.path,
           runDir: p.dir,
-          writable: stateDirs(options.agent, childEnv),
+          writable: state,
           hide: hide(),
           sealed: sealedPaths(options.agent, p.campaign),
           emptyFile: emptyFile(),
@@ -452,6 +461,9 @@ export async function playRun(
     // Without a session to resume, the later turns cannot run.
     if (options.agent !== "scripted" && turn === 1 && sessionId === null) break;
   }
+
+  unstage();
+  process.removeListener("exit", unstage);
 
   // Collect.
   // What Bardo itself printed for the player: the evidence that a leak was Bardo's.

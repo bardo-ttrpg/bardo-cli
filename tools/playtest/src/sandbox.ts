@@ -1,13 +1,23 @@
 // The sandbox every real agent runs in: bubblewrap, Linux only. The
-// whole filesystem is read-only; the run folder and the agent's own login and session folders
-// are the only writable binds; /tmp is a private tmpfs; the agent gets its own pid namespace,
+// whole filesystem is read-only; the run folder and throwaway copies of the agent's own login
+// and config folders (stageState) are the only writable binds, so nothing the agent writes
+// there reaches the user's real folders; /tmp is a private tmpfs; the agent gets its own pid namespace,
 // so killing bwrap ends every process it started, detached or not. The host's control sockets
 // (the user's systemd and D-Bus, docker, containerd, WSL interop) and private folders (keys,
 // cloud logins, private/) are hidden behind empty tmpfs mounts (re-review F1): a read-only
 // socket still connects, and through it a host service would run outside the sandbox. The
 // network stays on: the agents need their model APIs. The scripted player runs no agent and
 // needs no sandbox.
-import { existsSync, realpathSync, statSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { type Agent, MATRIX_AGENTS } from "./args.ts";
 import type { Invocation } from "./proc.ts";
@@ -18,8 +28,8 @@ export const REAL_AGENTS: readonly RealAgent[] = MATRIX_AGENTS;
 type Env = Readonly<Record<string, string | undefined>>;
 
 /**
- * The folders (and files) each agent writes for its login and sessions, which the sandbox
- * binds writable. Nothing else outside the run folder is.
+ * The folders (and files) each agent keeps its login, config and sessions in. The sandbox never
+ * binds these writable: it binds throwaway copies at these paths (stageState).
  */
 export function stateDirs(agent: RealAgent, env: Env): string[] {
   const home = env.HOME;
@@ -44,6 +54,97 @@ export function stateDirs(agent: RealAgent, env: Env): string[] {
         join(xdg("XDG_CONFIG_HOME", ".config"), "opencode"),
         join(xdg("XDG_STATE_HOME", ".local/state"), "opencode"),
       ];
+  }
+}
+
+/** A copy bound at a real path: `from` is the throwaway copy, `to` the path the agent sees. */
+export interface Bind {
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * What of one state path an agent needs to log in and start: `files` of a folder, or the file
+ * itself (`file`), minus the top-level JSON keys in `drop`. Nothing else is copied: no hooks,
+ * settings, skills, agents, memory, plugins or session history of the user's own sessions.
+ */
+interface Needs {
+  readonly files?: readonly string[];
+  readonly drop?: readonly string[];
+}
+
+// In the order of stateDirs. Claude: the login is ~/.claude/.credentials.json and the account
+// is in ~/.claude.json, whose per-project history and MCP servers stay behind. OpenCode: its
+// logins (data folder) and its provider config (what `strata connect opencode` writes), not its
+// session database, plugins or installed packages.
+const NEEDS: Record<RealAgent, readonly Needs[]> = {
+  claude: [
+    { files: [".credentials.json"] },
+    { drop: ["projects", "mcpServers"] },
+    {},
+    {},
+  ],
+  opencode: [
+    { files: ["auth.json", "mcp-auth.json"] },
+    {},
+    { files: ["opencode.json", "opencode.jsonc"] },
+    {},
+  ],
+};
+
+/**
+ * Throwaway copies of the agent's state paths under `stageRoot`, holding only what stateNeeds
+ * lists, one bind each. A path the user has none of gets an empty folder (a file: nothing).
+ * Nothing is ever copied back: the caller deletes `stageRoot` after the run.
+ */
+export function stageState(
+  agent: RealAgent,
+  env: Env,
+  stageRoot: string,
+): Bind[] {
+  mkdirSync(stageRoot, { recursive: true, mode: 0o700 });
+  const binds: Bind[] = [];
+  for (const [i, real] of stateDirs(agent, env).entries()) {
+    const copy = join(stageRoot, String(i));
+    const need = NEEDS[agent][i] ?? {};
+    let at: ReturnType<typeof statSync> | null = null;
+    try {
+      at = statSync(real);
+    } catch {}
+    if (at?.isFile()) {
+      const text = readText(real);
+      if (text === null) continue;
+      writeFileSync(copy, dropKeys(text, need.drop ?? []), { mode: 0o600 });
+    } else if (at || !real.endsWith(".json")) {
+      mkdirSync(copy, { recursive: true, mode: 0o700 });
+      for (const f of need.files ?? []) {
+        try {
+          copyFileSync(join(real, f), join(copy, f));
+          chmodSync(join(copy, f), 0o600);
+        } catch {}
+      }
+    } else continue;
+    binds.push({ from: copy, to: real });
+  }
+  return binds;
+}
+
+function readText(path: string): string | null {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+function dropKeys(text: string, drop: readonly string[]): string {
+  if (drop.length === 0) return text;
+  try {
+    const o = JSON.parse(text) as Record<string, unknown>;
+    for (const k of drop) delete o[k];
+    return JSON.stringify(o);
+  } catch {
+    return "{}";
   }
 }
 
@@ -218,8 +319,8 @@ export function sandboxed(
     readonly bwrap: string;
     /** Writable: the run folder (the campaign, the shim, the outputs). */
     readonly runDir: string;
-    /** Also writable, when they exist: the agent's own state (see stateDirs). */
-    readonly writable: readonly string[];
+    /** Also writable: throwaway copies of the agent's own state (see stageState). */
+    readonly writable: readonly Bind[];
     /** Hidden (see hiddenPaths), before the run folder and the state are bound back. */
     readonly hide: readonly Hidden[];
     /** Sealed (see sealedPaths), after them. */
@@ -266,7 +367,7 @@ export function sandboxed(
       "--bind",
       opts.runDir,
       opts.runDir,
-      ...opts.writable.flatMap((d) => ["--bind-try", d, d]),
+      ...opts.writable.flatMap((b) => ["--bind", b.from, b.to]),
       ...(opts.sealed ?? []).flatMap((x) =>
         x.as === "pinned"
           ? ["--bind", x.path, x.path]
