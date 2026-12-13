@@ -8,6 +8,7 @@ import {
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -202,53 +203,63 @@ describe("party views read past a GM-only file that cannot be read", () => {
       ["record", "Smoke rises."],
     ];
 
-    it("refuses with one message that names no file, whichever folders and whoever may see the copies", async () => {
-      const seen = new Map<string, string>();
-      for (const [a, b] of PAIRS)
-        for (const visible of [false, true]) {
-          const { dir } = pairOf(a, b, visible);
-          for (const args of PARTY_COMMANDS) {
-            const label = `${a}+${b} ${visible ? "visible" : "hidden"} ${args.join(" ")}`;
-            const r = await once(dir, ...args);
-            const plain = await once(dir, ...args);
-            const json = await once(dir, "--json", ...args);
-            expect(r.code, label).not.toBe(0);
-            expect(r.stdout + r.stderr, label).toContain(UNREADABLE);
-            expect(r.stdout + r.stderr, label).not.toMatch(
-              /ghost-mill|lantern-inn\.md|\.md/,
-            );
-            for (const [k, v] of [
-              ["plain", plain],
-              ["json", json],
-            ] as const) {
-              const key = `${args.join(" ")} ${k}`;
-              const text = JSON.stringify(v);
-              seen.set(key, seen.get(key) ?? text);
-              expect(text, label).toBe(seen.get(key));
+    it(
+      "refuses with one message that names no file, whichever folders and whoever may see the copies",
+      async () => {
+        const seen = new Map<string, string>();
+        for (const [a, b] of PAIRS)
+          for (const visible of [false, true]) {
+            const { dir } = pairOf(a, b, visible);
+            for (const args of PARTY_COMMANDS) {
+              const label = `${a}+${b} ${visible ? "visible" : "hidden"} ${args.join(" ")}`;
+              const r = await once(dir, ...args);
+              const plain = await once(dir, ...args);
+              const json = await once(dir, "--json", ...args);
+              expect(r.code, label).not.toBe(0);
+              expect(r.stdout + r.stderr, label).toContain(UNREADABLE);
+              expect(r.stdout + r.stderr, label).not.toMatch(
+                /ghost-mill|lantern-inn\.md|\.md/,
+              );
+              for (const [k, v] of [
+                ["plain", plain],
+                ["json", json],
+              ] as const) {
+                const key = `${args.join(" ")} ${k}`;
+                const text = JSON.stringify(v);
+                seen.set(key, seen.get(key) ?? text);
+                expect(text, label).toBe(seen.get(key));
+              }
             }
           }
-        }
-    }, 600_000);
+      },
+      600_000 * SLOW,
+    );
 
-    it("reports it in party check the same way, with no path, whichever folders and whoever may see the copies", async () => {
-      let first: unknown = null;
-      for (const [a, b] of PAIRS)
-        for (const visible of [false, true]) {
-          const { dir } = pairOf(a, b, visible);
-          const label = `${a}+${b} ${visible ? "visible" : "hidden"}`;
-          const got = {
-            plain: await once(dir, "check"),
-            json: await once(dir, "--json", "check"),
-          };
-          expect(got.plain.code, label).not.toBe(0);
-          expect(got.plain.stdout, label).toContain(`DUPLICATE_ID: ${GENERIC}`);
-          expect(got.plain.stdout + got.json.stdout, label).not.toMatch(
-            /ghost-mill|\.md/,
-          );
-          first ??= got;
-          expect(got, label).toEqual(first);
-        }
-    }, 600_000);
+    it(
+      "reports it in party check the same way, with no path, whichever folders and whoever may see the copies",
+      async () => {
+        let first: unknown = null;
+        for (const [a, b] of PAIRS)
+          for (const visible of [false, true]) {
+            const { dir } = pairOf(a, b, visible);
+            const label = `${a}+${b} ${visible ? "visible" : "hidden"}`;
+            const got = {
+              plain: await once(dir, "check"),
+              json: await once(dir, "--json", "check"),
+            };
+            expect(got.plain.code, label).not.toBe(0);
+            expect(got.plain.stdout, label).toContain(
+              `DUPLICATE_ID: ${GENERIC}`,
+            );
+            expect(got.plain.stdout + got.json.stdout, label).not.toMatch(
+              /ghost-mill|\.md/,
+            );
+            first ??= got;
+            expect(got, label).toEqual(first);
+          }
+      },
+      600_000 * SLOW,
+    );
 
     it("names both files to the GM in check --gm", async () => {
       const { dir, paths } = pairOf("npcs", "things", false);
