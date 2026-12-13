@@ -211,7 +211,7 @@ describe("bardo profile", () => {
       );
       expect(gm.stdout).toContain("The Pale Court's profile: goal changed.");
       // once the party has heard of it, the reply names it as the party knows it
-      await bardoIn(dir, "faction", "join", "pale", "hollis");
+      await bardoIn(dir, "faction", "join", "pale", "hollis", "--gm-reply");
       const known = await bardoIn(dir, "profile", "pale", "--fear", "Light");
       expect(known.stdout).toContain("The Pale Court's profile changed.");
     },

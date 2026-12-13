@@ -10,15 +10,17 @@ import {
   type ThreadView,
   threadList,
   threadView,
+  veil,
   type Warning,
 } from "@bardo/core";
 import { Effect, type Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { type BardoError, bardoError } from "../errors.ts";
-import { lensOf, lensSource } from "../lens.ts";
+import { lensOf, lensSource, viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { clocksSeen, clockText } from "./clockLines.ts";
+import { veiled } from "./people.ts";
 import {
   asFlag,
   gmFlag,
@@ -398,18 +400,42 @@ const clueFound = Command.make(
         const knowledge = map.has(input.by)
           ? yield* store.knowledge(input.by)
           : { path: "", holder: input.by, text: null, claims: [] };
-        const r = yield* store.commitProbed((ctx) =>
-          decideClueFound(
-            { id: input.id, by: input.by, reason: opt(input.reason) },
-            { clues, threads, entities: map, knowledge, party: config.party },
-            ctx,
+        const r = yield* veiled(store, false, (unmet) =>
+          store.commitProbed((ctx) =>
+            veil(
+              (entities) =>
+                decideClueFound(
+                  { id: input.id, by: input.by, reason: opt(input.reason) },
+                  {
+                    clues,
+                    threads,
+                    entities,
+                    knowledge,
+                    party: config.party,
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
-        const o = "noop" in r ? r.output : r.plan.output;
+        // the finder as the party's view names them: a shown-as, never an id it has not met
+        const { lens } = yield* viewLens(
+          store,
+          { kind: "party" },
+          "fail-closed",
+        );
+        const shownBy = lens.display(input.by);
+        const finder = shownBy.id ?? shownBy.name;
+        const o0 = "noop" in r ? r.output : r.plan.output;
+        const o = { ...o0, clueFinder: finder };
         return {
           command: "clue",
           revision: r.seq,
-          warnings: "noop" in r ? [...r.warnings] : [...r.plan.warnings],
+          warnings: ("noop" in r ? [...r.warnings] : [...r.plan.warnings]).map(
+            (w) => ({ ...w, message: w.message.replaceAll(input.by, finder) }),
+          ),
           ...erased(o, (d) =>
             "noop" in r
               ? `Nothing new: ${d.clueFinder} found clue ${d.clueId} already.`

@@ -138,8 +138,14 @@ export const veiled = <A, R>(
           e.code === "TOO_LARGE" ||
           also.includes(e.code)),
       (e) =>
-        Effect.flatMap(unmetOf(store, gm), (unmet) =>
-          unmet.size === 0 ? Effect.fail(e) : attempt(unmet),
+        Effect.flatMap(
+          // a miss needs no view of what is unmet to be refused as it is
+          e.code.startsWith("UNKNOWN_")
+            ? Effect.catch(unmetOf(store, gm), () =>
+                Effect.succeed<ReadonlySet<string>>(new Set()),
+              )
+            : unmetOf(store, gm),
+          (unmet) => (unmet.size === 0 ? Effect.fail(e) : attempt(unmet)),
         ),
     ),
   );
