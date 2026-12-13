@@ -61,12 +61,22 @@ export const growthProblem = (
 export const calendarProblem = (issues: readonly string[]) =>
   `The calendar does not read (${issues.join(", ")})`;
 
+/** Why a file of this kind does not read as the rule bardo check reads, or null when it does. */
+const readProblem = (kind: PutKind, text: string): string | null => {
+  if (kind === "calendar") {
+    const p = parseCalendar(text);
+    return p.ok ? null : calendarProblem(p.issues);
+  }
+  const g = growthParse(kind, text);
+  return g.ok ? null : growthProblem(kind, g);
+};
+
 /** Whether a file of this kind waits for the player's approval: its readers ignore it. */
 export const isDraftFile = (kind: PutKind, text: string) => {
   if (kind !== "calendar")
     return ruleKindOf(text) === kind && isDraftRule(text);
-  const p = parseCalendar(text);
-  return p.ok && p.draft;
+  const lines = text.split(/\r?\n/);
+  return lines[headOf(kind, lines).have]?.trim() === "status: draft";
 };
 
 const eol = (text: string) => (text.includes("\r\n") ? "\r\n" : "\n");
@@ -133,6 +143,8 @@ export interface RulesPutWorld {
   readonly existing: string | null;
   /** The ids of the campaign's other files of this kind (for a kind a campaign keeps one of). */
   readonly others: readonly string[];
+  /** The other file is a draft, which a put of its own id replaces. */
+  readonly draftOthers?: boolean;
 }
 
 export interface RulesPutOutput {
@@ -181,7 +193,9 @@ export function decideRulesPut(
       return refuse(
         "RULE_EXISTS",
         `A campaign has one ${kind} rule, and rules/${world.others.find((o) => o !== id)}.md is one.`,
-        "Ask the player to change or remove it by hand.",
+        world.draftOthers
+          ? "That one is a draft: put it again under its own id to replace it, or take it back with bardo undo --gm."
+          : "Ask the player to change or remove it by hand.",
       );
   }
   if (hasStatus(kind, input.text))
@@ -222,6 +236,13 @@ export function decideRuleFileApprove(
   const path = putPath(kind, id);
   const output: RuleFileApproveOutput = { kind, id, status: "approved", path };
   if (!isDraftFile(kind, text)) return { noop: true, output };
+  const problem = readProblem(kind, text);
+  if (problem !== null)
+    return refuse(
+      "BAD_INPUT",
+      `${path} would not read back: ${problem}.`,
+      "Fix the file, or put the rule again with bardo rules put (a draft is replaced), before approving.",
+    );
   return plan({
     command: "rules",
     summary: `The player approved the ${kind} rule ${id}`,

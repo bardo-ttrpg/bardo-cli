@@ -1,9 +1,15 @@
 // bardo rules put (#240): the rule files a game master used to write by hand (advancement,
 // creation, activity, supplies, the calendar), written as drafts that wait for rules approve.
-import { readFileSync, unlinkSync } from "node:fs";
+import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoIn, cleanup, copyExample, snapshot } from "./helpers.ts";
+import {
+  bardoBin,
+  bardoIn,
+  cleanup,
+  copyExample,
+  snapshot,
+} from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
@@ -222,7 +228,6 @@ describe.each(KINDS)("rules put $kind", (k) => {
     // the same text, put in place by hand: check says the same
     const twin = campaign();
     await k.prepare(twin);
-    const { writeFileSync } = await import("node:fs");
     writeFileSync(join(twin, k.path), k.broken);
     const found = await bardoIn(twin, "check");
     expect(found.stdout).toContain(message.replace(/\.$/, ""));
@@ -370,5 +375,159 @@ describe("rules put, as a whole", () => {
     expect(await code(dir, "rules", "approve", "no-such-rule")).toBe(
       "UNKNOWN_CHECK",
     );
+  });
+});
+
+describe("rules put, the review's cases", () => {
+  it("refuses to approve a draft that no longer reads, and leaves it a draft", async () => {
+    const dir = campaign();
+    unlinkSync(join(dir, "rules/world/calendar.md"));
+    await ok(dir, "rules", "put", "calendar", `--text=${CALENDAR}`);
+    writeFileSync(
+      join(dir, "rules/world/calendar.md"),
+      read(dir, "rules/world/calendar.md").replace("leap: none", "leap: maybe"),
+    );
+    const before = snapshot(dir);
+    const r = await bardoIn(dir, "rules", "approve", "calendar", "--json");
+    expect(r.json?.error).toMatchObject({ code: "BAD_INPUT" });
+    expect(String((r.json?.error as { message: string }).message)).toContain(
+      "would not read back",
+    );
+    expect(snapshot(dir)).toEqual(before);
+    expect(read(dir, "rules/world/calendar.md")).toContain("status: draft");
+  });
+
+  it("names rules put in every no-creation-rule refusal, and says a draft waits", async () => {
+    const dir = campaign();
+    const none = await bardoIn(
+      dir,
+      "create",
+      "ana",
+      "Ana",
+      "--by-rule",
+      "making",
+      "--json",
+    );
+    expect(JSON.stringify(none.json)).toContain("rules put creation");
+    expect(JSON.stringify(none.json)).not.toContain("check --accept");
+    await ok(
+      dir,
+      "rules",
+      "put",
+      "creation",
+      `--text=${CREATION.replace("id: making", "id: growing")}`,
+    );
+    for (const args of [
+      ["create", "ana", "Ana", "--by-rule", "growing"],
+      ["create", "ana", "Ana"],
+    ]) {
+      const r = await bardoIn(dir, ...args, "--json");
+      expect(r.json?.error, args.join(" ")).toMatchObject({
+        code: "NO_CREATION_RULE",
+        message: expect.stringContaining("waits for the player's approval"),
+        hint: expect.stringContaining("rules approve"),
+      });
+    }
+  });
+
+  it("says a hand-written draft waits, in check and in the readers, and approves it on the player's yes", async () => {
+    const dir = campaign();
+    writeFileSync(
+      join(dir, "rules/advancement.md"),
+      ADVANCEMENT.replace("levels:", "status: draft\nlevels:"),
+    );
+    await ok(dir, "check", "--accept");
+    const c = await ok(dir, "check");
+    expect(c.stdout).toMatch(
+      /RULE_PENDING.*rules approve advancement.*rules\/advancement\.md/s,
+    );
+    for (const args of [
+      ["xp", "wren", "12"],
+      ["advance", "wren"],
+    ]) {
+      const r = await bardoIn(dir, ...args, "--json");
+      expect(r.json?.error, args.join(" ")).toMatchObject({
+        code: "NO_ADVANCEMENT_RULE",
+        message: expect.stringContaining("waits for the player's approval"),
+        hint: expect.stringContaining("rules approve"),
+      });
+    }
+    await ok(dir, "rules", "approve", "advancement");
+    await ok(dir, "xp", "wren", "12");
+    expect(await code(dir, "check")).toBeUndefined();
+    expect((await ok(dir, "check")).stdout).not.toContain("RULE_PENDING");
+  });
+
+  it("warns of a calendar draft in check and the clock, and of a drafted activity by its refusal", async () => {
+    const dir = campaign();
+    unlinkSync(join(dir, "rules/world/calendar.md"));
+    await ok(dir, "rules", "put", "calendar", `--text=${CALENDAR}`);
+    const t = await bardoIn(dir, "time", "--json");
+    expect(JSON.stringify(t.json)).toContain("rules approve calendar");
+    expect((await ok(dir, "check")).stdout).toContain("RULE_PENDING");
+    await ok(dir, "module", "on", "downtime");
+    await ok(dir, "rules", "put", "activity", `--text=${ACTIVITY}`);
+    expect(await code(dir, "downtime", "wren", "training", "--for", "7d")).toBe(
+      "UNKNOWN_ACTIVITY",
+    );
+  });
+
+  it("asks for --text= when a bare --text takes the file's --- for a flag", () => {
+    const dir = campaign();
+    const r = bardoBin(
+      dir,
+      ["rules", "put", "advancement", "--text", ADVANCEMENT],
+      {},
+    );
+    expect(r.code).not.toBe(0);
+    expect(r.stderr).toContain("--text=<the whole file>");
+    const help = bardoBin(dir, ["rules", "put", "--help"]);
+    expect(help.stdout).toContain("--text=<the whole file>");
+  });
+
+  it("says a draft is replaced by putting its id again, or undone, and a rule in use is the player's", async () => {
+    const dir = campaign();
+    await ok(dir, "rules", "put", "advancement", `--text=${ADVANCEMENT}`);
+    const other = ADVANCEMENT.replace("id: advancement", "id: other");
+    const r = await put(dir, "advancement", other);
+    const hint = String((r.json?.error as { hint: string }).hint);
+    expect(hint).toContain("put it again");
+    expect(hint).toContain("undo --gm");
+    expect(hint).not.toContain("by hand");
+    await ok(dir, "rules", "approve", "advancement");
+    const used = await put(dir, "advancement", other);
+    expect(String((used.json?.error as { hint: string }).hint)).toContain(
+      "by hand",
+    );
+  });
+
+  it("a draft supplies rule leaves travel's supplies alone in its real output, and an approved one spends them", async () => {
+    const dir = campaign();
+    await KINDS[3]?.prepare(dir);
+    await ok(dir, "rules", "put", "supplies", `--text=${SUPPLIES}`);
+    const draft = await ok(
+      dir,
+      "travel",
+      "wren",
+      "tamsin",
+      "--to",
+      "ford",
+      "--json",
+    );
+    expect(JSON.stringify(draft.json?.data)).not.toContain("supplySpent");
+    expect(read(dir, "things/packs.md")).toContain("rations: 5");
+    await ok(dir, "rules", "approve", "supplies");
+    await ok(dir, "time", "advance", "1d");
+    const real = await ok(
+      dir,
+      "travel",
+      "wren",
+      "tamsin",
+      "--to",
+      "old-mill",
+      "--json",
+    );
+    expect(real.json?.data).toMatchObject({ supplySpent: { supplyDays: 1 } });
+    expect(read(dir, "things/packs.md")).toContain("rations: 4");
   });
 });

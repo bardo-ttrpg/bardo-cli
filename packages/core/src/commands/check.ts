@@ -46,6 +46,7 @@ import { type Plan, plan } from "../plan.ts";
 import { seenRerolls } from "../playerView/rerolls.ts";
 import { parseActivity } from "../rules/activity.ts";
 import {
+  isDraftRule,
   parseAdvancement,
   parseCreation,
   ruleKindOf,
@@ -703,6 +704,12 @@ export function checkCampaign(input: CheckInput): CheckReport {
           `The file name does not match its id${at(f.text, /^id:/)}.`,
           f.path,
         );
+      if (g.ok && isDraftRule(f.text))
+        warn(
+          "RULE_PENDING",
+          `The ${kind} rule waits for the player's approval, so nothing uses it yet. Show it to the player, then run bardo rules approve ${g.rule.id} after a yes.`,
+          f.path,
+        );
       // the stock the supplies are counters of: a thing or a character there is
       if (
         g.ok &&
@@ -914,6 +921,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
     err(
       "BAD_CALENDAR",
       `${calendarProblem(parsed.calendar.issues)}; time shows as Day N, HH:MM until it is fixed.`,
+      CALENDAR_PATH,
+    );
+
+  if (parsed.calendar?.ok && parsed.calendar.draft)
+    warn(
+      "RULE_PENDING",
+      "The calendar waits for the player's approval, so time shows as Day N, HH:MM. Show it to the player, then run bardo rules approve calendar after a yes.",
       CALENDAR_PATH,
     );
 

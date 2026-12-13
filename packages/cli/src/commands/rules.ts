@@ -5,6 +5,7 @@ import {
   decideRulesAdd,
   decideRulesApprove,
   decideRulesPut,
+  isDraftRule,
   isRefusal,
   isValidId,
   PUT_KINDS,
@@ -209,7 +210,7 @@ const rulesPut = Command.make(
     ),
     text: Flag.String("text").pipe(
       Flag.withDescription(
-        "The rule's whole file in its own format (front matter and your own words; for the calendar, its lines and sections)",
+        "The rule's whole file in its own format (front matter and your own words; for the calendar, its lines and sections). Write it --text=<the whole file>, with the equals sign: it starts with ---",
       ),
     ),
   },
@@ -226,11 +227,14 @@ const rulesPut = Command.make(
             ? null
             : putIdOf(known, opt(input.id), input.text);
         const others: string[] = [];
+        let draftOthers = true;
         if (known !== undefined && known !== "calendar")
           for (const name of yield* store.listMarkdown("rules")) {
             const text = yield* store.read(`rules/${name}`);
-            if (text !== null && ruleKindOf(text) === known)
+            if (text !== null && ruleKindOf(text) === known) {
               others.push(name.slice(0, -".md".length));
+              draftOthers &&= isDraftRule(text);
+            }
           }
         const existing =
           known === undefined || id === null || !isValidId(id)
@@ -239,7 +243,7 @@ const rulesPut = Command.make(
         const r = yield* store.commit((ctx) =>
           decideRulesPut(
             { kind, id: opt(input.id), text: input.text },
-            { existing, others },
+            { existing, others, draftOthers },
             ctx,
           ),
         );
@@ -255,7 +259,7 @@ const rulesPut = Command.make(
     ),
 ).pipe(
   Command.withDescription(
-    "Write a rule file (advancement, creation, activity, supplies, calendar) as a draft the player approves",
+    "Write a rule file (advancement, creation, activity, supplies, calendar) as a draft the player approves: bardo rules put <kind> --text=<the whole file>",
   ),
 );
 

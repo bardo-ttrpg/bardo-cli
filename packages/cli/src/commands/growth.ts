@@ -10,6 +10,7 @@ import {
   isModuleOn,
   type Lens,
   type MadeStat,
+  NO_CREATION_RULE_HINT,
   PARTY_VIEWER,
   parseAdvancement,
   parseCreation,
@@ -21,7 +22,7 @@ import { Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import type { Store } from "../store.ts";
-import { growthRules } from "./growthLines.ts";
+import { draftRuleIds, growthRules, waitingFor } from "./growthLines.ts";
 import { veiled } from "./people.ts";
 import { counterReply, unchangedForParty } from "./replies.ts";
 import { unseatedLines } from "./sessionLines.ts";
@@ -51,7 +52,12 @@ const advancementRule = (store: Store) =>
       parseAdvancement,
     );
     const first = all[0];
-    if (first === undefined) return null;
+    if (first === undefined) {
+      const [draft] = yield* draftRuleIds(store, "advancement");
+      if (draft === undefined) return null;
+      const [message, hint] = waitingFor(draft);
+      return yield* bardoError("NO_ADVANCEMENT_RULE", message, hint);
+    }
     if (all.length > 1)
       return yield* bardoError(
         "BAD_FILE",
@@ -82,6 +88,12 @@ const creationRule = (store: Store, id: string | null) =>
           : undefined
         : all.find((r) => r.id === id);
     if (found === undefined) {
+      const drafts = yield* draftRuleIds(store, "creation");
+      const draft = id === null ? drafts[0] : drafts.find((d) => d === id);
+      if (draft !== undefined && (id !== null || all.length === 0)) {
+        const [message, hint] = waitingFor(draft);
+        return yield* bardoError("NO_CREATION_RULE", message, hint);
+      }
       if (id === null && all.length > 1)
         return yield* bardoError(
           "USAGE",
@@ -365,7 +377,7 @@ export const create = Command.make(
                 opt(input.byRule) === null
                   ? "This campaign has no creation rule to make a character by."
                   : `No creation rule has the id “${opt(input.byRule)}”.`,
-                "Write one from the player's rulebook, in your own words (rules/<id>.md with bardo: creation), then bardo check --accept. Or make the character with bardo add character.",
+                NO_CREATION_RULE_HINT,
               );
             const r = yield* veiled(store, false, (unmet) =>
               store.commit((ctx) =>

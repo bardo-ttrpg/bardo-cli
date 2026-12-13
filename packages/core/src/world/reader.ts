@@ -71,7 +71,15 @@ export function readCalendar(text: string | null): {
   if (parsed.ok)
     return {
       calendar: parsed.draft ? null : parsed.calendar,
-      warnings: [],
+      warnings: parsed.draft
+        ? [
+            {
+              code: "RULE_PENDING",
+              message: `${CALENDAR_PATH} waits for the player's approval, so time shows as Day N, HH:MM. Show it to the player, then run bardo rules approve calendar after a yes.`,
+              path: CALENDAR_PATH,
+            },
+          ]
+        : [],
       parsed,
     };
   return {
