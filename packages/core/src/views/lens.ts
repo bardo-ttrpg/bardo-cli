@@ -22,6 +22,7 @@ import {
   TWO_WAY_IN,
 } from "../skeleton.ts";
 import { escapeRe, stripControl } from "../text.ts";
+import { wayKnowledge } from "../world/ways.ts";
 import type { Entity } from "../world.ts";
 import { type MainMatching, mainMatching } from "./mainMatching.ts";
 
@@ -1095,6 +1096,13 @@ export function makeLens(
   };
   const latestNamed = (id: string) =>
     all.findLast((p) => p.id === id && p.shownAs !== undefined);
+  const ways = wayKnowledge(world.claims, viewers);
+  // a secret place is no view's until a viewer discovered it, or stands in it (world/ways.ts)
+  const unfound = (h: EntityHeader) =>
+    h.kind === "place" &&
+    h.hidden === true &&
+    !ways.knowsPlace(h.id) &&
+    !viewers.some((v) => world.entities.get(v)?.header.at === h.id);
   const knows = (id: string) => {
     const e = world.entities.get(id);
     if (e) return e.header.shownAs === undefined || learned(id, e.header.name);
@@ -1434,7 +1442,7 @@ export function makeLens(
         ? lifted(gone)
         : shownAs === undefined ||
           (header?.name !== undefined && learned(id, header.name));
-    if (!known)
+    if (!known || (e !== undefined && unfound(e)))
       return {
         name: shownAs === undefined ? HIDDEN : redact(hideSecrets(shownAs)),
       };

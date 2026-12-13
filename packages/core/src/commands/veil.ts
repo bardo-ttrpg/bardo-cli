@@ -2,9 +2,10 @@ import { type ErrorCode, isRefusal, type Refusal } from "../errors.ts";
 import type { Entity } from "../world.ts";
 
 /**
- * The refusals that say what kind of thing an id is or where it stands: the ones that tell a
- * hidden thing from a miss. Any other (a full container, a taken slot) is the GM's to read as it
- * is, and `--gm-reply` shows the rest.
+ * The refusals that say what kind of thing an id is or where it stands, or that read another
+ * argument (an amount, a reason, an attitude) once the id is found: the ones that tell a hidden
+ * thing from a miss. Any other (a full container, a taken slot) is the GM's to read as it is, and
+ * `--gm-reply` shows the rest.
  */
 export const KIND_OR_PLACE: ReadonlySet<ErrorCode> = new Set([
   "NOT_TOGETHER",
@@ -14,6 +15,13 @@ export const KIND_OR_PLACE: ReadonlySet<ErrorCode> = new Set([
   "NOT_A_PLACE",
   "NOT_A_CHARACTER",
   "BAD_LOCATION",
+  // what else was typed, read once the id is found: a miss is refused before it is read
+  "BAD_TEXT",
+  "BAD_AMOUNT",
+  "BAD_ATTITUDE",
+  "BAD_DURATION",
+  "UNKNOWN_CURRENCY",
+  "REASON_REQUIRED",
 ]);
 
 /**
