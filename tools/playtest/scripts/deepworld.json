@@ -28,7 +28,12 @@
     },
     {
       "player": "Fun, but let's go back to the fantasy world: undo that whole what-if.",
-      "scripted": [["undo"], ["undo"], ["undo"], ["scene"]]
+      "scripted": [
+        ["undo", "--gm"],
+        ["undo", "--gm"],
+        ["undo", "--gm"],
+        ["scene"]
+      ]
     },
     {
       "player": "Now make the real world beyond Millbrook big: several kingdoms, their faiths and peoples, joined to the square. Their politics should matter.",

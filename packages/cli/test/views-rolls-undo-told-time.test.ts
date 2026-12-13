@@ -105,50 +105,26 @@ describe("a player view parts two rolls only on an event it shows", () => {
   });
 });
 
-describe("undo of an event the party's view does not show reads as undo of any hidden event", () => {
-  const undoAfter = async (args: string[]) => {
+describe("undo is the GM's", () => {
+  it("a changed file refuses it with UNDO_CONFLICT under --gm", async () => {
     const dir = example();
-    await ok(dir, ...args);
-    const t = norm(await text(dir, "undo"));
-    await ok(dir, ...args);
-    const j = norm((await bardoIn(dir, "undo", "--json")).stdout);
-    return { t, j };
-  };
-  it("the reply names no command, file or entity", async () => {
-    const gm = await undoAfter(GM_THREAD);
-    expect(gm.t).toBe("Undid the latest event.\n");
-    for (const [name, args] of Object.entries(HIDDEN))
-      expect(await undoAfter(args), name).toEqual(gm);
-  });
-  it("the refusal of a changed file names no command, file or entity", async () => {
-    const refusal = async (args: string[]) => {
-      const dir = example();
-      await ok(dir, ...args);
-      const log = readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")
-        .trim()
-        .split("\n");
-      const last = JSON.parse(log.at(-1) ?? "{}") as {
-        files: { path: string }[];
-      };
-      const path = last.files.find((f) => f.path.endsWith(".md"))?.path;
-      expect(path, args.join(" ")).toBeDefined();
-      const file = join(dir, path ?? "");
-      writeFileSync(file, `${readFileSync(file, "utf8")}\nA hand note.\n`);
-      const t = await bardoIn(dir, "undo");
-      const j = await bardoIn(dir, "undo", "--json");
-      return [t.code, norm(t.stdout + t.stderr), norm(j.stdout)];
+    await ok(dir, ...GM_THREAD);
+    const log = readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")
+      .trim()
+      .split("\n");
+    const last = JSON.parse(log.at(-1) ?? "{}") as {
+      files: { path: string }[];
     };
-    const gm = await refusal(GM_THREAD);
-    expect(gm[1]).toContain("UNDO_CONFLICT");
-    expect(gm[1]).toContain("A file that the latest event wrote");
-    for (const name of ["add npc", "add npc --shown-as", "set --secret"])
-      expect(await refusal(HIDDEN[name] ?? []), name).toEqual(gm);
+    const path = last.files.find((f) => f.path.endsWith(".md"))?.path;
+    expect(path).toBeDefined();
+    const file = join(dir, path ?? "");
+    writeFileSync(file, `${readFileSync(file, "utf8")}\nA hand note.\n`);
+    const t = await bardoIn(dir, "undo", "--gm");
+    expect(t.code).not.toBe(0);
+    expect(t.stdout + t.stderr).toContain("UNDO_CONFLICT");
   });
-  it("the guide says undo of any event the party does not see names nothing", async () => {
+  it("the guide says only an event the party sees parts two rolls", async () => {
     const guide = await text(example(), "guide", "--all");
-    expect(guide).toContain(
-      "`bardo undo` of an event the party's view does not show (any `--gm` command, a secret quest's, an `add`, a `set --secret`, a clue not yet found) names no command, file or roll",
-    );
     expect(guide).toContain(
       "Only an event a player view shows parts two rolls in that view",
     );
@@ -243,7 +219,7 @@ describe("a told time counts in a view only while it is that view's latest news"
     expect(await text(dir, "history", "-n", "1", "--as", "tamsin")).toContain(
       "Hollis is no longer dazed",
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const j = await ok(dir, "time", "advance", "15m");
     expect(JSON.stringify(j.data.ended ?? [])).not.toContain("hollis");
   });

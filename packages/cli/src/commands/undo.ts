@@ -11,24 +11,24 @@ import {
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
+import { bardoError } from "../errors.ts";
 import { sha256Hex } from "../hash.ts";
 import { viewLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
-import {
-  calendarOf,
-  gmMark,
-  gmReplyFlag,
-  open,
-  partyShows,
-  run,
-} from "./shared.ts";
+import { calendarOf, gmFlag, gmMark, open, partyShows, run } from "./shared.ts";
 
 const undoText = (d: UndoView) =>
   `${d.command === null ? "Undid the latest event" : `Undid event ${d.undid} (${d.command}${d.summary === null ? ", hidden from the party" : `: ${d.summary}`})`}.${d.files.length ? ` Restored: ${d.files.map((f) => f.name).join(", ")}.` : ""}${d.voided.length ? ` Voided: ${d.voided.join(", ")}.` : ""}`;
 
-export const undo = Command.make("undo", { gmReply: gmReplyFlag }, (input) =>
+export const undo = Command.make("undo", { gm: gmFlag }, (input) =>
   run(
     Effect.gen(function* () {
+      if (!input.gm)
+        return yield* bardoError(
+          "USAGE",
+          "undo is a GM command.",
+          "Run bardo undo --gm.",
+        );
       const store = yield* open;
       const prior = new Map<string, string | null>();
       const r = yield* store.commit((ctx) =>
@@ -64,12 +64,8 @@ export const undo = Command.make("undo", { gmReply: gmReplyFlag }, (input) =>
           );
         }),
       );
-      const { events, dice } = yield* store.logs;
-      const lensed = yield* viewLens(
-        store,
-        input.gmReply ? { kind: "gm" } : { kind: "party" },
-        "optional",
-      );
+      const { events } = yield* store.logs;
+      const lensed = yield* viewLens(store, { kind: "gm" }, "optional");
       // who is near a restored file is decided as people stand now, routines included
       const { clock } = parseEngine(yield* store.state) ?? defaultEngine;
       const { calendar } = yield* calendarOf(store);
@@ -77,25 +73,17 @@ export const undo = Command.make("undo", { gmReply: gmReplyFlag }, (input) =>
         ...lensed,
         entities: standingAt(lensed.entities, calendar, clock),
       };
-      const data = undoView(
-        r.plan.output,
-        view,
-        events.lines,
-        prior,
-        dice.lines,
-      );
+      const data = undoView(r.plan.output, view, events.lines, prior);
       return {
         command: r.plan.command,
         revision: r.seq,
         warnings: r.plan.warnings,
-        ...erased(data, (d) =>
-          gmMark(input.gmReply ? "gm" : "party", undoText(d)),
-        ),
+        ...erased(data, (d) => gmMark("gm", undoText(d))),
       } satisfies Success;
     }),
   ),
 ).pipe(
   Command.withDescription(
-    "Undo the latest event: its files, the clock, the fight and the schedule (its rolls stay in the log, voided)",
+    "Undo the latest event (GM only, needs --gm): its files, the clock, the fight and the schedule (its rolls stay in the log, voided)",
   ),
 );

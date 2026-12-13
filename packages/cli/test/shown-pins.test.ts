@@ -97,7 +97,7 @@ const transcript = (dir: string) => {
   /** Text, then --json; a change the text run made is undone in between (undo is pinned too). */
   const both = async (args: string[], mutates = false) => {
     await run(...args);
-    if (mutates) await run("undo");
+    if (mutates) await run("undo", "--gm");
     await run(...args, "--json");
   };
   return { run, both, text: () => `${out.join("\n")}\n` };
@@ -416,10 +416,10 @@ describe("what every command family shows (pinned transcripts)", () => {
     await t.both(["history", "--as", "wren"]);
     await t.both(["history", "--gm"]);
     await t.both(["history", "--gm", "--as", "hooded-pilgrim", "-n", "2"]);
-    await t.run("undo");
-    await t.run("undo", "--json");
-    await t.run("undo");
-    await t.run("undo", "--json");
+    await t.run("undo", "--gm");
+    await t.run("undo", "--gm", "--json");
+    await t.run("undo", "--gm");
+    await t.run("undo", "--gm", "--json");
     edit(dir, "npcs/hollis.md", "  hp: 6", "  hp: 5");
     await t.both(["check"]);
     await t.both(["check", "--accept"], true);
@@ -435,9 +435,9 @@ describe("what every command family shows (pinned transcripts)", () => {
       "a pale shape",
     ];
     await t.run(...ghost);
-    await t.run("undo");
+    await t.run("undo", "--gm");
     await t.run(...ghost);
-    await t.run("undo", "--json");
+    await t.run("undo", "--gm", "--json");
     await t.both(["history", "-n", "3"]);
     await expect(t.text()).toMatchFileSnapshot(pin("check-history-undo"));
   });

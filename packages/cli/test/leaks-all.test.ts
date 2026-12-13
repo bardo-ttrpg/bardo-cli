@@ -4,8 +4,8 @@
 // a counter of the same name, a secret condition, rule band labels and rule prose that repeat
 // protected material, GM-only rule prose and a GM-only schedule. Every M2 command then runs,
 // successful and refused, in text and in --json, and no planted secret may appear in anything
-// it prints: data, text, warnings, error messages and hints. The undo that resets each text
-// run is checked too.
+// it prints: data, text, warnings, error messages and hints. The undo --gm that resets each text
+// run is the GM's reply and is not checked.
 //
 // A second part breaks the party lens (a knowledge file or an unrelated NPC file that does not
 // read): every party-view command must then fail closed, with nothing committed.
@@ -137,8 +137,8 @@ describe("every M2 command keeps every planted secret out of player views", () =
     return r;
   };
   /**
-   * Text, then --json, from the same world: a change made by a run is undone (through the
-   * printed undo, which is checked too) unless `keep`, which keeps the JSON run's change.
+   * Text, then --json, from the same world: a change made by a run is undone (through undo --gm,
+   * the GM's reply, which no player view checks) unless `keep`, which keeps the JSON run's change.
    * `fails` is the refusal code expected in both formats.
    */
   const both = async (
@@ -159,7 +159,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       }
       expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
       if (opts.mutates && (!json || !opts.keep))
-        expect((await run("undo")).code).toBe(0);
+        expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     }
   };
   beforeAll(async () => {
@@ -1109,7 +1109,7 @@ describe("review r2 R2: a disguise name never holds another hidden name", () => 
         await run("history", "-n", "100");
         await run("history", "-n", "100", "--rolls");
         await run("check");
-        for (let i = 0; i < 4; i++) await run("undo");
+        for (let i = 0; i < 4; i++) await bardoIn(dir, ...a("undo", "--gm"));
       }
       expect(leaked(outs, NAMES)).toEqual([]);
       const all = outs.map((o) => o.out).join("\n");
@@ -1547,7 +1547,6 @@ describe("review r3 F4: hidden names never rewrite Bardo's fixed values", () => 
       ["time", "schedule", "--list"],
       ["counter", "wren", "hp", "-1"],
       ["check"],
-      ["undo"],
     ])
       outs.push(await json(...args));
     const fixed = outs.flatMap((o) => fixedValues(o, null, []));
@@ -1870,7 +1869,7 @@ describe("M3: the world keeps every planted secret out of player views", () => {
       }
       expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
       if (opts.mutates && (!json || !opts.keep))
-        expect((await run("undo")).code).toBe(0);
+        expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     }
   };
   const planted3 = () => [

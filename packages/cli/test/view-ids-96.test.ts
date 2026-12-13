@@ -191,7 +191,6 @@ describe("a player's reply names events and rolls by the view's numbers (issue #
         ["history", "-n", "50"],
         ["session", "draft"],
         ["check"],
-        ["undo"],
       ]) {
         const ra = await whole(a, ...args);
         const rb = await whole(b, ...args);

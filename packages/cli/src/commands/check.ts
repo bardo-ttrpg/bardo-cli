@@ -384,7 +384,7 @@ const logIssues = (store: Store) =>
       if (bytes > store.logCap * LOG_WARN_SHARE)
         found.push({
           code: "LOG_NEARLY_FULL",
-          message: `${path} holds ${sizeText(bytes)} of the ${sizeText(store.logCap)} Bardo reads. Close to the limit, commands that change the campaign are refused (TOO_LARGE); bardo undo still works. Bardo does not trim a log: start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.`,
+          message: `${path} holds ${sizeText(bytes)} of the ${sizeText(store.logCap)} Bardo reads. Close to the limit, commands that change the campaign are refused (TOO_LARGE); bardo undo --gm still works. Bardo does not trim a log: start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.`,
           path,
         });
     }

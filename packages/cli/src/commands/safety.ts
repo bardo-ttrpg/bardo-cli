@@ -136,8 +136,8 @@ const STOP_TEXT = [
   "The game is paused: a safety stop.",
   "Stop the scene now. Do not narrate further and do not ask anyone to explain why.",
   "Check in with the players: ask how everyone is and what they need.",
-  "Then rewind (bardo undo takes back what happened, one event at a time) or skip past it, as they choose. Add a line or a veil if they want one (bardo limits add).",
-  "Run bardo resume when the table is ready to go on. Until then nothing changes but undo and the limits.",
+  "Then rewind (bardo undo --gm takes back what happened, one event at a time) or skip past it, as they choose. Add a line or a veil if they want one (bardo limits add).",
+  "Run bardo resume when the table is ready to go on. Until then nothing changes but undo --gm and the limits.",
 ].join("\n");
 
 export const pause = Command.make(

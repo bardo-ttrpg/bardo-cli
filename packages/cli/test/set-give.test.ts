@@ -58,7 +58,7 @@ describe("bardo set", () => {
     expect((await bardoIn(dir, "history", "--as", "tamsin")).stdout).toMatch(
       /Wren: mood set to "tired"/,
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect((await sheet(dir, "wren")).mood).toBeUndefined();
   });
 
@@ -207,7 +207,7 @@ describe("bardo give", () => {
     expect((await bardoIn(dir, "history")).stdout).toMatch(
       /2 × Torch went to Tamsin/,
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(snapshot(dir)).toEqual(before);
     expect(
       readdirSync(join(dir, "things")).some((f) => /^torch-e/.test(f)),
@@ -272,7 +272,7 @@ describe("bardo give", () => {
     );
     const k = readFileSync(join(dir, "knowledge/wren.md"), "utf8");
     expect(k).toContain(`${part}#curse`);
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(readFileSync(join(dir, "knowledge/wren.md"), "utf8")).not.toContain(
       part,
     );
@@ -374,7 +374,7 @@ describe("bardo give", () => {
         );
         expect(r.json?.ok).toBe(true);
       }
-      for (const _ of gives) await bardoIn(dir, "undo");
+      for (const _ of gives) await bardoIn(dir, "undo", "--gm");
       const after = await look();
       for (const [i, v] of before.entries()) {
         const now = after[i] ?? "";
@@ -712,7 +712,7 @@ describe("a change no party member saw never shows its new value (property)", ()
                     );
                     outs.push(o.stdout + o.stderr);
                   }
-              if (r.code === 0) await bardoIn(dir, "undo");
+              if (r.code === 0) await bardoIn(dir, "undo", "--gm");
             }
             const leaked = outs.filter((o) => o.includes(token));
             expect(leaked).toEqual([]);
@@ -754,10 +754,10 @@ describe("a later witnessed change shows the value its viewers believed, never t
     }
     expect(outs[2]).toMatch(/Hollis: mood "calm" to "glad"/);
     expect(outs[2]).toMatch(/Hollis: mood "glad" to "happy"/);
-    await bardoIn(dir, "undo");
-    const u = await bardoIn(dir, "undo");
-    outs.push(u.stdout + u.stderr);
-    expect(u.stdout).toMatch(/mood "calm" to "glad"/);
+    await bardoIn(dir, "undo", "--gm");
+    const u = await bardoIn(dir, "undo", "--gm");
+    // the GM's reply names the truth
+    expect(u.stdout).toMatch(/mood "zqplotting" to "glad"/);
     expect(outs.filter((o) => o.includes(token))).toEqual([]);
     const gm = (await bardoIn(dir, "history", "--gm")).stdout;
     expect(gm).toContain(token);
@@ -798,9 +798,8 @@ describe("a later witnessed change shows the value its viewers believed, never t
     ])
       outs.push((await bardoIn(dir, ...v)).stdout);
     expect(outs[1]).toMatch(/Rope: color "red" to "white"/);
-    const u = await bardoIn(dir, "undo");
-    outs.push(u.stdout + u.stderr);
-    expect(u.stdout).toMatch(/color "red" to "white"/);
+    const u = await bardoIn(dir, "undo", "--gm");
+    expect(u.stdout).toMatch(/color "zqplotting" to "white"/);
     expect(outs.filter((o) => o.includes(token))).toEqual([]);
   });
 
@@ -934,9 +933,9 @@ describe("an old history line keeps its wording after a later undo", () => {
     await bardoIn(dir, "set", "hollis", "mood=sad");
     const line = /Hollis: mood "happy" to "sad"/;
     expect((await bardoIn(dir, "history")).stdout).toMatch(line);
-    const u1 = await bardoIn(dir, "undo");
+    const u1 = await bardoIn(dir, "undo", "--gm");
     expect(u1.stdout).toMatch(/mood "happy" to "sad"/);
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     const h = (await bardoIn(dir, "history", "-n", "500")).stdout;
     expect(h).toMatch(/Hollis: mood "happy" to "sad" \[undone\]/);
     expect(h).toMatch(/Undid event \d+: Hollis: mood "happy" to "sad"/);
@@ -1148,8 +1147,8 @@ describe("no unseen value reaches a player view across a sequence of changes (pr
                 made.push({ target: part, prior: undefined });
               }
             } else if (made.length > 0) {
-              const r = await bardoIn(dir, "undo", ...flag);
-              out = r.stdout + r.stderr;
+              // undo's reply is the GM's: no player view, so only what it leaves is checked
+              await bardoIn(dir, "undo", "--gm", ...flag);
               const last = made.pop();
               if (last && last.target !== "")
                 if (last.prior === undefined) value.delete(last.target);
@@ -1304,7 +1303,7 @@ describe("stacks across give, split, merge and undo (property)", () => {
             for (const s of steps) {
               if (s.op === "undo") {
                 if (snaps.length === 0) continue;
-                await bardoIn(dir, "undo");
+                await bardoIn(dir, "undo", "--gm");
                 expect(snapshot(dir)).toEqual(snaps.pop());
                 expect(await views(dir)).toEqual(seen.pop());
               } else {
@@ -1338,7 +1337,7 @@ describe("stacks across give, split, merge and undo (property)", () => {
               expect(now.every((t) => t.quantity >= 1)).toBe(true);
             }
             while (snaps.length) {
-              await bardoIn(dir, "undo");
+              await bardoIn(dir, "undo", "--gm");
               expect(snapshot(dir)).toEqual(snaps.pop());
               expect(await views(dir)).toEqual(seen.pop());
             }

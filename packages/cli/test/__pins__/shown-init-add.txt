@@ -12,9 +12,10 @@ exit 0
 Added place the-yard (places/the-yard.md).
 warning DANGLING_EXIT: The exit to “gate” leads nowhere yet. Add that place too.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 2 (add: Added place the-yard). Restored: The Yard.
 
 $ bardo add place The Yard --exit gate:3 --json
 exit 0
@@ -24,9 +25,10 @@ $ bardo add place The Gate --id gate
 exit 0
 Added place gate (places/gate.md).
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 5 (add: Added place gate). Restored: The Gate.
 
 $ bardo add place The Gate --id gate --json
 exit 0
@@ -36,9 +38,10 @@ $ bardo add character Ash --at the-yard --fact wits=2 --counter hp=5
 exit 0
 Added character ash (characters/ash.md) at the-yard.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 8 (add: Added character ash at the-yard). Restored: Ash, bardo.json.
 
 $ bardo add character Ash --at the-yard --fact wits=2 --counter hp=5 --json
 exit 0
@@ -48,9 +51,10 @@ $ bardo add npc Mara Vell --at the-yard --shown-as a masked guard --secret oath=
 exit 0
 Added npc masked-guard (npcs/masked-guard.md) at the-yard, shown as “a masked guard”. Stored 1 secret(s) and GM-only text for the GM.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 11 (add: Added npc masked-guard at the-yard). Restored: a masked guard.
 
 $ bardo add npc Mara Vell --at the-yard --shown-as a masked guard --secret oath=crown --gm-text She is the heir. --text A guard in a mask. --json
 exit 0
@@ -60,9 +64,10 @@ $ bardo add thing Rope --at ash
 exit 0
 Added thing rope (things/rope.md) at ash.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 14 (add: Added thing rope at ash). Restored: Rope.
 
 $ bardo add thing Rope --at ash --json
 exit 0

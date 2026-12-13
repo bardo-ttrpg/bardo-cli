@@ -435,16 +435,18 @@ describe("who follows a tongue is the GM's secret where the GM keeps it", () => 
         "hill",
         "--json",
       ],
-      ["undo", "--json"],
-      ["undo", "--json"],
+      ["undo", "--gm", "--json"],
+      ["undo", "--gm", "--json"],
       ["record", "The vault opens at midnight", "--in", "hill", "--json"],
-      ["undo", "--json"],
+      ["undo", "--gm", "--json"],
     ];
     for (const step of steps) {
       const [ra, rb] = [await bardoIn(a, ...step), await bardoIn(b, ...step)];
-      expect(norm(rb.stdout + rb.stderr), step.join(" ")).toBe(
-        norm(ra.stdout + ra.stderr),
-      );
+      // undo is the GM's: its reply is no party view, so only what it leaves behind is compared
+      if (step[0] !== "undo")
+        expect(norm(rb.stdout + rb.stderr), step.join(" ")).toBe(
+          norm(ra.stdout + ra.stderr),
+        );
       for (const v of PARTY_VIEWS)
         expect(
           norm((await bardoIn(b, ...v)).stdout),
@@ -648,8 +650,8 @@ describe("what a party character follows is never the GM's secret", () => {
       (await bardoIn(dir, "world", "seed", "--seed", "abcdef0123456789")).code,
     ).toBe(0);
     expect(await words()).toEqual(first);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(
       JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).languages,
     ).toBeUndefined();

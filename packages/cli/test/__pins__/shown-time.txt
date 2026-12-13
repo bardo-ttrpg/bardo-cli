@@ -10,9 +10,10 @@ $ bardo time schedule The bell rings. --in 5m
 exit 0
 Scheduled c1 in 5m (Restday 14 Sowing, year 412, 00:05 (Spring)).
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 1 (time: Scheduled c1 for Restday 14 Sowing, year 412, 00:05 (Spring): The bell rings.).
+GM VIEW (spoilers)
+Undid event 2 (time: Scheduled c1 for Restday 14 Sowing, year 412, 00:05 (Spring): The bell rings.).
 
 $ bardo time schedule The bell rings. --in 5m --json
 exit 0
@@ -64,9 +65,10 @@ exit 0
 GM VIEW (spoilers)
 Cancelled g1.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 9 (time: Cancelled g1 (GM only): The thief flees.).
 
 $ bardo time schedule --cancel g1 --gm --json
 exit 0
@@ -78,9 +80,10 @@ Time passes (10m). It is now Restday 14 Sowing, year 412, 00:10 (Spring).
 Fired c1 at The Lantern Inn: The bell rings. Witnesses: Hollis, a hooded pilgrim, Tamsin, Wren.
 Fired c2 at The Lantern Inn: The bell rings. Witnesses: Hollis, a hooded pilgrim, Tamsin, Wren.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 7 (time: Time passed: 10m, to Restday 14 Sowing, year 412, 00:10 (Spring) | c1: The bell rings. | c2: The bell rings.). Restored: knowledge of Hollis, knowledge of a hooded pilgrim, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
+GM VIEW (spoilers)
+Undid event 12 (time: Time passed: 10m, to Restday 14 Sowing, year 412, 00:10 (Spring) (Waiting) | c1: The bell rings. | c2: The bell rings. | c3: Water rises.). Restored: knowledge of Hollis, knowledge of a hooded pilgrim, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
 
 $ bardo time advance 10m --reason Waiting --json
 exit 0
@@ -90,9 +93,10 @@ $ bardo time advance 3h
 exit 0
 Time passes (3h). It is now Restday 14 Sowing, year 412, 03:10 (Spring).
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 10 (time: Time passed: 3h, to Restday 14 Sowing, year 412, 03:10 (Spring)).
+GM VIEW (spoilers)
+Undid event 15 (time: Time passed: 3h, to Restday 14 Sowing, year 412, 03:10 (Spring) | c4: Far off.). Restored: sessions/<date>.md.
 
 $ bardo time advance 3h --json
 exit 0

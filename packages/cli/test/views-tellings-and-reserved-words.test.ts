@@ -569,14 +569,6 @@ describe("the review's P3s", () => {
     }
   });
 
-  it("the party's view of undoing a clue it never saw names no clue file", async () => {
-    const dir = example();
-    const c = await ok(dir, "clue", "add", "Flour on the step");
-    const u = await text(dir, "undo");
-    expect(u).not.toContain(String(c.data.clueId));
-    expect(u).not.toContain("story/clues");
-  });
-
   it("the GM brief says what the people here know about the party, the place and the quests first", async () => {
     const dir = example();
     await ok(dir, "learn", "hollis", "Wren owes the miller money.");

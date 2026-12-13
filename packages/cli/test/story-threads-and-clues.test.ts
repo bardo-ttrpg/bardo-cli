@@ -86,10 +86,10 @@ describe("bardo thread", () => {
     expect(again.json).toMatchObject({ error: { code: "THREAD_CLOSED" } });
     await ok(dir, "thread", "reopen", id);
     expect(await text(dir, "thread")).toContain(`${id} [open]`);
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(await text(dir, "thread")).toContain("No open threads.");
-    await ok(dir, "undo");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
+    await ok(dir, "undo", "--gm");
     expect(await text(dir, "thread", "--all")).toContain("No threads yet.");
   });
 
@@ -205,7 +205,7 @@ describe("bardo clue", () => {
       warnings: [{ code: "ALREADY_FOUND" }],
     });
     expect(readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")).toBe(before);
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(existsSync(join(dir, "knowledge/wren.md"))).toBe(false);
     expect(await text(dir, "clue")).toContain("No clues found yet.");
   });

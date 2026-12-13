@@ -699,7 +699,7 @@ describe("smaller contracts (issue #75)", () => {
       ["clue", "story/clues"],
     ] as const) {
       expect((await bardoIn(dir, cmd, "add", "A lead.")).code).toBe(0);
-      expect((await bardoIn(dir, "undo")).code).toBe(0);
+      expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
       expect(readdirSync(join(dir, folder))).toEqual([]);
     }
     const r = await bardoIn(dir, "check", "--json");

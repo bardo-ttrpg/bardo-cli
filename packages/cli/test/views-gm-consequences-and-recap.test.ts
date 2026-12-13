@@ -79,31 +79,11 @@ describe("a GM-only consequence that fires", () => {
       }
     });
 
-  it("undo of a step in which one fired reads as it would without it (found by the property)", async () => {
-    const undo = async (gm: boolean, json: boolean) => {
-      const dir = example();
-      if (gm)
-        await ok(
-          dir,
-          "time",
-          "schedule",
-          "Smugglers raid",
-          "--in",
-          "20m",
-          "--gm",
-        );
-      await ok(dir, "time", "advance", "40m");
-      const r = await bardoIn(dir, "undo", ...(json ? ["--json"] : []));
-      expect(r.code).toBe(0);
-      return norm(r.stdout + r.stderr);
-    };
-    for (const json of [false, true])
-      expect(await undo(true, json)).toBe(await undo(false, json));
-    // a public one that fired is named as before
+  it("undo of a step in which a public one fired names what it restored", async () => {
     const dir = example();
     await ok(dir, "time", "schedule", "A bell rings", "--in", "20m");
     await ok(dir, "time", "advance", "40m");
-    expect(await text(dir, "undo")).toMatch(/Restored: .*sessions\//);
+    expect(await text(dir, "undo", "--gm")).toMatch(/Restored: .*sessions\//);
   });
 
   it("brief --gm lists the GM-only consequences that fired this session, and the party brief none", async () => {

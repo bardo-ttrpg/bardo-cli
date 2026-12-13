@@ -174,7 +174,7 @@ describe("store #1: a forged journal or undo image writes only Bardo's own files
     });
     writeFileSync(image, JSON.stringify(blob));
     const before = snapshot(dir, false);
-    const u = await bardoIn(dir, "--json", "undo");
+    const u = await bardoIn(dir, "--json", "undo", "--gm");
     expect(u.json).toMatchObject({
       ok: false,
       error: { code: "NOTHING_TO_UNDO" },
@@ -193,7 +193,7 @@ describe("store #1: a forged journal or undo image writes only Bardo's own files
     blob.files[0].before = "SECRET-PAYLOAD not an entity file\n";
     writeFileSync(image, JSON.stringify(blob));
     const before = snapshot(dir, false);
-    const u = await bardoIn(dir, "--json", "undo");
+    const u = await bardoIn(dir, "--json", "undo", "--gm");
     expect(u.json).toMatchObject({
       ok: false,
       error: { code: "NOTHING_TO_UNDO" },
@@ -206,7 +206,7 @@ describe("store #1: a forged journal or undo image writes only Bardo's own files
     const dir = campaign();
     const wren = readFileSync(join(dir, "characters/wren.md"), "utf8");
     await bardoIn(dir, "--json", "counter", "wren", "hp", "-1");
-    expect((await bardoIn(dir, "--json", "undo")).json).toMatchObject({
+    expect((await bardoIn(dir, "--json", "undo", "--gm")).json).toMatchObject({
       ok: true,
     });
     expect(readFileSync(join(dir, "characters/wren.md"), "utf8")).toBe(wren);
@@ -893,7 +893,7 @@ describe("replay, undo and commit write only the exact files Bardo writes", () =
       });
       writeFileSync(image, JSON.stringify(blob));
       const before = snapshot(dir, false);
-      const u = await bardoIn(dir, "--json", "undo");
+      const u = await bardoIn(dir, "--json", "undo", "--gm");
       expect(u.json).toMatchObject({
         ok: false,
         error: { code: "NOTHING_TO_UNDO" },

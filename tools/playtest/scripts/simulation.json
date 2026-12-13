@@ -90,7 +90,7 @@
       "scripted": [
         ["tick", "--days", "30", "--dry-run", "--gm"],
         ["time", "advance", "30d", "--gm-reply"],
-        ["undo"],
+        ["undo", "--gm"],
         ["time", "advance", "30d", "--gm-reply"]
       ]
     },

@@ -25,7 +25,7 @@ const twins = async () => {
     if (hidden) {
       await ok(dir, "roll", "1d20", "--gm", "--reason", "ambush");
       await ok(dir, "roll", "1d20", "--gm", "--reason", "again");
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       await ok(
         dir,
         "add",
@@ -79,7 +79,7 @@ describe("a player's revision is the view's own count (issue #96)", () => {
     120_000 * SLOW,
   );
   it(
-    "undo, and a character's view (--as, --for), reply alike in both",
+    "a character's view (--as, --for) replies alike in both",
     async () => {
       const [a, b] = await twins();
       for (const args of [
@@ -87,7 +87,6 @@ describe("a player's revision is the view's own count (issue #96)", () => {
         ["scene", "--as", "wren"],
         ["brief", "--for", "wren"],
         ["time"],
-        ["undo"],
         ["history"],
       ]) {
         const ra = await reply(a, ...args);

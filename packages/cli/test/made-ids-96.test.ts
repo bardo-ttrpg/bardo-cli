@@ -83,7 +83,7 @@ const play = async (hidden: boolean) => {
   );
   if (hidden) {
     await ok(dir, "roll", "1d6", "--gm", "--reason", "undone");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
   }
   await ok(dir, "add", "thing", "Torch", "--at", "tamsin", "--quantity", "4");
   await ok(dir, "give", "torch", "--to", "wren", "--count", "2");
@@ -319,7 +319,7 @@ describe("ids of what an event makes carry no event number (issue #96)", () => {
       ).secret;
       expect(secret).toMatch(/^[0-9a-f]{32}$/);
       const first = idsIn(dir).thread;
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(idsIn(dir).thread).toBeUndefined();
       await ok(dir, "thread", "add", "Who rang the bell?");
       // the redo is a new event, so a new id: the hash is of the event's number under the secret
@@ -393,8 +393,8 @@ describe("ids of what an event makes carry no event number (issue #96)", () => {
       for (const args of [
         ["thread", "add", "Again"],
         ["clue", "found", clue, "--by", "tamsin"],
-        ["undo"],
-        ["undo", "--gm-reply"],
+        ["undo", "--gm"],
+        ["undo", "--gm"],
       ])
         for (const flags of [[], ["--json"]]) {
           const r = await bardoIn(dir, ...args, ...flags);
@@ -478,7 +478,7 @@ describe("ids of what an event makes carry no event number (issue #96)", () => {
       );
       expect(split.stdout).toMatch(/torch-e[0-9a-f]{12}/);
       await ok(dir, "learn", "wren", "--forget", oldClaim);
-      for (let i = 0; i < 4; i++) await ok(dir, "undo");
+      for (let i = 0; i < 4; i++) await ok(dir, "undo", "--gm");
       expect((await ok(dir, "thread", "show", "th5")).stdout).toContain("open");
       expect((await ok(dir, "clue", "list")).stdout).toContain("cl7");
       expect(

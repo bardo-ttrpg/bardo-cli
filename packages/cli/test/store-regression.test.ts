@@ -394,7 +394,7 @@ describe("journal recovery (review items 3 and 8)", () => {
     expect(
       parseUndoBlob(readFileSync(join(dir, ".bardo/undo/1.json"), "utf8")),
     ).toBeNull();
-    const u = await bardoIn(dir, "undo", "--json");
+    const u = await bardoIn(dir, "undo", "--gm", "--json");
     expect(u.json).toMatchObject({
       ok: false,
       error: {

@@ -78,7 +78,7 @@ describe("long jumps and recurring consequences", () => {
       expect(data.fired.filter((f) => f.id === "c2")).toHaveLength(9);
       expect(data.fired.some((f) => f.id.startsWith("g"))).toBe(false);
       // the text reply lists the first ten and counts the rest
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       const back = snapshot(dir);
       expect(Object.keys(back).sort()).toEqual(Object.keys(before).sort());
       expect(back).toEqual(before);
@@ -87,7 +87,7 @@ describe("long jumps and recurring consequences", () => {
       expect(text).toMatch(/\.\.\.and 39 more fired \(49 in all\)/);
       expect(text).not.toMatch(/tide/);
       // the GM's reply has the GM-only one each time it came
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       const gm = await ok(
         dir,
         "time",
@@ -104,7 +104,7 @@ describe("long jumps and recurring consequences", () => {
       expect(wren.match(/The bell tolls\./g)).toHaveLength(40);
       expect(wren).not.toMatch(/hidden tide/);
       // one undo is the checkpoint of every file the jump wrote
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(snapshot(dir)).toEqual(before);
       const undoBlobs = readdirSync(join(dir, ".bardo/undo"));
       expect(undoBlobs.length).toBeGreaterThan(0);
@@ -238,7 +238,7 @@ describe("long jumps and recurring consequences", () => {
         (d.json?.data as { downtimeLine?: string } | undefined)?.downtimeLine,
       );
       expect(line.match(/c1: The bell tolls\./g)).toHaveLength(5);
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       // a jump long enough to sum: 100 one by one, the rest in one firing at the last of them
       const before = snapshot(dir);
       await ok(
@@ -270,10 +270,9 @@ describe("long jumps and recurring consequences", () => {
       expect(readFileSync(join(dir, "knowledge/wren.md"), "utf8")).toContain(
         "The bell tolls. (300 times)",
       );
-      const u = await ok(dir, "undo");
-      expect(u.stdout).not.toMatch(/crow|g1/);
+      await ok(dir, "undo", "--gm");
       expect(snapshot(dir)).toEqual(mid);
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(snapshot(dir)).toEqual(before);
     },
     120_000 * SLOW,
