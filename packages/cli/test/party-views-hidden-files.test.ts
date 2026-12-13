@@ -1,4 +1,10 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -164,6 +170,100 @@ describe("party views read past a GM-only file that cannot be read", () => {
         expect(scene.stdout).toContain("The Lantern Inn");
         expect(scene.stdout).not.toContain("Dup Inn");
       });
+    describe("a file named for the id, GM-only, beside the party's copy of it", () => {
+      const HIDDEN = "npcs/ghost-mill.md";
+      const pair = (withHidden: boolean) => {
+        const dir = campaign(null);
+        put(
+          dir,
+          "places/lantern-inn.md",
+          entity("place", "ghost-mill", "Mill"),
+        );
+        if (withHidden)
+          put(dir, HIDDEN, entity("npc", "ghost-mill", "Mill Ghost"));
+        return dir;
+      };
+      const files = (dir: string) =>
+        new Map(
+          (readdirSync(dir, { recursive: true }) as string[])
+            .filter((f) => /\.(md|json|jsonl)$/.test(f))
+            .map((f) => [f, readFileSync(join(dir, f), "utf8")] as const),
+        );
+      const changed = (
+        before: Map<string, string>,
+        after: Map<string, string>,
+      ) =>
+        [...after]
+          .filter(([f, t]) => before.get(f) !== t)
+          .map(([f]) => f)
+          .sort();
+      const run = async (dir: string, args: string[]) => {
+        const before = files(dir);
+        const r = await bardoIn(dir, ...args);
+        const out = (r.stdout + r.stderr).replace(
+          /\d{4}-\d\d-\d\dT[\d:.]+Z/g,
+          "T",
+        );
+        return { code: r.code, out, changed: changed(before, files(dir)) };
+      };
+      const CHANGES: readonly string[][] = [
+        ["set", "ghost-mill", "grit=3"],
+        ["condition", "ghost-mill", "add", "prone"],
+        ["roll", "1d6", "--reason", "x", "--target", "ghost-mill"],
+        ["roll", "1d6", "--reason", "x", "--vs", "ghost-mill"],
+      ];
+      for (const args of CHANGES)
+        it(`${args.slice(0, 2).join(" ")} acts as without the GM-only file`, async () => {
+          const a = await run(pair(false), args);
+          const dir = pair(true);
+          const hidden = readFileSync(join(dir, HIDDEN), "utf8");
+          const b = await run(dir, args);
+          expect(b).toEqual(a);
+          expect(readFileSync(join(dir, HIDDEN), "utf8")).toBe(hidden);
+        });
+      for (const args of [
+        ["brief", "--gm"],
+        ["scene", "--gm"],
+      ])
+        it(`${args.join(" ")} is as it is without the fix`, async () => {
+          const r = await bardoIn(pair(true), ...args);
+          expect(r.code, args.join(" ")).toBe(0);
+        });
+      it("check --gm still reports the duplicate with both paths", async () => {
+        const r = await bardoIn(pair(true), "check", "--gm");
+        expect(r.stdout).toContain("DUPLICATE_ID");
+        expect(r.stdout).toContain(HIDDEN);
+        expect(r.stdout).toContain("places/lantern-inn.md");
+      });
+    });
+
+    describe("party check", () => {
+      const out = async (dir: string, ...args: string[]) => {
+        const plain = await bardoIn(dir, "check", ...args);
+        const json = await bardoIn(dir, "--json", "check", ...args);
+        return {
+          code: [plain.code, json.code],
+          text: plain.stdout + plain.stderr,
+          json: json.stdout + json.stderr,
+        };
+      };
+      for (const [path, id, kind, mate] of [
+        ["characters/dup-wren.md", "wren", "character", "characters/wren.md"],
+        ["npcs/dup-inn.md", "lantern-inn", "place", "places/lantern-inn.md"],
+        ["things/dup-inn.md", "lantern-inn", "place", "places/lantern-inn.md"],
+      ] as const)
+        it(`does not name a GM-only ${path} that repeats an id of the party's`, async () => {
+          const dir = campaign(null);
+          put(dir, path, entity(kind, id, "Dup"));
+          const a = await out(twin());
+          expect(await out(dir)).toEqual(a);
+          const gm = await bardoIn(dir, "check", "--gm");
+          expect(gm.stdout).toContain("DUPLICATE_ID");
+          expect(gm.stdout).toContain(path);
+          expect(gm.stdout).toContain(mate);
+        });
+    });
+
     it("still refuses when both files are ones the party may see", async () => {
       const dir = campaign(null);
       put(dir, "things/lantern-inn.md", COPY);

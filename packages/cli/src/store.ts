@@ -921,6 +921,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
      * only after a read failed, and not again while it is being worked out.
      */
     let pastUnreadable: Effect.Effect<(rel: string) => boolean> | null = null;
+    let oneCopy = false;
     let resolving = false;
     const pastUnreadableTest = Effect.suspend(() => {
       if (pastUnreadable === null || resolving)
@@ -1171,7 +1172,12 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
                 ),
             ),
           );
-          if (found && found.header.id === id) return found;
+          if (found && found.header.id === id) {
+            // a party view keeps one copy of a shared id (the one in `entities`): this is that one
+            if (pastUnreadable === null || !oneCopy) return found;
+            const kept = (yield* entities).map.get(id);
+            return kept ?? null;
+          }
         }
         return (yield* entities).map.get(id) ?? null;
       });
@@ -2496,8 +2502,12 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       config,
       entities,
       entity,
-      pastUnreadableBy: (test: Effect.Effect<(rel: string) => boolean>) => {
+      pastUnreadableBy: (
+        test: Effect.Effect<(rel: string) => boolean>,
+        keepsOneCopy = false,
+      ) => {
         pastUnreadable = test;
+        oneCopy = keepsOneCopy;
       },
       knowledge,
       logs,

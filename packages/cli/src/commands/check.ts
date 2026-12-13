@@ -40,6 +40,7 @@ import {
   parseConfig,
   parseDiceLine,
   parseEngine,
+  parseEntityFile,
   parseEventLine,
   parseLog,
   parsePlaySession,
@@ -81,6 +82,7 @@ import { sha256Hex } from "../hash.ts";
 import { checkPartyLens } from "../lens.ts";
 import { erased, type Success } from "../output.ts";
 import {
+  hiddenUnread,
   NO_PARTY,
   type PartyContext,
   partyContext,
@@ -203,10 +205,16 @@ const campaignReport = (store: Store, gm: boolean) =>
             dice: parseLog("", parseDiceLine),
           };
     const packText = yield* store.read(PACK_PATH);
+    // the party's own copy of an id two files share, as every party view keeps it
+    if (!gm) store.pastUnreadableBy(hiddenUnread(store), true);
     const partyKnowledge = gm ? null : yield* partyKnown(store);
+    const considered =
+      partyKnowledge === null
+        ? files
+        : withoutHiddenCopies(files, partyKnowledge.ctx);
     const checked = checkCampaign({
       configText,
-      files,
+      files: considered,
       events,
       dice,
       packText,
@@ -229,7 +237,7 @@ const campaignReport = (store: Store, gm: boolean) =>
     } = checked.counts;
     const report =
       logs._tag === "Success" ? checked : { ...checked, counts: unlogged };
-    const story = yield* storyIssues(store, files, gm, refusedPaths);
+    const story = yield* storyIssues(store, considered, gm, refusedPaths);
     const state = yield* stateIssues(
       store,
       events.lines,
@@ -408,6 +416,26 @@ const partyKnown = (store: Store) =>
   Effect.map(Effect.result(partyContext(store)), (r) => ({
     ctx: r._tag === "Success" ? r.success : NO_PARTY,
   }));
+
+/**
+ * A file that shares the id of one the party may see, and is not that one: GM-only, so a party
+ * view reads as if it were not there (the copy the store keeps is the party's, partyContext).
+ */
+const withoutHiddenCopies = (
+  files: readonly CheckInput["files"][number][],
+  ctx: PartyContext,
+) =>
+  ctx.shown === null
+    ? files
+    : files.filter((f) => {
+        if (!isEntityPath(f.path) || ctx.paths.has(f.path)) return true;
+        try {
+          const { header } = parseEntityFile(f.text);
+          return !(header && ctx.ids.has(header.id));
+        } catch {
+          return true;
+        }
+      });
 
 const partyCounts = (
   { ctx }: { readonly ctx: PartyContext },
