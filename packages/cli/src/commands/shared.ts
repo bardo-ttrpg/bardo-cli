@@ -210,9 +210,9 @@ export const unreadableWarnings = (store: Store, gm: boolean) =>
     }));
   });
 
-/** Refuses (MODULE_OFF) a command of a module that is off in this campaign. */
 export { calendarOf };
 
+/** Refuses (MODULE_OFF) a command of a module that is off in this campaign. */
 export const requireModule = (store: Store, id: string) =>
   Effect.gen(function* () {
     if (!isModuleOn(yield* store.config, id))

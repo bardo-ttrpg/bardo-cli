@@ -993,6 +993,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
                 skipped.push({ path: rel, text: texts.get(rel) ?? "" });
                 return;
               }
+              if (skip?.(dup.path)) {
+                skipped.push({
+                  path: dup.path,
+                  text: texts.get(dup.path) ?? "",
+                });
+                map.set(entity.header.id, entity);
+                return;
+              }
               throw bardoError(
                 "BAD_FILE",
                 `${rel} and ${dup.path} both use the id ${entity.header.id}.`,

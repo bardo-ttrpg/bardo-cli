@@ -788,6 +788,7 @@ describe("a party view that cannot be built fails closed", () => {
     it(`when ${how === "knowledge" ? "a knowledge file" : "an NPC file"} does not read`, async () => {
       const dir = await broken(how);
       const before = lines(join(dir, ".bardo/events.jsonl")).length;
+      const hollis = readFileSync(join(dir, "npcs/hollis.md"));
       const leaks: string[] = [];
       for (const args of [
         ["rules", "list"],
@@ -826,6 +827,7 @@ describe("a party view that cannot be built fails closed", () => {
       expect(leaks).toEqual([]);
       if (how === "knowledge")
         expect(lines(join(dir, ".bardo/events.jsonl")).length).toBe(before);
+      else expect(readFileSync(join(dir, "npcs/hollis.md"))).toEqual(hollis);
     });
 });
 

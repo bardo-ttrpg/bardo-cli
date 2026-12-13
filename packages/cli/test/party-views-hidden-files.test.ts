@@ -17,8 +17,6 @@ const entity = (kind: string, id: string, name: string, extra = "") =>
 
 interface Broken {
   readonly path: string;
-  /** Files that stay in the twin without the broken one. */
-  readonly sound?: readonly [string, string][];
   readonly text: string;
 }
 const NPC = "npcs/stranger.md";
@@ -30,10 +28,10 @@ const BROKEN: Record<string, Broken> = {
       "at: [old-mill",
     ),
   },
-  noHeader: { path: NPC, text: "Notes about Stranger Mara.\n" },
-  idMismatch: {
+  badKind: { path: NPC, text: "---\nbardo: nonsense\nid: stranger\n---\n" },
+  badId: {
     path: NPC,
-    text: entity("npc", "someone-else", "Stranger Mara"),
+    text: entity("npc", "Bad Id!", "Stranger Mara"),
   },
   badPlace: {
     path: "places/ghost-mill.md",
@@ -42,15 +40,6 @@ const BROKEN: Record<string, Broken> = {
   badThing: {
     path: "things/odd-coin.md",
     text: "---\nbardo: thing\nid: odd-coin\nname: Odd Coin\nat: [x\n---\n",
-  },
-  badFaction: {
-    path: "factions/cabal-x.md",
-    text: "---\nbardo: faction\nid: cabal-x\nname: [Cabal\n---\n",
-  },
-  duplicate: {
-    path: "places/stranger.md",
-    sound: [[NPC, entity("npc", "stranger", "Stranger Mara")]],
-    text: entity("place", "stranger", "Stranger Mill"),
   },
 };
 
@@ -63,18 +52,10 @@ const campaign = (variant: Broken | null) => {
     ["add", "npc", "Bob"],
   ])
     expect(bardoBin(dir, args).code).toBe(0);
-  if (variant !== null) {
-    for (const [p, t] of variant.sound ?? []) put(dir, p, t);
-    if (variant === BROKEN.duplicate || variant.path !== "")
-      put(dir, variant.path, variant.text);
-  }
+  if (variant !== null) put(dir, variant.path, variant.text);
   return dir;
 };
-const twin = (v: Broken) => {
-  const dir = campaign(null);
-  for (const [p, t] of v.sound ?? []) put(dir, p, t);
-  return dir;
-};
+const twin = () => campaign(null);
 
 const whole = async (dir: string, ...args: string[]) => {
   const plain = await bardoIn(dir, ...args);
@@ -101,7 +82,7 @@ describe("party views read past a GM-only file that cannot be read", () => {
     describe(name, () => {
       it("gives the party the output of the campaign without that file", async () => {
         const broken = campaign(v);
-        const absent = twin(v);
+        const absent = twin();
         for (const args of VIEWS) {
           const a = await whole(absent, ...args);
           expect(a.code[0], args.join(" ")).toBe(0);
@@ -121,13 +102,9 @@ describe("party views read past a GM-only file that cannot be read", () => {
         for (const flag of ["--target", "--who", "--vs"]) {
           const run = (dir: string) =>
             bardoIn(dir, "roll", "1d6", "--reason", "x", flag, id);
-          const absent = await run(twin(v));
-          if (v.sound === undefined) expect(absent.code, flag).not.toBe(0);
+          const absent = await run(twin());
+          expect(absent.code, flag).not.toBe(0);
           const got = await run(campaign(v));
-          if (v.sound !== undefined) {
-            expect(got.code, flag).toBe(absent.code);
-            continue;
-          }
           expect({ ...got, json: null }, flag).toEqual({
             ...absent,
             json: null,
@@ -135,6 +112,68 @@ describe("party views read past a GM-only file that cannot be read", () => {
         }
       });
     });
+
+  describe("a broken file whose secret appears in visible text", () => {
+    const BELL = (at: string) =>
+      `---\nbardo: npc\nid: bell\nname: "Bell Ringer"\nat: ${at}\nsecret:\n  plot: "chapel bell"\n---\n\nText.\n`;
+    const VIEWS_SECRET: readonly string[][] = [
+      ["quest"],
+      ["scene"],
+      ["scene", "--as", "wren"],
+      ["search", "chapel"],
+      ["brief"],
+      ["history"],
+    ];
+    it("gives the party what it gets when that file reads", async () => {
+      const broken = campaign(null);
+      put(broken, "npcs/bell.md", BELL("[square"));
+      const readable = campaign(null);
+      put(readable, "npcs/bell.md", BELL("square"));
+      for (const args of VIEWS_SECRET) {
+        const a = await whole(readable, ...args);
+        expect(a.code[0], args.join(" ")).toBe(0);
+        expect(await whole(broken, ...args), args.join(" ")).toEqual(a);
+      }
+    });
+    it("never prints the secret's words", async () => {
+      const broken = campaign(null);
+      put(broken, "npcs/bell.md", BELL("[square"));
+      for (const args of VIEWS_SECRET) {
+        const w = await whole(broken, ...args);
+        expect(w.text + w.json, args.join(" ")).not.toMatch(/chapel bell/i);
+      }
+      const q = await bardoIn(broken, "quest");
+      expect(q.stdout).toContain("[hidden] of Millbrook");
+    });
+  });
+
+  describe("a duplicate id", () => {
+    const COPY = entity("place", "lantern-inn", "Dup Inn");
+    for (const folder of ["npcs", "things"])
+      it(`skips the file the party may not see (in ${folder}/)`, async () => {
+        const dir = campaign(null);
+        put(dir, `${folder}/dup-inn.md`, COPY);
+        for (const args of [...VIEWS, ["scene"]]) {
+          const a = await whole(twin(), ...args);
+          expect(a.code[0], args.join(" ")).toBe(0);
+          expect(await whole(dir, ...args), args.join(" ")).toEqual(a);
+        }
+        const check = await bardoIn(dir, "check", "--gm");
+        expect(check.stdout).toContain("DUPLICATE_ID");
+        const scene = await bardoIn(dir, "scene");
+        expect(scene.stdout).toContain("The Lantern Inn");
+        expect(scene.stdout).not.toContain("Dup Inn");
+      });
+    it("still refuses when both files are ones the party may see", async () => {
+      const dir = campaign(null);
+      put(dir, "things/lantern-inn.md", COPY);
+      for (const args of [["history"], ["brief"], ["time"], ["scene"]]) {
+        const r = await bardoIn(dir, ...args);
+        expect(r.code, args.join(" ")).not.toBe(0);
+        expect(r.stdout + r.stderr).toMatch(/BAD_FILE/);
+      }
+    });
+  });
 
   it("still refuses when the broken file is one the party may see", async () => {
     for (const path of ["characters/wren.md", "characters/tamsin.md"]) {
