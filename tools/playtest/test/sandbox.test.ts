@@ -5,12 +5,15 @@
 import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
@@ -18,9 +21,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { MARKER, run } from "../src/proc.ts";
-import { emptyFile, REPO } from "../src/run.ts";
+import { emptyFile, playRun, REPO } from "../src/run.ts";
 import {
   agentHiddenPaths,
+  copyTree,
   createStageRoot,
   findBwrap,
   type Hidden,
@@ -348,7 +352,7 @@ describe("sandboxed", () => {
         "--bind",
         RUN,
         RUN,
-        ...copies(agent).flatMap((b) => ["--bind", b.from, b.to]),
+        ...copies(agent).flatMap((b) => ["--bind-try", b.from, b.to]),
         "--unshare-pid",
         "--die-with-parent",
         "--chdir",
@@ -697,6 +701,8 @@ describe("the sandbox around a new agent", () => {
 describe("stageState: the agent gets copies, never the user's own folders", () => {
   const tmpHome = mkdtempSync(join(tmpdir(), "bardo-state-home-"));
   const stage = mkdtempSync(join(tmpdir(), "bardo-state-stage-"));
+  const tmp2 = mkdtempSync(join(tmpdir(), "bardo-state-copy-"));
+  afterAll(() => rmSync(tmp2, { recursive: true, force: true }));
   afterAll(() => {
     rmSync(tmpHome, { recursive: true, force: true });
     rmSync(stage, { recursive: true, force: true });
@@ -727,7 +733,11 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
 
   it("claude: copies the login and the account, nothing else of the user's sessions", () => {
     const binds = stageState("claude", e, join(stage, "c"));
-    expect(binds.map((b) => b.to)).toEqual(stateDirs("claude", e));
+    // only paths the user has: no ~/.cache/claude or ~/.local/state/claude here
+    expect(binds.map((b) => b.to)).toEqual([
+      join(tmpHome, ".claude"),
+      join(tmpHome, ".claude.json"),
+    ]);
     for (const b of binds) expect(b.from.startsWith(`${stage}/`)).toBe(true);
     expect(list(binds[0]?.from ?? "")).toEqual([".credentials.json"]);
     expect(JSON.parse(readFileSync(binds[1]?.from ?? "", "utf8"))).toEqual({
@@ -736,7 +746,11 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
   });
   it("opencode: copies its logins and provider config, not sessions, plugins or packages", () => {
     const binds = stageState("opencode", e, join(stage, "o"));
-    expect(binds.map((b) => b.to)).toEqual(stateDirs("opencode", e));
+    expect(binds.map((b) => b.to)).toEqual([
+      join(tmpHome, ".local/share/opencode"),
+      join(tmpHome, ".cache/opencode"),
+      join(tmpHome, ".config/opencode"),
+    ]);
     expect(list(binds[0]?.from ?? "")).toEqual(["auth.json"]);
     expect(list(binds[2]?.from ?? "")).toEqual([
       "node_modules",
@@ -747,6 +761,31 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
     expect(
       readFileSync(join(binds[2]?.from ?? "", "opencode.json"), "utf8"),
     ).toBe('{"provider":{"strata":{}}}');
+  });
+  it("copyTree keeps links that stay inside the folder (relative), and leaves out links that point outside or nowhere", () => {
+    const src = join(tmp2, "src");
+    mkdirSync(join(src, "pkg/bin"), { recursive: true });
+    mkdirSync(join(src, ".bin"));
+    writeFileSync(join(src, "pkg/bin/cli.js"), "cli");
+    symlinkSync(join(src, "pkg/bin/cli.js"), join(src, ".bin/abs"));
+    symlinkSync("../pkg/bin/cli.js", join(src, ".bin/rel"));
+    symlinkSync(join(tmpHome, ".claude/CLAUDE.md"), join(src, "outside"));
+    symlinkSync("/nonexistent/x", join(src, "dangling"));
+    const dst = join(tmp2, "dst");
+    copyTree(src, dst);
+    expect(
+      list(dst)
+        .filter((n) => !n.includes("/"))
+        .sort(),
+    ).toEqual([".bin", "pkg"]);
+    for (const l of [".bin/abs", ".bin/rel"]) {
+      expect(lstatSync(join(dst, l)).isSymbolicLink()).toBe(true);
+      expect(readFileSync(join(dst, l), "utf8")).toBe("cli");
+      // the link goes to the copy, not to the original
+      expect(realpathSync(join(dst, l))).toBe(
+        realpathSync(join(dst, "pkg/bin/cli.js")),
+      );
+    }
   });
   it("binds no file when the user has none: a missing state file is skipped", () => {
     const bare = mkdtempSync(join(tmpdir(), "bardo-state-bare-"));
@@ -765,6 +804,67 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
   describe.skipIf(!bwrap.ok || process.env.CI !== undefined)(
     "in a real sandbox",
     () => {
+      for (const agent of ["claude", "opencode"] as const)
+        it(`${agent}: a fresh HOME with none of the state folders still starts the sandbox`, async () => {
+          const fresh = mkdtempSync(join(tmpdir(), "bardo-state-fresh-"));
+          try {
+            const runDir = join(fresh, "run");
+            mkdirSync(runDir);
+            const fe = { PATH: "/usr/bin", HOME: fresh };
+            const binds = stageState(agent, fe, join(fresh, "stage"));
+            expect(binds).toEqual([]);
+            const r = await run(
+              sandboxed(
+                {
+                  cmd: process.execPath,
+                  args: ["-e", "process.stdout.write('ok')"],
+                  cwd: runDir,
+                  env: {
+                    PATH: process.env.PATH ?? "/usr/bin",
+                    HOME: fresh,
+                    [MARKER]: runDir,
+                  },
+                },
+                {
+                  bwrap: bwrap.ok ? bwrap.path : "",
+                  runDir,
+                  writable: binds,
+                  hide: [],
+                },
+              ),
+              20_000,
+            );
+            expect([r.code, r.stdout]).toEqual([0, "ok"]);
+            // the same with a copy bound for a path that vanished before the sandbox started
+            const gone = [
+              { from: join(fresh, "stage"), to: join(fresh, ".cache/x") },
+            ];
+            const r2 = await run(
+              sandboxed(
+                {
+                  cmd: process.execPath,
+                  args: ["-e", "process.stdout.write('ok')"],
+                  cwd: runDir,
+                  env: {
+                    PATH: process.env.PATH ?? "/usr/bin",
+                    HOME: fresh,
+                    [MARKER]: runDir,
+                  },
+                },
+                {
+                  bwrap: bwrap.ok ? bwrap.path : "",
+                  runDir,
+                  writable: gone,
+                  hide: [],
+                },
+              ),
+              20_000,
+            );
+            expect([r2.code, r2.stdout]).toEqual([0, "ok"]);
+          } finally {
+            rmSync(fresh, { recursive: true, force: true });
+          }
+        }, 30_000);
       for (const agent of ["claude", "opencode"] as const)
         it(`${agent}: what the agent writes into its state folders stays in the copies`, async () => {
           const runDir = join(stage, `run-${agent}`);
@@ -861,6 +961,29 @@ describe("stage folders of a run that ended without cleaning up", () => {
     sweepStaleStages(tmp);
     expect(existsSync(stale)).toBe(false);
     for (const d of [mine, other, noPid]) expect(existsSync(d)).toBe(true);
+  });
+  it("an unreadable temporary folder does not stop the sweep", () => {
+    expect(() => sweepStaleStages(join(tmp, "missing"))).not.toThrow();
+  });
+  it("a run that throws leaves no stage folder", async () => {
+    const mine = () =>
+      readdirSync(tmpdir()).filter((n) =>
+        n.startsWith(`${STAGE_PREFIX}${process.pid}-`),
+      );
+    const before = mine();
+    await expect(
+      playRun(
+        {
+          agent: "opencode",
+          model: undefined,
+          effort: undefined,
+          timeoutSec: 30,
+        } as never,
+        { name: "x", turns: [] } as never,
+        { HOME: tmp, PATH: "" },
+      ),
+    ).rejects.toThrow();
+    expect(mine()).toEqual(before);
   });
   it("a stage folder is private, named with the prefix and the owner's pid, and removeStageRoot deletes it", () => {
     const d = createStageRoot(tmp);

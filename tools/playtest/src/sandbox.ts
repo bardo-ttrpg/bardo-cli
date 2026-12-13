@@ -11,7 +11,6 @@
 import {
   chmodSync,
   copyFileSync,
-  cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -21,10 +20,11 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { type Agent, MATRIX_AGENTS } from "./args.ts";
 import type { Invocation } from "./proc.ts";
 
@@ -129,11 +129,14 @@ export function stageState(
     try {
       at = statSync(real);
     } catch {}
-    if (at?.isFile()) {
+    // A path the user has none of is not bound: bwrap cannot create its parents on the
+    // read-only filesystem, and the agent could not use a folder it was never meant to find.
+    if (!at) continue;
+    if (at.isFile()) {
       const text = readText(real);
       if (text === null) continue;
       writeFileSync(copy, dropKeys(text, need.drop ?? []), { mode: 0o600 });
-    } else if (at || !real.endsWith(".json")) {
+    } else {
       mkdirSync(copy, { recursive: true, mode: 0o700 });
       for (const f of need.files ?? []) {
         try {
@@ -143,10 +146,10 @@ export function stageState(
       }
       for (const d of need.dirs ?? []) {
         try {
-          cpSync(join(real, d), join(copy, d), { recursive: true });
+          copyTree(join(real, d), join(copy, d));
         } catch {}
       }
-    } else continue;
+    }
     binds.push({ from: copy, to: real });
   }
   return binds;
@@ -201,7 +204,13 @@ export function sweepStaleStages(
   alive: (pid: number) => boolean = pidAlive,
 ): void {
   const uid = process.getuid?.();
-  for (const name of readdirSync(tmp)) {
+  let names: string[];
+  try {
+    names = readdirSync(tmp);
+  } catch {
+    return;
+  }
+  for (const name of names) {
     const m = new RegExp(`^${STAGE_PREFIX}(\\d+)-`).exec(name);
     if (!m) continue;
     const path = join(tmp, name);
@@ -221,6 +230,37 @@ function pidAlive(pid: number): boolean {
   } catch (e) {
     return (e as NodeJS.ErrnoException).code === "EPERM";
   }
+}
+
+/**
+ * Copies the folder `from` to `to`, self-contained: a link that resolves to a place inside
+ * `from` becomes a relative link to the same place in the copy; a link that points outside it
+ * (or nowhere) is left out, so the copy never reaches back into the user's folders.
+ */
+export function copyTree(from: string, to: string): void {
+  const root = realpathSync(from);
+  const walk = (src: string, dst: string): void => {
+    const st = lstatSync(src);
+    if (st.isSymbolicLink()) {
+      let target: string;
+      try {
+        target = realpathSync(src);
+      } catch {
+        return;
+      }
+      if (target !== root && !target.startsWith(`${root}/`)) return;
+      symlinkSync(
+        relative(dirname(dst), join(to, relative(root, target))),
+        dst,
+      );
+    } else if (st.isDirectory()) {
+      mkdirSync(dst, { recursive: true, mode: 0o700 });
+      for (const n of readdirSync(src)) walk(join(src, n), join(dst, n));
+    } else if (st.isFile()) {
+      copyFileSync(src, dst);
+    }
+  };
+  walk(from, to);
 }
 
 function readText(path: string): string | null {
@@ -461,7 +501,7 @@ export function sandboxed(
       "--bind",
       opts.runDir,
       opts.runDir,
-      ...opts.writable.flatMap((b) => ["--bind", b.from, b.to]),
+      ...opts.writable.flatMap((b) => ["--bind-try", b.from, b.to]),
       ...(opts.sealed ?? []).flatMap((x) =>
         x.as === "pinned"
           ? ["--bind", x.path, x.path]
