@@ -206,7 +206,6 @@ Example: Wren's backpack is closed, with a letter inside. Tamsin, beside her, pe
 - What the undo gives back, to a viewer, is what its sight of the event held: the rolls its sight showed (never a GM-only die in an event it saw, such as an encounter check), the files of those it saw change, and of any other file what its sight shows of it: of an event that runs the clock, what time passing writes (the session journal) only when its sight shows a consequence firing; of any other event, only when it read the event's own line. So the undo of a stand-in reads as the undo of what it stands in for: an NPC's journey or downtime as `time advance` of its span, a journey seen leaving as a move.
 - An undo of an event the viewer did not see is nothing to it: no line, and it parts no rolls.
 - What the undo takes back of the viewer's beliefs is what that event's sights gave them.
-- A refusal or reply of `undo` shown to a player view names the undone event only as that view saw it, by the view's number; one it saw nothing of is `Undid the latest event.`, and a refusal names no event number at all.
 
 ## Replies
 

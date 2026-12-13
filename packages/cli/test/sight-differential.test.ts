@@ -63,7 +63,6 @@ import {
   shownEvent,
   sightLogOf,
   standingAt,
-  undoneAsSeen,
   undoneSeqs,
   viewCount,
   viewerOfLens,
@@ -180,13 +179,6 @@ function compare(dir: string, step: string) {
     const log = sightLogOf(lens, { events: w.events, dice: w.dice, claims });
     const sees = seesEvent(log);
     for (const e of w.events) {
-      const was = shownEvent(lens, strip([e])[0] ?? e, old);
-      expect(
-        undoneAsSeen(log, e.seq, lens),
-        `${step}: ${who} undo of ${e.seq}`,
-      ).toEqual(
-        was === null ? null : { command: was.command, summary: was.summary },
-      );
       expect(sees(e.seq), `${step}: ${who} sees ${e.seq}`).toBe(
         eventFor(lens, strip([e])[0] ?? e, old) !== null,
       );

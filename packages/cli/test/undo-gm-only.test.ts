@@ -9,7 +9,7 @@ import {
 import { join } from "node:path";
 import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
@@ -68,7 +68,9 @@ const logOf = (dir: string) => {
 const bare = async (dir: string) => {
   const t = await bardoIn(dir, "undo");
   const j = await bardoIn(dir, "undo", "--json");
-  return [t, j].map((r) => [r.code, r.stdout, r.stderr]);
+  const g = bardoBin(dir, ["undo", "--gm-reply"]);
+  const gj = bardoBin(dir, ["undo", "--gm-reply", "--json"]);
+  return [t, j, g, gj].map((r) => [r.code, r.stdout, r.stderr]);
 };
 
 describe("undo without --gm", () => {
@@ -78,6 +80,14 @@ describe("undo without --gm", () => {
     expect(text?.[0]).not.toBe(0);
     expect(`${text?.[1]}${text?.[2]}`).toContain("bardo undo --gm");
     expect(`${json?.[1]}${json?.[2]}`).toContain("bardo undo --gm");
+  });
+
+  it("answers the old --gm-reply flag with a pointer to bardo undo --gm", async () => {
+    const [, , old, oldJson] = await bare(example());
+    for (const r of [old, oldJson]) {
+      expect(r?.[0]).not.toBe(0);
+      expect(`${r?.[1]}${r?.[2]}`).toContain("bardo undo --gm");
+    }
   });
 
   it(
