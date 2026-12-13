@@ -575,8 +575,8 @@ const WITNESS_ROUNDS = 4;
 
 export type Store = Effect.Success<ReturnType<typeof openStore>>;
 
-/** Whether an unreadable entity file may be read past: by its path and the id its header states, if certain. */
-export type PastTest = (rel: string, id: string | null) => boolean;
+/** Whether an unreadable entity file may be read past: by its path and the id its header states. */
+export type PastTest = (rel: string, id: string) => boolean;
 
 const stemOf = (rel: string) => rel.slice(rel.indexOf("/") + 1, -".md".length);
 
@@ -584,11 +584,16 @@ const passes = (
   skip: PastTest | null,
   rel: string,
   text: string | null | undefined,
-): text is string =>
-  typeof text === "string" &&
-  skip !== null &&
-  skippedProtection(text) !== null &&
-  skip(rel, strictHeaderId(text));
+): text is string => {
+  if (typeof text !== "string" || skip === null) return false;
+  const id = strictHeaderId(text);
+  return (
+    id !== null &&
+    id === stemOf(rel) &&
+    skippedProtection(text) !== null &&
+    skip(rel, id)
+  );
+};
 
 export const openStore = (root: string, options: StoreOptions = {}) =>
   Effect.gen(function* () {
@@ -1114,15 +1119,13 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             }
           };
           pass();
-          // a skipped file is passed over only while no other file claims its id or its stem
+          // a skipped file is passed over only while no other file has its id as its id or its stem
           for (const s of skipped) {
-            const keys = new Set([stemOf(s.path), strictHeaderId(s.text)]);
+            const id = stemOf(s.path);
             if (
-              [...keys].some((k) => k !== null && map.has(k)) ||
-              skipped.some(
-                (o) =>
-                  o !== s && keys.has(strictHeaderId(o.text) ?? stemOf(o.path)),
-              )
+              map.has(id) ||
+              [...paths].some((p) => p !== s.path && stemOf(p) === id) ||
+              skipped.some((o) => o !== s && strictHeaderId(o.text) === id)
             )
               throw s.error;
           }

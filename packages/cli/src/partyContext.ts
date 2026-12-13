@@ -6,6 +6,7 @@ import {
   namedInLog,
   parseEngine,
   parseEntityFile,
+  SHARED_FOLDER,
   sightLogOf,
   standingAt,
   strictHeaderId,
@@ -150,38 +151,42 @@ export const partyContext = (store: Store) =>
 export const hiddenUnread = (store: Store) =>
   Effect.map(Effect.result(partyContext(store)), (r) => {
     const ctx = r._tag === "Success" ? r.success : NO_PARTY;
-    return (rel: string, id: string | null) =>
-      ctx.shown !== null &&
-      !unreadKnown(rel, ctx) &&
-      (id === null || !ctx.named.has(id));
+    return (rel: string, id: string) =>
+      ctx.shown !== null && !unreadKnown(rel, ctx) && !ctx.named.has(id);
   });
 
 /**
- * Whether a file that does not read shares an id with another entity file: its header's id or its
- * name, against the id of every other (a file that does not read stands for its header id, else
- * its name). Such a duplicate is never read past.
+ * Whether a file that does not read, and would be read past by its id line and name, shares its id
+ * with another entity file: that id as the id (a readable file's header, a broken file's id line)
+ * or the name of any other. Such a file is never read past. Only the files main's duplicate
+ * detection counts are looked at: factions/ keeps an id it shares.
  */
 export const brokenIdClash = (
   files: readonly { readonly path: string; readonly text: string }[],
 ) => {
   const stem = (path: string) => path.slice(path.indexOf("/") + 1, -3);
-  const claims = new Map<string, readonly string[]>();
+  const counted = files.filter(
+    (f) => isEntityPath(f.path) && !f.path.startsWith(`${SHARED_FOLDER}/`),
+  );
+  const ids = new Map<string, string | null>();
   const broken: string[] = [];
-  for (const f of files) {
-    if (!isEntityPath(f.path)) continue;
+  for (const f of counted) {
     try {
-      const { header } = parseEntityFile(f.text);
-      if (header !== null) claims.set(f.path, [header.id]);
+      ids.set(f.path, parseEntityFile(f.text).header?.id ?? null);
     } catch {
       broken.push(f.path);
-      claims.set(f.path, [strictHeaderId(f.text) ?? stem(f.path)]);
+      ids.set(f.path, strictHeaderId(f.text));
     }
   }
   return broken.some((path) => {
-    const text = files.find((f) => f.path === path)?.text ?? "";
-    const keys = [stem(path), strictHeaderId(text)];
-    return [...claims].some(
-      ([other, ids]) => other !== path && ids.some((id) => keys.includes(id)),
+    const id = ids.get(path);
+    return (
+      id !== null &&
+      id === stem(path) &&
+      counted.some(
+        (o) =>
+          o.path !== path && (ids.get(o.path) === id || stem(o.path) === id),
+      )
     );
   });
 };

@@ -36,10 +36,6 @@ const BROKEN: Record<string, Broken> = {
     ),
   },
   badKind: { path: NPC, text: "---\nbardo: nonsense\nid: stranger\n---\n" },
-  badId: {
-    path: NPC,
-    text: entity("npc", "Bad Id!", "Stranger Mara"),
-  },
   badPlace: {
     path: "places/ghost-mill.md",
     text: "---\nbardo: place\nid: ghost-mill\nname: [Ghost\n---\n",
@@ -240,7 +236,6 @@ describe("party views read past a GM-only file that cannot be read", () => {
       for (const broken of [
         GHOST((s) => s.replace("at: old-mill", "at: [old-mill")),
         GHOST((s) => s.replace("bardo: npc", "bardo: nonsense")),
-        GHOST((s) => s.replace("id: ghost", "id: Bad Id!")),
         GHOST((s) => s.replace("at: old-mill", "at: old-mill\n  bad: : :")),
       ]) {
         const dir = named(broken);
@@ -458,7 +453,11 @@ describe("party views read past a GM-only file that cannot be read", () => {
 
     it("still reads past the file the party may not see when it cannot be read and the other copy is not there", async () => {
       const dir = campaign(null);
-      put(dir, "npcs/ghost-mill.md", "---\nbardo: npc\nid: [x\n---\n");
+      put(
+        dir,
+        "npcs/ghost-mill.md",
+        "---\nbardo: npc\nid: ghost-mill\nname: [x\n---\n",
+      );
       expect((await bardoIn(dir, "history")).code).toBe(0);
     });
 
@@ -480,12 +479,12 @@ describe("party views read past a GM-only file that cannot be read", () => {
           expect(r.stdout + r.stderr).not.toMatch(/hollis/i);
         });
 
-      it("party check reports the duplicate with no path, and check --gm names the files", async () => {
+      it("party check shows what it shows without the file, and check --gm names the files", async () => {
         const dir = hollis();
         const party = await once(dir, "check");
-        expect(party.code).not.toBe(0);
-        expect(party.stdout).toContain(`DUPLICATE_ID: ${GENERIC}`);
-        expect(party.stdout + party.stderr).not.toMatch(/hollis|\.md/i);
+        expect(party.stdout + party.stderr).not.toMatch(
+          /DUPLICATE_ID|hollis2|\.md/i,
+        );
         const gm = await bardoIn(dir, "check", "--gm");
         expect(gm.stdout).toContain("npcs/hollis2.md");
       });
@@ -505,15 +504,123 @@ describe("party views read past a GM-only file that cannot be read", () => {
         }
       });
 
-      it("still reads past a GM-only file whose name and id both differ from every other file", async () => {
+      it("still reads past a GM-only file whose id line reads cleanly and matches its name, with nothing else using the id", async () => {
         const dir = campaign(null);
-        put(dir, "npcs/ghost-copy.md", BROKEN_FACTS("ghost-mill"));
+        put(dir, "npcs/ghost-copy.md", BROKEN_FACTS("ghost-copy"));
         const absent = campaign(null);
         for (const args of [["history"], ["brief"]]) {
           const r = await once(dir, ...args);
           expect(r.code, args.join(" ")).toBe(0);
           expect(r, args.join(" ")).toEqual(await once(absent, ...args));
         }
+      });
+
+      describe("any other broken file refuses, as on main, with a reply that names no file", () => {
+        const BROKEN_BODY = "facts:\n  mood: [unclosed\n";
+        const file = (idLines: string, extra = "") =>
+          `---\nbardo: npc\n${idLines}name: "Gossip"\nat: lantern-inn\n${BROKEN_BODY}${extra}---\n`;
+        const SECRET = 'secret:\n  rumour: "the cellar is flooded"\n';
+        const RENAMED: readonly [string, string][] = [
+          ["a comment after the id", "id: hollis  # the innkeeper\n"],
+          ["an indented id line", "  id: hollis\n"],
+          ["two id lines", "id: hollis\nid: hollis\n"],
+          ["another case", "id: Hollis\n"],
+          ["an escape", 'id: "h\\x6fllis"\n'],
+          ["a comment after quotes", "id: 'hollis' # x\n"],
+          ["a trailing dot", "id: hollis.\n"],
+          ["no id line", ""],
+          ["an id other than the name", "id: hollis\n"],
+        ];
+        for (const [label, idLines] of RENAMED)
+          it(`a party-known NPC whose file is replaced by one with ${label}`, async () => {
+            const make = (path: string, text: string | null) => {
+              const dir = campaign(null);
+              rmSync(join(dir, "npcs/hollis.md"));
+              if (text !== null) put(dir, path, text);
+              return dir;
+            };
+            const dir = make("npcs/gossip.md", file(idLines, SECRET));
+            const nameless = make("npcs/hollis.md", file("id: [x\n", SECRET));
+            for (const args of [
+              ["scene"],
+              ["search", "hollis"],
+              ["history"],
+              ["brief"],
+            ]) {
+              const r = await once(dir, ...args);
+              expect(r.code, args.join(" ")).not.toBe(0);
+              expect(r.stdout + r.stderr, args.join(" ")).toContain(UNREADABLE);
+              expect(r.stdout + r.stderr, args.join(" ")).not.toMatch(
+                /gossip|\.md/i,
+              );
+              expect(r, args.join(" ")).toEqual(await once(nameless, ...args));
+            }
+          });
+
+        it("a party character's file replaced by one with a comment after a quoted id", async () => {
+          const dir = campaign(null);
+          rmSync(join(dir, "characters/tamsin.md"));
+          put(
+            dir,
+            "characters/sage.md",
+            `---\nbardo: character\nid: "tamsin" # c\nname: "Tamsin"\nat: lantern-inn\n${BROKEN_BODY}---\n`,
+          );
+          const r = await once(dir, "scene");
+          expect(r.code).not.toBe(0);
+          expect(r.stdout + r.stderr).toContain(UNREADABLE);
+          expect(r.stdout + r.stderr).not.toMatch(/tamsin|nowhere/i);
+        });
+
+        it("two broken copies of one id, each with a comment after the id", async () => {
+          const dir = campaign(null);
+          const text = `---\nbardo: npc\nid: "zed" # c\nname: "Z"\nat: lantern-inn\n${BROKEN_BODY}---\n`;
+          put(dir, "npcs/zed.md", text);
+          put(dir, "places/zed.md", text);
+          for (const args of [["scene"], ["history"], ["brief"]]) {
+            const r = await once(dir, ...args);
+            expect(r.code, args.join(" ")).not.toBe(0);
+            expect(r.stdout + r.stderr).toContain(UNREADABLE);
+          }
+          const check = await once(dir, "check");
+          expect(check.stdout + check.stderr).not.toMatch(/zed|\.md/i);
+        });
+
+        it("a broken copy of a readable file, with a comment after its id", async () => {
+          const dir = campaign(null);
+          put(dir, "npcs/hollis.md", entity("npc", "hollis", "Hollis"));
+          put(dir, "npcs/gossip.md", file("id: hollis  # c\n"));
+          for (const args of [["scene"], ["history"], ["brief"]]) {
+            const r = await once(dir, ...args);
+            expect(r.code, args.join(" ")).not.toBe(0);
+            expect(r.stdout + r.stderr).toContain(UNREADABLE);
+          }
+        });
+
+        it("a file whose id line is clean and matches its name, but another broken file uses it as its name", async () => {
+          const dir = campaign(null);
+          put(dir, "npcs/hollis.md", entity("npc", "hollis", "Hollis"));
+          put(dir, "places/hollis.md", file("id: hollis\n"));
+          const r = await once(dir, "history");
+          expect(r.code).not.toBe(0);
+          expect(r.stdout + r.stderr).not.toMatch(/\.md/);
+        });
+      });
+
+      it("party check does not report a duplicate for a broken factions/ file that main only warns of", async () => {
+        const dir = campaign(null);
+        put(dir, "npcs/hollis.md", entity("npc", "hollis", "Hollis"));
+        const before = await once(dir, "check");
+        put(
+          dir,
+          "factions/hollis.md",
+          '---\nbardo: faction\nid: guild  # c\nname: "Guild"\nfacts:\n  mood: [unclosed\n---\n',
+        );
+        const after = await once(dir, "check");
+        expect(after.stdout + after.stderr).not.toMatch(/DUPLICATE_ID/);
+        expect(after).toEqual(before);
+        const gm = await bardoIn(dir, "check", "--gm");
+        expect(gm.stdout).toContain("FACTIONS_FOLDER");
+        expect(gm.stdout).not.toContain("DUPLICATE_ID");
       });
     });
   });

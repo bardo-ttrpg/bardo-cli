@@ -603,9 +603,10 @@ describe("store #9: an id the path gate refuses is refused where it is read, not
         join(dir, "npcs/evil.md"),
         `---\nbardo: npc\nid: ${id}\nname: "Evil"\nat: lantern-inn\n---\n\nAn evil thing.\n`,
       );
-      // the party's own command reads past a file it may not see, never INTERNAL
+      // its id line does not read as an id, so the party's command refuses it, never INTERNAL
       const r = await bardoIn(dir, "--json", "scene");
-      expect(r.json).toMatchObject({ ok: true });
+      expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
+      expect(r.stdout + r.stderr).not.toContain("evil");
       const q = await bardoIn(dir, "--json", "quest", "--gm");
       expect(q.json).toMatchObject({
         ok: false,
