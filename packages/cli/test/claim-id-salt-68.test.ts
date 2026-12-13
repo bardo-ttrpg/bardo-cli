@@ -132,14 +132,15 @@ describe("a hidden teller's tag in claim ids (issue #68)", () => {
       for (const args of [
         ["tell", "hooded-pilgrim", "wren", "--about", "hollis"],
         ["distrust", "wren", "hooded-pilgrim"],
-        ["undo"],
-        ["undo"],
       ]) {
         const r = await bardoIn(dir, ...args, "--json");
         outs.push(r.stdout + r.stderr);
         const t = await bardoIn(dir, ...args, "--gm-reply");
         outs.push(t.stdout + t.stderr);
       }
+      // undo is the GM's: its reply names real events, and no party view carries it
+      await ok(dir, "undo", "--gm");
+      await ok(dir, "undo", "--gm");
       for (const o of outs) expect(o).not.toContain(secret);
       expect(
         readFileSync(join(dir, ".bardo/events.jsonl"), "utf8"),
@@ -156,7 +157,7 @@ describe("a hidden teller's tag in claim ids (issue #68)", () => {
         if (basename(f) !== "state.json" && basename(f) !== "pending.json")
           expect(readFileSync(f, "utf8"), f).not.toContain(secret);
       // undoing the telling keeps the secret, so a later tag stays the same
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(secretOf(dir)).toBe(secret);
     },
     120_000 * SLOW,

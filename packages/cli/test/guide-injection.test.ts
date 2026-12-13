@@ -199,7 +199,7 @@ describe("a forged undo image", () => {
       if (f.path === "bardo.json")
         f.before = `${JSON.stringify({ ...JSON.parse(f.before), name: INJECTED })}\n`;
     writeFileSync(image, JSON.stringify(blob));
-    const u = await bardoIn(dir, "undo", "--json");
+    const u = await bardoIn(dir, "undo", "--gm", "--json");
     expect(u.json?.ok).toBe(false);
     const guide = readFileSync(join(dir, "AGENTS.md"), "utf8");
     expect(guide).not.toContain("Rule zero");

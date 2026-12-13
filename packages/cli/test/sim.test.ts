@@ -191,7 +191,7 @@ describe("M16: ticks", () => {
     expect(dice(dir).filter((d) => d.seq === e.seq).length).toBeLessThanOrEqual(
       101,
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const back = files(dir);
     for (const [p, t] of Object.entries(before))
       if (!p.startsWith(".bardo/")) expect(back[p], p).toBe(t);
@@ -205,7 +205,7 @@ describe("M16: ticks", () => {
     for (const dir of [a, b]) {
       await ok(dir, "time", "advance", "45d");
       await ok(dir, "time", "advance", "200d");
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       await ok(dir, "time", "advance", "3d");
     }
     expect(files(a)).toEqual(files(b));
@@ -241,7 +241,7 @@ describe("M16: overrule", () => {
     expect(JSON.stringify(after)).toMatch(/"overruled":"a secret reason"/);
     for (const v of await partyViews(dir))
       expect(v).not.toMatch(/secret reason/);
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(engine(dir)).toBe(st);
     const none = await bardoIn(dir, "overrule", "w999-1", "--reason", "x");
     expect(none.stdout + none.stderr).toMatch(/UNKNOWN_RESULT/);

@@ -2032,7 +2032,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             return yield* bardoError(
               "TOO_LARGE",
               `${rel} would pass its ${sizeText(logCap)} limit, past which Bardo cannot open the campaign. Nothing was changed.`,
-              "Bardo keeps the whole log and does not trim it. bardo undo still works. To go on, start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.",
+              "Bardo keeps the whole log and does not trim it. bardo undo --gm still works. To go on, start the next chapter in a new campaign folder (bardo init) and copy this one's world files into it.",
             );
         }
         yield* own(token);

@@ -67,7 +67,7 @@ describe("integrity (issue #73)", () => {
       image,
       readFileSync(image, "utf8").replace("A wiry scout", "A forged scout"),
     );
-    const r = await bardoIn(dir, "undo", "--json");
+    const r = await bardoIn(dir, "undo", "--gm", "--json");
     expect(r.json).toMatchObject({
       ok: false,
       error: { code: "BAD_UNDO" },
@@ -142,7 +142,7 @@ describe("undo images the log does not vouch for (issue #73)", () => {
     image.state.before.clock += 600;
     writeFileSync(path, JSON.stringify(image));
     const state = readFileSync(join(dir, ".bardo/state.json"), "utf8");
-    const r = await bardoIn(dir, "undo", "--json");
+    const r = await bardoIn(dir, "undo", "--gm", "--json");
     expect(r.json).toMatchObject({
       ok: false,
       error: { code: "BAD_UNDO", hint: expect.stringContaining("bardo check") },
@@ -189,7 +189,7 @@ describe("undo images the log does not vouch for (issue #73)", () => {
     const dir = await played("One.");
     expect((await bardoIn(dir, "set", "wren", "mood=wary")).code).toBe(0);
     const { path } = imageOf(dir);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     writeFileSync(
       path,
       readFileSync(path, "utf8").replace("A wiry scout", "A forged scout"),

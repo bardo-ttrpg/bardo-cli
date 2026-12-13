@@ -28,7 +28,6 @@ const LENSED_GM_REPLY: ReadonlySet<string> = new Set([
   "record",
   "tell",
   "distrust",
-  "undo",
   "puzzle reveal",
   "puzzle hint add",
   "puzzle attempt",

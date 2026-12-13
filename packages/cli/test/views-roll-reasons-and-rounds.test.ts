@@ -558,7 +558,7 @@ describe("a duration in rounds ends when its holder stops taking part in the fig
       expect(await last(dir, "--as", "tamsin")).toMatch(
         /Lamp went to Tamsin \[forced\] \(fiat\); Lamp is no longer lit$/,
       );
-      const reply = await ok(dir, "undo");
+      const reply = await ok(dir, "undo", "--gm");
       expect(reply.data).toBeDefined();
       expect(roundsOf(dir, "lamp")).toHaveLength(1);
     },
@@ -644,7 +644,7 @@ describe("a duration in rounds ends when its holder stops taking part in the fig
         "out",
       );
       expect(roundsOf(dir, "lamp")).toEqual([]);
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(stateOf(dir).timers).toEqual(before);
       expect(await text(dir, "scene", "--as", "wren")).toBe(scene);
     },

@@ -492,7 +492,7 @@ const STEPS: readonly (readonly string[])[] = [
   ["thread", "add", "The bell was stolen."],
   ["thread", "add", "Hollis waters the ale.", "--gm"],
   ["quest", "step", "q0", "Ask the miller"],
-  ["undo"],
+  ["undo", "--gm"],
 ];
 
 beforeAll(() => {

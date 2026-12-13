@@ -4113,7 +4113,7 @@ describe("second pass: what an event's sights are decided from", () => {
 
   it("sees an undo as the event it undid, which is in the events it is decided among", async () => {
     expect((await bardoIn(dir, "record", "A beat.")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(lastEvent().command).toBe("undo");
     expect(lastEvent().sights.by[":party"]).toEqual({
       command: "undo",

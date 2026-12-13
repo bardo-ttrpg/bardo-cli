@@ -49,7 +49,7 @@ describe.skipIf(noBinUnderStryker || skipTiming)(
           move: await timed("move", "wren", "--to", "square"),
           record: await timed("record", "A cart passes", "--at", "square"),
           advance: await timed("time", "advance", "1h"),
-          undo: await timed("undo"),
+          undo: await timed("undo", "--gm"),
         };
         if (perf)
           process.stderr.write(

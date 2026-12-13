@@ -196,11 +196,11 @@ describe("bardo setup", () => {
       ok: true,
       data: { answerText: "None." },
     });
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(readFileSync(file, "utf8")).toContain(
       "Lines: no spiders. Veils: torture.",
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(readFileSync(file, "utf8")).toBe(before);
     const h = await bardoIn(dir, "history");
     expect(h.stdout).toContain(
@@ -340,7 +340,7 @@ describe("the strict gate", () => {
     ["clue", "--gm"],
     ["session"],
     ["session", "draft"],
-    ["undo"],
+    ["undo", "--gm"],
   ];
   it("refuses every play command with SETUP_PENDING, naming the next question", async () => {
     const dir = await built();
@@ -378,7 +378,7 @@ describe("the strict gate", () => {
   it("undoing setup done puts the campaign back in setup", async () => {
     const dir = await built();
     await finish(dir);
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     const r = await bardoIn(dir, "record", "Something happens.", "--json");
     expect(r.json).toMatchObject({ error: { code: "SETUP_PENDING" } });
     expect(JSON.stringify(r.json)).toContain("bardo setup done");

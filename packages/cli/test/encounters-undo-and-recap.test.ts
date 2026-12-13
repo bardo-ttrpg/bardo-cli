@@ -1,7 +1,5 @@
-// A player view's undo reply is what its sight of the undone event held: the
-// rolls it showed, the files of whom it saw change. The recap leak check knows
+// A puzzle solve's undo names no secret quest's file in a party view. The recap leak check knows
 // a puzzle's solution; a public encounter roll reads only what the party knows.
-import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -20,86 +18,7 @@ const campaign = () => {
   made.push(join(dir, ".."));
   return dir;
 };
-/** The party's undo reply, as printed. */
-const undone = async (dir: string) => {
-  const out: string[] = [];
-  for (const j of [[], ["--json"]])
-    out.push((await ok(dir, "undo", ...j)).stdout);
-  return out;
-};
-
-describe("a player view's undo reply is its own sight of the undone event", () => {
-  it("undoing time passing names no encounter check's dice, however many ran", async () => {
-    const twin = async (gm: boolean) => {
-      const dir = campaign();
-      await ok(dir, "module", "on", "encounters");
-      await ok(
-        dir,
-        "encounter",
-        "add",
-        "trail",
-        "--name",
-        "Trail",
-        "--entry",
-        "a fallen tree",
-        "--entry",
-        "a stranger",
-        "--chance",
-        "0",
-      );
-      await ok(dir, "set", "lantern-inn", "terrain=road", "--gm");
-      if (gm)
-        await ok(
-          dir,
-          "encounter",
-          "add",
-          "wolves",
-          "--name",
-          "Wolves",
-          "--entry",
-          "a wolf pack",
-          "--entry",
-          "an old wolf",
-          "--terrain",
-          "road",
-          "--chance",
-          "50",
-          "--gm",
-        );
-      await ok(dir, "time", "advance", "8h");
-      await ok(dir, "time", "advance", "8h");
-      const a = await undone(dir);
-      // and the redone advance's undo
-      await ok(dir, "time", "advance", "8h");
-      return [...a, ...(await undone(dir))];
-    };
-    const plain = await twin(false);
-    const gm = await twin(true);
-    expect(gm.join("\n")).not.toMatch(/Voided|"voided":\["/);
-    expect(gm).toEqual(plain.map((v) => v));
-  });
-
-  it("undoing an NPC's downtime names neither his file nor his dice, whatever they did", async () => {
-    const twin = async (wits: number) => {
-      const dir = campaign();
-      await ok(dir, "module", "on", "downtime");
-      writeFileSync(
-        join(dir, "rules/study.md"),
-        '---\nbardo: activity\nid: study\nname: "Study"\ncheck: notice\nevery: day\nresults:\n  - success: self skill +1d4\n---\n',
-      );
-      await ok(dir, "check", "--accept");
-      await ok(dir, "rules", "approve", "notice");
-      await ok(dir, "set", "hollis", `wits=${wits}`, "--gm");
-      await ok(dir, "counter", "hollis", "skill", "=0");
-      await ok(dir, "downtime", "hollis", "study", "--for", "1d");
-      return undone(dir);
-    };
-    const high = await twin(20);
-    const low = await twin(-20);
-    expect(high.join("\n")).not.toMatch(/Hollis|Voided/);
-    expect(high).toEqual(low);
-  });
-
+describe("an undo, the recap leak check and public encounter rolls", () => {
   it("a public puzzle links to no secret quest, and its solve's undo names no quest file", async () => {
     const dir = campaign();
     await ok(dir, "module", "on", "puzzles");
@@ -149,7 +68,7 @@ describe("a player view's undo reply is its own sight of the undone event", () =
       "1",
     );
     await ok(dir, "puzzle", "attempt", "bell", "iron");
-    const u = await ok(dir, "undo");
+    const u = await ok(dir, "undo", "--gm");
     expect(u.stdout).toContain("story/quests.md");
   });
 });

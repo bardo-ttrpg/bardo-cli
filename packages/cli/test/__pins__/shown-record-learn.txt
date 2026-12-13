@@ -2,9 +2,10 @@ $ bardo record The bell rings.
 exit 0
 Recorded ev-1 at The Lantern Inn. Witnesses: Hollis, a hooded pilgrim, Tamsin, Wren.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 1 (record: The bell rings.). Restored: knowledge of Hollis, knowledge of a hooded pilgrim, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
+GM VIEW (spoilers)
+Undid event 2 (record: The bell rings.). Restored: knowledge of Hollis, knowledge of a hooded pilgrim, knowledge of Tamsin, knowledge of Wren, sessions/<date>.md.
 
 $ bardo record The bell rings. --json
 exit 0
@@ -14,9 +15,10 @@ $ bardo record The thief hides. --gm
 exit 0
 Recorded ev-0 (GM only) at The Lantern Inn. Witnesses: none.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 5 (record: [GM] The thief hides.). Restored: sessions/<date>.md.
 
 $ bardo record The thief hides. --gm --json
 exit 0
@@ -26,9 +28,10 @@ $ bardo record A whisper. --who hooded-pilgrim,wren
 exit 0
 Recorded ev-4 at The Lantern Inn. Witnesses: a hooded pilgrim, Wren.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 4 (record: A whisper.). Restored: knowledge of a hooded pilgrim, knowledge of Wren, sessions/<date>.md.
+GM VIEW (spoilers)
+Undid event 8 (record: A whisper.). Restored: knowledge of a hooded pilgrim, knowledge of Wren, sessions/<date>.md.
 
 $ bardo record A whisper. --who hooded-pilgrim,wren --json
 exit 0
@@ -38,9 +41,10 @@ $ bardo record Water rises. --at silverbriar
 exit 0
 No party member saw it, so the party's view shows nothing of it (--gm-reply shows it, never to the player). It is now Restday 14 Sowing, year 412, 00:00 (Spring).
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 11 (record: Water rises.). Restored: sessions/<date>.md.
 
 $ bardo record Water rises. --at silverbriar --json
 exit 0
@@ -50,9 +54,10 @@ $ bardo record A cart passes. --at square
 exit 0
 No party member saw it, so the party's view shows nothing of it (--gm-reply shows it, never to the player). It is now Restday 14 Sowing, year 412, 00:00 (Spring).
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 14 (record: A cart passes.). Restored: sessions/<date>.md.
 
 $ bardo record A cart passes. --at square --json
 exit 0
@@ -62,9 +67,10 @@ $ bardo learn wren The bell is cracked.
 exit 0
 wren learned (observed) [k_6f6d9ef7987ac2b18e2c4356]: The bell is cracked.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 7 (learn: Wren learned something.). Restored: knowledge of Wren.
+GM VIEW (spoilers)
+Undid event 17 (learn: wren learned: The bell is cracked.). Restored: knowledge of Wren.
 
 $ bardo learn wren The bell is cracked. --json
 exit 0
@@ -74,9 +80,10 @@ $ bardo learn tamsin Hollis owes money. --from hooded-pilgrim
 exit 0
 tamsin learned (told) [k_1c0573b0449f873bbef790e1]: Hollis owes money.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 10 (learn: Tamsin learned something.). Restored: knowledge of Tamsin.
+GM VIEW (spoilers)
+Undid event 20 (learn: tamsin learned from hooded-pilgrim: Hollis owes money.). Restored: knowledge of Tamsin.
 
 $ bardo learn tamsin Hollis owes money. --from hooded-pilgrim --json
 exit 0
@@ -86,9 +93,10 @@ $ bardo learn wren She is Sister Ide. --name hooded-pilgrim
 exit 0
 wren learned (observed) [k_cd022649925f927790e12296]: She is Sister Ide.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 13 (learn: Wren learned something.). Restored: knowledge of Wren.
+GM VIEW (spoilers)
+Undid event 23 (learn: wren learned: She is a hooded pilgrim.). Restored: knowledge of Wren.
 
 $ bardo learn wren She is Sister Ide. --name hooded-pilgrim --json
 exit 0
@@ -112,9 +120,10 @@ $ bardo learn wren --forget k_6d4f329027c0f143793c2f28
 exit 0
 wren forgot k_6d4f329027c0f143793c2f28.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 16 (learn: Wren forgot something.). Restored: knowledge of Wren.
+GM VIEW (spoilers)
+Undid event 26 (learn: wren forgot k_6d4f329027c0f143793c2f28). Restored: knowledge of Wren.
 
 $ bardo learn wren --forget k_6d4f329027c0f143793c2f28 --json
 exit 0

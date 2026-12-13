@@ -38,9 +38,10 @@ $ bardo rules add climb --roll 2d6+WITS --band 10+:up,-9:down --tie attacker --t
 exit 0
 Drafted the check climb: roll 2d6+WITS; 10+: up, -9: down. Show the player this exact rule and ask "use this rule?"; run bardo rules approve climb only after a yes.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 2 (rules: Drafted the check climb (2d6+WITS)). Restored: rules/climb.md.
 
 $ bardo rules add climb --roll 2d6+WITS --band 10+:up,-9:down --tie attacker --text Climb it. --json
 exit 0
@@ -59,9 +60,10 @@ $ bardo rules approve notice
 exit 0
 Approved the check notice: roll 2d6+WITS; 10+: success, 7-9: clue, -6: nothing.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 1 (rules: The player approved the check notice (2d6+WITS; 10+: success, 7-9: clue, -6: nothing)). Restored: rules/notice.md.
+GM VIEW (spoilers)
+Undid event 5 (rules: The player approved the check notice (2d6+WITS; 10+: success, 7-9: clue, -6: nothing)). Restored: rules/notice.md.
 
 $ bardo rules approve notice --json
 exit 0
@@ -93,9 +95,10 @@ $ bardo roll 2d6+1 --reason Luck
 exit 0
 r-1: GM rolls 2d6[2,1] +1 = 4 (Luck)
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 9 (roll: GM rolled 2d6+1 = 4 (Luck)). Voided: r-1.
 
 $ bardo roll 2d6+1 --reason Luck --json
 exit 0
@@ -106,9 +109,10 @@ exit 0
 r-3: wren rolls 2d6[2,6] +WITS(2) = 10
 warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 5 (roll: wren rolled 2d6+WITS = 10). Voided: r-3.
+GM VIEW (spoilers)
+Undid event 12 (roll: wren rolled 2d6+WITS = 10). Voided: r-3.
 
 $ bardo roll 2d6+WITS --who wren --json
 exit 0
@@ -118,9 +122,10 @@ $ bardo roll d6+HP --who wren --reason Grit
 exit 0
 r-5: wren rolls 1d6[6] +HP([hidden]) = [hidden] (Grit)
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 8 (roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)). Voided: r-5.
+GM VIEW (spoilers)
+Undid event 15 (roll: wren rolled 1d6+HP = ? (a secret stat) (Grit)). Voided: r-5.
 
 $ bardo roll d6+HP --who wren --reason Grit --json
 exit 0
@@ -131,9 +136,10 @@ exit 0
 r-7: GM rolls 4d6kh3[2,6,4,4] = 14
 warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 18 (roll: GM rolled 4d6kh3 = 14). Voided: r-7.
 
 $ bardo roll 4d6kh3 --json
 exit 0
@@ -144,9 +150,10 @@ exit 0
 r-9: tamsin rolls 6d10>=8[4,6,3,6,1,8]=1 = 1
 warning ROLL_WITHOUT_REASON: Give every roll a --reason, so history explains it.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 11 (roll: tamsin rolled 6d10>=8 = 1). Voided: r-9.
+GM VIEW (spoilers)
+Undid event 21 (roll: tamsin rolled 6d10>=8 = 1). Voided: r-9.
 
 $ bardo roll 6d10>=8 --who tamsin --json
 exit 0
@@ -156,9 +163,10 @@ $ bardo roll --check notice --who wren
 exit 0
 notice: r-11: wren rolls 2d6[4,3] +WITS(2) = 9 (clue)
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 14 (roll: wren rolled notice (2d6+WITS) = 9: clue). Voided: r-11.
+GM VIEW (spoilers)
+Undid event 24 (roll: wren rolled notice (2d6+WITS) = 9: clue). Voided: r-11.
 
 $ bardo roll --check notice --who wren --json
 exit 0
@@ -168,9 +176,10 @@ $ bardo roll --check struggle --who tamsin --vs hooded-pilgrim --reason Shove
 exit 0
 struggle: r-13: tamsin rolls 2d6[5,4] +GRIT(2) = 11 (prevail); r-14: hooded-pilgrim rolls 2d6[5,4] +GRIT(1) = 10 (prevail). tamsin wins (Shove)
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 17 (roll: tamsin vs hooded-pilgrim: struggle 11 to 10, tamsin wins (Shove)). Voided: r-13, r-14.
+GM VIEW (spoilers)
+Undid event 27 (roll: tamsin vs hooded-pilgrim: struggle 11 to 10, tamsin wins (Shove)). Voided: r-13, r-14.
 
 $ bardo roll --check struggle --who tamsin --vs hooded-pilgrim --reason Shove --json
 exit 0
@@ -180,9 +189,10 @@ $ bardo roll --check struggle --who wren --vs hollis
 exit 0
 struggle: r-17: wren rolls 2d6[6,4] +GRIT(0) = 10 (prevail); r-18: hollis rolls 2d6[1,6] +GRIT(1) = 8 (trade). wren wins
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid event 20 (roll: wren vs hollis: struggle 10 to 8, wren wins). Voided: r-17, r-18.
+GM VIEW (spoilers)
+Undid event 30 (roll: wren vs hollis: struggle 10 to 8, wren wins). Voided: r-17, r-18.
 
 $ bardo roll --check struggle --who wren --vs hollis --json
 exit 0

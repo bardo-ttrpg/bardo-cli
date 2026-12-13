@@ -151,7 +151,7 @@ describe("puzzles", () => {
     expect(after).not.toBe(before);
     const q = await ok(dir, "quest", "show", "q0", "--json");
     expect(JSON.stringify(q.json)).toMatch(/"isDone":true/);
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(readFileSync(join(dir, "story/quests.md"), "utf8")).toBe(before);
     expect(
       await code(

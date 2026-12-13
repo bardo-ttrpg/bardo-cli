@@ -241,7 +241,7 @@ describe("factions", () => {
       expect(await code(dir, "faction", "leave", "red-hand", "wren")).toBe(
         "NOT_A_MEMBER",
       );
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect((await ok(dir, "scene", "--as", "wren")).stdout).toContain(
         "Member of: The Red Hand (scout)",
       );
@@ -332,12 +332,12 @@ describe("factions", () => {
         "MODULE_OFF",
       );
       expect(existsSync(join(dir, "factions/red-hand.md"))).toBe(true);
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect((await ok(dir, "scene", "--as", "wren")).stdout).toBe(on);
       await ok(dir, "module", "off", "factions");
       await ok(dir, "module", "on", "factions");
       expect((await ok(dir, "scene", "--as", "wren")).stdout).toBe(on);
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect((await ok(dir, "scene", "--as", "wren")).stdout).toBe(off);
     },
     90_000 * SLOW,

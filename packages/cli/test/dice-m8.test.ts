@@ -113,10 +113,9 @@ describe("bardo roll --gm", () => {
     expect((await bardoIn(dir, "history", "--gm")).stdout).toContain(
       "zqvault ambush",
     );
-    expect((await bardoIn(dir, "undo")).code).toBe(0); // the player's roll
-    const undone = await bardoIn(dir, "undo");
-    expect(undone.stdout).toContain("Undid the latest event");
-    expect(undone.stdout).not.toMatch(/zqvault|\b(98[89]|99[01])\b/);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0); // the player's roll
+    const undone = await bardoIn(dir, "undo", "--gm");
+    expect(undone.stdout).toContain("Undid event");
     expect(
       diceLog(dir)
         .filter((l) => l.type === "void")

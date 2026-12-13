@@ -96,9 +96,7 @@ describe("the guide, by modules", () => {
     expect(errors).toContain("| `MODULE_OFF` |");
     // the undo row names no fight, and BAD_ROUTINE, which core's check
     // reports for any NPC file, stays in the table
-    expect(guideTopic("commands", [])).toContain(
-      "| `bardo undo [--gm-reply]` | Restores the files, the clock, the schedule and how long conditions last",
-    );
+    expect(guideTopic("commands", [])).toContain("| `bardo undo --gm` |");
     expect(guideTopic("commands", ["combat"])).toContain(
       "the clock, the fight, the schedule and how long conditions last",
     );
@@ -275,7 +273,7 @@ describe("AGENTS.md follows the modules", () => {
     expect(guideOf(dir)).toBe(
       agentsGuide("Core", ["world", "combat"], "The player hates spiders."),
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(guideOf(dir)).toBe(
       agentsGuide("Core", ["combat"], "The player hates spiders."),
     );
@@ -377,7 +375,7 @@ describe("AGENTS.md follows the modules", () => {
       "## Hard rules (mine)",
     );
     writeFileSync(join(dir, "AGENTS.md"), edited);
-    const r = await bardoIn(dir, "undo", "--json");
+    const r = await bardoIn(dir, "undo", "--gm", "--json");
     expect(r.json).toMatchObject({
       ok: true,
       warnings: [{ code: "GUIDE_EDITED", path: "AGENTS.md" }],

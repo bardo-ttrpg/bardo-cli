@@ -1234,8 +1234,8 @@ const twin = async (c: Case, t: string) => {
   };
   await all();
   for (const j of [[], ["--json"]]) {
-    const r = await bardoIn(dir, "undo", ...j);
-    out.push(`$ undo ${j.join(" ")}\n${norm(r.stdout + r.stderr)}`);
+    // undo is the GM's: its reply is no player view, so only what it leaves behind is compared
+    await bardoIn(dir, "undo", "--gm", ...j);
     if (j.length === 0) await must(dir, args);
   }
   for (const v of [
