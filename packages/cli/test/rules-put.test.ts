@@ -8,6 +8,7 @@ import {
   bardoIn,
   cleanup,
   copyExample,
+  type Ran,
   snapshot,
 } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
@@ -30,6 +31,8 @@ const code = async (dir: string, ...args: string[]) =>
   )?.code;
 const put = (dir: string, kind: string, text: string, ...more: string[]) =>
   bardoIn(dir, "rules", "put", kind, ...more, `--text=${text}`, "--json");
+const errorOf = (r: Ran) =>
+  (r.json?.error ?? {}) as { message: string; hint: string };
 const read = (dir: string, path: string) =>
   readFileSync(join(dir, path), "utf8");
 
@@ -390,9 +393,7 @@ describe("rules put, the review's cases", () => {
     const before = snapshot(dir);
     const r = await bardoIn(dir, "rules", "approve", "calendar", "--json");
     expect(r.json?.error).toMatchObject({ code: "BAD_INPUT" });
-    expect(String((r.json?.error as { message: string }).message)).toContain(
-      "would not read back",
-    );
+    expect(String(errorOf(r).message)).toContain("would not read back");
     expect(snapshot(dir)).toEqual(before);
     expect(read(dir, "rules/world/calendar.md")).toContain("status: draft");
   });
@@ -490,15 +491,13 @@ describe("rules put, the review's cases", () => {
     await ok(dir, "rules", "put", "advancement", `--text=${ADVANCEMENT}`);
     const other = ADVANCEMENT.replace("id: advancement", "id: other");
     const r = await put(dir, "advancement", other);
-    const hint = String((r.json?.error as { hint: string }).hint);
+    const hint = String(errorOf(r).hint);
     expect(hint).toContain("put it again");
     expect(hint).toContain("undo --gm");
     expect(hint).not.toContain("by hand");
     await ok(dir, "rules", "approve", "advancement");
     const used = await put(dir, "advancement", other);
-    expect(String((used.json?.error as { hint: string }).hint)).toContain(
-      "by hand",
-    );
+    expect(String(errorOf(used).hint)).toContain("by hand");
   });
 
   it("a draft supplies rule leaves travel's supplies alone in its real output, and an approved one spends them", async () => {
