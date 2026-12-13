@@ -142,7 +142,7 @@ const STEPS: readonly (readonly string[])[] = [
   ["move", "hollis", "--to", "square"],
   ["move", "hollis", "--to", "lantern-inn"],
   ["set", "hollis", "mood=wary"],
-  ["undo"],
+  ["undo", "--gm"],
 ];
 
 const run = async (dir: string, args: readonly string[]) =>

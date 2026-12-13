@@ -341,10 +341,10 @@ Names (hill, noble): Elder Borur of Clan Korum · Thane Dunur of Clan Drora · T
 ## Undo
 
 ```sh
-bardo undo
+bardo undo --gm
 ```
 
-Undo reverses the latest event, including its file changes, clock, fight, schedule and condition durations. Dice rolls are not deleted; they stay in the log marked `void`, so undo is never a free re-roll. Use `bardo history` to see what happened.
+Undo is a GM command: it needs `--gm`, as other GM-only changes do, and its reply is the GM view. It reverses the latest event, including its file changes, clock, fight, schedule and condition durations. Dice rolls are not deleted; they stay in the log marked `void`, so undo is never a free re-roll. Use `bardo history` to see what happened.
 
 ## Files are the truth
 

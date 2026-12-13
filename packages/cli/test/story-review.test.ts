@@ -280,7 +280,7 @@ describe("P3: quests and setup", () => {
     );
     const c = await bardoIn(dir, "check", "--gm", "--json");
     expect(JSON.stringify(c.json)).not.toContain("QUEST_DEADLINE_PASSED");
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(readFileSync(join(dir, "story/quests.md"), "utf8")).toBe(linked);
     expect((await bardoIn(dir, "time", "schedule", "--list")).stdout).toContain(
       "The fair opens.",
@@ -399,7 +399,7 @@ describe("P3: exactly one open main quest under any add, close and undo (propert
                   "--done",
                   "Done.",
                 );
-              else if (o === "undo") await bardoIn(dir, "undo");
+              else if (o === "undo") await bardoIn(dir, "undo", "--gm");
               const after = parseQuests(
                 readFileSync(join(dir, "story/quests.md"), "utf8"),
               );
@@ -476,7 +476,7 @@ describe("P3: quest and setup commands survive a crash at every commit step", ()
           expect(snapshot(dir), step).toEqual(step === "lock" ? start : want);
           expect(bardoBin(dir, ["check", "--json"]).code, step).toBe(0);
           if (step !== "lock") {
-            expect(bardoBin(dir, ["undo"]).code, step).toBe(0);
+            expect(bardoBin(dir, ["undo", "--gm"]).code, step).toBe(0);
             expect(snapshot(dir), `${step} undone`).toEqual(start);
           }
         }
@@ -545,7 +545,7 @@ describe("re-review P2-R1: the phase is mirrored in .bardo/state.json", () => {
     await mainQuest(dir);
     await bardoIn(dir, "setup", "done");
     expect(stateOf(dir).setup).toBe("done");
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(stateOf(dir).setup).toBe("setup");
     const old = copyExample();
     made.push(join(old, ".."));

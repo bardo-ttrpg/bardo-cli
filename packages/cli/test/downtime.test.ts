@@ -112,7 +112,7 @@ describe("downtime", () => {
     ).toHaveLength(2);
     const gm = await ok(dir, "history", "--gm", "-n", "1");
     expect(gm.stdout).toContain("Sword training");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(await clockOf(dir)).toBe(before);
     expect(wren(dir)).toBe(file);
   });

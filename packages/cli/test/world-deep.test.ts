@@ -101,7 +101,7 @@ describe("a deep world through the bin", () => {
       expect(a.peoples.some((p) => p.id === priest?.facts.people)).toBe(true);
       const second = ok(dir, "world", "npc", faith.id).data as { id: string };
       expect(second.id).not.toBe(p.id);
-      ok(dir, "undo");
+      ok(dir, "undo", "--gm");
       expect(fails(dir, "world", "npc", "no-such-faith")).toBe("UNKNOWN_REALM");
       expect(bardoBin(dir, ["world", "--gm"]).stdout).toContain(`[${r.id}]`);
     },
@@ -340,8 +340,8 @@ describe("a deep world's seed through every commit step (M15's index included)",
         expect(bardoBin(dir, ["check", "--json"]).json).toMatchObject({
           ok: true,
         });
-        ok(dir, "undo");
-        ok(dir, "undo");
+        ok(dir, "undo", "--gm");
+        ok(dir, "undo", "--gm");
         expect(() => readFileSync(join(dir, "rules/world/atlas.md"))).toThrow();
         expect(bardoBin(dir, ["faction", "--gm"]).stdout).not.toContain(pol.id);
       },

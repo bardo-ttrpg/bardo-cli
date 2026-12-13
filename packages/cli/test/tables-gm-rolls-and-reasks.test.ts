@@ -334,7 +334,7 @@ describe("party views do not show that GM activity happened", () => {
     expect(
       (await bardoIn(dir, "roll", "d6", "--gm", "--reason", "x")).code,
     ).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     type Counts = {
       counts: { rolls: number; rerolls: number; voided: number };
     };
@@ -362,7 +362,7 @@ describe("party views do not show that GM activity happened", () => {
       await bardoIn(dir, "history", "--gm", "--json"),
     ).events;
     expect(events.at(-1)?.command).toBe("module");
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     for (const id of inspiration) expect(has(dir, id), id).toBe(false);
   });
   it("keeps a campaign's own inspiration table when the oracle is switched on", async () => {
@@ -447,24 +447,6 @@ describe("party views do not show that GM activity happened", () => {
         )
       ).code,
     ).toBe(0);
-  });
-  it("a party undo of a GM event names no file and no roll", async () => {
-    const dir = await fresh();
-    for (const args of [
-      ["oracle", "Is the door locked?", "--odds", "even", "--gm"],
-      ["table", "roll", "loot", "--gm", "--count", "3", "--reason", "chest"],
-      ["roll", "4d6", "--gm", "--reason", "ambush"],
-      ["record", "zqthe mayor hides the key", "--gm"],
-    ]) {
-      expect((await bardoIn(dir, ...args)).code).toBe(0);
-      const u = await bardoIn(dir, "undo", "--json");
-      expect(u.code).toBe(0);
-      expect(u.json?.data).toMatchObject({ files: [], voided: [] });
-      const text = (
-        await bardoIn(dir, ...args).then(() => bardoIn(dir, "undo"))
-      ).stdout;
-      expect(text).toMatch(/^Undid the latest event\.\n?$/);
-    }
   });
 });
 

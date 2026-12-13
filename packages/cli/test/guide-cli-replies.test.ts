@@ -27,7 +27,7 @@ describe("what the CLI prints when a procedure applies", () => {
       "Stop the scene now",
       "do not ask anyone to explain why",
       "Check in with the players",
-      "bardo undo",
+      "bardo undo --gm",
       "bardo limits add",
       "bardo resume",
     ])

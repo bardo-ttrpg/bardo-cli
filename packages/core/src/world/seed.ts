@@ -230,7 +230,7 @@ export function decideWorldSeed(
     return refuse(
       "PACK_IN_USE",
       `This world was seeded with other words than ${PACK_PATH} holds now, so growing it would make its regions again under other names. Nothing was changed.`,
-      "Grow it with the pack it was made with (put that pack back), or bardo undo the seed and seed again with this pack. Set the pack before bardo world seed.",
+      "Grow it with the pack it was made with (put that pack back), or run bardo undo --gm to take the seed back and seed again with this pack. Set the pack before bardo world seed.",
     );
 
   const saved = new Map((world.geography?.places ?? []).map((p) => [p.id, p]));

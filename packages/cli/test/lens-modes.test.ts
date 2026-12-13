@@ -132,7 +132,7 @@ describe("optional: undo goes on when the party lens cannot be built", () => {
       (await json(dir, "counter", "hooded-pilgrim", "hp", "-1")).json.ok,
     ).toBe(true);
     breakKnowledge(dir);
-    const r = await json(dir, "undo");
+    const r = await json(dir, "undo", "--gm");
     expect(r.json.ok).toBe(true);
     expect(r.json.data).toBeNull();
     expect(
@@ -141,16 +141,16 @@ describe("optional: undo goes on when the party lens cannot be built", () => {
     expect(r.out).not.toContain("hooded-pilgrim");
     expect(r.out).not.toContain("Sister Ide");
   });
-  it("with the lens, a restored file is named as the party knows it", async () => {
+  it("with the lens, a restored file is named by id, as the GM's reply names it", async () => {
     const dir = campaign();
-    // in front of the party: a counter of an NPC's is the GM's, and its undo names nothing
+    // in front of the party: a counter of an NPC's is the GM's, and its undo names the file to the GM
     expect(
       (await json(dir, "condition", "hooded-pilgrim", "add", "prone")).json.ok,
     ).toBe(true);
-    const r = await json(dir, "undo");
+    const r = await json(dir, "undo", "--gm");
     expect(r.json.ok).toBe(true);
-    expect((r.json.data as { files: unknown[] }).files).toEqual([
-      { name: "a hooded pilgrim" },
+    expect((r.json.data as { files: { id?: string }[] }).files).toMatchObject([
+      { id: "hooded-pilgrim" },
     ]);
   });
 });

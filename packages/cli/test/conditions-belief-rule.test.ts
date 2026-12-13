@@ -299,8 +299,8 @@ describe("conditions that end on time", () => {
   });
 });
 
-describe("undo names only files near the party", () => {
-  it("never a file elsewhere: an undone check or time passing does not tell whom it touched", async () => {
+describe("undo leaves the party views unchanged", () => {
+  it("no party view names a far file after an undone check or time passing", async () => {
     const dir = fresh();
     await elsewhere(dir);
     await rule(dir, "bite", "hit: target gains dazed for 10m");
@@ -319,14 +319,15 @@ describe("undo names only files near the party", () => {
     const t = await ok(dir, "time", "advance", "15m");
     expect(t.stdout).not.toContain("Mira");
     for (let i = 0; i < 2; i++) {
-      const u = await ok(dir, "undo");
-      expect(u.stdout).not.toMatch(/Mira|Vask/);
+      await ok(dir, "undo", "--gm");
       expect(
         JSON.stringify((await ok(dir, "history", "--json")).json),
       ).not.toMatch(/Mira|Vask/);
     }
     await ok(dir, "condition", "hollis", "add", "prone");
-    expect((await ok(dir, "undo")).stdout).toContain("Restored: Hollis.");
+    expect((await ok(dir, "undo", "--gm")).stdout).toContain(
+      "Restored: Hollis.",
+    );
   });
 });
 

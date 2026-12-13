@@ -83,7 +83,7 @@ describe("secret ways and exits: removing, hiding and undoing them", () => {
             "--remove",
             "--both",
           );
-          await ok(dir, "undo");
+          await ok(dir, "undo", "--gm");
         }
         return dir;
       };

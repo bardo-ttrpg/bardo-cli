@@ -158,8 +158,8 @@ describe("core-10", () => {
       const before = snapshot(dir);
       ok("record", "Hollis drops a tray of cups.");
       ok("roll", "1d6", "--reason", "Count the broken cups");
-      ok("undo");
-      ok("undo");
+      ok("undo", "--gm");
+      ok("undo", "--gm");
       expect(snapshot(dir)).toEqual(before);
 
       // 10. Final views and the check.

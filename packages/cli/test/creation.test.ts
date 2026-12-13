@@ -120,7 +120,7 @@ describe("bardo create", () => {
       ).toContain(
         `Ana was made by the rule making: grit 2d6 = ${dice[0].total}`,
       );
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(existsSync(join(dir, "characters/ana.md"))).toBe(false);
     expect(
       JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).party,
@@ -254,7 +254,7 @@ describe("bardo create", () => {
     expect(same.code, same.stdout + same.stderr).toBe(0);
     expect(same.stdout).toContain("Unchanged as far as the party knows");
     expect(same.stdout).not.toContain("No party member saw it");
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     const args = [
       "create",
       id,
@@ -269,7 +269,7 @@ describe("bardo create", () => {
     const party = `${id.replace("an", "An")}: grit ${g} to ${w}, wits ${w} to ${g}`;
     expect(r.stdout).toContain(party);
     expect((await bardoIn(dir, "history")).stdout).toContain(party);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     const j = await bardoIn(dir, ...args, "--json");
     expect(j.json?.ok, j.stdout).toBe(true);
     expect(j.stdout).not.toContain("99");

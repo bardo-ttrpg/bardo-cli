@@ -208,7 +208,7 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       expect(named, `${words} words`).toHaveLength(kept);
       for (const l of named)
         expect(l).toContain(gmName("Brother Cole", "a cowled monk"));
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
     }
   });
 

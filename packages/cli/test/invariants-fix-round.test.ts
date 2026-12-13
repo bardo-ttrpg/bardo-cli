@@ -47,8 +47,8 @@ describe("dataRanges: marks that do not pair up leave the source of the text unk
   });
 });
 
-describe("undo names an entity it removes as the party knows it, from the file as it was", () => {
-  it("an added NPC hidden behind shown_as is restored away with nothing named: no id, no path, no name", async () => {
+describe("undo, the GM's command, names an entity it removes", () => {
+  it("an added NPC hidden behind shown_as is restored away, and the GM's reply names it", async () => {
     const dir = fresh();
     const add = await bardoIn(
       dir,
@@ -62,13 +62,12 @@ describe("undo names an entity it removes as the party knows it, from the file a
       "--json",
     );
     expect(add.json, add.stdout + add.stderr).toMatchObject({ ok: true });
-    const r = await bardoIn(dir, "undo", "--json");
+    const r = await bardoIn(dir, "undo", "--gm", "--json");
     expect(r.json, r.stdout + r.stderr).toMatchObject({ ok: true });
     const files = (r.json as unknown as { data: { files: unknown[] } }).data
       .files;
-    // an add is not in the party's view: undo names no file of it
-    expect(files).toEqual([]);
-    expect(JSON.stringify(r.json)).not.toMatch(/marrow/i);
+    // undo is the GM's: its reply names what it restored
+    expect(files).not.toEqual([]);
     const text = await bardoIn(
       dir,
       "add",
@@ -80,9 +79,10 @@ describe("undo names an entity it removes as the party knows it, from the file a
       "lantern-inn",
     );
     expect(text.code).toBe(0);
-    const undone = await bardoIn(dir, "undo");
-    expect(undone.stdout).toMatch(/^Undid the latest event\.\n$/);
-    expect(undone.stdout).not.toMatch(/marrow/i);
+    const undone = await bardoIn(dir, "undo", "--gm");
+    expect(undone.stdout).toMatch(
+      /^GM VIEW \(spoilers\)\nUndid event \d+ \(add/,
+    );
   });
 });
 

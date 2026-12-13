@@ -113,11 +113,11 @@ describe("world pack use after world seed (M4 fix 2)", () => {
       const g = await json(dir, "world", "seed", ...grow);
       expect(g.ok).toBe(false);
       expect(g.error?.code).toBe("PACK_IN_USE");
-      expect(g.error?.hint).toMatch(/bardo undo the seed/);
+      expect(g.error?.hint).toMatch(/bardo undo --gm to take the seed back/);
       expect(snapshot(dir, false)).toEqual(all);
     }
     // undo puts the old pack back, and then the world grows again
-    expect((await json(dir, "undo")).ok).toBe(true);
+    expect((await json(dir, "undo", "--gm")).ok).toBe(true);
     expect(generated(dir)).toEqual(before);
     expect(
       (await json(dir, "world", "seed", "--regions", "3", "--seed", "7f3e9c21"))

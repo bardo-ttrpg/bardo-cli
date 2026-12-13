@@ -205,7 +205,7 @@ describe("world simulation, the rest (issue #77)", () => {
   it("an undone buy keeps the good's name in the party's history", async () => {
     const dir = salt();
     await ok(dir, "buy", "oda", "grain", "--qty", "2");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const h = (await ok(dir, "history")).stdout;
     expect(h).toContain("Oda bought 2 × Grain for");
     expect(h).not.toMatch(/× grain-e\d+/);

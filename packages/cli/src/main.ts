@@ -29,6 +29,7 @@ const presenter = CliOutput.layerPresenter({
     const message = usageMessage(
       event.errors,
       takesGmReply(command, event.commandPath),
+      event.commandPath,
     );
     const hint =
       `Run bardo ${event.commandPath.slice(1).join(" ")} --help.`.replace(

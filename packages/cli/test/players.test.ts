@@ -123,7 +123,7 @@ describe("the players module", () => {
     expect((await bardoIn(dir, "guide", "players")).stdout).toContain(
       "## Several players",
     );
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(
       JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).modules,
     ).not.toContain("players");
@@ -275,7 +275,7 @@ describe("players", () => {
     }
     expect((await bardoIn(dir, "player", "remove", "ana lima")).code).toBe(0);
     expect((await bardoIn(dir, "player")).stdout).not.toContain("Ana");
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect((await bardoIn(dir, "player")).stdout).toContain("Ana Lima");
   });
 
@@ -335,7 +335,7 @@ describe("the spotlight", () => {
     expect((await bardoIn(dir, "spotlight")).stdout).toContain(
       "The spotlight is even.",
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect((await bardoIn(dir, "spotlight")).stdout).toContain(
       "Bo has had the least",
     );
@@ -457,7 +457,7 @@ describe("handouts", () => {
     expect(readFileSync(join(dir, "handouts/bo/2.md"), "utf8")).toContain(
       "Tell no one.",
     );
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(existsSync(join(dir, "handouts/bo/2.md"))).toBe(false);
     expect(
       readFileSync(join(dir, "knowledge/tamsin.md"), "utf8"),
@@ -485,7 +485,7 @@ describe("handouts", () => {
       .map((l) => JSON.parse(l))
       .at(-1);
     expect(ev.data.claim).toBe(false);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
   });
 });
 

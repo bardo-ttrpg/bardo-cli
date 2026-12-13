@@ -67,7 +67,7 @@ describe("purses and paying", () => {
     expect(counter(dir, "characters/tamsin.md", "purse.mark")).toBe(120);
     const shown = await ok(dir, "purse", "tamsin");
     expect(shown.stdout).toContain("1m 2g (Marks), 5r (Hill rings)");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(counter(dir, "characters/wren.md", "purse.mark")).toBe(500);
     expect(counter(dir, "characters/tamsin.md", "purse.mark")).toBeUndefined();
   });
@@ -194,7 +194,7 @@ describe("buying and selling", () => {
     const t = await ok(dir, "buy", "tamsin", "tools", "--in", "ring");
     // 22 bits at 4 chips to 5 bits is 17.6 chips: the buyer pays 18
     expect(t.stdout).toContain("paid 18c (Hill rings)");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(counter(dir, "characters/tamsin.md", "purse.ring")).toBe(100);
     expect(
       readdirSync(join(dir, "things")).some((f) => f.startsWith("tools-e")),

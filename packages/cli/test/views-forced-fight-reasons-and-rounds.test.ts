@@ -133,10 +133,9 @@ describe("the GM's reason on a forced fight start or join about no party charact
       expect(await text(a, "history", "--gm", "-n", "1")).toMatch(
         /\[forced: the abbot's second blade\] Vask joined the fight/,
       );
-      // and the undo's reply reads the line as the view showed it
-      const [ua, ub] = [await text(a, "undo"), await text(b, "undo")];
-      expect(norm(ua)).toBe(norm(ub));
-      expect(ua).toMatch(/\[forced\] Vask joined the fight/);
+      // the undo is the GM's: its reply names the event, and the views after it still read alike
+      expect(await text(a, "undo", "--gm")).toMatch(/Vask joined the fight/);
+      await text(b, "undo", "--gm");
       await expectAlike(a, b);
     },
     120_000 * SLOW,
@@ -355,9 +354,9 @@ describe("P2: a player view counts only the rounds and turns it was shown", () =
       const read = await text(a, "history", "-n", "2");
       expect(read).toMatch(/Round 1: a scarred man's turn/);
       expect(read).toMatch(/Fight ended after 1 round\(s\), 1 turn\(s\)/);
-      for (const step of [0, 1]) {
-        const [ua, ub] = [await text(a, "undo"), await text(b, "undo")];
-        expect(norm(ua), `undo ${step}`).toBe(norm(ub));
+      for (const _ of [0, 1]) {
+        await text(a, "undo", "--gm");
+        await text(b, "undo", "--gm");
         await expectAlike(a, b);
       }
       // nothing rewrote a line the party had read: each reads as it did, marked undone
@@ -384,7 +383,7 @@ describe("P2: a player view counts only the rounds and turns it was shown", () =
     expect(await text(dir, "history", "-n", "1")).toMatch(
       /Round 2: Wren's turn/,
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     await ok(dir, "fight", "turn");
     expect(await text(dir, "history", "-n", "1")).toMatch(
       /Round 2: Wren's turn/,

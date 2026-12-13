@@ -168,7 +168,7 @@ describe("travel by road and weather", () => {
         "(trail, ford, in rain)",
       );
       expect((await ok(dir, "weather")).stdout).toContain("rain is falling");
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(await clock(dir)).toBe(before);
     },
     60_000 * SLOW,
@@ -292,7 +292,7 @@ describe("supplies", () => {
       expect((await ok(dir, "history")).stdout).toContain(
         "supplies: rations 4 to 3",
       );
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(rations(dir)).toBe(4);
     },
     60_000 * SLOW,

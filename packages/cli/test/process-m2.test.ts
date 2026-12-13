@@ -73,7 +73,7 @@ describe("crash recovery with engine state", () => {
           schedule: { pending: [expect.objectContaining({ text: "Rain." })] },
         });
         // and undo still restores the state before the advance
-        expect(bardoBin(dir, ["undo"]).code).toBe(0);
+        expect(bardoBin(dir, ["undo", "--gm"]).code).toBe(0);
         expect(
           JSON.parse(readFileSync(join(dir, ".bardo/state.json"), "utf8"))
             .clock,

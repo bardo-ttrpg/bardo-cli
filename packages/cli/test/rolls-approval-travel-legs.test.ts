@@ -78,7 +78,7 @@ describe("a waiting roll rechecks approval under the lock", () => {
           0,
         );
       }
-      expect(bardoBin(twin, ["undo", "--json"]).code).toBe(0);
+      expect(bardoBin(twin, ["undo", "--gm", "--json"]).code).toBe(0);
       const undoLine = readFileSync(join(twin, ".bardo/events.jsonl"), "utf8")
         .trim()
         .split("\n")
