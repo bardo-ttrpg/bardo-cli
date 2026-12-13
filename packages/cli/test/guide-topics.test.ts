@@ -7,6 +7,7 @@ import { MODULE_IDS } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   agentsGuide,
+  coreHardRules,
   guideAll,
   guideTopic,
   skillGuide,
@@ -42,7 +43,7 @@ const SECRECY: readonly string[] = JSON.parse(
 
 describe("the guide's core and topics", () => {
   it("keeps every secrecy sentence of the guide before the split, word for word", () => {
-    expect(SECRECY.length).toBe(289);
+    expect(SECRECY.length).toBe(291);
     const all = guideAll("X", MODULE_IDS);
     expect(SECRECY.filter((s) => !all.includes(s))).toEqual([]);
     // the one reworded: the scene step's brief, in the core
@@ -77,6 +78,10 @@ describe("the guide's core and topics", () => {
       expect(
         Buffer.byteLength(agentsGuide("The Millbrook Bell", on)),
       ).toBeLessThan(16 * 1024);
+  });
+  it("keeps each line of the hard rules under 700 characters, so a new rule goes on its own line (#181)", () => {
+    const longest = Math.max(...coreHardRules.split("\n").map((l) => l.length));
+    expect(longest).toBeLessThan(700);
   });
   it("names every topic it has, and each topic once in its table", () => {
     const g = agentsGuide("X", MODULE_IDS);
