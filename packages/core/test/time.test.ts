@@ -115,6 +115,7 @@ describe("calendar file", () => {
     expect(parseCalendar(serializeCalendar(plain))).toEqual({
       ok: true,
       calendar: plain,
+      draft: false,
     });
   });
   it("reports each kind of damage and repairs nothing", () => {
