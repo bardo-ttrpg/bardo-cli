@@ -787,6 +787,27 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
       );
     }
   });
+  it("copyTree copies a folder reached through a link as the folder, not as a link to itself", () => {
+    const real = join(tmp2, "real-pkgs");
+    mkdirSync(join(real, "pkg"), { recursive: true });
+    writeFileSync(join(real, "pkg/index.js"), "pkg");
+    const linked = join(tmp2, "linked-pkgs");
+    symlinkSync(real, linked);
+    const dst = join(tmp2, "dst-linked");
+    copyTree(linked, dst);
+    expect(lstatSync(dst).isDirectory()).toBe(true);
+    expect(readFileSync(join(dst, "pkg/index.js"), "utf8")).toBe("pkg");
+  });
+  it("copyTree keeps a link to the folder itself, whatever order the folder lists it in", () => {
+    const src = join(tmp2, "src-self");
+    mkdirSync(src);
+    symlinkSync(".", join(src, "a-self"));
+    writeFileSync(join(src, "z-file"), "z");
+    const dst = join(tmp2, "dst-self");
+    copyTree(src, dst);
+    expect(readFileSync(join(dst, "z-file"), "utf8")).toBe("z");
+    expect(realpathSync(join(dst, "a-self"))).toBe(realpathSync(dst));
+  });
   it("binds no file when the user has none: a missing state file is skipped", () => {
     const bare = mkdtempSync(join(tmpdir(), "bardo-state-bare-"));
     try {

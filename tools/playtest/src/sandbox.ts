@@ -250,7 +250,7 @@ export function copyTree(from: string, to: string): void {
       }
       if (target !== root && !target.startsWith(`${root}/`)) return;
       symlinkSync(
-        relative(dirname(dst), join(to, relative(root, target))),
+        relative(dirname(dst), join(to, relative(root, target))) || ".",
         dst,
       );
     } else if (st.isDirectory()) {
@@ -260,7 +260,7 @@ export function copyTree(from: string, to: string): void {
       copyFileSync(src, dst);
     }
   };
-  walk(from, to);
+  walk(root, to);
 }
 
 function readText(path: string): string | null {
