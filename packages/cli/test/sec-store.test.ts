@@ -226,7 +226,7 @@ describe("format #5: a file is read only up to its cap", () => {
   const smallHeap = ["--max-old-space-size=32"];
 
   it(
-    "a 64 MB NPC file is refused under a 32 MB heap, by scene and by check",
+    "a 64 MB NPC file is refused under a 32 MB heap, by quest, by the party's scene and by check",
     async () => {
       const dir = campaign();
       huge(
@@ -235,7 +235,7 @@ describe("format #5: a file is read only up to its cap", () => {
       );
       const s = await bardoBinAsync(
         dir,
-        ["scene", "--gm", "--json"],
+        ["quest", "--gm", "--json"],
         {},
         smallHeap,
       );
@@ -246,6 +246,17 @@ describe("format #5: a file is read only up to its cap", () => {
           message: "npcs/huge.md: The file is larger than 64 KB.",
         },
       });
+      // the party's view cannot tell what the file hides, so it refuses too, naming no file
+      const p = await bardoBinAsync(dir, ["scene", "--json"], {}, smallHeap);
+      expect(p.json, p.stderr).toMatchObject({
+        ok: false,
+        error: {
+          code: "BAD_FILE",
+          message:
+            "A campaign file cannot be read. Fix it by hand, then run bardo check.",
+        },
+      });
+      expect(p.stdout + p.stderr).not.toContain("huge");
       const c = await bardoBinAsync(
         dir,
         ["check", "--gm", "--json"],
@@ -464,6 +475,7 @@ describe.skipIf(process.platform === "win32")(
     };
     for (const [rel, args] of [
       ["npcs/pipe.md", ["scene", "--json"]],
+      ["npcs/pipe.md", ["quest", "--gm", "--json"]],
       ["npcs/pipe.md", ["check", "--gm", "--json"]],
       ["rules/pipe.md", ["rules", "--json"]],
       [".bardo/events.jsonl", ["record", "x", "--json"]],
@@ -591,12 +603,16 @@ describe("store #9: an id the path gate refuses is refused where it is read, not
         join(dir, "npcs/evil.md"),
         `---\nbardo: npc\nid: ${id}\nname: "Evil"\nat: lantern-inn\n---\n\nAn evil thing.\n`,
       );
-      const r = await bardoIn(dir, "--json", "record", "Something happened");
-      expect(r.json).toMatchObject({
+      // its id line does not read as an id, so the party's command refuses it, never INTERNAL
+      const r = await bardoIn(dir, "--json", "scene");
+      expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
+      expect(r.stdout + r.stderr).not.toContain("evil");
+      const q = await bardoIn(dir, "--json", "quest", "--gm");
+      expect(q.json).toMatchObject({
         ok: false,
         error: { code: "BAD_FILE" },
       });
-      const gm = await bardoIn(dir, "--json", "scene", "--gm");
+      const gm = await bardoIn(dir, "--json", "quest", "--gm");
       expect(gm.json).toMatchObject({
         ok: false,
         error: {

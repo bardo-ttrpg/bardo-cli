@@ -90,8 +90,10 @@ import {
   setupPhase,
   shardNumber,
   shardPath,
+  skippedProtection,
   specWrites,
   stateObject,
+  strictHeaderId,
   TRACKED_FOLDERS,
   UNDO_KEEP,
   type UndoBlob,
@@ -573,6 +575,26 @@ const WITNESS_ROUNDS = 4;
 
 export type Store = Effect.Success<ReturnType<typeof openStore>>;
 
+/** Whether an unreadable entity file may be read past: by its path and the id its header states. */
+export type PastTest = (rel: string, id: string) => boolean;
+
+const stemOf = (rel: string) => rel.slice(rel.indexOf("/") + 1, -".md".length);
+
+const passes = (
+  skip: PastTest | null,
+  rel: string,
+  text: string | null | undefined,
+): text is string => {
+  if (typeof text !== "string" || skip === null) return false;
+  const id = strictHeaderId(text);
+  return (
+    id !== null &&
+    id === stemOf(rel) &&
+    skippedProtection(text) !== null &&
+    skip(rel, id)
+  );
+};
+
 export const openStore = (root: string, options: StoreOptions = {}) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -855,9 +877,14 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     };
     /** The file as it is on disk now, past this phase's reads: what an index entry is built from. */
     const readEntityFileNow = (rel: string): string | null => {
-      const text = readCapped(rel, rawText);
-      texts.set(rel, text);
-      return text;
+      try {
+        const text = readCapped(rel, rawText);
+        texts.set(rel, text);
+        return text;
+      } catch (e) {
+        texts.delete(rel);
+        throw e;
+      }
     };
     const parsedEntity = (
       rel: string,
@@ -916,6 +943,26 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     };
 
     /**
+     * Whether a file that cannot be read may be read past (a party view skips one the party may
+     * not see). Set by the command that opens the store, never by default: the test is asked
+     * only after a read failed, and not again while it is being worked out.
+     */
+    let pastUnreadable: Effect.Effect<PastTest> | null = null;
+    let resolving = false;
+    const pastUnreadableTest = Effect.suspend(() => {
+      if (pastUnreadable === null || resolving)
+        return Effect.succeed<PastTest | null>(null);
+      resolving = true;
+      return pastUnreadable.pipe(
+        Effect.ensuring(
+          Effect.sync(() => {
+            resolving = false;
+          }),
+        ),
+      );
+    });
+
+    /**
      * The entity files as they are now, through the index: a file whose stamp is the one its entry
      * recorded is not read; any other is read, hashed and parsed (once per text in this process).
      * `entries` is what the index should say of each file on disk. With `overlay`, the files a
@@ -926,6 +973,12 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       readonly paths: Set<string>;
       readonly entries: Map<string, IndexEntry>;
       readonly shards: ReadonlyMap<number, readonly IndexEntry[] | null>;
+      /** Files read past on purpose (pastUnreadable): those that cannot be read. */
+      readonly skipped: readonly {
+        readonly path: string;
+        readonly text: string;
+        readonly error: unknown;
+      }[];
     }
     const loadEntities = (opts: {
       readonly record: boolean;
@@ -952,110 +1005,148 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         const indexed = new Map<string, IndexEntry>();
         for (const es of shards.values())
           for (const e of es ?? []) indexed.set(e.path, e);
-        const map = new Map<string, Entity>();
-        const paths = new Set<string>();
-        const entries = new Map<string, IndexEntry>();
         const nowMs = Date.now();
-        const add = (rel: string, folder: string, entity: Entity | null) => {
-          if (!entity) return;
-          const dup = map.get(entity.header.id);
-          if (dup && folder === SHARED_FOLDER) return;
-          if (dup) {
-            if (overlay) return;
-            throw bardoError(
-              "BAD_FILE",
-              `${rel} and ${dup.path} both use the id ${entity.header.id}.`,
-              undefined,
-              rel,
-            );
-          }
-          map.set(entity.header.id, entity);
-        };
-        const ordered = [...listed].sort(
-          ([a], [b]) =>
-            Number(a === SHARED_FOLDER) - Number(b === SHARED_FOLDER),
-        );
-        // one synchronous pass: an Effect per file costs more than the file system calls
-        const pass = () => {
-          for (const [folder, names] of ordered) {
-            const reader =
-              folder === SHARED_FOLDER ? sharedEntity : parseEntity;
-            const all = new Set(names.map((n) => `${folder}/${n}`));
-            if (overlay)
-              for (const rel of overlay.keys())
-                if (isEntityPath(rel) && rel.startsWith(`${folder}/`))
-                  all.add(rel);
-            for (const rel of overlay ? [...all].sort() : all) {
-              paths.add(rel);
-              if (!isSafePath(rel))
-                throw bardoError("INTERNAL", `Unsafe path ${rel}.`);
-              if (overlay?.has(rel)) {
-                const text = overlay.get(rel) ?? null;
-                if (text === null) continue;
-                let e: Entity | null = null;
-                try {
-                  e = reader(rel, text);
-                } catch {
-                  e = null;
-                }
-                add(rel, folder, e);
-                continue;
-              }
-              const stamp = onFile(rel, "read", () => stampOf(abs(rel)));
-              const regular =
-                stamp !== null && stamp !== "other" ? stamp : null;
-              const entry = indexed.get(rel);
-              if (entry?.stamp && regular && sameStamp(entry.stamp, regular)) {
-                entries.set(rel, entry);
-                if (opts.record && !seenEntities.has(rel))
-                  seenEntities.set(rel, { hash: entry.hash, stamp: regular });
-                add(
-                  rel,
-                  folder,
-                  entry.header && indexedEntity(rel, entry.header),
-                );
-                continue;
-              }
-              let text: string | null;
-              let entity: Entity | null;
-              // the text is read after the stamp, from the disk, never from what an earlier
-              // phase read: an entry pairs a stamp only with the text the file held then or later
-              try {
-                text = readEntityFileNow(rel);
-                entity = text === null ? null : parsedEntity(rel, text, reader);
-              } catch (e) {
-                // tolerant (an overlay): a file Bardo cannot read or parse is no entity
-                if (overlay) continue;
-                throw e;
-              }
-              if (text === null) {
-                if (opts.record && !seenEntities.has(rel))
-                  seenEntities.set(rel, { hash: null, stamp: null });
-                continue;
-              }
-              const hash = sha256Hex(text);
-              // an unsettled stamp stands for nothing: a write in the same clock tick keeps it
-              const kept =
-                regular && settled(regular, nowMs, settleMs) ? regular : null;
-              if (opts.record && !seenEntities.has(rel))
-                seenEntities.set(rel, { hash, stamp: kept });
-              entries.set(rel, {
-                path: rel,
-                hash,
-                stamp: kept,
-                header: entity?.header ?? null,
-              });
-              add(rel, folder, entity);
+        const readAll = (skip: PastTest | null) => {
+          const map = new Map<string, Entity>();
+          const paths = new Set<string>();
+          const entries = new Map<string, IndexEntry>();
+          const skipped: {
+            path: string;
+            text: string;
+            error: unknown;
+          }[] = [];
+          const add = (rel: string, folder: string, entity: Entity | null) => {
+            if (!entity) return;
+            const dup = map.get(entity.header.id);
+            if (dup && folder === SHARED_FOLDER) return;
+            if (dup) {
+              if (overlay) return;
+              throw bardoError(
+                "BAD_FILE",
+                `${rel} and ${dup.path} both use the id ${entity.header.id}.`,
+                undefined,
+                rel,
+              );
             }
+            map.set(entity.header.id, entity);
+          };
+          const ordered = [...listed].sort(
+            ([a], [b]) =>
+              Number(a === SHARED_FOLDER) - Number(b === SHARED_FOLDER),
+          );
+          // one synchronous pass: an Effect per file costs more than the file system calls
+          const pass = () => {
+            for (const [folder, names] of ordered) {
+              const reader =
+                folder === SHARED_FOLDER ? sharedEntity : parseEntity;
+              const all = new Set(names.map((n) => `${folder}/${n}`));
+              if (overlay)
+                for (const rel of overlay.keys())
+                  if (isEntityPath(rel) && rel.startsWith(`${folder}/`))
+                    all.add(rel);
+              for (const rel of overlay ? [...all].sort() : all) {
+                paths.add(rel);
+                if (!isSafePath(rel))
+                  throw bardoError("INTERNAL", `Unsafe path ${rel}.`);
+                if (overlay?.has(rel)) {
+                  const text = overlay.get(rel) ?? null;
+                  if (text === null) continue;
+                  let e: Entity | null = null;
+                  try {
+                    e = reader(rel, text);
+                  } catch {
+                    e = null;
+                  }
+                  add(rel, folder, e);
+                  continue;
+                }
+                const stamp = onFile(rel, "read", () => stampOf(abs(rel)));
+                const regular =
+                  stamp !== null && stamp !== "other" ? stamp : null;
+                const entry = indexed.get(rel);
+                if (
+                  entry?.stamp &&
+                  regular &&
+                  sameStamp(entry.stamp, regular)
+                ) {
+                  entries.set(rel, entry);
+                  if (opts.record && !seenEntities.has(rel))
+                    seenEntities.set(rel, { hash: entry.hash, stamp: regular });
+                  add(
+                    rel,
+                    folder,
+                    entry.header && indexedEntity(rel, entry.header),
+                  );
+                  continue;
+                }
+                let text: string | null;
+                let entity: Entity | null;
+                // the text is read after the stamp, from the disk, never from what an earlier
+                // phase read: an entry pairs a stamp only with the text the file held then or later
+                try {
+                  text = readEntityFileNow(rel);
+                  entity =
+                    text === null ? null : parsedEntity(rel, text, reader);
+                } catch (e) {
+                  // tolerant (an overlay): a file Bardo cannot read or parse is no entity
+                  if (overlay) continue;
+                  const seen = texts.get(rel);
+                  if (passes(skip, rel, seen)) {
+                    skipped.push({ path: rel, text: seen, error: e });
+                    continue;
+                  }
+                  throw e;
+                }
+                if (text === null) {
+                  if (opts.record && !seenEntities.has(rel))
+                    seenEntities.set(rel, { hash: null, stamp: null });
+                  continue;
+                }
+                const hash = sha256Hex(text);
+                // an unsettled stamp stands for nothing: a write in the same clock tick keeps it
+                const kept =
+                  regular && settled(regular, nowMs, settleMs) ? regular : null;
+                if (opts.record && !seenEntities.has(rel))
+                  seenEntities.set(rel, { hash, stamp: kept });
+                entries.set(rel, {
+                  path: rel,
+                  hash,
+                  stamp: kept,
+                  header: entity?.header ?? null,
+                });
+                add(rel, folder, entity);
+              }
+            }
+          };
+          pass();
+          // a skipped file is passed over only while no other file has its id as its id or its stem
+          for (const s of skipped) {
+            const id = stemOf(s.path);
+            if (
+              map.has(id) ||
+              [...paths].some((p) => p !== s.path && stemOf(p) === id) ||
+              skipped.some((o) => o !== s && strictHeaderId(o.text) === id)
+            )
+              throw s.error;
           }
+          return { map, paths, entries, shards, skipped };
         };
-        yield* Effect.try({ try: pass, catch: internal });
-        return { map, paths, entries, shards };
+        const first = yield* Effect.result(
+          Effect.try({ try: () => readAll(null), catch: internal }),
+        );
+        if (first._tag === "Success") return first.success;
+        const skip = yield* pastUnreadableTest;
+        if (skip === null) return yield* Effect.fail(first.failure);
+        return yield* Effect.try({ try: () => readAll(skip), catch: internal });
       });
 
     const entities = Effect.gen(function* () {
       if (loaded === null) loaded = yield* loadEntities({ record: true });
-      return { map: loaded.map, paths: loaded.paths };
+      return {
+        map: loaded.map,
+        paths: loaded.paths,
+        skipped: loaded.skipped,
+      };
     });
 
     /** Whether an entity file is still as the command saw it: by its stamp, else by its hash. */
@@ -1092,16 +1183,29 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
           // factions/ is read with the rest, which keep an id it shares (SHARED_FOLDER)
           if (folder === SHARED_FOLDER) continue;
           const rel = `${folder}/${id}.md`;
-          const text = yield* read(rel);
-          if (text === null) continue;
-          // A case-insensitive file system opens npcs/Hollis.md as npcs/hollis.md. That file is
-          // not named after the id: the scan below finds it by its own name, as everywhere else.
-          if (!(yield* listRaw(folder)).includes(`${id}.md`)) continue;
-          const e = yield* Effect.try({
-            try: () => parseEntity(rel, text),
-            catch: internal,
-          });
-          if (e && e.header.id === id) return e;
+          const found = yield* Effect.gen(function* () {
+            const text = yield* read(rel);
+            if (text === null) return null;
+            // A case-insensitive file system opens npcs/Hollis.md as npcs/hollis.md. That file is
+            // not named after the id: the scan below finds it by its own name, as everywhere else.
+            if (!(yield* listRaw(folder)).includes(`${id}.md`)) return null;
+            return yield* Effect.try({
+              try: () => parseEntity(rel, text),
+              catch: internal,
+            });
+          }).pipe(
+            Effect.catchIf(
+              (e) => e.code === "BAD_FILE",
+              (e) =>
+                Effect.flatMap(pastUnreadableTest, (skip) => {
+                  const seen = reads.get(rel);
+                  return passes(skip, rel, seen)
+                    ? Effect.succeed(null)
+                    : Effect.fail(e);
+                }),
+            ),
+          );
+          if (found && found.header.id === id) return found;
         }
         return (yield* entities).map.get(id) ?? null;
       });
@@ -2426,6 +2530,9 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       config,
       entities,
       entity,
+      pastUnreadableBy: (test: Effect.Effect<PastTest>) => {
+        pastUnreadable = test;
+      },
       knowledge,
       logs,
       logCap,
