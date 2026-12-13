@@ -289,7 +289,7 @@ describe("party views read past a GM-only file that cannot be read", () => {
     });
 
     describe("a command run with --gm refuses as it does on main", () => {
-      // the replies origin/main gives for the same campaign (checked by running its build)
+      // the replies the unchanged build gives for the same campaign (checked by running its build)
       const MAIN_GM = {
         code: 4,
         stdout: "",
