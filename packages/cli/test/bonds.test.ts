@@ -258,10 +258,10 @@ describe("bardo bond", () => {
         /hostile|Orla is now/,
       );
       expect((await ok(dir, "bond", "hollis", "--gm")).stdout).toContain(
-        "hostile to Wren (she lied); hostile to Sister Ide",
+        "hostile to Wren (she lied); hostile to a hooded pilgrim",
       );
       expect((await ok(dir, "scene", "--gm")).stdout).toContain(
-        "  Bonds: hostile to Wren (she lied); hostile to Sister Ide",
+        "  Bonds: hostile to Wren (she lied); hostile to a hooded pilgrim",
       );
       // a later open change shows from the value the party believed
       expect((await ok(dir, "bond", "hollis", "wren", "wary")).stdout).toBe(

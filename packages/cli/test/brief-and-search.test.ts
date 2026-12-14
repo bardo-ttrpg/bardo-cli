@@ -93,7 +93,7 @@ describe("bardo brief", () => {
     expect(b).toContain("Unfound clue");
     expect(b).toContain("Wet sand on the cellar steps.");
     expect(b).toContain("[GM]: The abbot arrives.");
-    expect(b).toContain("Sister Ide");
+    expect(b).toContain("a hooded pilgrim");
   });
 
   it(
@@ -175,7 +175,8 @@ describe("bardo search", () => {
     expect(await text(dir, "search", "smugglers", "--gm")).toContain(
       "thread th",
     );
-    expect(await text(dir, "search", "Ide", "--gm")).toContain(
+    // the GM's views name her by what the party calls her: search finds her by that
+    expect(await text(dir, "search", "hooded", "--gm")).toContain(
       "entity hooded-pilgrim",
     );
     expect(await text(dir, "search", "pilgrim")).toContain("a hooded pilgrim");

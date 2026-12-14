@@ -679,8 +679,9 @@ describe("spoiler-safe output", () => {
     });
     const gm = await bardoIn(dir, "scene", "--gm");
     expect(gm.stdout.split("\n")[0]).toBe("GM VIEW (spoilers)");
-    for (const h of [...hidden, "clapper", "Sister Ide"])
+    for (const h of [...hidden, "clapper", "a hooded pilgrim [hooded-pilgrim]"])
       expect(gm.stdout).toContain(h);
+    expect(gm.stdout).not.toContain("Sister Ide");
     expect((await bardoIn(dir, "scene", "--gm", "--json")).json).toMatchObject({
       data: { view: "gm" },
     });
@@ -796,7 +797,9 @@ describe("the GM view of scene", () => {
   it("shows an NPC's GM-only part on its own labelled line", async () => {
     const dir = campaign();
     const t = await bardoIn(dir, "scene", "--gm");
-    const here = t.stdout.split("\n").filter((l) => l.includes("Sister Ide"));
+    const here = t.stdout
+      .split("\n")
+      .filter((l) => l.includes("a hooded pilgrim ["));
     expect(here).toHaveLength(1);
     expect(here[0]).toContain("staff across her knees.");
     expect(here[0]).not.toMatch(/GM only:|She took/);
@@ -850,7 +853,8 @@ describe("player views", () => {
     expect(plain.stdout).toContain("forever");
     const gm = await bardoIn(dir, "scene", "--gm", "--json");
     expect(JSON.stringify(gm.json)).toContain("clapper");
-    expect(JSON.stringify(gm.json)).toContain("Sister Ide");
+    expect(JSON.stringify(gm.json)).toContain("a hooded pilgrim");
+    expect(JSON.stringify(gm.json)).not.toContain("Sister Ide");
     // Wren learns the name; Tamsin still does not know it.
     const learned = await bardoIn(
       dir,

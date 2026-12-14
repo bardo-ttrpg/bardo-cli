@@ -268,7 +268,7 @@ describe("bardo clue", () => {
     expect(await playerText(dir)).not.toContain("thief");
     const gm = await text(dir, "clue", "--gm");
     expect(gm).toContain("[GM only]: A key-shaped bulge");
-    expect(gm).toContain("points to entity Sister Ide [hooded-pilgrim]");
+    expect(gm).toContain("points to entity a hooded pilgrim [hooded-pilgrim]");
     expect(gm).toContain("points to fact Hollis: mood [hollis#mood]");
     // once Wren knows of Hollis's mood, the link shows
     await ok(
