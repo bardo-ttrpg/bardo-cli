@@ -48,6 +48,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
+    "@bardo/agents": "workspace:*",
     "@bardo/core": "workspace:*",
     "@effect/platform-node": "4.2.1",
     "@types/node": "22.20.8",

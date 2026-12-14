@@ -18,6 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { run } from "@bardo/agents";
 import { DEFAULT_PACK, ruleHash, serializePack } from "@bardo/core";
 import type { Agent, Options } from "./args.ts";
 import {
@@ -37,7 +38,6 @@ import {
   parseOutput,
   type TurnOutput,
 } from "./drivers.ts";
-import { run } from "./proc.ts";
 import { resolveRefs } from "./refs.ts";
 import {
   agentHiddenPaths,

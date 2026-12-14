@@ -1,0 +1,170 @@
+import { createInterface } from "node:readline";
+import {
+  killActive,
+  PLAY_AGENTS,
+  type PlayAgent,
+  playTurn,
+} from "@bardo/agents";
+import { Effect } from "effect";
+import { Command, Flag } from "effect/cli";
+import { bardoError } from "../errors.ts";
+import { emitPlay, emitPlayNotice, emitPrompt } from "../output.ts";
+import { onPath, type Problem, takeTurn, type Verdict } from "../play.ts";
+import { checkDraft } from "./narration.ts";
+import { bardo, open, opt, run } from "./shared.ts";
+
+const HELD =
+  "Bardo held back the Game Master's last reply, because it said something your character does not know. Ask again, or try something else.";
+const FAILED = {
+  missing: "could not be started",
+  timeout: "timed out",
+  exit: "stopped with an error",
+  empty: "sent no reply",
+} as const;
+
+const problemsOf = (codes: readonly Problem[]) => [...new Set(codes)];
+
+export const play = Command.make(
+  "play",
+  {
+    agent: Flag.Literals("agent", PLAY_AGENTS).pipe(
+      Flag.withDescription(
+        "The coding agent that runs the game: opencode, claude (Claude Code) or codex",
+      ),
+    ),
+    model: Flag.String("model").pipe(
+      Flag.withDescription(
+        "The model to pass to the agent (default: the agent's own)",
+      ),
+      Flag.optional,
+    ),
+    maxRewrites: Flag.Int("max-rewrites").pipe(
+      Flag.withDescription(
+        "How many times a flagged reply goes back to the agent to be rewritten before a notice is shown instead (default 3)",
+      ),
+      Flag.withDefault(3),
+    ),
+    timeout: Flag.Int("timeout").pipe(
+      Flag.withDescription(
+        "Seconds the agent has for one turn before it is stopped (default 600)",
+      ),
+      Flag.withDefault(600),
+    ),
+  },
+  (input) =>
+    run(
+      Effect.gen(function* () {
+        const root = yield* bardo;
+        if (root.json)
+          return yield* bardoError(
+            "USAGE",
+            "play is a conversation: it has no --json output.",
+          );
+        if (input.maxRewrites < 0 || input.timeout < 1)
+          return yield* bardoError(
+            "USAGE",
+            "--max-rewrites is 0 or more, and --timeout is 1 second or more.",
+          );
+        if (!onPath(input.agent, process.env.PATH))
+          return yield* bardoError(
+            "USAGE",
+            `${input.agent} is not installed or not on PATH.`,
+            "Install it, or pick another with --agent opencode|claude|codex.",
+          );
+        const store = yield* open;
+        const verdictOf = (text: string) =>
+          checkDraft(text).pipe(
+            Effect.map((c): Verdict => {
+              if (c.kind === "clean") return { kind: "clean" };
+              return {
+                kind: "flagged",
+                problems:
+                  c.kind === "unreadable"
+                    ? ["UNREADABLE"]
+                    : problemsOf(c.findings.map((f) => f.code)),
+              };
+            }),
+            Effect.orElseSucceed((): Verdict => ({ kind: "unchecked" })),
+          );
+        const services =
+          yield* Effect.context<
+            Effect.Services<ReturnType<typeof verdictOf>>
+          >();
+        const check = (text: string) =>
+          Effect.runPromiseWith(services)(verdictOf(text));
+        const model = opt(input.model);
+        let sessionId: string | null = null;
+        const ask = async (line: string) => {
+          const r = await playTurn({
+            agent: input.agent as PlayAgent,
+            line,
+            sessionId,
+            model,
+            cwd: store.root,
+            env: process.env,
+            timeoutMs: input.timeout * 1000,
+          });
+          sessionId = r.sessionId;
+          return r;
+        };
+
+        let stopped = false;
+        const rl = createInterface({ input: process.stdin });
+        const onInterrupt = () => {
+          stopped = true;
+          process.exitCode = 130;
+          killActive();
+          rl.close();
+        };
+        process.once("SIGINT", onInterrupt);
+        const lines = rl[Symbol.asyncIterator]();
+        yield* Effect.promise(async () => {
+          while (!stopped) {
+            if (process.stdin.isTTY) emitPrompt("> ");
+            const next = await lines.next();
+            if (next.done) break;
+            const line = next.value.trim();
+            if (line === "") continue;
+            const out = await takeTurn(
+              { ask, check, maxRewrites: input.maxRewrites },
+              line,
+            );
+            if (stopped) break;
+            if (out.kind === "shown") emitPlay(out.text);
+            else if (out.kind === "held") emitPlay(HELD);
+            else if (out.kind === "unchecked") {
+              emitPlay(
+                "Bardo could not check the Game Master's reply, so it is not shown.",
+              );
+              emitPlayNotice(
+                "The narration check failed: run bardo check, then try again.",
+              );
+            } else
+              emitPlayNotice(
+                `The ${input.agent} agent did not answer: it ${FAILED[out.why]}.`,
+              );
+          }
+        }).pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              process.off("SIGINT", onInterrupt);
+              rl.close();
+              killActive();
+            }),
+          ),
+        );
+        return {
+          command: "play",
+          revision: (yield* store.state).revision,
+          data: { ended: true },
+          warnings: [],
+          text: "Session ended.",
+        };
+      }),
+      { gm: true },
+    ),
+).pipe(
+  Command.withDescription(
+    "Play in this campaign through the agent, one turn at a time: each reply is checked for hidden names and secrets before you see it",
+  ),
+);

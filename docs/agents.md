@@ -1,6 +1,6 @@
 # Bardo and your agent
 
-This page covers how Bardo works with your agent, which agents it works with, how to add the `bardo-gm` skill, how to use Bardo in a chat app, and one safety rule for shared campaigns. To install Bardo first, see [Install Bardo](install.md).
+This page covers how Bardo works with your agent, which agents it works with, how to add the `bardo-gm` skill, how to play through `bardo play`, how to use Bardo in a chat app, and one safety rule for shared campaigns. To install Bardo first, see [Install Bardo](install.md).
 
 ## Using Bardo with your agent
 
@@ -40,6 +40,22 @@ Gemini CLI and Antigravity CLI can also install the skill straight from the repo
 | **Antigravity CLI** | `agy plugin install https://github.com/bardo-ttrpg/bardo-cli`        |
 
 You can also copy the `skills/bardo-gm` folder into your agent's skills folder. For Claude Code, that's `~/.claude/skills/`. The skill can then offer to run `bardo init` when you start in a folder with no campaign yet.
+
+## Play through `bardo play`
+
+Chatting with your agent directly works as described above, and keeps working. `bardo play` is an extra way to play. A small model can forget to check its narration, so a hidden name or a secret can reach you. With `bardo play`, you type into Bardo instead of the agent's own chat. Bardo hands each line to your agent, one turn at a time, and checks the agent's reply the way `bardo vet` does before it prints anything.
+
+```sh
+cd my-campaign
+bardo play --agent claude
+```
+
+- **Agents.** `--agent opencode`, `--agent claude` (Claude Code) or `--agent codex`. Each runs through its non-interactive mode and keeps one session for the whole game. `--model <name>` is passed to the agent as it is. The agent must be installed and on your `PATH`.
+- **A flagged reply never reaches you.** Bardo reads the agent's whole reply first, then checks it. If it names a hidden NPC, states a secret you have not learned or repeats GM-only text, Bardo sends it back with a fixed request to rewrite it. The request names the kind of problem and never the hidden words. The rewrite is checked again.
+- **A limit.** After 3 rewrites that are still flagged, Bardo prints a short notice instead of the reply, and the game goes on with your next line. `--max-rewrites <n>` changes the number.
+- **When the agent fails.** If the agent is missing, stops with an error, or takes longer than `--timeout` seconds (600 by default), Bardo says so on stderr and waits for your next line. It never prints what the agent wrote in that case. Press Ctrl-C or end the input (Ctrl-D) to stop; Ctrl-C also stops the agent.
+- **What it needs.** The agent runs in the campaign folder with your own login and settings. Claude Code is allowed `bardo`, file reads and file edits in it, because it cannot ask you in this mode. Codex runs with its workspace-write sandbox.
+- **What it does not do.** It checks the reply's text for the names, secrets and GM-only sentences Bardo knows about, as `bardo vet` does; a hidden thing described in other words passes. It shows the agent's final message of each turn, not its tool output.
 
 ## Play in a chat app (MCP)
 

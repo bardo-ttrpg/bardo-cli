@@ -40,8 +40,17 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.6)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@26.6.6))
 
+  packages/agents:
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
+
   packages/cli:
     devDependencies:
+      '@bardo/agents':
+        specifier: workspace:*
+        version: link:../agents
       '@bardo/core':
         specifier: workspace:*
         version: link:../core
@@ -100,6 +109,9 @@ importers:
 
   tools/playtest:
     devDependencies:
+      '@bardo/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
       '@bardo/core':
         specifier: workspace:*
         version: link:../../packages/core

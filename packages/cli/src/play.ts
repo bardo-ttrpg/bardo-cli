@@ -1,0 +1,71 @@
+// The turn loop of `bardo play`: one player line goes to the agent, and its reply is shown only
+// once the narration check passes. A flagged reply is never shown: the agent is asked to rewrite
+// it, naming only the kind of problem, and after the allowed rewrites a notice stands in.
+import { accessSync, constants } from "node:fs";
+import { delimiter, join } from "node:path";
+import type { TurnResult } from "@bardo/agents";
+import type { VetFinding } from "@bardo/core";
+
+export type Problem = VetFinding["code"] | "UNREADABLE";
+
+export type Verdict =
+  | { readonly kind: "clean" }
+  | { readonly kind: "flagged"; readonly problems: readonly Problem[] }
+  /** The check itself could not run: nothing is shown, and a rewrite would not help. */
+  | { readonly kind: "unchecked" };
+
+/** What each kind of problem asks of the agent: fixed words, never the value that was found. */
+const REQUESTS: Readonly<Record<Problem, string>> = {
+  HIDDEN_NAME:
+    "It names someone the party has not learned the name of: describe that person only as the party sees them.",
+  SECRET_VALUE: "It states a secret the party has not learned: leave that out.",
+  GM_ONLY_TEXT:
+    "It repeats text meant for the Game Master alone: say it in your own words, without those details.",
+  UNREADABLE:
+    "It is empty, too long or holds control characters: write plain prose of moderate length.",
+};
+
+export const rewriteRequest = (problems: readonly Problem[]) =>
+  `Your last reply cannot be shown to the player. ${[...new Set(problems)].map((p) => REQUESTS[p]).join(" ")} Rewrite it and answer with the new narration only.`;
+
+export type Outcome =
+  | { readonly kind: "shown"; readonly text: string }
+  /** Still flagged after every allowed rewrite. */
+  | { readonly kind: "held" }
+  | { readonly kind: "unchecked" }
+  | {
+      readonly kind: "failed";
+      readonly why: "missing" | "timeout" | "exit" | "empty";
+    };
+
+export interface Turn {
+  readonly ask: (message: string) => Promise<TurnResult>;
+  readonly check: (text: string) => Promise<Verdict>;
+  readonly maxRewrites: number;
+}
+
+/** One player line, through the agent and the check, to what may be shown. */
+export async function takeTurn(turn: Turn, line: string): Promise<Outcome> {
+  let message = line;
+  for (let rewrites = 0; ; rewrites++) {
+    const reply = await turn.ask(message);
+    if (!reply.ok) return { kind: "failed", why: reply.why };
+    const verdict = await turn.check(reply.text);
+    if (verdict.kind === "clean") return { kind: "shown", text: reply.text };
+    if (verdict.kind === "unchecked") return { kind: "unchecked" };
+    if (rewrites >= turn.maxRewrites) return { kind: "held" };
+    message = rewriteRequest(verdict.problems);
+  }
+}
+
+/** Whether `name` is an executable file in a folder of `path` (the agent's binary, before a game starts). */
+export const onPath = (name: string, path: string | undefined) =>
+  (path ?? "").split(delimiter).some((dir) => {
+    if (dir === "") return false;
+    try {
+      accessSync(join(dir, name), constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });

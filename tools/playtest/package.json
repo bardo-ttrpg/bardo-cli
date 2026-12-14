@@ -8,6 +8,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
+    "@bardo/agents": "workspace:*",
     "@bardo/core": "workspace:*",
     "@types/node": "22.20.8"
   }

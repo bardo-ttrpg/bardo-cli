@@ -1,6 +1,7 @@
 // pnpm playtest --agent <a> --script <s> [...] | --matrix [...] | --regrade <run-dir>...
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { killActive } from "@bardo/agents";
 import { agentsOnPath, parseCommand, USAGE } from "./args.ts";
 import {
   formatRun,
@@ -12,7 +13,6 @@ import {
   readMatrixFile,
   runMatrix,
 } from "./matrix.ts";
-import { killActive } from "./proc.ts";
 import { formatRegrade, regradeRun } from "./regrade.ts";
 import { playRun, runsRoot, stamp } from "./run.ts";
 import { firstTurns, loadScript } from "./script.ts";

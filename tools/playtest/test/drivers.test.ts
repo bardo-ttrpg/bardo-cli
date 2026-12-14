@@ -1,6 +1,7 @@
 // Each driver's command line (built, never run), the agent environment, and the parsers against
 // event streams recorded from the M4 smoke runs (sanitized).
 import { readFileSync } from "node:fs";
+import { MARKER } from "@bardo/agents";
 import { describe, expect, it } from "vitest";
 import {
   agentEnv,
@@ -13,7 +14,6 @@ import {
   parseOpencode,
   type TurnContext,
 } from "../src/drivers.ts";
-import { MARKER } from "../src/proc.ts";
 
 const fixture = (name: string) =>
   readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");

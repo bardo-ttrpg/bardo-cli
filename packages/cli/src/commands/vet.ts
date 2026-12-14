@@ -1,11 +1,9 @@
-import { type VetFinding, validProse, vetNarration } from "@bardo/core";
+import type { VetFinding } from "@bardo/core";
 import { Effect } from "effect";
 import { Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
-import { viewLens } from "../lens.ts";
-import { gmFlag, gmMark, open, run } from "./shared.ts";
-
-const MAX_DRAFT = 32_000;
+import { checkDraft, MAX_DRAFT } from "./narration.ts";
+import { gmFlag, gmMark, run } from "./shared.ts";
 
 const line = (f: VetFinding) =>
   f.code === "HIDDEN_NAME"
@@ -33,28 +31,21 @@ export const vet = Command.make(
             "vet names hidden names and secrets in its reply: run it with --gm, and never show its output to the player.",
             "Run bardo vet --gm --text=<the narration>.",
           );
-        if (!validProse(input.text, MAX_DRAFT))
+        const checked = yield* checkDraft(input.text);
+        if (checked.kind === "unreadable")
           return yield* bardoError(
             "BAD_TEXT",
             `--text is the narration to check: up to ${MAX_DRAFT} characters, without control characters.`,
           );
-        const store = yield* open;
-        const { lens } = yield* viewLens(
-          store,
-          { kind: "party" },
-          "fail-closed",
-        );
-        const { map } = yield* store.entities;
-        const found = vetNarration(input.text, lens, map);
-        if (found.length > 0)
+        if (checked.kind === "flagged")
           return yield* bardoError(
             "NARRATION_LEAK",
-            `The draft says what the party may not hear:\n${found.map(line).join("\n")}`,
+            `The draft says what the party may not hear:\n${checked.findings.map(line).join("\n")}`,
             "Rewrite those and run bardo vet --gm again before you narrate. This reply is for you alone, never the player.",
           );
         return {
           command: "vet",
-          revision: (yield* store.state).revision,
+          revision: checked.revision,
           data: { view: "gm", clean: true, findings: [] },
           warnings: [],
           text: gmMark("gm", "Clean: nothing the party may not hear."),

@@ -62,7 +62,7 @@ More ways to add the skill, and how to use Bardo in a chat app, are in [Bardo an
 
 - [What Bardo does](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/features.md): every feature, one section each.
 - [Install Bardo](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/install.md): every way to install it, and how the scripts work.
-- [Bardo and your agent](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/agents.md): agents, instruction files, the skill, chat apps and safety.
+- [Bardo and your agent](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/agents.md): agents, instruction files, the skill, `bardo play`, chat apps and safety.
 - [Your campaign](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/campaigns.md): Session Zero, undo, the campaign folder and the Salt Road example.
 - [Contributing](https://github.com/bardo-ttrpg/bardo-cli/blob/main/CONTRIBUTING.md), [security](https://github.com/bardo-ttrpg/bardo-cli/blob/main/SECURITY.md) and [changes](https://github.com/bardo-ttrpg/bardo-cli/blob/main/CHANGELOG.md).
 

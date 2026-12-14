@@ -54,6 +54,13 @@ const writeErr = (s: string) => {
   process.stderr.write(s.endsWith("\n") ? s : `${s}\n`);
 };
 
+/** `bardo play`: the agent's reply once it has been checked, and the notices around it. */
+export const emitPlay = writeOut;
+export const emitPlayNotice = writeErr;
+export const emitPrompt = (s: string) => {
+  process.stdout.write(s);
+};
+
 const errorLine = (e: NonNullable<Reported["error"]>) =>
   clean(`error ${e.code}: ${e.message}${e.hint ? `\nhint: ${e.hint}` : ""}`);
 

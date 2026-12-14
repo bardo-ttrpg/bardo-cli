@@ -15,10 +15,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { markedProcesses } from "@bardo/agents";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Options, ScriptName } from "../src/args.ts";
 import { assertAll } from "../src/assertions.ts";
-import { markedProcesses } from "../src/proc.ts";
 import { playRun } from "../src/run.ts";
 import { loadScript } from "../src/script.ts";
 

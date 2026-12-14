@@ -27,6 +27,7 @@ const READS_WITHOUT_GM = [
 const CHANGES_WITHOUT_GM = [
   "",
   "init",
+  "play",
   "setup answer",
   "setup ask",
   "setup done",
