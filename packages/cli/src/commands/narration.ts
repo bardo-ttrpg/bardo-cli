@@ -1,15 +1,9 @@
-import { type VetFinding, validProse, vetNarration } from "@bardo/core";
+import { validProse, vetNarration } from "@bardo/core";
 import { Effect } from "effect";
 import { viewLens } from "../lens.ts";
 import { open } from "./shared.ts";
 
 export const MAX_DRAFT = 32_000;
-
-/** What checking a draft narration against what the party knows found. */
-type DraftCheck =
-  | { readonly kind: "clean"; readonly revision: number }
-  | { readonly kind: "unreadable" }
-  | { readonly kind: "flagged"; readonly findings: readonly VetFinding[] };
 
 /** The check `bardo vet` runs: the draft against the party's lens, in the campaign as it is now. */
 export const checkDraft = (text: string) =>

@@ -26,7 +26,7 @@ const calls = fs.existsSync(dir + "/calls.jsonl")
 fs.appendFileSync(dir + "/calls.jsonl", JSON.stringify(process.argv.slice(2)) + "\\n");
 const script = JSON.parse(fs.readFileSync(dir + "/script.json", "utf8"));
 const turn = script[Math.min(calls, script.length - 1)];
-if (typeof turn === "object" && turn.hang) setTimeout(() => {}, 60000);
+if (typeof turn === "object" && turn.hang) setTimeout(() => {}, Number(process.env.FAKE_HANG_MS || 6e4));
 else if (typeof turn === "object") process.exit(turn.exit);
 else {
   const e = (o) => console.log(JSON.stringify(o));
