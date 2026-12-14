@@ -157,6 +157,7 @@ export * from "./views/held.ts";
 export * from "./views/lens.ts";
 export * from "./views/partyFiles.ts";
 export * from "./views/sheetValues.ts";
+export * from "./views/vet.ts";
 export * from "./views/viewLens.ts";
 export * from "./world/atlas.ts";
 export * from "./world/calendarGen.ts";
