@@ -2,7 +2,14 @@
 // and vets the reply before anything is printed. The agent is a script on PATH that prints
 // canned replies in Claude Code's stream-json form.
 import { spawn } from "node:child_process";
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { cleanup, copyExample, ENTRY } from "./helpers.ts";
@@ -143,8 +150,10 @@ describe.skipIf(!posix)("bardo play", () => {
     const [, again] = g.calls();
     expect(again).toContain("--resume");
     // the rewrite request names the kind of problem, never the name
-    expect(again?.join(" ")).not.toContain("Ide");
-    expect(again?.join(" ")).not.toContain("hooded pilgrim");
+    const request = again?.[1] ?? "";
+    expect(request).toContain("cannot be shown");
+    expect(request).not.toContain("Ide");
+    expect(request).not.toContain("hooded pilgrim");
   });
 
   it("shows a short notice when every rewrite stays flagged, then keeps playing", async () => {
@@ -308,6 +317,42 @@ e({ type: "turn.completed" });
       },
       30_000 * SLOW,
     );
+
+  it("refuses to start with an AGENTS.md that links outside the campaign, and starts no agent", async () => {
+    const g = game([CLEAN]);
+    const secret = join(dirname(g.dir), "secret.txt");
+    writeFileSync(secret, "TOP SECRET");
+    rmSync(join(g.dir, "AGENTS.md"));
+    symlinkSync(secret, join(g.dir, "AGENTS.md"));
+    const r = await play(g, "Hello.\n");
+    expect(r.code).not.toBe(0);
+    expect(r.stderr).toContain("AGENTS.md");
+    expect(r.stdout + r.stderr).not.toContain("TOP SECRET");
+    expect(g.calls()).toHaveLength(0);
+  });
+
+  it("refuses to start with an AGENTS.md over the cap", async () => {
+    const g = game([CLEAN]);
+    writeFileSync(join(g.dir, "AGENTS.md"), "a".repeat(70 * 1024));
+    const r = await play(g, "Hello.\n");
+    expect(r.code).not.toBe(0);
+    expect(r.stderr).toContain("AGENTS.md");
+    expect(g.calls()).toHaveLength(0);
+  });
+
+  it("hands Claude Code the guide text, and plays on without one", async () => {
+    const g = game([CLEAN]);
+    await play(g, "Hello.\n");
+    const [call] = g.calls();
+    expect(call?.[call.indexOf("--append-system-prompt") + 1]).toBe(
+      readFileSync(join(g.dir, "AGENTS.md"), "utf8"),
+    );
+    const bare = game([CLEAN]);
+    rmSync(join(bare.dir, "AGENTS.md"));
+    const r = await play(bare, "Hello.\n");
+    expect(r.stdout).toContain(CLEAN);
+    expect(bare.calls()[0]).not.toContain("--append-system-prompt");
+  });
 
   it("says in its help what it does and takes", async () => {
     const g = game([CLEAN]);

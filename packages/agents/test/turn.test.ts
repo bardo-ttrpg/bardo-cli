@@ -1,6 +1,3 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   claudeMdExcludes,
@@ -34,7 +31,7 @@ describe("playInvocation", () => {
       "11111111-1111-4111-8111-111111111111",
     ]);
     expect(first.args).toContain("stream-json");
-    // no AGENTS.md in /camp: nothing to append
+    // no guide: nothing is appended
     expect(first.args.slice(first.args.indexOf("--setting-sources"))).toEqual([
       "--setting-sources",
       "user",
@@ -101,20 +98,15 @@ describe("playInvocation", () => {
 });
 
 describe("playInvocation with a campaign guide", () => {
-  it("appends the campaign's AGENTS.md, as the project CLAUDE.md is not loaded", () => {
-    const dir = mkdtempSync(join(tmpdir(), "bardo-agents-"));
-    try {
-      writeFileSync(join(dir, "AGENTS.md"), "# Guide\n");
-      const inv = playInvocation(turn({ cwd: dir }));
-      const at = inv.args.indexOf("--append-system-prompt-file");
-      expect(inv.args.slice(at, at + 2)).toEqual([
-        "--append-system-prompt-file",
-        "AGENTS.md",
-      ]);
-      expect(inv.args.indexOf("--setting-sources")).toBeLessThan(at);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  it("appends the guide text to Claude Code's instructions, after the setting sources", () => {
+    const inv = playInvocation(turn({ guide: "# Guide\n" }));
+    const at = inv.args.indexOf("--append-system-prompt");
+    expect(inv.args.slice(at, at + 2)).toEqual([
+      "--append-system-prompt",
+      "# Guide\n",
+    ]);
+    expect(inv.args.indexOf("--setting-sources")).toBeLessThan(at);
+    expect(inv.args).not.toContain("--append-system-prompt-file");
   });
 });
 

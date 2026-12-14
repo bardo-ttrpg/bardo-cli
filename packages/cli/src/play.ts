@@ -5,6 +5,7 @@ import { accessSync, constants } from "node:fs";
 import { delimiter, join } from "node:path";
 import type { TurnResult } from "@bardo/agents";
 import type { VetFinding } from "@bardo/core";
+import { isUnder, readBounded, realPathOf, stampOf } from "./files.ts";
 
 export type Problem = VetFinding["code"] | "UNREADABLE";
 
@@ -64,8 +65,8 @@ export async function takeTurn(turn: Turn, line: string): Promise<Outcome> {
   let message = line;
   for (let rewrites = 0; ; rewrites++) {
     if (turn.stopped()) return { kind: "stopped" };
-    const reply = await turn
-      .ask(message)
+    const reply = await Promise.resolve()
+      .then(() => turn.ask(message))
       .catch((): TurnResult => ({ ok: false, sessionId: null, why: "exit" }));
     if (turn.stopped()) return { kind: "stopped" };
     if (!reply.ok) return { kind: "failed", why: reply.why };
@@ -89,3 +90,38 @@ export const onPath = (name: string, path: string | undefined) =>
       return false;
     }
   });
+
+/** The most of a guide that is sent to the agent: Codex's own cap on an instruction file is 32 KiB. */
+export const GUIDE_CAP = 64 * 1024;
+
+export type Guide =
+  | { readonly kind: "none" }
+  | { readonly kind: "text"; readonly text: string }
+  /** Not a plain file inside the campaign, or over the cap. */
+  | { readonly kind: "refused" };
+
+/**
+ * The campaign's AGENTS.md as text: only a regular file (not a link) whose real path is inside
+ * the campaign and that is within the cap. A link to a file outside would otherwise send that
+ * file to the model's provider.
+ */
+export function campaignGuide(root: string): Guide {
+  const file = join(root, "AGENTS.md");
+  const stamp = stampOf(file);
+  if (stamp === null) return { kind: "none" };
+  const real = realPathOf(file);
+  const top = realPathOf(root);
+  if (
+    stamp === "other" ||
+    real === "missing" ||
+    real === "unresolved" ||
+    top === "missing" ||
+    top === "unresolved" ||
+    !isUnder(top, real)
+  )
+    return { kind: "refused" };
+  const r = readBounded(file, GUIDE_CAP, false);
+  if (r.kind === "absent") return { kind: "none" };
+  if (r.kind !== "file" || r.over) return { kind: "refused" };
+  return { kind: "text", text: r.bytes.toString("utf8") };
+}

@@ -10,6 +10,7 @@ import { Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import { emitPlay, emitPlayNotice, emitPrompt } from "../output.ts";
 import {
+  campaignGuide,
   failClosed,
   onPath,
   type Problem,
@@ -104,6 +105,14 @@ export const play = Command.make(
           );
         const agent = yield* chooseAgent(opt(input.agent));
         const store = yield* open;
+        const found = agent === "claude" ? campaignGuide(store.root) : null;
+        if (found?.kind === "refused")
+          return yield* bardoError(
+            "USAGE",
+            "AGENTS.md must be a regular file inside the campaign folder, not a link, and under 64 KiB. Bardo will not send anything else to the agent.",
+            "Fix or remove AGENTS.md (bardo guide --write makes it again), then run bardo play again.",
+          );
+        const guide = found?.kind === "text" ? found.text : null;
         const verdictOf = (text: string) =>
           checkDraft(text).pipe(
             Effect.map((c): Verdict => {
@@ -136,6 +145,7 @@ export const play = Command.make(
             model,
             cwd: store.root,
             env: process.env,
+            guide,
             timeoutMs: input.timeout * 1000,
           });
           sessionId = r.sessionId;

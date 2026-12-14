@@ -1,7 +1,6 @@
 // One turn of a conversation with a coding agent run through its non-interactive mode: the
 // command line, the process, and the reply read back out of the agent's event stream.
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type Invocation, MARKER, run } from "./proc.ts";
 import {
@@ -24,6 +23,8 @@ export interface PlayTurn {
   readonly cwd: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly timeoutMs: number;
+  /** The campaign's guide, for Claude Code, which does not load the campaign's CLAUDE.md here. */
+  readonly guide?: string | null;
 }
 
 export type TurnResult =
@@ -97,9 +98,7 @@ export function playInvocation(
           // the user's settings for the rest.
           "--setting-sources",
           "user",
-          ...(existsSync(join(t.cwd, "AGENTS.md"))
-            ? ["--append-system-prompt-file", "AGENTS.md"]
-            : []),
+          ...(t.guide == null ? [] : ["--append-system-prompt", t.guide]),
           "--settings",
           JSON.stringify({
             claudeMdExcludes: claudeMdExcludes(t.cwd),

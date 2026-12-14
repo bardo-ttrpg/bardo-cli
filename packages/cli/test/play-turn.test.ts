@@ -1,9 +1,21 @@
 // The turn loop of bardo play, in-process: what is shown is always a reply the check passed.
+
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { TurnResult } from "@bardo/agents";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  campaignGuide,
   failClosed,
+  GUIDE_CAP,
   onPath,
   type Problem,
   rewriteRequest,
@@ -180,6 +192,21 @@ describe("failClosed", () => {
 });
 
 describe("an agent that throws", () => {
+  it("is a failed turn when it throws before it returns a promise", async () => {
+    const out = await takeTurn(
+      {
+        maxRewrites: 3,
+        stopped: () => false,
+        ask: () => {
+          throw new Error("sync");
+        },
+        check: async () => ({ kind: "clean" }),
+      },
+      "Hello.",
+    );
+    expect(out).toEqual({ kind: "failed", why: "exit" });
+  });
+
   it("is a failed turn, never an exception", async () => {
     const out = await takeTurn(
       {
@@ -194,4 +221,41 @@ describe("an agent that throws", () => {
     );
     expect(out).toEqual({ kind: "failed", why: "exit" });
   });
+});
+
+describe.skipIf(process.platform === "win32")("campaignGuide", () => {
+  const made = mkdtempSync(join(tmpdir(), "bardo-guide-"));
+  const camp = (name: string) => {
+    const dir = join(made, name);
+    mkdirSync(dir);
+    return dir;
+  };
+  it("reads a plain AGENTS.md, and finds none where there is none", () => {
+    const dir = camp("plain");
+    expect(campaignGuide(dir)).toEqual({ kind: "none" });
+    writeFileSync(join(dir, "AGENTS.md"), "# Guide\n");
+    expect(campaignGuide(dir)).toEqual({ kind: "text", text: "# Guide\n" });
+  });
+  it("refuses a link, to a file outside the campaign or inside it", () => {
+    const outside = join(made, "secret.txt");
+    writeFileSync(outside, "TOP SECRET");
+    const a = camp("out");
+    symlinkSync(outside, join(a, "AGENTS.md"));
+    expect(campaignGuide(a)).toEqual({ kind: "refused" });
+    const b = camp("in");
+    writeFileSync(join(b, "real.md"), "x");
+    symlinkSync(join(b, "real.md"), join(b, "AGENTS.md"));
+    expect(campaignGuide(b)).toEqual({ kind: "refused" });
+  });
+  it("refuses a file over the cap, and a folder", () => {
+    const big = camp("big");
+    writeFileSync(join(big, "AGENTS.md"), "a".repeat(GUIDE_CAP + 1));
+    expect(campaignGuide(big)).toEqual({ kind: "refused" });
+    writeFileSync(join(big, "AGENTS.md"), "a".repeat(GUIDE_CAP));
+    expect(campaignGuide(big).kind).toBe("text");
+    const dir = camp("dir");
+    mkdirSync(join(dir, "AGENTS.md"));
+    expect(campaignGuide(dir)).toEqual({ kind: "refused" });
+  });
+  it("cleans up", () => rmSync(made, { recursive: true, force: true }));
 });
