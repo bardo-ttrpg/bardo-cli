@@ -6,6 +6,10 @@ This page goes deeper than the README's quick start: what `bardo init` makes, ho
 
 This makes a folder for your campaign. Inside are `bardo.json`, a short `README.md`, the Game Master guide for your agent (`AGENTS.md`, with `CLAUDE.md` and `GEMINI.md` pointing to it), `story/session-zero.md`, `story/limits.md`, and empty folders for your characters, places and rules.
 
+In a terminal, `bardo init` with no arguments asks "What's your campaign called?", makes a folder named after your answer ("The Lost Bell" becomes `the-lost-bell`) and says the next step: open that folder with your agent and ask it to be your Game Master. Without a terminal, or with a folder name, `bardo init` takes its arguments as before: `bardo init the-lost-bell --name "The Lost Bell"`.
+
+It also lets your agent run `bardo` commands without asking each time, and nothing else (see [Bardo and your agent](agents.md#commands-bardo-lets-your-agent-run)).
+
 `bardo init` won't fill a folder that already has files in it, so run it outside your code project: in a code project it would make a campaign folder inside it. Add `--here` when you do want the campaign in the folder you're in. With no folder name, `bardo init` uses the folder that `BARDO_CAMPAIGN` points to, if you've set it.
 
 ## Play Session Zero

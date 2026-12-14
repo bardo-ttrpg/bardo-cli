@@ -67,6 +67,21 @@ Bardo also comes as an MCP server, `@bardo-ttrpg/mcp`: a small add-on that lets 
 
 You don't need the MCP server to use the `bardo` command.
 
+## Commands Bardo lets your agent run
+
+So that your agent does not ask "Allow bardo roll?" every turn, `bardo init` writes one rule into each agent's project settings: run commands that start with `bardo`, and nothing else. No other program is allowed. `bardo` commands do change campaign files (its own `undo` and `remove` among them), which is the point of the game, so the rule gives the agent that and no more.
+
+| Agent       | File                    | What it holds                               |
+| ----------- | ----------------------- | ------------------------------------------- |
+| Claude Code | `.claude/settings.json` | `permissions.allow`: `Bash(bardo *)`        |
+| Gemini CLI  | `.gemini/settings.json` | `tools.allowed`: `run_shell_command(bardo)` |
+
+Bardo writes nothing for Codex or OpenCode. OpenCode asks for no shell command by default. Codex's default sandbox already runs commands inside the campaign folder without asking; if Codex asks anyway (in read-only mode, say), approve `bardo` for the session. A Codex rule that allows a command runs it outside the sandbox, which Bardo does not ask for.
+
+If one of these files is already in the folder, Bardo adds its rule to the JSON files and keeps everything else, and leaves a file alone, with its reason in init's output, when it is not plain JSON that a rule can be added to (a comment in it, say, or `permissions` that is not an object), when it links outside the campaign folder, is not a regular file, is too large (over 16 MB), or cannot be read or written. A file that already holds the bardo rule is left as it is. To take the permission away, delete the file, or the `bardo` line in it. `bardo init --here` in a folder that already holds files, such as a code project, writes the same two files there, so they can be committed with it; delete them to remove the rule. Claude Code applies the rule only after you trust the folder, and Gemini CLI ignores a folder's `.gemini/settings.json` while the folder is untrusted (its docs, "Workspace settings are ignored", in `docs/cli/trusted-folders.md`; checked at commit 1ae374fd, and an untrusted folder also disables tool auto-acceptance). Both agents check each part of a chained command (`&&`, `;`, `|`) separately, so `bardo roll && rm x` still asks about `rm`, and `bardofoo` does not match. Gemini CLI also asks again for a redirection (`>`) or a `$(...)`.
+
+Settings are the agent's own, and a shared campaign can hold a broader list than Bardo writes: read the next section.
+
 ## Only open campaigns you trust
 
 **A campaign from someone else can change how your agent behaves.** Your agent, not Bardo, loads its own files from the folder you open it in: instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), settings that can run commands (`.claude/settings.json`), MCP servers (`.mcp.json`) and other agent settings (`.codex/`, `.gemini/`, `opencode.json`). Bardo writes its own `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, but a shared campaign can hold anything. Only open a shared campaign from someone you trust, or check those files first.
