@@ -194,42 +194,48 @@ describe("party views read past a GM-only file that cannot be read", () => {
         /silver|Sister|Ide\b|ghost\.md|npcs\//i,
       );
 
-    it("never prints the secret or the name when one line of secret: does not read, and refuses with a reply that names no file", async () => {
-      const readable = named(GHOST());
-      for (const broken of [
-        GHOST((s) => s.replace(`"${WORD}"`, `[${WORD}`)),
-        GHOST((s) => s.replace(`"${WORD}"`, `"${WORD}`)),
-        GHOST((s) =>
-          s.replace(`  token: "${WORD}"`, `  token: "${WORD}"\n bad`),
-        ),
-        GHOST((s) => s.replace(`  token: "${WORD}"`, `\ttoken: "${WORD}"`)),
-        GHOST((s) =>
-          s.replace('shown_as: "a hooded pilgrim"', "shown_as: [a hooded"),
-        ),
-        GHOST((s) => s.replace('name: "Sister Ide"', "name: [Sister Ide")),
-        GHOST((s) => s.replace("\n---\n", "\n")),
-      ]) {
-        const dir = named(broken);
-        for (const args of PARTY_VIEWS) {
-          const label = `${args.join(" ")} ${broken}`;
-          const got = await everything(dir, args);
-          const twin = await everything(readable, args);
-          noWords(got, label);
-          if (got.code[0] === 0) expect(got, label).toEqual(twin);
-          else {
-            expect(got.code, label).toEqual([4, 4]);
-            expect(got.text, label).toContain(
-              "A campaign file cannot be read.",
-            );
+    it(
+      "never prints the secret or the name when one line of secret: does not read, and refuses with a reply that names no file",
+      async () => {
+        const readable = named(GHOST());
+        for (const broken of [
+          GHOST((s) => s.replace(`"${WORD}"`, `[${WORD}`)),
+          GHOST((s) => s.replace(`"${WORD}"`, `"${WORD}`)),
+          GHOST((s) =>
+            s.replace(`  token: "${WORD}"`, `  token: "${WORD}"\n bad`),
+          ),
+          GHOST((s) => s.replace(`  token: "${WORD}"`, `\ttoken: "${WORD}"`)),
+          GHOST((s) =>
+            s.replace('shown_as: "a hooded pilgrim"', "shown_as: [a hooded"),
+          ),
+          GHOST((s) => s.replace('name: "Sister Ide"', "name: [Sister Ide")),
+          GHOST((s) => s.replace("\n---\n", "\n")),
+        ]) {
+          const dir = named(broken);
+          for (const args of PARTY_VIEWS) {
+            const label = `${args.join(" ")} ${broken}`;
+            const got = await everything(dir, args);
+            const twin = await everything(readable, args);
+            noWords(got, label);
+            if (got.code[0] === 0) expect(got, label).toEqual(twin);
+            else {
+              expect(got.code, label).toEqual([4, 4]);
+              expect(got.text, label).toContain(
+                "A campaign file cannot be read.",
+              );
+            }
           }
+          // the party's commands refuse, they are not answered without the file
+          expect((await bardoIn(dir, "history")).code).toBe(4);
+          expect((await bardoIn(dir, "scene")).code).toBe(4);
+          // the GM's commands name it
+          expect((await bardoIn(dir, "quest", "--gm")).code).toBe(4);
         }
-        // the party's commands refuse, they are not answered without the file
-        expect((await bardoIn(dir, "history")).code).toBe(4);
-        expect((await bardoIn(dir, "scene")).code).toBe(4);
-        // the GM's commands name it
-        expect((await bardoIn(dir, "quest", "--gm")).code).toBe(4);
-      }
-    });
+        // about 40 commands: it ran past the 15 s default on Ubuntu in CI runs 49182473244 and
+        // 49190111856
+      },
+      60_000 * SLOW,
+    );
 
     it("reads past a file with a broken line elsewhere in its header, with the output of the same file readable", async () => {
       const readable = named(GHOST());
