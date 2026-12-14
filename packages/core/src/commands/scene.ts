@@ -301,7 +301,7 @@ const refOf =
     ...(lens.knows(e.header.id)
       ? {
           id: e.header.id,
-          name: e.header.name,
+          name: lens.display(e.header.id).name,
           ...shownAsOf(lens, e.header.id),
           kind: e.header.kind,
         }

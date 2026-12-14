@@ -1,12 +1,12 @@
-import { type FightView, withShownAs } from "@bardo/core";
+import type { FightView } from "@bardo/core";
 export const fightLines = (v: FightStatusView) => {
   const sides = [...new Set(v.order.flatMap((c) => (c.side ? [c.side] : [])))];
   return [
-    `Round ${v.round}${!v.current ? ": whoever had the turn has left; bardo fight turn passes it on" : v.current.shownAs === undefined ? `: ${v.current.name}'s turn` : `, turn: ${withShownAs(v.current.name, v.current.shownAs)}`}.`,
+    `Round ${v.round}${!v.current ? ": whoever had the turn has left; bardo fight turn passes it on" : `: ${v.current.name}'s turn`}.`,
     `Order: ${v.order
       .map(
         (c) =>
-          `${withShownAs(c.name, c.shownAs)}${c.init === null ? "" : ` (${c.init})`}${c.in ? "" : ` [out${"reason" in c && c.reason ? `: ${c.reason}` : ""}]`}`,
+          `${c.name}${c.init === null ? "" : ` (${c.init})`}${c.in ? "" : ` [out${"reason" in c && c.reason ? `: ${c.reason}` : ""}]`}`,
       )
       .join(", ")}`,
     ...(sides.length
@@ -16,10 +16,7 @@ export const fightLines = (v: FightStatusView) => {
               (side) =>
                 `${side}: ${v.order
                   .filter((c) => c.side === side)
-                  .map(
-                    (c) =>
-                      `${withShownAs(c.name, c.shownAs)}${c.in ? "" : " [out]"}`,
-                  )
+                  .map((c) => `${c.name}${c.in ? "" : " [out]"}`)
                   .join(", ")}`,
             )
             .join("; ")}`,

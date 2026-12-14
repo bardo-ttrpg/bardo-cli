@@ -62,7 +62,7 @@ describe("the guide's core and topics", () => {
       "Make each `--shown-as` tell that NPC apart from the others the party can see",
       "A command's reply is the party's view of what it did too",
       // they narrated a hidden NPC's real name read in a --gm view (issue #168)
-      "`<shown-as> (GM only, real name: <name>)`: say only the shown-as, even in speech",
+      "use the id in commands and say only the shown-as, even in speech",
       // #23: without them small models read the campaign's files on turn 1
       "`bardo brief`, `bardo scene` and `bardo search <words>` tell you what you need.",
       "- Remember the campaign with `bardo brief` (`--gm` for you alone) and `bardo search <words>`, not by reading its files.",

@@ -1,9 +1,11 @@
-// Issue #52: a --gm view writes, beside a name the party has not learned, the shown-as the party
-// knows it by (`a hooded pilgrim (GM only, real name: Sister Ide)`, `shownAs` in --json), so the GM
-// narrates by it. A name the party learned, or one with no shown-as, reads as before; no player
-// view changes (the snapshot below was recorded by the build before #68, before this change).
+// Issues #52 and #260 (F): a --gm view names what the party has not learned by the shown-as the
+// party knows it by (`a hooded pilgrim [hooded-pilgrim]`, `shownAs` beside `name` in --json), and
+// writes the real name nowhere but a sheet the GM asks for by id (`scene --gm --as <id>`). A name
+// the party learned, or one with no shown-as, reads as before; no player view changes (the
+// snapshot below was recorded by the build before #68, before these changes).
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -20,7 +22,7 @@ const text = async (dir: string, ...args: string[]) =>
 const data = async (dir: string, ...args: string[]): Promise<any> =>
   ((await ok(dir, ...args, "--json")).json as { data?: unknown } | null)?.data;
 
-/** How a --gm view names what the party calls something else: the shown-as, then the real name marked. */
+/** How a --gm sheet the GM asks for by id names what the party calls something else. */
 const gmName = (name: string, shownAs: string) =>
   `${shownAs} (GM only, real name: ${name})`;
 /**
@@ -87,33 +89,30 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     const dir = await campaign();
     const t = await text(dir, "scene", "--gm");
     expect(t).toContain(
-      `Here: ${gmName("Sister Ide [hooded-pilgrim]", "a hooded pilgrim")} (npc) — A pilgrim`,
+      "Here: a hooded pilgrim [hooded-pilgrim] (npc) — A pilgrim",
     );
-    expect(t).toContain(
-      `Things: ${gmName("Clapper of Ardun [sacking-bundle]", "a sacking bundle")}`,
-    );
-    expect(t).toContain(
-      `${gmName("Corvin Hollow [mossy-hollow]", "a mossy hollow")} (10 min)`,
-    );
+    expect(t).toContain("Things: a sacking bundle [sacking-bundle]");
+    expect(t).toContain("a mossy hollow [mossy-hollow] (10 min)");
     // Wren learned the monk's name, so the party knows it; Hollis hides nothing
     expect(t).toContain("Here: Brother Cole [scarred-monk] (npc)\n");
     expect(t).toContain("Here: Hollis [hollis] (npc) —");
-    expect(t.match(/GM only, real name: /g)).toHaveLength(3);
+    for (const real of ["Sister Ide", "Clapper of Ardun", "Corvin Hollow"])
+      expect(t).not.toContain(real);
 
     const d = await data(dir, "scene", "--gm");
     const [s] = d.scenes;
     const byId = (list: { id: string }[], id: string) =>
       list.find((x) => x.id === id);
     expect(byId(s.present, "hooded-pilgrim")).toMatchObject({
-      name: "Sister Ide",
+      name: "a hooded pilgrim",
       shownAs: "a hooded pilgrim",
     });
     expect(byId(s.things, "sacking-bundle")).toMatchObject({
-      name: "Clapper of Ardun",
+      name: "a sacking bundle",
       shownAs: "a sacking bundle",
     });
     expect(byId(s.exits, "mossy-hollow")).toMatchObject({
-      name: "Corvin Hollow",
+      name: "a mossy hollow",
       shownAs: "a mossy hollow",
     });
     expect(byId(s.present, "scarred-monk")).not.toHaveProperty("shownAs");
@@ -123,14 +122,14 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     // where the party stands in a place it knows only by its shown-as, the place itself
     await ok(dir, "move", "wren", "tamsin", "--to", "mossy-hollow");
     expect(await text(dir, "scene", "--gm")).toContain(
-      `== ${gmName("Corvin Hollow [mossy-hollow]", "a mossy hollow")} ==`,
+      "== a mossy hollow [mossy-hollow] ==",
     );
     expect((await data(dir, "scene", "--gm")).scenes[0].place).toMatchObject({
-      name: "Corvin Hollow",
+      name: "a mossy hollow",
       shownAs: "a mossy hollow",
     });
     expect(await text(dir, "brief", "--gm")).toContain(
-      `- Wren at ${gmName("Corvin Hollow", "a mossy hollow")}`,
+      "- Wren at a mossy hollow",
     );
   });
 
@@ -156,26 +155,21 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       ["brief", "--gm", "--long"],
     ]) {
       const t = await text(dir, ...args);
-      expect(t).toContain(
-        `- Here: ${gmName("Sister Ide", "a hooded pilgrim")}\n`,
-      );
+      expect(t).toContain("- Here: a hooded pilgrim\n");
       expect(t).toContain("- Here: Brother Cole\n");
       expect(t).toContain("- Here: Hollis\n");
       // every line that names her: the cap may leave any one of them out
-      expect(t).toContain(
-        `- ${gmName("Sister Ide", "a hooded pilgrim")}: grit 1`,
-      );
+      expect(t).toContain("- a hooded pilgrim: grit 1");
+      expect(t).not.toContain("Sister Ide");
       const lines = (await data(dir, ...args)).briefSections.flatMap(
         (s: { briefLines: string[] }) => s.briefLines,
       );
-      expect(lines).toContain(
-        `Here: ${gmName("Sister Ide", "a hooded pilgrim")}`,
-      );
+      expect(lines).toContain("Here: a hooded pilgrim");
       expect(lines).toContain("Here: Brother Cole");
     }
   });
 
-  it("brief --gm: no line the word cap keeps names them bare", async () => {
+  it("brief --gm: no line the word cap keeps holds the real name", async () => {
     const dir = copyExample();
     made.push(dir);
     await ok(
@@ -190,11 +184,8 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       "--at",
       "lantern-inn",
     );
-    // a long limit leaves room for short lines alone: at 380 words for none that names him
-    for (const [words, kept] of [
-      [340, 1],
-      [380, 0],
-    ] as const) {
+    // a long limit leaves room for short lines alone: the cap keeps other lines at each length
+    for (const words of [340, 380]) {
       await ok(
         dir,
         "limits",
@@ -202,12 +193,8 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
         "line",
         Array(words).fill("hush").join(" "),
       );
-      const named = (await text(dir, "brief", "--gm"))
-        .split("\n")
-        .filter((l) => l.includes("Brother Cole"));
-      expect(named, `${words} words`).toHaveLength(kept);
-      for (const l of named)
-        expect(l).toContain(gmName("Brother Cole", "a cowled monk"));
+      const brief = await text(dir, "brief", "--gm");
+      expect(brief, `${words} words`).not.toContain("Brother Cole");
       await ok(dir, "undo", "--gm");
     }
   });
@@ -233,12 +220,11 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       "hooded-pilgrim,wren,scarred-monk",
     );
     const t = await text(dir, "fight", "--gm");
+    expect(t).toContain("Round 1: a hooded pilgrim's turn.");
     expect(t).toContain(
-      `Round 1, turn: ${gmName("Sister Ide", "a hooded pilgrim")}.`,
+      "Sides: pilgrims: a hooded pilgrim, Brother Cole; heroes: Wren",
     );
-    expect(t).toContain(
-      `Sides: pilgrims: ${gmName("Sister Ide", "a hooded pilgrim")}, Brother Cole; heroes: Wren`,
-    );
+    expect(t).not.toContain("Sister Ide");
     const next = await text(dir, "fight", "turn", "--gm-reply");
     expect(next).toContain("Round 1: Wren's turn.");
   });
@@ -255,16 +241,16 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       "--order",
       "hooded-pilgrim,wren,scarred-monk",
     );
-    const order = `Order: ${gmName("Sister Ide", "a hooded pilgrim")}, Wren, Brother Cole`;
+    const order = "Order: a hooded pilgrim, Wren, Brother Cole";
     expect(await text(dir, "fight", "--gm")).toContain(order);
     expect(await text(dir, "brief", "--gm")).toContain(`- ${order}`);
     const f = await data(dir, "fight", "--gm");
     expect(f.current).toMatchObject({
-      name: "Sister Ide",
+      name: "a hooded pilgrim",
       shownAs: "a hooded pilgrim",
     });
     expect(f.order[0]).toMatchObject({
-      name: "Sister Ide",
+      name: "a hooded pilgrim",
       shownAs: "a hooded pilgrim",
     });
     expect(f.order[1]).not.toHaveProperty("shownAs");
@@ -272,10 +258,10 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     expect(await text(dir, "fight", "turn", "--gm-reply")).toContain(order);
   });
 
-  it("a name the party learns is no longer annotated", async () => {
+  it("a name the party learns shows as usual", async () => {
     const dir = await campaign();
     expect(await text(dir, "brief", "--gm")).toContain(
-      `- Here: ${gmName("Sister Ide", "a hooded pilgrim")}\n`,
+      "- Here: a hooded pilgrim\n",
     );
     await ok(
       dir,
@@ -319,4 +305,113 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     expect(fighting).toMatchSnapshot();
     expect(hollow).toMatchSnapshot();
   });
+
+  /** The GM's list views, text and --json, and the party's views: one transcript. */
+  const gmAndPartyViews = async (dir: string) => {
+    const out: string[] = [];
+    for (const args of [
+      ["brief", "--gm"],
+      ["brief", "--gm", "--long"],
+      ["brief", "--gm", "--for", "wren"],
+      ["scene", "--gm"],
+      ["fight", "--gm"],
+      ["world", "--gm"],
+      ["scene", "--gm", "--as", "wren"],
+      ["brief"],
+      ["scene"],
+      ["scene", "--as", "wren"],
+      ["fight"],
+      ["world"],
+    ])
+      for (const json of [[], ["--json"]]) {
+        const r = await bardoIn(dir, ...args, ...json);
+        out.push(`$ bardo ${[...args, ...json].join(" ")}\n${r.stdout}`);
+      }
+    return out.join("\n");
+  };
+
+  it(
+    "twin campaigns that differ only in a hidden real name give identical views, GM's and player's alike",
+    async () => {
+      const twin = async (real: string) => {
+        const dir = copyExample();
+        made.push(dir);
+        await ok(
+          dir,
+          "add",
+          "npc",
+          real,
+          "--id",
+          "veiled-guest",
+          "--shown-as",
+          "a veiled guest",
+          "--at",
+          "lantern-inn",
+        );
+        await ok(
+          dir,
+          "add",
+          "place",
+          `${real}'s Rest`,
+          "--id",
+          "quiet-nook",
+          "--shown-as",
+          "a quiet nook",
+          "--exit",
+          "lantern-inn:10",
+        );
+        return dir;
+      };
+      // a fight's start is an event, and the brief's event lines are the GM's record of it, as
+      // written (docs/perception.md): the fight's own views are what this compares
+      const fight = (dir: string) =>
+        ok(
+          dir,
+          "fight",
+          "start",
+          "wren",
+          "veiled-guest",
+          "--order",
+          "veiled-guest,wren",
+        );
+      const fightViews = async (dir: string) =>
+        (
+          await Promise.all(
+            [
+              ["fight", "--gm"],
+              ["fight", "--gm", "--json"],
+              ["scene", "--gm"],
+            ].map((args) => text(dir, ...args)),
+          )
+        ).join("\n");
+      const a = await twin("Marrec Thole");
+      const b = await twin("Odalys Venn");
+      const before = await gmAndPartyViews(a);
+      expect(before).toContain("a veiled guest");
+      expect(before).not.toContain("Marrec");
+      expect(before).toBe(await gmAndPartyViews(b));
+      await fight(a);
+      await fight(b);
+      const fighting = await fightViews(a);
+      expect(fighting).toContain("a veiled guest's turn");
+      expect(fighting).not.toContain("Marrec");
+      expect(fighting).toBe(await fightViews(b));
+      // once the party learns the name, the real name shows, and only in the twin that learned it
+      await ok(
+        a,
+        "learn",
+        "wren",
+        "He gives his name",
+        "--name",
+        "veiled-guest",
+      );
+      const after = await gmAndPartyViews(a);
+      expect(after).toContain("Marrec Thole");
+      expect(after).not.toBe(await gmAndPartyViews(b));
+      expect(await text(a, "scene", "--gm")).toContain(
+        "Marrec Thole [veiled-guest]",
+      );
+    },
+    60_000 * SLOW,
+  );
 });

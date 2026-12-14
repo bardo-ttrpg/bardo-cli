@@ -90,6 +90,36 @@ describe("Lens.partyName (issue #52)", () => {
       ),
     );
   });
+  it("the GM lens names the entity by it, id kept, until the party learns the name (property)", () => {
+    fc.assert(
+      fc.property(
+        fc.boolean(),
+        fc.subarray(["wren", "tamsin"]),
+        (shownAs, knowers) => {
+          const world = {
+            config,
+            entities: entities(shownAs),
+            claims: knowers.map(learned),
+            partyClaims: knowers.map(learned),
+          };
+          const hidden = shownAs && knowers.length === 0;
+          const shown = makeLens({ kind: "gm" }, world).display("pilgrim");
+          expect(shown).toEqual({
+            id: "pilgrim",
+            name: hidden ? "a hooded pilgrim" : "Sister Ide",
+          });
+          // an entity that is no one's, and one with no shown-as, read as they always did
+          expect(makeLens({ kind: "gm" }, world).display("nobody")).toEqual({
+            id: "nobody",
+            name: "nobody",
+          });
+          expect(makeLens({ kind: "gm" }, world).display("wren").name).toBe(
+            "Wren",
+          );
+        },
+      ),
+    );
+  });
   it("writes it in one form beside the name", () => {
     expect(withShownAs("Sister Ide", "a hooded pilgrim")).toBe(
       "a hooded pilgrim (GM only, real name: Sister Ide)",

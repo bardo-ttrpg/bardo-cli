@@ -1043,6 +1043,14 @@ export function makeLens(
   },
 ): Lens {
   if (spec.kind === "gm") {
+    const real = (id: string, header?: Pick<EntityHeader, "name">) => ({
+      id,
+      name: world.entities.get(id)?.header.name ?? header?.name ?? id,
+    });
+    const partyName = partyNameOf(spec, world, {
+      knows: () => true,
+      display: real,
+    });
     const gm = {
       kind: "gm",
       view: "gm",
@@ -1051,7 +1059,7 @@ export function makeLens(
       knows: () => true,
       display: (id, header) => ({
         id,
-        name: world.entities.get(id)?.header.name ?? header?.name ?? id,
+        name: partyName(id) ?? real(id, header).name,
       }),
       redact: (t) => t,
       mainRedact: (t) => t,
@@ -1065,7 +1073,7 @@ export function makeLens(
           ...(world.retired ?? []).flatMap((p) => (p.id === id ? p.names : [])),
         ].find((n) => nameStamp(n) === stamp) ?? id,
     } satisfies Omit<Lens, "partyName">;
-    return { ...gm, partyName: partyNameOf(spec, world, gm) };
+    return { ...gm, partyName };
   }
   const viewers = spec.kind === "party" ? world.config.party : [spec.id];
   const nameKey = (n: string) => key(n.trim());
