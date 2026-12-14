@@ -55,7 +55,7 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
     const { map, skipped, copies } = yield* store.entities;
     const retired = [
       ...skippedProtections(skipped),
-      ...droppedProtections(copies),
+      ...droppedProtections(copies, map),
       ...(reads === "entities"
         ? []
         : retiredOf((yield* store.peekLogs).events.lines)),
@@ -125,7 +125,7 @@ const tolerantSource = (store: Store, spec: ViewSpec) =>
       ...retiredOf(logged),
       ...duplicates,
       ...recovered,
-      ...droppedProtections(dropped),
+      ...droppedProtections(dropped, entities),
     ];
     const known = new Map<string, readonly Claim[]>();
     for (const id of lensViewers(spec, config, entities)) {

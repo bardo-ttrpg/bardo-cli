@@ -8,6 +8,7 @@ import type { Entity } from "../world.ts";
 import {
   type Lens,
   makeLens,
+  normalProtected,
   type Protected,
   protectedOf,
   type ViewSpec,
@@ -176,15 +177,39 @@ export function skippedProtections(
   });
 }
 
-/** What files a party view left out as GM-only duplicates (splitPartyFiles) still say to hide. */
+/**
+ * What files a party view left out as GM-only copies of an id (splitPartyFiles) still say to hide:
+ * their names (when they hide behind a shown_as), aliases and secret values, never their id, which
+ * is the party file's own. A name the party's own entities (`kept`) bear too is not hidden: it is
+ * the party's name for them.
+ */
 export function droppedProtections(
   files: readonly { readonly path: string; readonly text: string }[],
+  kept: ReadonlyMap<string, Entity>,
 ): Protected[] {
-  return files.flatMap((f) => {
-    const { entities, recovered } = tolerantEntities([f]);
-    return [
-      ...[...entities.values()].flatMap((e) => protectedOf(e.header) ?? []),
-      ...recovered,
-    ];
-  });
+  const folded = (n: string) => n.trim().toLowerCase();
+  const own = new Set(
+    [...kept.values()].flatMap((e) =>
+      [e.header.name, ...(e.header.aliases ?? [])].map(folded),
+    ),
+  );
+  return files
+    .flatMap((f) => {
+      const { entities, recovered } = tolerantEntities([f]);
+      return [
+        ...[...entities.values()].flatMap((e) => protectedOf(e.header) ?? []),
+        ...recovered,
+      ];
+    })
+    .flatMap((p, i) => {
+      const names = p.names.filter((n) => !own.has(folded(n)));
+      const hidden = p.shownAs !== undefined && names.length > 0;
+      const n = normalProtected({
+        id: `\u0000copy${i}`,
+        names: hidden ? names : [],
+        ...(hidden ? { shownAs: p.shownAs } : {}),
+        secrets: p.secrets,
+      });
+      return n ? [n] : [];
+    });
 }

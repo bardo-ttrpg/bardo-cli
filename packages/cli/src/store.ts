@@ -990,6 +990,8 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
     const loadEntities = (opts: {
       readonly record: boolean;
       readonly overlay?: ReadonlyMap<string, string | null>;
+      /** Read no copy of an id past, as a command that writes reads. */
+      readonly strict?: boolean;
     }): Effect.Effect<Loaded, BardoError> =>
       Effect.gen(function* () {
         const overlay = opts.overlay;
@@ -1166,6 +1168,20 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             )
               throw s.error;
           }
+          // a file of factions/ that shares the id of another file is never a failure, and never
+          // read: it is a GM-only copy, whose names and secrets a view still hides
+          if (!overlay) {
+            const mapped = new Set([...map.values()].map((e) => e.path));
+            for (const rel of paths) {
+              if (!rel.startsWith(`${SHARED_FOLDER}/`) || mapped.has(rel))
+                continue;
+              if (gone.has(rel)) continue;
+              const text = readEntityFileNow(rel);
+              if (text === null) continue;
+              const held = map.get(strictHeaderId(text) ?? stemOf(rel));
+              if (held !== undefined) copies.push({ path: rel, text });
+            }
+          }
           return { map, paths, entries, shards, skipped, copies };
         };
         const first = yield* Effect.result(
@@ -1177,7 +1193,9 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         // a party view also reads past the GM-only files that share an id with the party's file;
         // a command that writes decides under the lock, where it refuses them
         const gone =
-          pastCopies && !held ? yield* copiesGone : new Set<string>();
+          pastCopies && !held && !opts.strict
+            ? yield* copiesGone
+            : new Set<string>();
         return yield* Effect.try({
           try: () => readAll(skip, gone),
           catch: internal,
@@ -2437,6 +2455,9 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       decide: Deciding<Plan<O> | Noop<N> | Refusal>,
     ): Effect.Effect<Committed<O> | Unchanged<N>, BardoError> =>
       Effect.gen(function* () {
+        // it decides, and may answer, without the lock: a GM-only copy of an id refuses it as it
+        // refuses a command that writes
+        if (pastCopies) yield* loadEntities({ record: false, strict: true });
         const probed = yield* unwatched(
           Effect.gen(function* () {
             const known = yield* Effect.result(
