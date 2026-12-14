@@ -155,6 +155,7 @@ export * from "./travel/supplies.ts";
 export * from "./views/believedHeld.ts";
 export * from "./views/held.ts";
 export * from "./views/lens.ts";
+export * from "./views/partyFiles.ts";
 export * from "./views/sheetValues.ts";
 export * from "./views/viewLens.ts";
 export * from "./world/atlas.ts";

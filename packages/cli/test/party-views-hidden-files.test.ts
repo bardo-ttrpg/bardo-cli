@@ -1,4 +1,5 @@
 import {
+  cpSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -7,7 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { bardoBin, bardoIn, cleanup, copyExample, tempDir } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
@@ -164,16 +165,24 @@ describe("party views read past a GM-only file that cannot be read", () => {
       ["search", "Sister"],
       ["quest"],
     ];
+    // the campaign is made once (its commands spawn the built bin) and copied for each file
+    let recorded: string | null = null;
     const named = (text: string | null) => {
-      const dir = campaign(null);
-      expect(
-        bardoBin(dir, [
-          "record",
-          `Sister Ide keeps the ${WORD} in her coat.`,
-          "--who",
-          "wren",
-        ]).code,
-      ).toBe(0);
+      if (recorded === null) {
+        recorded = campaign(null);
+        expect(
+          bardoBin(recorded, [
+            "record",
+            `Sister Ide keeps the ${WORD} in her coat.`,
+            "--who",
+            "wren",
+          ]).code,
+        ).toBe(0);
+      }
+      const parent = tempDir();
+      made.push(parent);
+      const dir = join(parent, "campaign");
+      cpSync(recorded, dir, { recursive: true });
       if (text !== null) put(dir, "npcs/ghost.md", text);
       return dir;
     };
@@ -194,48 +203,45 @@ describe("party views read past a GM-only file that cannot be read", () => {
         /silver|Sister|Ide\b|ghost\.md|npcs\//i,
       );
 
-    it(
-      "never prints the secret or the name when one line of secret: does not read, and refuses with a reply that names no file",
-      async () => {
-        const readable = named(GHOST());
-        for (const broken of [
-          GHOST((s) => s.replace(`"${WORD}"`, `[${WORD}`)),
-          GHOST((s) => s.replace(`"${WORD}"`, `"${WORD}`)),
-          GHOST((s) =>
-            s.replace(`  token: "${WORD}"`, `  token: "${WORD}"\n bad`),
-          ),
-          GHOST((s) => s.replace(`  token: "${WORD}"`, `\ttoken: "${WORD}"`)),
-          GHOST((s) =>
-            s.replace('shown_as: "a hooded pilgrim"', "shown_as: [a hooded"),
-          ),
-          GHOST((s) => s.replace('name: "Sister Ide"', "name: [Sister Ide")),
-          GHOST((s) => s.replace("\n---\n", "\n")),
-        ]) {
-          const dir = named(broken);
-          for (const args of PARTY_VIEWS) {
-            const label = `${args.join(" ")} ${broken}`;
-            const got = await everything(dir, args);
-            const twin = await everything(readable, args);
-            noWords(got, label);
-            if (got.code[0] === 0) expect(got, label).toEqual(twin);
-            else {
-              expect(got.code, label).toEqual([4, 4]);
-              expect(got.text, label).toContain(
-                "A campaign file cannot be read.",
-              );
-            }
+    it("never prints the secret or the name when one line of secret: does not read, and refuses with a reply that names no file", async () => {
+      const readable = named(GHOST());
+      const twins = new Map<string, Awaited<ReturnType<typeof everything>>>();
+      for (const args of PARTY_VIEWS)
+        twins.set(args.join(" "), await everything(readable, args));
+      for (const broken of [
+        GHOST((s) => s.replace(`"${WORD}"`, `[${WORD}`)),
+        GHOST((s) => s.replace(`"${WORD}"`, `"${WORD}`)),
+        GHOST((s) =>
+          s.replace(`  token: "${WORD}"`, `  token: "${WORD}"\n bad`),
+        ),
+        GHOST((s) => s.replace(`  token: "${WORD}"`, `\ttoken: "${WORD}"`)),
+        GHOST((s) =>
+          s.replace('shown_as: "a hooded pilgrim"', "shown_as: [a hooded"),
+        ),
+        GHOST((s) => s.replace('name: "Sister Ide"', "name: [Sister Ide")),
+        GHOST((s) => s.replace("\n---\n", "\n")),
+      ]) {
+        const dir = named(broken);
+        for (const args of PARTY_VIEWS) {
+          const label = `${args.join(" ")} ${broken}`;
+          const got = await everything(dir, args);
+          const twin = twins.get(args.join(" "));
+          noWords(got, label);
+          if (got.code[0] === 0) expect(got, label).toEqual(twin);
+          else {
+            expect(got.code, label).toEqual([4, 4]);
+            expect(got.text, label).toContain(
+              "A campaign file cannot be read.",
+            );
           }
-          // the party's commands refuse, they are not answered without the file
-          expect((await bardoIn(dir, "history")).code).toBe(4);
-          expect((await bardoIn(dir, "scene")).code).toBe(4);
-          // the GM's commands name it
-          expect((await bardoIn(dir, "quest", "--gm")).code).toBe(4);
         }
-        // about 40 commands: it ran past the 15 s default on Ubuntu in CI runs 49182473244 and
-        // 49190111856
-      },
-      60_000 * SLOW,
-    );
+        // the party's commands refuse, they are not answered without the file
+        expect((await bardoIn(dir, "history")).code).toBe(4);
+        expect((await bardoIn(dir, "scene")).code).toBe(4);
+        // the GM's commands name it
+        expect((await bardoIn(dir, "quest", "--gm")).code).toBe(4);
+      }
+    });
 
     it("reads past a file with a broken line elsewhere in its header, with the output of the same file readable", async () => {
       const readable = named(GHOST());
@@ -320,20 +326,27 @@ describe("party views read past a GM-only file that cannot be read", () => {
     ];
 
     it(
-      "refuses with one message that names no file, whichever folders and whoever may see the copies",
+      "gives the party the output of the campaign without the copies, and refuses a write with one message that names no file, whichever folders and whoever may see the copies",
       async () => {
         const seen = new Map<string, string>();
+        const absent = campaign(null);
         for (const [a, b] of PAIRS)
           for (const visible of [false, true]) {
             const { dir } = pairOf(a, b, visible);
-            for (const args of PARTY_COMMANDS) {
+            for (const [n, args] of PARTY_COMMANDS.entries()) {
               const label = `${a}+${b} ${visible ? "visible" : "hidden"} ${args.join(" ")}`;
-              const r = await once(dir, ...args);
               const plain = await once(dir, ...args);
               const json = await once(dir, "--json", ...args);
-              expect(r.code, label).not.toBe(0);
-              expect(r.stdout + r.stderr, label).toContain(UNREADABLE);
-              expect(r.stdout + r.stderr, label).not.toMatch(
+              if (n < 5) {
+                expect(plain, label).toEqual(await once(absent, ...args));
+                expect(json, label).toEqual(
+                  await once(absent, "--json", ...args),
+                );
+                continue;
+              }
+              expect(plain.code, label).not.toBe(0);
+              expect(plain.stdout + plain.stderr, label).toContain(UNREADABLE);
+              expect(plain.stdout + plain.stderr, label).not.toMatch(
                 /ghost-mill|lantern-inn\.md|\.md/,
               );
               for (const [k, v] of [
@@ -377,6 +390,11 @@ describe("party views read past a GM-only file that cannot be read", () => {
           ["places/zed.md", BROKEN("place", "zed")],
         ],
       };
+      const NO_TRACE: ReadonlySet<string> = new Set([
+        "npcs/hollis-copy.md with id hollis",
+        "characters/lantern-inn.md as a place",
+        "a broken npcs/wren.md",
+      ]);
       // what the build before this change gives for each campaign (party check, then --gm, text then --json)
       const PINS: Record<string, unknown> = JSON.parse(
         readFileSync(
@@ -397,7 +415,19 @@ describe("party views read past a GM-only file that cannot be read", () => {
               await once(dir, ...args),
               await once(dir, "--json", ...args),
             );
-          expect(got).toEqual(PINS[name]);
+          const pinned = PINS[name] as unknown[];
+          if (!NO_TRACE.has(name)) return expect(got).toEqual(pinned);
+          // the party's check leaves no trace of a GM-only file that shares an id with another
+          // (entity-copies-twin.test.ts): it is the check of the campaign without the file
+          const absent = campaign(null);
+          const party = [];
+          for (const args of [["check"]])
+            party.push(
+              await once(absent, ...args),
+              await once(absent, "--json", ...args),
+            );
+          expect(got.slice(0, 2)).toEqual(party);
+          expect(got.slice(2)).toEqual(pinned.slice(2));
         });
     });
 
@@ -474,11 +504,12 @@ describe("party views read past a GM-only file that cannot be read", () => {
       };
 
       for (const args of [["scene"], ["history"], ["brief"]])
-        it(`party ${args.join(" ")} refuses a broken copy of a readable id`, async () => {
-          const r = await once(hollis(), ...args);
-          expect(r.code).not.toBe(0);
-          expect(r.stdout + r.stderr).toContain(UNREADABLE);
-          expect(r.stdout + r.stderr).not.toMatch(/hollis/i);
+        it(`party ${args.join(" ")} reads past a broken copy of a readable id, as without it`, async () => {
+          const absent = campaign(null);
+          put(absent, "npcs/hollis.md", entity("npc", "hollis", "Hollis"));
+          expect(await once(hollis(), ...args)).toEqual(
+            await once(absent, ...args),
+          );
         });
 
       it("refuses a party-known entity whose file name differs from its id as it does with the file named for it", async () => {
@@ -608,13 +639,15 @@ describe("party views read past a GM-only file that cannot be read", () => {
           }
         });
 
-        it("a file whose id line is clean and matches its name, but another broken file uses it as its name", async () => {
+        it("a file whose id line is clean and matches its name, but another file uses it as its name, is a GM-only copy", async () => {
           const dir = campaign(null);
           put(dir, "npcs/hollis.md", entity("npc", "hollis", "Hollis"));
           put(dir, "places/hollis.md", file("id: hollis\n"));
-          const r = await once(dir, "history");
-          expect(r.code).not.toBe(0);
-          expect(r.stdout + r.stderr).not.toMatch(/\.md/);
+          const absent = campaign(null);
+          put(absent, "npcs/hollis.md", entity("npc", "hollis", "Hollis"));
+          expect(await once(dir, "history")).toEqual(
+            await once(absent, "history"),
+          );
         });
       });
     });
