@@ -103,6 +103,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   vet: GM_ONLY,
   // the GM's authoring and the campaign's setup: replies echo only what the GM typed
   init: NONE,
+  play: NONE,
   setup: NONE,
   "setup answer": NONE,
   "setup ask": NONE,

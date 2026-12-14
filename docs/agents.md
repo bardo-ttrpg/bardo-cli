@@ -1,6 +1,6 @@
 # Bardo and your agent
 
-This page covers how Bardo works with your agent, which agents it works with, how to add the `bardo-gm` skill, how to use Bardo in a chat app, and one safety rule for shared campaigns. To install Bardo first, see [Install Bardo](install.md).
+This page covers how Bardo works with your agent, which agents it works with, how to add the `bardo-gm` skill, how to play through `bardo play`, how to use Bardo in a chat app, and one safety rule for shared campaigns. To install Bardo first, see [Install Bardo](install.md).
 
 ## Using Bardo with your agent
 
@@ -40,6 +40,26 @@ Gemini CLI and Antigravity CLI can also install the skill straight from the repo
 | **Antigravity CLI** | `agy plugin install https://github.com/bardo-ttrpg/bardo-cli`        |
 
 You can also copy the `skills/bardo-gm` folder into your agent's skills folder. For Claude Code, that's `~/.claude/skills/`. The skill can then offer to run `bardo init` when you start in a folder with no campaign yet.
+
+## Play through `bardo play`
+
+Chatting with your agent directly works as described above, and keeps working. `bardo play` is an extra way to play. A small model can forget to check its narration, so a hidden name or a secret can reach you. With `bardo play`, you type into Bardo instead of the agent's own chat. Bardo hands each line to your agent, one turn at a time, and checks the agent's reply the way `bardo vet` does before it prints anything.
+
+```sh
+cd my-campaign
+bardo play --agent claude
+```
+
+- **Agents.** `--agent opencode`, `--agent claude` (Claude Code) or `--agent codex`. Without `--agent`, Bardo uses the one of the three that is installed and says which; if more than one is installed it lists them and asks you to choose, and if none is it tells you to install one. Each runs through its non-interactive mode and keeps one session for the whole game. `--model <name>` is passed to the agent as it is. The agent must be installed and on your `PATH`.
+- **A flagged reply never reaches you.** Bardo reads the agent's whole reply first, then checks it. If it names a hidden NPC, states a secret you have not learned or repeats GM-only text, Bardo sends it back with a fixed request to rewrite it. The request names the kind of problem and never the hidden words. The rewrite is checked again.
+- **A limit.** After 3 rewrites that are still flagged, Bardo prints a short notice instead of the reply, and the game goes on with your next line. `--max-rewrites <n>` changes the number.
+- **When the agent fails.** If the agent is missing, stops with an error, or takes longer than `--timeout` seconds (1200 by default), Bardo says so on stderr and waits for your next line. It never prints what the agent wrote in that case. Press Ctrl-C (or send SIGTERM or SIGHUP) or end the input (Ctrl-D) to stop; the agent is stopped with it.
+- **What the agent may read and write.** The agent runs in the campaign folder with your own login. It can read everything in that folder, hidden state included, because it is the Game Master; Bardo, not the agent, keeps that from you.
+  - Claude Code loads only your own settings, not the campaign's: the campaign's `.claude/` settings, permission rules and skills, and its `CLAUDE.md`, are left out. Bardo reads the campaign's `AGENTS.md`, the guide, checks it, writes exactly what it read to a private temporary file (a new folder only you can open, with a file only you can read, never the campaign's own path) and points Claude Code at that file with `--append-system-prompt-file`. The folder is removed when the session ends, on Ctrl-C and on an error. `AGENTS.md` must be a regular file inside the campaign folder (not a link) and under 24 KiB, and readable (any error reading it counts as a refusal), or `bardo play` refuses to start Claude Code at all. With no `AGENTS.md`, nothing is appended and play still runs. Hooks and skill shell commands are off, MCP servers are not loaded, and instruction files in folders above the campaign are excluded. The agent is allowed `bardo` commands, the `bardo-gm` skill if you installed it, and reading and editing files under the campaign folder only (`Read(./**)` and `Edit(./**)`, which also cover search and new files; Claude Code decides what a link inside the folder leads to). Your own user settings and plugins still apply.
+  - Codex runs with its workspace-write sandbox: it can write only in the campaign folder (and temporary files), but Codex has no setting to limit what it reads. Bardo adds no other hardening for it.
+  - OpenCode keeps your own permissions and the campaign's `opencode.json`. Bardo only turns off its loading of your Claude Code instructions. OpenCode's command line has no way to limit reads, writes or the campaign's own config.
+  - So open a campaign someone else made only if you trust it, as said below.
+- **What it does not do.** It checks the reply's text for the names, secrets and GM-only sentences Bardo knows about, as `bardo vet` does; a hidden thing described in other words passes. It shows the agent's final message of each turn, not its tool output.
 
 ## Play in a chat app (MCP)
 

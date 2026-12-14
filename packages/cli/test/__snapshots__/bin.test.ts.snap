@@ -84,6 +84,7 @@ SUBCOMMANDS
   history      Show what happened, newest last, as the party knows it; --as <character>, --gm; --rolls lists the dice log
   undo         Undo the latest event (GM only, needs --gm): its files, the clock, the fight and the schedule (its rolls stay in the log, voided)
   vet          GM only: check a draft narration for hidden names, secrets and GM-only text before you send it (needs --gm)
+  play         Play in this campaign through the agent, one turn at a time: each reply is checked for hidden names and secrets before you see it
   world        The world here and now: weather, festival, prices, news; --gm the full report
 "
 `;

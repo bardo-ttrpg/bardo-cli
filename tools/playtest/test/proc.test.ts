@@ -4,8 +4,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { MARKER, markedProcesses, run } from "@bardo/agents";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { MARKER, markedProcesses, run } from "../src/proc.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "bardo-playtest-proc-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

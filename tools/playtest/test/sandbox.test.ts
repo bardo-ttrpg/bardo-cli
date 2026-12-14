@@ -19,8 +19,8 @@ import {
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { MARKER, run } from "@bardo/agents";
 import { afterAll, describe, expect, it } from "vitest";
-import { MARKER, run } from "../src/proc.ts";
 import { emptyFile, playRun, REPO } from "../src/run.ts";
 import {
   agentHiddenPaths,

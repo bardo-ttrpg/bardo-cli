@@ -4,6 +4,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { killActive, MARKER, markedProcesses, run } from "@bardo/agents";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Agent, ScriptName } from "../src/args.ts";
 import type { TurnRecord } from "../src/assertions.ts";
@@ -20,7 +21,6 @@ import {
   runMatrix,
   unavailableReason,
 } from "../src/matrix.ts";
-import { killActive, MARKER, markedProcesses, run } from "../src/proc.ts";
 
 const root = mkdtempSync(join(tmpdir(), "bardo-playtest-matrix-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));

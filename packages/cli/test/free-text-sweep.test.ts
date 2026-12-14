@@ -206,6 +206,8 @@ const NO_FREE_TEXT: readonly string[] = [
   "name --parent",
   // the draft narration vet checks is read and never written
   "vet --text",
+  // the model name is handed to the agent and never written to the campaign
+  "play --model",
   // M17: a language id; a phrase only the GM's own bardo lang --gm prints, never logged
   "lang <language>",
   "lang <phrase>",

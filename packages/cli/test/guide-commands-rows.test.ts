@@ -43,8 +43,9 @@ it("the commands topic shows every flag of every command, and no flag a command 
     }
   }
   const real = new Map<string, Set<string>>();
+  // play is the player's command: the agent's guide does not list it
   for (const [key, flags] of commands)
-    if (key !== "")
+    if (key !== "" && key !== "play")
       real.set(
         group(key),
         new Set([...(real.get(group(key)) ?? []), ...flags.keys()]),

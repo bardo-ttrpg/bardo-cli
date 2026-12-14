@@ -40,6 +40,7 @@ export const buildProblem = (
 const CORE = [join(ROOT, "packages/core/src")];
 const CLI = [
   ...CORE,
+  join(ROOT, "packages/agents/src"),
   join(ROOT, "packages/cli/src"),
   join(ROOT, "packages/cli/tsdown.config.ts"),
   join(ROOT, "packages/cli/package.json"),

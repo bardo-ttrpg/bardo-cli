@@ -23,6 +23,7 @@ import { module } from "./commands/module.ts";
 import { move, travel } from "./commands/move.ts";
 import { name } from "./commands/name.ts";
 import { oracle } from "./commands/oracle.ts";
+import { play } from "./commands/play.ts";
 import { handout, player, spotlight } from "./commands/players.ts";
 import { profile } from "./commands/profile.ts";
 import { puzzle } from "./commands/puzzle.ts";
@@ -113,6 +114,7 @@ export const command = bardo.pipe(
     history,
     undo,
     vet,
+    play,
     world,
   ]),
 );

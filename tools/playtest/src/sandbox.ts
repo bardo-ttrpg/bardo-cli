@@ -25,8 +25,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
+import type { Invocation } from "@bardo/agents";
 import { type Agent, MATRIX_AGENTS } from "./args.ts";
-import type { Invocation } from "./proc.ts";
 
 export type RealAgent = Exclude<Agent, "scripted">;
 export const REAL_AGENTS: readonly RealAgent[] = MATRIX_AGENTS;
