@@ -1,0 +1,50 @@
+# Bardo and your agent
+
+This page covers how Bardo works with your agent, which agents it works with, how to add the `bardo-gm` skill, how to use Bardo in a chat app, and one safety rule for shared campaigns. To install Bardo first, see [Install Bardo](install.md).
+
+## Using Bardo with your agent
+
+Bardo works inside the coding agent you already use. It writes a Game Master guide into each campaign, so your agent knows to use `bardo` for rolls, moves, facts, records and secrets. The guide follows the instruction-file rules each agent documents.
+
+Open your agent in the campaign folder and ask it to run the game. Most agents read `AGENTS.md`. Claude Code and Gemini CLI also read `CLAUDE.md` and `GEMINI.md`, which Bardo makes as pointers to the main guide. If your agent uses another file, point it to `AGENTS.md` the way its documentation describes. Your agent needs your permission to run `bardo` commands. An agent that reads more than one of these files (Crush, GitHub Copilot CLI and Antigravity can) loads the same guide more than once. That uses a little more of its memory and changes nothing else.
+
+The guide holds what your agent needs on every turn: look at the scene, understand what you want, roll if the rules call for it, record what happened, tell the story from the results and end on what the party faces next. It tells your agent to use `bardo` for every roll, move and fact, and never to reveal secrets. Your agent reads the rest one topic at a time with `bardo guide <topic>` (for example `bardo guide rolls` or `bardo guide combat`). `bardo guide --all` prints all of it.
+
+## Agents
+
+Bardo works with coding agents that can run commands and read an instruction file or agent skill. The [Bardo website](https://bardo.gg/) shows these:
+
+**Terminal and coding agents:** OpenCode, Claude Code, Codex, Grok Build, GitHub Copilot CLI, Gemini CLI, Antigravity CLI, Devin, Mistral Vibe, Kimi Code, Rovo Dev, Pi and Hermes Agent.
+
+**Editors and developer tools:** Cursor, Cline, Windsurf, Roo Code, Kilo Code, Amp, Kiro, Warp, Zed, Replit, Trae, Droid, Augment, Goose, OpenHands, Crush and Continue.
+
+That's not the full list. Any agent that can run commands and follow `AGENTS.md` or agent skills can work with Bardo.
+
+## Add the `bardo-gm` skill
+
+Install Bardo first. The `bardo` command and the `bardo-gm` skill are two separate things: the command runs the campaign, and the skill teaches your agent how to use it. The skill is in this repository and the npm package, in [`skills/bardo-gm`](https://github.com/bardo-ttrpg/bardo-cli/tree/main/skills/bardo-gm). It's short: it holds the hard rules and has your agent run `bardo guide` for the rest.
+
+The README shows the agents that install through a plugin marketplace. Other agents can use the `skills` command: it supports Cursor, OpenCode, Gemini CLI, Antigravity, Amp, Goose, Cline, Windsurf, Kiro, Warp and many more.
+
+```sh
+npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm
+```
+
+Gemini CLI and Antigravity CLI can also install the skill straight from the repository:
+
+| Agent | Add the `bardo-gm` skill |
+| --- | --- |
+| **Gemini CLI** | `gemini extensions install https://github.com/bardo-ttrpg/bardo-cli` |
+| **Antigravity CLI** | `agy plugin install https://github.com/bardo-ttrpg/bardo-cli` |
+
+You can also copy the `skills/bardo-gm` folder into your agent's skills folder. For Claude Code, that's `~/.claude/skills/`. The skill can then offer to run `bardo init` when you start in a folder with no campaign yet.
+
+## Play in a chat app (MCP)
+
+Bardo also comes as an MCP server, `@bardo-ttrpg/mcp`: a small add-on that lets chat apps use Bardo, with no terminal. In Claude Desktop, download [`bardo.mcpb`](https://github.com/bardo-ttrpg/bardo-cli/releases/latest/download/bardo.mcpb) and open it. Claude Desktop runs it with its own Node.js. Other apps, including Cursor, VS Code, Windsurf, Goose and LM Studio, can add it in their MCP settings. See [`packages/mcp`](https://github.com/bardo-ttrpg/bardo-cli/tree/main/packages/mcp) for how.
+
+You don't need the MCP server to use the `bardo` command.
+
+## Only open campaigns you trust
+
+**A campaign from someone else can change how your agent behaves.** Your agent, not Bardo, loads its own files from the folder you open it in: instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), settings that can run commands (`.claude/settings.json`), MCP servers (`.mcp.json`) and other agent settings (`.codex/`, `.gemini/`, `opencode.json`). Bardo writes its own `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, but a shared campaign can hold anything. Only open a shared campaign from someone you trust, or check those files first.

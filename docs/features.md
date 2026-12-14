@@ -2,6 +2,19 @@
 
 Your agent tells the story. Bardo takes care of the rules, the records and the world around it. This page lists everything it does at the table. To install Bardo and start a campaign, see the [README](https://github.com/bardo-ttrpg/bardo-cli#readme).
 
+## Why Bardo?
+
+AI agents are good storytellers. A long game also needs fair dice, rules that don't drift, a memory that lasts and a clear line between what the Game Master knows and what the players know. Bardo takes care of those, so your agent can focus on the story.
+
+- **Fair dice:** Bardo rolls the dice, not your agent. Every roll is written down with who rolled, why and what came up. Re-rolls are flagged, and undone rolls stay in the log marked `void`.
+- **Your rules:** Bardo uses the rules you give it. It won't roll a check until you approve the exact rule, and it applies the results itself instead of trusting your agent to remember them.
+- **Secrets stay secret:** Each character knows only what they saw or were told. Player views show only what your party knows, never the Game Master's private notes.
+- **A living world:** Time passes and events happen on schedule. With the world modules on, factions, characters, weather and markets move on their own while your party is elsewhere.
+- **A memory that lasts:** Your campaign is a folder of text files. Read it, edit it, back it up or keep it in Git.
+- **Only what you need:** Every campaign starts small. Turn extra parts (modules) on or off as your game needs them.
+
+Bardo is free and open source under the MIT licence, with no account, subscription or AI service of its own. Bardo sends nothing anywhere. Your agent's provider can see what your agent reads, as with anything else you use your agent for.
+
 ## Before the game: Session Zero
 
 - **A game built around your table:** Before the first scene, your agent asks how you want to play: the game and its rules, the setting, the modules you need, the tone, your limits, the party, how characters are made, how dangerous it gets, whether dice are rolled in the open, the length and goal, how the story is told and the opening scene.

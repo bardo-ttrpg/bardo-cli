@@ -1,0 +1,3 @@
+### Changed
+
+- **A shorter README.** It keeps what a new player needs on the first visit: what Bardo is, the quickest install, a short quick start, how to use it with your agent and the `bardo-gm` skill. The rest moved to `docs/install.md` (every way to install and how the scripts work), `docs/agents.md` (agents, instruction files, the skill, chat apps, only open campaigns you trust) and `docs/campaigns.md` (Session Zero, undo, the campaign folder, The Salt Road). "Why Bardo?" moved to the top of `docs/features.md`. The skill table now shows only Claude Code, Codex and GitHub Copilot CLI, which install from a plugin marketplace; Gemini CLI and Antigravity CLI sit in the `npx skills add` row, and their own install commands are on `docs/agents.md`.
