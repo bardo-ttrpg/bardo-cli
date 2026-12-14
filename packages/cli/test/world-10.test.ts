@@ -144,7 +144,7 @@ describe("world-10", () => {
       const gm = text("world", "--gm");
       expect(gm).toMatch(/^GM VIEW \(spoilers\)/);
       expect(gm).toMatch(/Regions:/);
-      expect(gm).toMatch(/Sister Ide \[hooded-pilgrim\]/);
+      expect(gm).toMatch(/a hooded pilgrim \[hooded-pilgrim\]/);
       expect(gm).toMatch(/Hollis \[hollis\]: The Lantern Inn \(by routine\)/);
 
       // 7. A move pins Hollis; --resume sends him back to his day.
