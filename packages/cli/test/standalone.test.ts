@@ -17,6 +17,27 @@ const pins = (yml: string) =>
     [...yml.matchAll(/uses: ([\w./-]+)@(\S+)/g)].map((m) => [m[1], m[2]]),
   );
 
+/** The text of every `run:` step in a workflow, one-line values and `|` blocks alike. */
+const runScripts = (yml: string) => {
+  const lines = yml.split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(\s*)(?:- )?run: ?(.*)$/.exec(lines[i] ?? "");
+    if (!m) continue;
+    const indent = (m[1] ?? "").length;
+    const body = [m[2] ?? ""];
+    while (i + 1 < lines.length) {
+      const next = lines[i + 1] ?? "";
+      if (next.trim() !== "" && next.length - next.trimStart().length <= indent)
+        break;
+      body.push(next);
+      i++;
+    }
+    out.push(body.join("\n"));
+  }
+  return out;
+};
+
 describe("the standalone bardo", () => {
   it("the smoke play passes on the bundle, and fails on a bardo that answers wrong", () => {
     expect(
@@ -64,8 +85,10 @@ describe("the standalone bardo", () => {
   });
 
   it("is released for five systems, only on a version tag off main, attached by the one job that may write", () => {
-    expect(WORKFLOW).toMatch(/on:\n {2}push:\n {4}tags: \["v\*"\]\n/);
-    expect(WORKFLOW).not.toMatch(/pull_request|workflow_dispatch|branches:/);
+    expect(WORKFLOW).toMatch(
+      /on:\n {2}push:\n {4}tags: \["v\*"\]\n {2}workflow_dispatch:\n {4}inputs:\n {6}tag:\n(?: {8}.+\n)*? {8}required: true\n/,
+    );
+    expect(WORKFLOW).not.toMatch(/pull_request|branches:/);
     expect(WORKFLOW).toMatch(/^permissions: \{\}\n/m);
     expect(WORKFLOW).not.toMatch(
       /secrets\.|id-token|\|\| *true|continue-on-error/,
@@ -86,8 +109,8 @@ describe("the standalone bardo", () => {
     expect(release).toMatch(/needs: build\n/);
     expect(release).toMatch(/permissions:\n {6}contents: write\n/);
     const order = [
-      'git merge-base --is-ancestor "$GITHUB_SHA" origin/main',
-      'test "$GITHUB_REF_NAME" = "v$(node -p',
+      'git merge-base --is-ancestor "$TAG_SHA" origin/main',
+      'test "$TAG" = "v$(node -p',
       "node packages/cli/scripts/smoke.ts",
       "sha256sum bardo-* > SHA256SUMS",
       "gh release upload",
@@ -104,12 +127,82 @@ describe("the standalone bardo", () => {
       '|| gh release view "$GITHUB_REF_NAME" >/dev/null',
     ];
     const MCP = read("../../../.github/workflows/publish-mcp.yml");
-    for (const yml of [WORKFLOW, MCP]) {
-      const at = make.map((s) => yml.indexOf(s));
+    // publish-mcp.yml can run for a tag by hand, so it names the tag as $TAG
+    const named = make.map((s) => s.replaceAll("GITHUB_REF_NAME", "TAG"));
+    for (const [yml, lines] of [
+      [WORKFLOW, named],
+      [MCP, named],
+    ] as const) {
+      const at = lines.map((s) => yml.indexOf(s));
       expect(at.every((i) => i >= 0)).toBe(true);
       expect(at).toEqual([...at].sort((a, b) => a - b));
       expect(yml.indexOf("gh release upload")).toBeGreaterThan(at[2] ?? -1);
     }
+  });
+
+  it("works on the tag it was given, by push or by hand: its commit is checked out and named", () => {
+    const code = WORKFLOW.replace(/#.*$/gm, "");
+    expect(code).not.toMatch(/GITHUB_SHA|GITHUB_REF_NAME/);
+    expect(
+      code.match(
+        /ref: refs\/tags\/\$\{\{ inputs\.tag \|\| github\.ref_name \}\}/g,
+      ),
+    ).toHaveLength(2);
+    expect(
+      code.match(/TAG_SHA=\$\(git rev-parse HEAD\)" >> "\$GITHUB_ENV"/g),
+    ).toHaveLength(2);
+    expect(
+      code.match(/TAG: \$\{\{ inputs\.tag \|\| github\.ref_name \}\}/g),
+    ).toHaveLength(2);
+    // no expression in any script, one-line or a block: inputs reach scripts through env
+    expect(runScripts(WORKFLOW).filter((r) => r.includes("${{"))).toHaveLength(
+      1,
+    );
+    expect(runScripts(WORKFLOW).join("\n")).not.toMatch(/\$\{\{ *inputs/);
+  });
+
+  it("downloads the built programs into a folder no tracked file is in, so the attach step sees only them", () => {
+    const path =
+      /download-artifact@[^\n]*\n\s+with:\n(?:\s+#[^\n]*\n)*\s+path: ([^\n]+)\n/
+        .exec(WORKFLOW)?.[1]
+        ?.trim();
+    expect(path).toBeTruthy();
+    // the runner's temp folder is outside the checkout; any other path must hold nothing the repository tracks
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression in the workflow, not a template
+    const outside = (path ?? "").startsWith("${{ runner.temp }}/");
+    if (!outside) {
+      const tracked = execFileSync("git", ["ls-files", "--", path ?? ""], {
+        cwd: fileURLToPath(new URL("../../..", import.meta.url)),
+        encoding: "utf8",
+      });
+      expect(tracked, `${path} holds tracked files`).toBe("");
+    }
+    expect(WORKFLOW).not.toMatch(/working-directory: assets/);
+  });
+
+  it("serialises a push of a tag and a run by hand for it: both name the same concurrency group", () => {
+    // github.ref is refs/tags/<tag> on a push and refs/heads/main by hand, so it must not be the key
+    expect(WORKFLOW).toContain(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression in the workflow, not a template
+      "group: standalone-${{ inputs.tag || github.ref_name }}",
+    );
+  });
+
+  it("names the tag's commit before the ci-ok gate runs, in every job that runs it, so a run by hand never asks about main's commit", () => {
+    const MCP = read("../../../.github/workflows/publish-mcp.yml");
+    let gated = 0;
+    for (const yml of [WORKFLOW, MCP])
+      for (const job of yml.split(/\n {2}(?=\w+:\n {4}name:)/).slice(1)) {
+        const gate = job.indexOf("bash packages/cli/scripts/ci-passed.sh");
+        if (gate < 0) continue;
+        gated++;
+        const named = job.indexOf(
+          'TAG_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"',
+        );
+        expect(named, job.slice(0, 20)).toBeGreaterThan(0);
+        expect(named).toBeLessThan(gate);
+      }
+    expect(gated).toBe(2);
   });
 
   it("pins every action to a commit SHA, the one CI uses where CI uses it", () => {
