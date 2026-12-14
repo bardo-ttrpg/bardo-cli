@@ -204,6 +204,8 @@ const NO_FREE_TEXT: readonly string[] = [
   "name --status",
   "name --family",
   "name --parent",
+  // the draft narration vet checks is read and never written
+  "vet --text",
   // M17: a language id; a phrase only the GM's own bardo lang --gm prints, never logged
   "lang <language>",
   "lang <phrase>",

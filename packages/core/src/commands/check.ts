@@ -55,6 +55,7 @@ import { parseRuleFile, ruleApproval } from "../rules/rule.ts";
 import { parseSupplies } from "../rules/supplies.ts";
 import { gmOnlyLines } from "../secrets.ts";
 import type { SeenEvent } from "../sight/sight.ts";
+import type { ProgressClock } from "../story/clocks.ts";
 import { parseQuests, QUESTS_PATH } from "../story/quests.ts";
 import { parsePlaySession, playSessionPath } from "../story/sessions.ts";
 import { parseSessionZero, SESSION_ZERO_PATH } from "../story/sessionZero.ts";
@@ -114,6 +115,7 @@ import {
 } from "./oracle.ts";
 import { recordedApprovals } from "./rules.ts";
 import { calendarProblem, growthProblem } from "./rulesPut.ts";
+import { secretCollisions } from "./secretCollides.ts";
 import { crossIssueText } from "./table.ts";
 
 const NEWLY_RESERVED_SET: ReadonlySet<string> = new Set(NEWLY_RESERVED);
@@ -153,6 +155,8 @@ export interface CheckInput {
    * so such a reference is never an error there, and no hidden header decides anything.
    */
   readonly partyKnown?: ReadonlySet<string>;
+  /** The campaign's progress clocks (state.json), for the GM's report. */
+  readonly clocks?: readonly ProgressClock[];
   readonly seen?: {
     readonly log: readonly SeenEvent[];
     readonly read: (text: string) => string;
@@ -214,6 +218,17 @@ function proseLine(
   const i = bodyLines.findIndex((l, n) => !gm[n] && matches(l));
   return i < 0 ? 0 : offset + i + 1;
 }
+
+const partyQuests = (files: CheckInput["files"]) => {
+  const q = parseQuests(files.find((f) => f.path === QUESTS_PATH)?.text ?? "");
+  return q.ok ? q.quests : [];
+};
+const partyThreads = (files: CheckInput["files"]) =>
+  files.flatMap((f) => {
+    if (!/^story\/threads\/[^/]+\.md$/.test(f.path)) return [];
+    const t = parseThread(f.text);
+    return t.ok ? [t.value] : [];
+  });
 
 /** Whether `path` is one of check's refused paths (CheckInput.refused), or lies in a refused folder. */
 export const isRefusedPath = (refused: readonly string[], path: string) =>
@@ -454,6 +469,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       ...input.events.lines.map((l) => l.summary),
     ],
   );
+  const secretTokens: { e: Entity; key: string; token: string }[] = [];
   for (const e of entities.values()) {
     const h = e.header;
     if (h.at !== null) {
@@ -530,7 +546,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     let nowUnhideable = false;
     let inProse = 0;
     let shownInProse = 0;
-    for (const value of Object.values(h.secret)) {
+    for (const [key, value] of Object.entries(h.secret)) {
       const fit = secretFit(value);
       if (fit === "short") tooShort = true;
       if (fit === "unsearchable") {
@@ -540,6 +556,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       }
       const token = secretToken(value);
       if (token === null) continue;
+      if (input.gm) secretTokens.push({ e, key, token });
       const n = proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token));
       if (n && (inProse === 0 || n < inProse)) inProse = n;
       // a line where it is joined to text without spaces: views show it there
@@ -676,6 +693,27 @@ export function checkCampaign(input: CheckInput): CheckReport {
         `knowledge/${c.holder}.md`,
       );
 
+  if (config && secretTokens.length > 0) {
+    const collides = secretCollisions({
+      config,
+      entities,
+      claims: allClaims,
+      events: input.events.lines,
+      dice: input.dice.lines,
+      quests: partyQuests(files),
+      threads: partyThreads(files),
+      clocks: input.clocks ?? [],
+    });
+    for (const { e, key, token } of secretTokens) {
+      const hit = collides(e, token);
+      if (hit)
+        warn(
+          "SECRET_COLLIDES",
+          `Its secret: ${key} is "${token}", which player views hide wherever it appears, so they show [hidden] where they now show ${hit}. Make the value more specific ("the cellar key", not "key").`,
+          e.path,
+        );
+    }
+  }
   const recorded = recordedApprovals(input.events.lines);
   const ruleIds = new Set<string>();
   const growthFiles = { advancement: 0, supplies: 0 };

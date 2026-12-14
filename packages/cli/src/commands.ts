@@ -42,6 +42,7 @@ import { table } from "./commands/table.ts";
 import { distrust, tell } from "./commands/tell.ts";
 import { time } from "./commands/time.ts";
 import { undo } from "./commands/undo.ts";
+import { vet } from "./commands/vet.ts";
 import { world } from "./commands/world.ts";
 
 export const command = bardo.pipe(
@@ -111,6 +112,7 @@ export const command = bardo.pipe(
     check,
     history,
     undo,
+    vet,
     world,
   ]),
 );

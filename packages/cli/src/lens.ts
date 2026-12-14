@@ -2,6 +2,7 @@ import {
   type CampaignConfig,
   type Claim,
   defaultConfig,
+  droppedProtections,
   ENTITY_FOLDERS,
   isRefusal,
   type Lens,
@@ -10,6 +11,7 @@ import {
   lensViewers,
   retiredOf,
   skippedProtections,
+  splitPartyFiles,
   tolerantEntities,
   type ViewSpec,
   viewClaims,
@@ -50,9 +52,10 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
         claims: [],
         retired: [],
       } satisfies LensSource;
-    const { map, skipped } = yield* store.entities;
+    const { map, skipped, copies } = yield* store.entities;
     const retired = [
       ...skippedProtections(skipped),
+      ...droppedProtections(copies, map),
       ...(reads === "entities"
         ? []
         : retiredOf((yield* store.peekLogs).events.lines)),
@@ -110,12 +113,20 @@ const tolerantSource = (store: Store, spec: ViewSpec) =>
         const text = yield* Effect.orElseSucceed(store.read(path), () => null);
         if (text !== null) files.push({ path, text });
       }
-    const { entities, duplicates, recovered } = tolerantEntities(files);
+    // files that share an id are the party's one entity: the others are GM-only, and leave no
+    // trace but what they hide (splitPartyFiles)
+    const { kept, dropped } = splitPartyFiles(files, config.party);
+    const { entities, duplicates, recovered } = tolerantEntities(kept);
     const logged = yield* refusedAsEmpty(
       Effect.map(store.peekLogs, (l) => l.events.lines),
       [],
     );
-    const retired = [...retiredOf(logged), ...duplicates, ...recovered];
+    const retired = [
+      ...retiredOf(logged),
+      ...duplicates,
+      ...recovered,
+      ...droppedProtections(dropped, entities),
+    ];
     const known = new Map<string, readonly Claim[]>();
     for (const id of lensViewers(spec, config, entities)) {
       const k = yield* Effect.result(store.knowledge(id));

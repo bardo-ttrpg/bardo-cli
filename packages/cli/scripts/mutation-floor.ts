@@ -1,9 +1,10 @@
 // Fails when a file's mutation score is below its floor in mutation-floors.json (the scores
-// mutation.yml reached with --ignoreStatic: lens in run 49049011304 at 90c9dc3d; brief in run 49185660307 at 8d345ec6 (a first measure: most of search is tested through the built bin); boundary in run 49039728121 at 665fdfdc; store.ts
+// mutation.yml reached with --ignoreStatic: lens in run 49049011304 at 90c9dc3d; brief in run 49185660307 at 8d345ec6 (a first measure: most of search is tested through the built bin); vet in run 49211966191 at 2cb594eb; boundary in run 49039728121 at 665fdfdc; store.ts
 // :1-715 in run 49103626696 at 70e1c964, :716-1351 and :1352- in run 49135702625 at 1647c8e4. A store floor is the lower of
 // those two runs' scores: a timed-out mutant counts as killed, and a loaded runner turns survivors into timeouts (store.ts:1-715
 // scored 97.16 with 54 timeouts in the second run, 88.40 in the first; the old 94 for :1248- had 42 such timeouts); the rest in
-// run 48956290706 at afc63d02. It runs
+// run 48956290706 at afc63d02. Run 49187920198 at 015a091c, on the cuts :1-716, :717-1414 and :1415-, reached 93.54,
+// 91.21 and 89.64 (partyFiles 99.05): each above its floor, so the floors stand. It runs
 // after Stryker, one file or one line range of a file a job:
 //   node scripts/mutation-floor.ts <source file>[:<first line>-<last line>] [reports/mutation/mutation.json]
 // A range scores only the mutants that start on those lines, as Stryker's --mutate does. An entry
