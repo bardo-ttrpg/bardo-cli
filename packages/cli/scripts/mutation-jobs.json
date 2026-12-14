@@ -27,12 +27,12 @@
   {
     "name": "store-2",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:717-1396"
+    "mutate": "packages/cli/src/store.ts:717-1414"
   },
   {
     "name": "store-3",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:1397-99999"
+    "mutate": "packages/cli/src/store.ts:1415-99999"
   },
   {
     "name": "journal",
