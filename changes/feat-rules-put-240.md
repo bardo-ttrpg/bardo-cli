@@ -1,3 +1,0 @@
-### Added
-
-- `bardo rules put <advancement|creation|activity|supplies|calendar> [<id>] --text=<the rule's file>` writes the rule files a game master used to write by hand. It refuses text `bardo check` would refuse, with check's own findings, and writes nothing. The rule is a draft that `advance`, `create --by-rule`, `downtime`, travel supplies and the clock ignore until the player says yes and `bardo rules approve <id>` (`calendar` for the calendar) approves it, so a game master with no file tool, such as one in a chat app through the MCP server, can set up each rule without the player editing a file. The guide and the MCP note name the command.
