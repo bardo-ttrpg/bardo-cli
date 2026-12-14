@@ -5,6 +5,11 @@
     "mutate": "packages/core/src/views/lens.ts"
   },
   {
+    "name": "partyFiles",
+    "file": "packages/core/src/views/partyFiles.ts",
+    "mutate": "packages/core/src/views/partyFiles.ts"
+  },
+  {
     "name": "brief",
     "file": "packages/core/src/commands/brief.ts",
     "mutate": "packages/core/src/commands/brief.ts"
@@ -22,17 +27,17 @@
   {
     "name": "store-1",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:1-715"
+    "mutate": "packages/cli/src/store.ts:1-716"
   },
   {
     "name": "store-2",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:716-1351"
+    "mutate": "packages/cli/src/store.ts:717-1414"
   },
   {
     "name": "store-3",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:1352-99999"
+    "mutate": "packages/cli/src/store.ts:1415-99999"
   },
   {
     "name": "journal",

@@ -1,7 +1,7 @@
 import { groupAt } from "./guards.ts";
 import { atxHeading, isGmHeadingText } from "./headings.ts";
 import { foldLookalikes, skeleton } from "./skeleton.ts";
-import { stripControl } from "./text.ts";
+import { headerText, stripControl } from "./text.ts";
 
 const EMPHASIS_GM = /^[ \t>]*(?:\*\*|__|\*|_)[ \t]*gm[\s-]*only(?:\b|(?=_))/i;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
@@ -155,7 +155,7 @@ export function gmOnlyText(text: string): string {
  * every GM-only span of its body are removed.
  */
 export function stripForPlayer(fileText: string): string {
-  const normalized = fileText.replace(/\r\n/g, "\n");
+  const normalized = headerText(fileText);
   let head = "";
   let body = normalized;
   if (normalized.startsWith("---\n")) {

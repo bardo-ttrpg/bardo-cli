@@ -60,6 +60,7 @@ import {
   seenStalls,
   sessionZeroIssues,
   setupRecordIssues,
+  splitPartyFiles,
   stateEditedAt,
   THREADS_DIR,
   TRACKED_FOLDERS,
@@ -133,7 +134,7 @@ const campaignReport = (store: Store, gm: boolean) =>
       }
     };
     const configText = yield* store.read("bardo.json");
-    const files: CheckInput["files"][number][] = [];
+    const all: CheckInput["files"][number][] = [];
     for (const folder of TRACKED_FOLDERS) {
       // a folder inside a refused one is refused with it: its BAD_FILE says it all
       if (isRefusedPath(refusedPaths, `${folder}/`)) continue;
@@ -154,16 +155,22 @@ const campaignReport = (store: Store, gm: boolean) =>
           continue;
         }
         const text = read.success;
-        if (text !== null)
-          files.push({ path: rel, text, hash: sha256Hex(text) });
+        if (text !== null) all.push({ path: rel, text, hash: sha256Hex(text) });
       }
     }
     if (configText !== null)
-      files.push({
+      all.push({
         path: "bardo.json",
         text: configText,
         hash: sha256Hex(configText),
       });
+    // files that share an id are the party's one entity: the others are GM-only and leave no
+    // trace in a party view (splitPartyFiles)
+    const parsedConfig = configText === null ? null : parseConfig(configText);
+    const files =
+      gm || !parsedConfig?.ok
+        ? all
+        : splitPartyFiles(all, parsedConfig.config.party).kept;
     const logs = yield* Effect.result(store.logs);
     if (logs._tag === "Failure") {
       if (logs.failure.code !== "BAD_FILE") return yield* logs.failure;

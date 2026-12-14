@@ -119,6 +119,7 @@ const openCampaign = Effect.gen(function* () {
       past === "all"
         ? Effect.succeed((): boolean => true)
         : hiddenUnread(store),
+      past === "hidden",
     );
   emission.opened(store);
   return store;
