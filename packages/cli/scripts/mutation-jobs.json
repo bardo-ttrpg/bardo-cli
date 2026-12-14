@@ -5,6 +5,11 @@
     "mutate": "packages/core/src/views/lens.ts"
   },
   {
+    "name": "brief",
+    "file": "packages/core/src/commands/brief.ts",
+    "mutate": "packages/core/src/commands/brief.ts"
+  },
+  {
     "name": "secrets",
     "file": "packages/core/src/secrets.ts",
     "mutate": "packages/core/src/secrets.ts"

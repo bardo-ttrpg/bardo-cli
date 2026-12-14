@@ -70,13 +70,15 @@ describe("the guide's claims", () => {
   });
 });
 
-describe("the README", () => {
-  it("says a second roll is flagged, not that it cannot happen", () => {
-    const readme = readFileSync(
-      fileURLToPath(new URL("../../../README.md", import.meta.url)),
-      "utf8",
-    );
-    expect(readme).not.toContain("rolled twice");
-    expect(readme).toMatch(/a second roll is flagged/);
+describe("the README and the feature page", () => {
+  it("say a second roll is flagged, not that it cannot happen", () => {
+    const read = (path: string) =>
+      readFileSync(
+        fileURLToPath(new URL(`../../../${path}`, import.meta.url)),
+        "utf8",
+      );
+    expect(read("README.md")).not.toContain("rolled twice");
+    expect(read("docs/features.md")).not.toContain("rolled twice");
+    expect(read("docs/features.md")).toMatch(/a second roll is flagged/);
   });
 });
