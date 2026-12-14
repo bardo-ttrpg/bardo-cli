@@ -1,4 +1,5 @@
 import {
+  cpSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -7,7 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoBin, bardoIn, cleanup, copyExample } from "./helpers.ts";
+import { bardoBin, bardoIn, cleanup, copyExample, tempDir } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const made: string[] = [];
@@ -164,16 +165,24 @@ describe("party views read past a GM-only file that cannot be read", () => {
       ["search", "Sister"],
       ["quest"],
     ];
+    // the campaign is made once (its commands spawn the built bin) and copied for each file
+    let recorded: string | null = null;
     const named = (text: string | null) => {
-      const dir = campaign(null);
-      expect(
-        bardoBin(dir, [
-          "record",
-          `Sister Ide keeps the ${WORD} in her coat.`,
-          "--who",
-          "wren",
-        ]).code,
-      ).toBe(0);
+      if (recorded === null) {
+        recorded = campaign(null);
+        expect(
+          bardoBin(recorded, [
+            "record",
+            `Sister Ide keeps the ${WORD} in her coat.`,
+            "--who",
+            "wren",
+          ]).code,
+        ).toBe(0);
+      }
+      const parent = tempDir();
+      made.push(parent);
+      const dir = join(parent, "campaign");
+      cpSync(recorded, dir, { recursive: true });
       if (text !== null) put(dir, "npcs/ghost.md", text);
       return dir;
     };
@@ -196,6 +205,9 @@ describe("party views read past a GM-only file that cannot be read", () => {
 
     it("never prints the secret or the name when one line of secret: does not read, and refuses with a reply that names no file", async () => {
       const readable = named(GHOST());
+      const twins = new Map<string, Awaited<ReturnType<typeof everything>>>();
+      for (const args of PARTY_VIEWS)
+        twins.set(args.join(" "), await everything(readable, args));
       for (const broken of [
         GHOST((s) => s.replace(`"${WORD}"`, `[${WORD}`)),
         GHOST((s) => s.replace(`"${WORD}"`, `"${WORD}`)),
@@ -213,7 +225,7 @@ describe("party views read past a GM-only file that cannot be read", () => {
         for (const args of PARTY_VIEWS) {
           const label = `${args.join(" ")} ${broken}`;
           const got = await everything(dir, args);
-          const twin = await everything(readable, args);
+          const twin = twins.get(args.join(" "));
           noWords(got, label);
           if (got.code[0] === 0) expect(got, label).toEqual(twin);
           else {

@@ -1691,6 +1691,13 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       options,
     });
 
+    // the refusal is the strict one for the reply too: nothing is read past after it
+    const refusedCopies = () =>
+      Effect.sync(() => {
+        pastCopies = false;
+        loaded = null;
+      });
+
     const withLock = <A, E, R>(
       body: (token: string) => Effect.Effect<A, E, R>,
     ) =>
@@ -1709,15 +1716,7 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
         (token) =>
           pastCopies
             ? Effect.flatMap(
-                entities.pipe(
-                  // the refusal is the strict one for the reply too: nothing is read past after it
-                  Effect.tapError(() =>
-                    Effect.sync(() => {
-                      pastCopies = false;
-                      loaded = null;
-                    }),
-                  ),
-                ),
+                entities.pipe(Effect.tapError(refusedCopies)),
                 () => body(token),
               )
             : body(token),
@@ -2457,7 +2456,10 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
       Effect.gen(function* () {
         // it decides, and may answer, without the lock: a GM-only copy of an id refuses it as it
         // refuses a command that writes
-        if (pastCopies) yield* loadEntities({ record: false, strict: true });
+        if (pastCopies)
+          yield* loadEntities({ record: false, strict: true }).pipe(
+            Effect.tapError(refusedCopies),
+          );
         const probed = yield* unwatched(
           Effect.gen(function* () {
             const known = yield* Effect.result(
