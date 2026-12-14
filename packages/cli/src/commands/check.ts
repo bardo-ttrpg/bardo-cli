@@ -205,11 +205,7 @@ const campaignReport = (store: Store, gm: boolean) =>
     const packText = yield* store.read(PACK_PATH);
     const partyKnowledge = gm ? null : yield* partyKnown(store);
     const stateRead = gm ? yield* Effect.result(store.state) : null;
-    if (stateRead?._tag === "Failure") {
-      if (stateRead.failure.code !== "BAD_FILE")
-        return yield* stateRead.failure;
-      note(stateRead.failure);
-    }
+    // an unreadable state.json is reported elsewhere in this report (the state's refusal, #75)
     const clocks =
       stateRead?._tag === "Success"
         ? (parseEngine(stateRead.success)?.clocks ?? [])
