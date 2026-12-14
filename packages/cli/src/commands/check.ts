@@ -204,8 +204,14 @@ const campaignReport = (store: Store, gm: boolean) =>
           };
     const packText = yield* store.read(PACK_PATH);
     const partyKnowledge = gm ? null : yield* partyKnown(store);
+    const stateRead = gm ? yield* Effect.result(store.state) : null;
+    const clocks =
+      stateRead?._tag === "Success"
+        ? (parseEngine(stateRead.success)?.clocks ?? [])
+        : [];
     const checked = checkCampaign({
       configText,
+      clocks,
       files,
       events,
       dice,

@@ -224,7 +224,7 @@ SCENARIOS.secretCollides = {
     put(
       dir,
       `npcs/${v.id}.md`,
-      file(v.kind, v.id, v.name, `secret:\n  at: "${v.name}"\n`),
+      file(v.kind, v.id, v.name, 'secret:\n  at: "Wren"\n'),
     ),
 };
 SCENARIOS.stoppedCommand = {

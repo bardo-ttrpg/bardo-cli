@@ -55,6 +55,7 @@ import { parseRuleFile, ruleApproval } from "../rules/rule.ts";
 import { parseSupplies } from "../rules/supplies.ts";
 import { gmOnlyLines } from "../secrets.ts";
 import type { SeenEvent } from "../sight/sight.ts";
+import type { ProgressClock } from "../story/clocks.ts";
 import { parseQuests, QUESTS_PATH } from "../story/quests.ts";
 import { parsePlaySession, playSessionPath } from "../story/sessions.ts";
 import { parseSessionZero, SESSION_ZERO_PATH } from "../story/sessionZero.ts";
@@ -114,6 +115,7 @@ import {
 } from "./oracle.ts";
 import { recordedApprovals } from "./rules.ts";
 import { calendarProblem, growthProblem } from "./rulesPut.ts";
+import { secretCollisions } from "./secretCollides.ts";
 import { crossIssueText } from "./table.ts";
 
 const NEWLY_RESERVED_SET: ReadonlySet<string> = new Set(NEWLY_RESERVED);
@@ -153,6 +155,8 @@ export interface CheckInput {
    * so such a reference is never an error there, and no hidden header decides anything.
    */
   readonly partyKnown?: ReadonlySet<string>;
+  /** The campaign's progress clocks (state.json), for the GM's report. */
+  readonly clocks?: readonly ProgressClock[];
   readonly seen?: {
     readonly log: readonly SeenEvent[];
     readonly read: (text: string) => string;
@@ -215,46 +219,16 @@ function proseLine(
   return i < 0 ? 0 : offset + i + 1;
 }
 
-/**
- * For an entity and one of its secret tokens: what a party view would blank out because of it,
- * worded for the GM ("the name of npcs/a.md and the text of npcs/b.md"), or "" when nothing.
- * Matches as the views do (hasWord): a name, alias or shown-as the party sees, an entity's
- * open facts, and the prose of another entity outside its GM-only lines (its own prose is
- * SECRET_IN_PROSE's).
- */
-export function secretCollisions(
-  entities: ReadonlyMap<string, Entity>,
-): (owner: Entity, token: string) => string {
-  const seen = [...entities.values()].map((e) => {
-    const h = e.header;
-    const lines = e.body.replace(/\r\n/g, "\n").split("\n");
-    const gm = gmOnlyLines(lines.join("\n"));
-    return {
-      e,
-      names: h.hidden
-        ? []
-        : h.shownAs !== undefined
-          ? [h.shownAs]
-          : [h.name, ...(h.aliases ?? [])],
-      facts: Object.values(h.facts).map(String),
-      prose: lines.filter((_, n) => !gm[n]).join("\n"),
-    };
+const partyQuests = (files: CheckInput["files"]) => {
+  const q = parseQuests(files.find((f) => f.path === QUESTS_PATH)?.text ?? "");
+  return q.ok ? q.quests : [];
+};
+const partyThreads = (files: CheckInput["files"]) =>
+  files.flatMap((f) => {
+    if (!/^story\/threads\/[^/]+\.md$/.test(f.path)) return [];
+    const t = parseThread(f.text);
+    return t.ok ? [t.value] : [];
   });
-  return (owner, token) => {
-    const found: string[] = [];
-    for (const v of seen) {
-      const own = v.e === owner;
-      if (v.names.some((n) => hasWord(n, token)))
-        found.push(`the name of ${v.e.path}`);
-      if (v.facts.some((f) => hasWord(f, token)))
-        found.push(`a fact of ${v.e.path}`);
-      if (!own && hasWord(v.prose, token))
-        found.push(`the text of ${v.e.path}`);
-    }
-    const shown = found.slice(0, 3).join(", ");
-    return found.length > 3 ? `${shown} and ${found.length - 3} more` : shown;
-  };
-}
 
 /** Whether `path` is one of check's refused paths (CheckInput.refused), or lies in a refused folder. */
 export const isRefusedPath = (refused: readonly string[], path: string) =>
@@ -495,7 +469,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       ...input.events.lines.map((l) => l.summary),
     ],
   );
-  const collidesWith = input.gm ? secretCollisions(entities) : null;
+  const secretTokens: { e: Entity; key: string; token: string }[] = [];
   for (const e of entities.values()) {
     const h = e.header;
     if (h.at !== null) {
@@ -582,13 +556,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       }
       const token = secretToken(value);
       if (token === null) continue;
-      const hit = collidesWith?.(e, token);
-      if (hit)
-        warn(
-          "SECRET_COLLIDES",
-          `Its secret: ${key} is "${token}", which player views hide wherever it appears, so they hide ${hit}. Make the value more specific ("the cellar key", not "key").`,
-          e.path,
-        );
+      if (input.gm) secretTokens.push({ e, key, token });
       const n = proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token));
       if (n && (inProse === 0 || n < inProse)) inProse = n;
       // a line where it is joined to text without spaces: views show it there
@@ -725,6 +693,27 @@ export function checkCampaign(input: CheckInput): CheckReport {
         `knowledge/${c.holder}.md`,
       );
 
+  if (config && secretTokens.length > 0) {
+    const collides = secretCollisions({
+      config,
+      entities,
+      claims: allClaims,
+      events: input.events.lines,
+      dice: input.dice.lines,
+      quests: partyQuests(files),
+      threads: partyThreads(files),
+      clocks: input.clocks ?? [],
+    });
+    for (const { e, key, token } of secretTokens) {
+      const hit = collides(e, token);
+      if (hit)
+        warn(
+          "SECRET_COLLIDES",
+          `Its secret: ${key} is "${token}", which player views hide wherever it appears, so they show [hidden] where they now show ${hit}. Make the value more specific ("the cellar key", not "key").`,
+          e.path,
+        );
+    }
+  }
   const recorded = recordedApprovals(input.events.lines);
   const ruleIds = new Set<string>();
   const growthFiles = { advancement: 0, supplies: 0 };
