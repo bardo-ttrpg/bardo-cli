@@ -9,9 +9,17 @@ import { Effect } from "effect";
 import { Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import { emitPlay, emitPlayNotice, emitPrompt } from "../output.ts";
-import { onPath, type Problem, takeTurn, type Verdict } from "../play.ts";
+import {
+  failClosed,
+  onPath,
+  type Problem,
+  takeTurn,
+  type Verdict,
+} from "../play.ts";
 import { checkDraft } from "./narration.ts";
 import { bardo, open, opt, run } from "./shared.ts";
+
+const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
 const HELD =
   "Bardo held back the Game Master's last reply, because it said something your character does not know. Ask again, or try something else.";
@@ -75,9 +83,9 @@ export const play = Command.make(
     ),
     timeout: Flag.Int("timeout").pipe(
       Flag.withDescription(
-        "Seconds the agent has for one turn before it is stopped (default 600)",
+        "Seconds the agent has for one turn before it is stopped (default 1200)",
       ),
-      Flag.withDefault(600),
+      Flag.withDefault(1200),
     ),
   },
   (input) =>
@@ -108,17 +116,19 @@ export const play = Command.make(
                     : problemsOf(c.findings.map((f) => f.code)),
               };
             }),
-            Effect.orElseSucceed((): Verdict => ({ kind: "unchecked" })),
           );
         const services =
           yield* Effect.context<
             Effect.Services<ReturnType<typeof verdictOf>>
           >();
-        const check = (text: string) =>
-          Effect.runPromiseWith(services)(verdictOf(text));
+        const check = failClosed((text) =>
+          Effect.runPromiseWith(services)(verdictOf(text)),
+        );
         const model = opt(input.model);
         let sessionId: string | null = null;
+        let stopped = false;
         const ask = async (line: string) => {
+          if (stopped) return { ok: false, sessionId, why: "exit" } as const;
           const r = await playTurn({
             agent,
             line,
@@ -132,7 +142,6 @@ export const play = Command.make(
           return r;
         };
 
-        let stopped = false;
         const rl = createInterface({ input: process.stdin });
         const onInterrupt = () => {
           stopped = true;
@@ -140,7 +149,7 @@ export const play = Command.make(
           killActive();
           rl.close();
         };
-        process.once("SIGINT", onInterrupt);
+        for (const signal of SIGNALS) process.once(signal, onInterrupt);
         const lines = rl[Symbol.asyncIterator]();
         yield* Effect.promise(async () => {
           while (!stopped) {
@@ -150,10 +159,15 @@ export const play = Command.make(
             const line = next.value.trim();
             if (line === "") continue;
             const out = await takeTurn(
-              { ask, check, maxRewrites: input.maxRewrites },
+              {
+                ask,
+                check,
+                maxRewrites: input.maxRewrites,
+                stopped: () => stopped,
+              },
               line,
             );
-            if (stopped) break;
+            if (stopped || out.kind === "stopped") break;
             if (out.kind === "shown") emitPlay(out.text);
             else if (out.kind === "held") emitPlay(HELD);
             else if (out.kind === "unchecked") {
@@ -171,7 +185,7 @@ export const play = Command.make(
         }).pipe(
           Effect.ensuring(
             Effect.sync(() => {
-              process.off("SIGINT", onInterrupt);
+              for (const signal of SIGNALS) process.off(signal, onInterrupt);
               rl.close();
               killActive();
             }),

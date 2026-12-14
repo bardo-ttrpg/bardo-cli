@@ -278,35 +278,36 @@ e({ type: "turn.completed" });
     expect(two?.slice(0, 3)).toEqual(["exec", "resume", "th_1"]);
   });
 
-  it(
-    "stops at once on Ctrl-C, and stops the agent with it",
-    async () => {
-      const g = game([{ hang: true }]);
-      const p = spawn(
-        process.execPath,
-        [ENTRY, "--campaign", g.dir, "play", "--agent", "claude"],
-        {
-          env: {
-            ...process.env,
-            PATH: `${g.binDir}:${process.env.PATH}`,
-            FAKE_DIR: g.fakeDir,
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
+    it(
+      `stops at once on ${signal}, and stops the agent with it`,
+      async () => {
+        const g = game([{ hang: true }]);
+        const p = spawn(
+          process.execPath,
+          [ENTRY, "--campaign", g.dir, "play", "--agent", "claude"],
+          {
+            env: {
+              ...process.env,
+              PATH: `${g.binDir}:${process.env.PATH}`,
+              FAKE_DIR: g.fakeDir,
+            },
           },
-        },
-      );
-      let stdout = "";
-      p.stdout.on("data", (d) => {
-        stdout += d;
-      });
-      const closed = new Promise<number | null>((r) => p.on("close", r));
-      p.stdin.write("Hello.\n");
-      while (g.calls().length === 0)
-        await new Promise((r) => setTimeout(r, 50));
-      p.kill("SIGINT");
-      expect(await closed).toBe(130);
-      expect(stdout).toBe("Session ended.\n");
-    },
-    30_000 * SLOW,
-  );
+        );
+        let stdout = "";
+        p.stdout.on("data", (d) => {
+          stdout += d;
+        });
+        const closed = new Promise<number | null>((r) => p.on("close", r));
+        p.stdin.write("Hello.\n");
+        while (g.calls().length === 0)
+          await new Promise((r) => setTimeout(r, 50));
+        p.kill(signal);
+        expect(await closed).toBe(130);
+        expect(stdout).toBe("Session ended.\n");
+      },
+      30_000 * SLOW,
+    );
 
   it("says in its help what it does and takes", async () => {
     const g = game([CLEAN]);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type PlayTurn, parseCodex, playInvocation } from "../src/index.ts";
+import {
+  claudeMdExcludes,
+  type PlayTurn,
+  parseCodex,
+  playInvocation,
+} from "../src/index.ts";
 
 const turn = (over: Partial<PlayTurn> = {}): PlayTurn => ({
   agent: "claude",
@@ -26,13 +31,19 @@ describe("playInvocation", () => {
       "11111111-1111-4111-8111-111111111111",
     ]);
     expect(first.args).toContain("stream-json");
-    expect(first.args.slice(first.args.indexOf("--allowedTools"))).toEqual([
+    expect(first.args.slice(first.args.indexOf("--settings"))).toEqual([
+      "--settings",
+      JSON.stringify({
+        claudeMdExcludes: claudeMdExcludes("/camp"),
+        disableAllHooks: true,
+        disableSkillShellExecution: true,
+      }),
+      "--strict-mcp-config",
       "--allowedTools",
       "Bash(bardo:*)",
-      "Read",
+      "Skill",
+      "Read(./**)",
       "Edit(./**)",
-      "Glob",
-      "Grep",
     ]);
     expect(first.args).not.toContain("--model");
     expect(first.cwd).toBe("/camp");
@@ -45,6 +56,7 @@ describe("playInvocation", () => {
   it("runs OpenCode with its json format and -s on later turns", () => {
     const a = playInvocation(turn({ agent: "opencode", model: "strata/q" }));
     expect(a.cmd).toBe("opencode");
+    expect(a.env.OPENCODE_DISABLE_CLAUDE_CODE).toBe("1");
     expect(a.args).toEqual([
       "run",
       "--format",

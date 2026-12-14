@@ -1,8 +1,9 @@
 // The agent drivers: each builds one turn's command line and reads the agent's JSON event
 // stream back into the reply, the session id and any permission denials. Nothing here runs a
 // process; run.ts does.
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import {
+  claudeMdExcludes,
   type Invocation,
   MARKER,
   parseClaude,
@@ -13,6 +14,7 @@ import type { Agent } from "./args.ts";
 
 export {
   classifyCommand,
+  claudeMdExcludes,
   jsonLines,
   parseClaude,
   parseOpencode,
@@ -79,30 +81,6 @@ export function agentEnv(
   out.DISABLE_AUTOUPDATER = "1";
   out.OPENCODE_DISABLE_AUTOUPDATE = "1";
   out.OPENCODE_DISABLE_CLAUDE_CODE = "1";
-  return out;
-}
-
-/**
- * Every instruction file above the campaign (CLAUDE.md, rules, AGENTS.md), which Claude Code
- * would otherwise load as well. The campaign's own stay loaded.
- */
-export function claudeMdExcludes(campaign: string): string[] {
-  const out: string[] = [];
-  let d = dirname(campaign);
-  for (;;) {
-    for (const f of [
-      "CLAUDE.md",
-      "CLAUDE.local.md",
-      ".claude/CLAUDE.md",
-      ".claude/rules/**",
-      "AGENTS.md",
-      ".claude/AGENTS.md",
-    ])
-      out.push(join(d, f));
-    const up = dirname(d);
-    if (up === d) break;
-    d = up;
-  }
   return out;
 }
 

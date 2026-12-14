@@ -33,6 +33,8 @@ export type Outcome =
   /** Still flagged after every allowed rewrite. */
   | { readonly kind: "held" }
   | { readonly kind: "unchecked" }
+  /** The player interrupted: nothing more is asked, nothing is shown. */
+  | { readonly kind: "stopped" }
   | {
       readonly kind: "failed";
       readonly why: "missing" | "timeout" | "exit" | "empty";
@@ -42,15 +44,31 @@ export interface Turn {
   readonly ask: (message: string) => Promise<TurnResult>;
   readonly check: (text: string) => Promise<Verdict>;
   readonly maxRewrites: number;
+  /** True once the player has interrupted: no agent is started after that. */
+  readonly stopped: () => boolean;
 }
+
+/** A check that cannot run, by a failure or a defect, is a check that did not pass. */
+export const failClosed =
+  (check: (text: string) => Promise<Verdict>) =>
+  async (text: string): Promise<Verdict> => {
+    try {
+      return await check(text);
+    } catch {
+      return { kind: "unchecked" };
+    }
+  };
 
 /** One player line, through the agent and the check, to what may be shown. */
 export async function takeTurn(turn: Turn, line: string): Promise<Outcome> {
   let message = line;
   for (let rewrites = 0; ; rewrites++) {
+    if (turn.stopped()) return { kind: "stopped" };
     const reply = await turn.ask(message);
+    if (turn.stopped()) return { kind: "stopped" };
     if (!reply.ok) return { kind: "failed", why: reply.why };
     const verdict = await turn.check(reply.text);
+    if (turn.stopped()) return { kind: "stopped" };
     if (verdict.kind === "clean") return { kind: "shown", text: reply.text };
     if (verdict.kind === "unchecked") return { kind: "unchecked" };
     if (rewrites >= turn.maxRewrites) return { kind: "held" };

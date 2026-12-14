@@ -79,7 +79,7 @@ export function watchedProcess(value: string, watch: RegExp): string | null {
 // Processes running now, so an interrupted harness can kill them on its way out.
 const active = new Map<number, string | null>();
 
-/** Kills every running process tree (on SIGINT or SIGTERM to the harness). */
+/** Kills every running process tree (the playtest harness and `bardo play` call it on SIGINT, SIGTERM or SIGHUP). */
 export function killActive() {
   for (const [pid, marker] of active) killAll(pid, marker);
 }

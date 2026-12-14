@@ -3,6 +3,7 @@ import type { TurnResult } from "@bardo/agents";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  failClosed,
   onPath,
   type Problem,
   rewriteRequest,
@@ -27,6 +28,7 @@ describe("takeTurn", () => {
           const checked = new Map<string, Verdict>();
           const out = await takeTurn(
             {
+              stopped: () => false,
               maxRewrites,
               ask: async (message): Promise<TurnResult> => {
                 asked.push(message);
@@ -61,6 +63,7 @@ describe("takeTurn", () => {
     const out = await takeTurn(
       {
         maxRewrites: 3,
+        stopped: () => false,
         ask: async () => ({ ok: false, sessionId: null, why: "timeout" }),
         check: async () => {
           throw new Error("nothing to check");
@@ -76,6 +79,7 @@ describe("takeTurn", () => {
     const out = await takeTurn(
       {
         maxRewrites: 3,
+        stopped: () => false,
         ask: async () => {
           asks++;
           return { ok: true, sessionId: null, text: "x" };
@@ -114,5 +118,63 @@ describe("onPath", () => {
     expect(onPath("node", "")).toBe(false);
     expect(onPath("node", undefined)).toBe(false);
     expect(onPath("no-such-binary-bardo", process.env.PATH)).toBe(false);
+  });
+});
+
+describe("an interrupt", () => {
+  it("starts no agent once it is set, wherever it lands", async () => {
+    for (const at of ["ask", "check"] as const) {
+      let stopped = false;
+      let asks = 0;
+      const out = await takeTurn(
+        {
+          maxRewrites: 3,
+          stopped: () => stopped,
+          ask: async () => {
+            asks++;
+            if (at === "ask") stopped = true;
+            return { ok: true, sessionId: null, text: "x" };
+          },
+          check: async () => {
+            if (at === "check") stopped = true;
+            return { kind: "flagged", problems: ["HIDDEN_NAME"] };
+          },
+        },
+        "Hello.",
+      );
+      expect(out, at).toEqual({ kind: "stopped" });
+      expect(asks, at).toBe(1);
+    }
+  });
+
+  it("starts none when it was set before the line", async () => {
+    let asks = 0;
+    const out = await takeTurn(
+      {
+        maxRewrites: 3,
+        stopped: () => true,
+        ask: async () => {
+          asks++;
+          return { ok: true, sessionId: null, text: "x" };
+        },
+        check: async () => ({ kind: "clean" }),
+      },
+      "Hello.",
+    );
+    expect(out.kind).toBe("stopped");
+    expect(asks).toBe(0);
+  });
+});
+
+describe("failClosed", () => {
+  it("turns a throwing or rejecting check into an unchecked verdict", async () => {
+    expect(
+      await failClosed(async () => {
+        throw new Error("defect");
+      })("x"),
+    ).toEqual({ kind: "unchecked" });
+    expect(await failClosed(async () => ({ kind: "clean" }))("x")).toEqual({
+      kind: "clean",
+    });
   });
 });

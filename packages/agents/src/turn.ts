@@ -1,6 +1,7 @@
 // One turn of a conversation with a coding agent run through its non-interactive mode: the
 // command line, the process, and the reply read back out of the agent's event stream.
 import { randomUUID } from "node:crypto";
+import { dirname, join } from "node:path";
 import { type Invocation, MARKER, run } from "./proc.ts";
 import {
   parseClaude,
@@ -37,6 +38,30 @@ export type TurnResult =
       readonly why: "missing" | "timeout" | "exit" | "empty";
     };
 
+/**
+ * Every instruction file above the campaign (CLAUDE.md, rules, AGENTS.md), which Claude Code
+ * would otherwise load as well. The campaign's own stay loaded.
+ */
+export function claudeMdExcludes(campaign: string): string[] {
+  const out: string[] = [];
+  let d = dirname(campaign);
+  for (;;) {
+    for (const f of [
+      "CLAUDE.md",
+      "CLAUDE.local.md",
+      ".claude/CLAUDE.md",
+      ".claude/rules/**",
+      "AGENTS.md",
+      ".claude/AGENTS.md",
+    ])
+      out.push(join(d, f));
+    const up = dirname(d);
+    if (up === d) break;
+    d = up;
+  }
+  return out;
+}
+
 /** A value that starts with `-` would read as a flag where the agent takes the message. */
 const asMessage = (line: string) => (line.startsWith("-") ? ` ${line}` : line);
 
@@ -64,16 +89,27 @@ export function playInvocation(
           "stream-json",
           "--verbose",
           ...model,
+          // A campaign someone else made can ship hooks, skill commands and instruction files:
+          // the command line outranks its settings. Its CLAUDE.md (which imports the guide)
+          // and the user's own login and settings still load.
+          "--settings",
+          JSON.stringify({
+            claudeMdExcludes: claudeMdExcludes(t.cwd),
+            disableAllHooks: true,
+            disableSkillShellExecution: true,
+          }),
+          "--strict-mcp-config",
           // Variadic: it must come last. Claude's own permission prompts cannot be answered in
           // this mode, so the tools a Game Master needs are allowed up front.
           "--allowedTools",
           "Bash(bardo:*)",
-          "Read",
-          // An Edit rule also governs Write; a Write(path) rule would match nothing. The path
-          // is relative to the working directory, which is the campaign folder.
+          // The bardo-gm skill; its shell commands are off above.
+          "Skill",
+          // A Read rule also governs Glob and Grep, and an Edit rule also governs Write: rules
+          // written for those tools match nothing. The paths are relative to the working
+          // directory, which is the campaign folder.
+          "Read(./**)",
           "Edit(./**)",
-          "Glob",
-          "Grep",
         ],
         cwd: t.cwd,
         env,
@@ -90,7 +126,7 @@ export function playInvocation(
           asMessage(t.line),
         ],
         cwd: t.cwd,
-        env,
+        env: { ...env, OPENCODE_DISABLE_CLAUDE_CODE: "1" },
       };
     case "codex":
       return {
