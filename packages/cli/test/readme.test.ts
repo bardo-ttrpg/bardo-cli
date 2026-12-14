@@ -1,4 +1,4 @@
-// The README's quick start runs verbatim against the built bin: every command in its sh blocks,
+// The quick start to try by hand (docs/campaigns.md) runs verbatim against the built bin: every command in its sh blocks,
 // in order, from a fresh folder, each exiting 0.
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,15 +12,17 @@ import {
   tempDir,
 } from "./helpers.ts";
 
-const README = fileURLToPath(new URL("../../../README.md", import.meta.url));
+const README = fileURLToPath(
+  new URL("../../../docs/campaigns.md", import.meta.url),
+);
 const made: string[] = [];
 afterAll(() => {
   for (const d of made) cleanup(d);
 });
 
-/** The command lines of the sh blocks between "## Quick start" and the next section. */
+/** The command lines of the sh blocks between "## Try it by hand" and the next section. */
 export const quickStart = (text: string) => {
-  const start = text.indexOf("## Quick start");
+  const start = text.indexOf("## Try it by hand");
   const end = text.indexOf("\n## ", start + 3);
   const section = text.slice(start, end < 0 ? undefined : end);
   return [...section.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap((m) =>
@@ -35,7 +37,7 @@ export const quickStart = (text: string) => {
 export const README_TIMEOUT = 60_000;
 
 describe.skipIf(noBinUnderStryker || process.platform === "win32")(
-  "the README quick start",
+  "the try-it-by-hand quick start",
   () => {
     it(
       "runs verbatim, every step exiting 0, the last a record",
