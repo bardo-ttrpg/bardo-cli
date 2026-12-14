@@ -9,6 +9,6 @@
   },
   "devDependencies": {
     "@bardo/core": "workspace:*",
-    "@types/node": "22.20.7"
+    "@types/node": "22.20.8"
   }
 }
