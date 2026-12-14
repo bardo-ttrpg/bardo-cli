@@ -3823,6 +3823,41 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       unseen("far-turn"),
     ],
   ],
+  // a made id is a hash of its event under the secret, so twins print different ids; search read
+  // the id's letters as text, so a thread id starting `the` counted for the word in one twin only
+  [
+    [
+      unseen("far-walk"),
+      withFight(
+        withV(
+          seenStep({ kind: "gear", action: "equip" } as never, "far-condition"),
+          1,
+        ),
+        { both: true, rounds: 2, turn: true, keep: false },
+      ),
+      seenStep({ kind: "believe", who: "wren" } as never, "vale", "npc-mark"),
+      unseen("npc-tell"),
+      withV(
+        seenStep(
+          cond("hollis", "add", "stunned", "1r"),
+          "amulet-glow",
+          "far-check",
+        ),
+        1,
+      ),
+      seenStep(
+        { kind: "thread", action: "add" } as never,
+        "amulet-glow",
+        "npc-tongue",
+      ),
+      seenStep(
+        { kind: "limit", limit: "veil" } as never,
+        "far-move",
+        "amulet-glow",
+      ),
+      seenStep({ kind: "far" } as never, "ember-hand"),
+    ],
+  ],
 ];
 
 /**
