@@ -110,6 +110,8 @@ export interface FightWorld {
   readonly entities: ReadonlyMap<string, Entity>;
   readonly calendar?: CalendarDef | null;
   readonly display?: (id: string) => { readonly name: string };
+  /** How a refusal names someone in a --gm view: what the party calls them until it learns the name. */
+  readonly names?: (id: string) => string;
   /** For a round that moves the clock: what fires on the way is learned and written down. */
   readonly knowledge?: (holder: string) => Knowledge;
   readonly session?: string | null;
@@ -121,7 +123,9 @@ export const MAX_FIGHT_SIDES = 8;
 const SIDE = /^[a-z][a-z0-9_-]{0,31}$/;
 
 const nameOf = (w: FightWorld, id: string) =>
-  w.entities.get(id)?.header.name ?? id;
+  (w.entities.has(id) ? w.names?.(id) : undefined) ??
+  w.entities.get(id)?.header.name ??
+  id;
 
 function person(w: FightWorld, id: string): Entity | Refusal {
   const e = w.entities.get(id);

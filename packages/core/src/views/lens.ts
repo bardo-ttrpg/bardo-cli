@@ -1047,6 +1047,14 @@ export function makeLens(
       id,
       name: world.entities.get(id)?.header.name ?? header?.name ?? id,
     });
+    // an entity that is gone (an undone add) keeps hiding behind the shown-as it had
+    const goneShownAs = (id: string, header?: Pick<EntityHeader, "shownAs">) =>
+      world.entities.has(id)
+        ? undefined
+        : (header?.shownAs ??
+          (world.retired ?? []).findLast(
+            (p) => p.id === id && p.shownAs !== undefined,
+          )?.shownAs);
     const partyName = partyNameOf(spec, world, {
       knows: () => true,
       display: real,
@@ -1059,7 +1067,7 @@ export function makeLens(
       knows: () => true,
       display: (id, header) => ({
         id,
-        name: partyName(id) ?? real(id, header).name,
+        name: partyName(id) ?? goneShownAs(id, header) ?? real(id, header).name,
       }),
       redact: (t) => t,
       mainRedact: (t) => t,

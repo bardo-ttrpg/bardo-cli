@@ -414,4 +414,41 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
     },
     60_000 * SLOW,
   );
+
+  it("a player scene names a known entity as it did: a name that holds another's secret reads as it always read (before/after of #260)", async () => {
+    const dir = copyExample();
+    made.push(dir);
+    await ok(
+      dir,
+      "add",
+      "npc",
+      "Marcus Vale",
+      "--id",
+      "visitor",
+      "--shown-as",
+      "a gray visitor",
+      "--at",
+      "lantern-inn",
+      "--secret",
+      "ally=Hollis",
+    );
+    await ok(
+      dir,
+      "add",
+      "thing",
+      "Hollis Cup",
+      "--id",
+      "hcup",
+      "--at",
+      "lantern-inn",
+    );
+    const t = await text(dir, "scene");
+    expect(t).toContain("Things: [hidden] Cup [hcup]");
+    expect(t).toContain("Here: [hidden] (npc) — The innkeeper");
+    const present = (await data(dir, "scene")).scenes[0].present;
+    expect(present).toContainEqual(
+      expect.objectContaining({ id: "[hidden]", name: "[hidden]" }),
+    );
+    expect(JSON.stringify(await data(dir, "scene"))).not.toContain("Marcus");
+  });
 });

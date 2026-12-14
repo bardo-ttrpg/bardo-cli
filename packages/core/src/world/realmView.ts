@@ -91,6 +91,15 @@ export function realmReport(
   const by = (a: string, b: string) =>
     links.find(([x, y]) => (x === a && y === b) || (x === b && y === a))?.[2] ??
     "land";
+  // a ruler the party has not met by name reads as its shown-as, as every GM view names it
+  const rulerName = (p: { name: string; ruler: string }) => {
+    const id = npcs.find((e) => e.header.facts[NPC_RULES] === p.name)?.header
+      .id;
+    const e = id === undefined ? undefined : entities.get(id);
+    return e !== undefined && id !== undefined && nameOf(id) !== e.header.name
+      ? nameOf(id)
+      : p.ruler;
+  };
   const monthName = (m: number) =>
     calendar?.months[m]?.name ?? `month ${m + 1}`;
   return {
@@ -115,7 +124,7 @@ export function realmReport(
       name: p.name,
       seat: { id: p.seat, name: nameOf(p.seat) },
       ruler: {
-        name: p.ruler,
+        name: rulerName(p),
         title: p.title,
         npc:
           npcs.find((e) => e.header.facts[NPC_RULES] === p.name)?.header.id ??

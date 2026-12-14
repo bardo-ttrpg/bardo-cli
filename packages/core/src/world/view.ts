@@ -477,10 +477,11 @@ export function gmReport(
   partyPlaces: readonly string[],
   minute: number,
   set: readonly SetWeather[] | undefined,
+  lens: Pick<Lens, "display">,
 ) {
   const geo = w.geography?.places ?? [];
   const nameOf = (id: string) =>
-    entities.get(id)?.header.name ??
+    (entities.has(id) ? lens.display(id).name : undefined) ??
     geo.find((p) => p.id === id)?.name ??
     w.atlas?.polities.find((p) => p.id === id)?.name ??
     w.atlas?.faiths.find((f) => f.id === id)?.name ??

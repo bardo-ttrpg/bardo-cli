@@ -120,6 +120,36 @@ describe("Lens.partyName (issue #52)", () => {
       ),
     );
   });
+  it("the GM lens names an entity that is gone by the shown-as it had", () => {
+    const world = {
+      config,
+      entities: entities(false),
+      claims: [],
+      partyClaims: [],
+    };
+    const gm = makeLens({ kind: "gm" }, world);
+    expect(
+      gm.display("undone", { name: "Marcus Vale", shownAs: "a veiled guest" }),
+    ).toEqual({ id: "undone", name: "a veiled guest" });
+    expect(gm.display("undone", { name: "Marcus Vale" }).name).toBe(
+      "Marcus Vale",
+    );
+    const retired = makeLens(
+      { kind: "gm" },
+      {
+        ...world,
+        retired: [
+          {
+            id: "undone",
+            names: ["Marcus Vale"],
+            secrets: [],
+            shownAs: "a veiled guest",
+          },
+        ],
+      },
+    );
+    expect(retired.display("undone").name).toBe("a veiled guest");
+  });
   it("writes it in one form beside the name", () => {
     expect(withShownAs("Sister Ide", "a hooded pilgrim")).toBe(
       "a hooded pilgrim (GM only, real name: Sister Ide)",

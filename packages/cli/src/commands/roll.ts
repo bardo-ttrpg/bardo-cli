@@ -321,7 +321,9 @@ export const roll = Command.make(
         // whom it is about, as the view's line names them
         const about =
           lens.kind === "gm"
-            ? (target?.header.name ?? null)
+            ? target == null
+              ? null
+              : lens.display(target.header.id).name
             : targetId !== null &&
                 typeof r.plan.data.targetName === "string" &&
                 rollPerceives(r.plan.data, config.party, targetId)
