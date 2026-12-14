@@ -174,10 +174,10 @@ describe("travel", () => {
       ["The Old Mill", "Millbrook Ford", 10],
     ]);
     // they reach the mill at minute 10, so at 8 they were on the road: only who was there saw it,
-    // and the party's reply shows nothing of it (review m10b P2-2); the GM's shows it fired
+    // and the party's reply shows nothing of it; the GM's shows it fired
     expect(r.data.fired).toEqual([]);
     expect(atOf(dir, "characters/wren.md")).toBe("ford");
-    await json(dir, "undo");
+    await json(dir, "undo", "--gm");
     const gm = await json(
       dir,
       "travel",
@@ -225,7 +225,7 @@ describe("travel", () => {
     expect(t.stdout).toMatch(/a dark cellar/);
     const leaks = (s: string) => /smugglers/i.test(s);
     expect(leaks(t.stdout)).toBe(false);
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     const j = await bardoIn(
       dir,
       "travel",

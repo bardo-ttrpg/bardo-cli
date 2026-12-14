@@ -131,7 +131,7 @@ const FORCED = {
   gm: ["1d20", "--target", "wren"],
 } as const;
 
-describe("P2-1: a player view keys a forced roll without its reason, which it does not show", () => {
+describe("a player view keys a forced roll without its reason, which it does not show", () => {
   for (const [name, args] of Object.entries(FORCED))
     it(
       `two forced rolls alike in all a player sees read alike, whatever the GM's two reasons (z5, CASE=${name})`,
@@ -209,7 +209,7 @@ describe("P2-1: a player view keys a forced roll without its reason, which it do
   );
 });
 
-describe("P2-1, every other key: a reason's hidden names are no part of a player view's key", () => {
+describe("every other key: a reason's hidden names are no part of a player view's key", () => {
   /** A scarred man (Brannoc, whose name the party does not know) beside Hollis and Tamsin at the inn. */
   const hidden = async () => {
     const dir = await apart();
@@ -260,7 +260,7 @@ describe("P2-1, every other key: a reason's hidden names are no part of a player
   );
 });
 
-describe("P2-1, every other key: a hand change puts back only what the party read", () => {
+describe("every other key: a hand change puts back only what the party read", () => {
   /** A curse raises Wren's stress in front of the party; Wren's stress is a secret 4173 when `secret`. */
   const cursed = async (secret: boolean, gmFirst = false) => {
     const dir = example();
@@ -346,7 +346,7 @@ describe("P2-1, every other key: a hand change puts back only what the party rea
   );
 });
 
-describe("P3-1: back after a gap, a view counts a round only by the orders it saw", () => {
+describe("back after a gap, a view counts a round only by the orders it saw", () => {
   /**
    * The review's z7-round-rejoin.sh: Orla, Vask, a scarred man and Hollis fight at the old mill.
    * Wren sees the start and the turn pass to Vask, and walks off. Unseen, Vask leaves and joins
@@ -439,7 +439,7 @@ describe("P3-1: back after a gap, a view counts a round only by the orders it sa
   );
 });
 
-describe("P3-2: a duration that ends because its holder left the fight says so, in every reply", () => {
+describe("a duration that ends because its holder left the fight says so, in every reply", () => {
   /** The review's z13-ended-wording.sh: Wren and Hollis fight at the inn, with durations in rounds. */
   const lit = async () => {
     const dir = example();
@@ -551,7 +551,7 @@ describe("P3-2: a duration that ends because its holder left the fight says so, 
   );
 });
 
-describe("P3-3: the guide says which forced reasons the party reads", () => {
+describe("the guide says which forced reasons the party reads", () => {
   it("those on an event about a party character; every other, and every forced roll's, is the GM's", async () => {
     const guide = await text(example(), "guide", "--all");
     expect(guide).toContain(
@@ -560,11 +560,11 @@ describe("P3-3: the guide says which forced reasons the party reads", () => {
     expect(guide).toContain(
       "it is flagged in history, and a party character's forced move shows your reason to the party, as their forced `give` and `fight join` do: write only what they may know.",
     );
-    // P2-1: the party keys a forced roll on what it sees
+    // the party keys a forced roll on what it sees
     expect(guide).toContain(
       "those who see the roll read `[forced]`; their views key it for re-rolls on what they see, never on your reason",
     );
-    // P3-2: the replies' words
+    // the replies' words
     expect(guide).toContain(
       "A reply says why each ended: `(its time ran out)`, `(out of the fight)` or `(the fight ended)`.",
     );

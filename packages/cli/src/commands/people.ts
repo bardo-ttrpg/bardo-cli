@@ -2,7 +2,6 @@ import {
   believedFacts,
   bondsIn,
   bondText,
-  type Claim,
   defaultEngine,
   type ErrorCode,
   eventContext,
@@ -47,7 +46,7 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
       : sightLogOf(lens, {
           events: events.lines,
           dice: dice.lines,
-          claims: claims as readonly Claim[],
+          claims: claims,
         });
     const known = gm
       ? new Set(map.keys())
@@ -56,13 +55,13 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
             entities: standingAt(map, calendar, engine.clock),
             events: events.lines,
             log,
-            context: eventContext(events.lines, claims as readonly Claim[]),
-            claims: claims as readonly Claim[],
+            context: eventContext(events.lines, claims),
+            claims: claims,
           },
           lens,
         ).known;
     // a faction is there for a player view once it has heard of it, as faction show reads it: one
-    // it never heard of reads as an id nothing has, named by the id the GM typed (review m11 P2-1)
+    // it never heard of reads as an id nothing has, named by the id the GM typed
     const knowsOf = (id: string) =>
       map.has(id) &&
       (gm || map.get(id)?.header.kind !== "faction" || known.has(id));
@@ -75,7 +74,7 @@ export const peopleView = (store: Store, spec: ViewSpec) =>
     };
     return {
       lens,
-      claims: claims as readonly Claim[],
+      claims: claims,
       config,
       entities: map,
       gm,
@@ -139,8 +138,14 @@ export const veiled = <A, R>(
           e.code === "TOO_LARGE" ||
           also.includes(e.code)),
       (e) =>
-        Effect.flatMap(unmetOf(store, gm), (unmet) =>
-          unmet.size === 0 ? Effect.fail(e) : attempt(unmet),
+        Effect.flatMap(
+          // a miss needs no view of what is unmet to be refused as it is
+          e.code.startsWith("UNKNOWN_")
+            ? Effect.catch(unmetOf(store, gm), () =>
+                Effect.succeed<ReadonlySet<string>>(new Set()),
+              )
+            : unmetOf(store, gm),
+          (unmet) => (unmet.size === 0 ? Effect.fail(e) : attempt(unmet)),
         ),
     ),
   );

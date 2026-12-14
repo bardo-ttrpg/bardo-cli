@@ -274,7 +274,7 @@ export const recoveryOf = (deps: {
 
   /**
    * A journal a stopped command left, rolled forward; the command stopped before it wrote
-   * AGENTS.md again, so a journal that writes bardo.json syncs the guide too (review m7 P3-7).
+   * AGENTS.md again, so a journal that writes bardo.json syncs the guide too.
    */
   const recoverJournal = (j: Journal, token: string, keepEdits = false) =>
     Effect.gen(function* () {

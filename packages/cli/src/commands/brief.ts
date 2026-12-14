@@ -25,6 +25,7 @@ import {
   heldHistory,
   hiddenFactions,
   isModuleOn,
+  isPerson,
   knownSets,
   LONG_BRIEF_WORDS,
   lastRecapped,
@@ -83,6 +84,7 @@ import {
   open,
   opt,
   run,
+  unreadableWarnings,
   viewSpec,
 } from "./shared.ts";
 import { cluesOf, questsOf, threadsOf } from "./storyFiles.ts";
@@ -126,7 +128,7 @@ const viewed = (
       lens,
       config,
       entities,
-      claims: claims as readonly Claim[],
+      claims: claims,
       st,
       engine,
       calendar,
@@ -520,11 +522,11 @@ export const brief = Command.make(
         return {
           command: "brief",
           revision: v.st.revision,
-          warnings: [],
+          warnings: yield* unreadableWarnings(store, gm),
           ...erased(b, (d) => gmMark(d.view, briefText(d))),
         } satisfies Success;
       }),
-      { gm: input.gm },
+      { gm: input.gm, pastBroken: true },
     ),
 ).pipe(
   Command.withDescription(
@@ -641,11 +643,7 @@ const docsOf = (store: Store, v: Effect.Success<ReturnType<typeof viewed>>) =>
       for (const h of seenHistory(log, lens, lens.view))
         add({ kind: "history", id: h.id, title: "event", text: h.text });
     const holders = gm
-      ? [...v.entities.values()]
-          .filter(
-            (e) => e.header.kind === "character" || e.header.kind === "npc",
-          )
-          .map((e) => e.header.id)
+      ? [...v.entities.values()].filter(isPerson).map((e) => e.header.id)
       : [];
     const claims = gm
       ? (yield* Effect.forEach(holders, (h) => store.knowledge(h))).flatMap(

@@ -444,7 +444,7 @@ export type AtlasIssue =
 
 export const MAX_ATLAS_BYTES = 512 * 1024;
 const MAX_RECORDS = 4000;
-const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const ATLAS_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const BANDS = ["polar", "temperate", "tropic"];
 const HEIGHTS = ["coast", "low", "mid", "high"];
 const text = (s: string, max = 120) =>
@@ -454,7 +454,11 @@ const text = (s: string, max = 120) =>
   s === s.normalize("NFC") &&
   !/[|\p{Cc}]|<!--|-->/u.test(s);
 const ids = (s: string) =>
-  s === "-" ? [] : s.split(",").every((x) => ID.test(x)) ? s.split(",") : null;
+  s === "-"
+    ? []
+    : s.split(",").every((x) => ATLAS_ID.test(x))
+      ? s.split(",")
+      : null;
 
 export type AtlasParse =
   | { readonly ok: true; readonly doc: AtlasDoc }
@@ -503,7 +507,7 @@ export function parseAtlas(source: string): AtlasParse {
       case "Lands":
         if (
           f.length !== 3 ||
-          !ID.test(a) ||
+          !ATLAS_ID.test(a) ||
           !["continent", "island"].includes(b) ||
           !text(c)
         )
@@ -513,9 +517,9 @@ export function parseAtlas(source: string): AtlasParse {
       case "Seas":
         if (
           f.length !== 4 ||
-          !ID.test(a) ||
-          !ID.test(b) ||
-          !ID.test(c) ||
+          !ATLAS_ID.test(a) ||
+          !ATLAS_ID.test(b) ||
+          !ATLAS_ID.test(c) ||
           !text(d)
         )
           bad();
@@ -525,14 +529,14 @@ export function parseAtlas(source: string): AtlasParse {
         const lat = Number(c);
         if (
           f.length !== 7 ||
-          !ID.test(a) ||
-          !ID.test(b) ||
+          !ATLAS_ID.test(a) ||
+          !ATLAS_ID.test(b) ||
           !/^-?\d{1,2}$/.test(c) ||
           Math.abs(lat) > 90 ||
           !BANDS.includes(d) ||
           !HEIGHTS.includes(e) ||
-          !ID.test(g) ||
-          !(h === "-" || ID.test(h))
+          !ATLAS_ID.test(g) ||
+          !(h === "-" || ATLAS_ID.test(h))
         )
           bad();
         else
@@ -550,11 +554,11 @@ export function parseAtlas(source: string): AtlasParse {
       case "Polities":
         if (
           f.length !== 6 ||
-          !ID.test(a) ||
-          !ID.test(b) ||
+          !ATLAS_ID.test(a) ||
+          !ATLAS_ID.test(b) ||
           !text(c, 30) ||
           !text(d) ||
-          !(e === "-" || ID.test(e)) ||
+          !(e === "-" || ATLAS_ID.test(e)) ||
           !text(g)
         )
           bad();
@@ -571,8 +575,8 @@ export function parseAtlas(source: string): AtlasParse {
       case "Relations":
         if (
           f.length !== 3 ||
-          !ID.test(a) ||
-          !ID.test(b) ||
+          !ATLAS_ID.test(a) ||
+          !ATLAS_ID.test(b) ||
           a >= b ||
           !(ATTITUDES as readonly string[]).includes(c)
         )
@@ -586,7 +590,7 @@ export function parseAtlas(source: string): AtlasParse {
         const none = e === "-" && g === "-";
         if (
           f.length !== 7 ||
-          !ID.test(a) ||
+          !ATLAS_ID.test(a) ||
           !text(b) ||
           tenets.length < 1 ||
           tenets.length > 8 ||
@@ -627,8 +631,8 @@ export function parseAtlas(source: string): AtlasParse {
         const spread = ids(c);
         if (
           f.length !== 4 ||
-          !ID.test(a) ||
-          !ID.test(b) ||
+          !ATLAS_ID.test(a) ||
+          !ATLAS_ID.test(b) ||
           spread === null ||
           !text(d, 40)
         )

@@ -153,9 +153,9 @@ describe("hidden ways and secret places", () => {
       );
       // undo takes the discovery back with its event
       await ok(dir, "move", "wren", "--to", "lantern-inn");
-      await ok(dir, "undo");
-      await ok(dir, "undo");
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
+      await ok(dir, "undo", "--gm");
+      await ok(dir, "undo", "--gm");
       expect((await ok(dir, "scene")).stdout).not.toContain("Cellar");
     },
     120_000 * SLOW,
@@ -256,7 +256,9 @@ describe("hidden ways and secret places", () => {
         "s=trail",
       );
       const w = (
-        ((await ok(dir, "check", "--json")).json?.data ?? { warnings: [] }) as {
+        ((await ok(dir, "check", "--gm", "--json")).json?.data ?? {
+          warnings: [],
+        }) as {
           warnings: { code: string; path?: string }[];
         }
       ).warnings.filter((x) => x.path?.includes("guide"));
@@ -965,7 +967,7 @@ describe("hidden ways and secret places", () => {
       );
       expect(went.json?.warnings).toEqual([]);
       expect(said(went)).not.toMatch(/Cove|cove/);
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       const warning = {
         path: "places/cove.md",
         code: "LEG_TIME_UNKNOWN",
@@ -977,7 +979,7 @@ describe("hidden ways and secret places", () => {
         ...["move", "wren", "hollis", "--to", "ford", "--gm-reply", "--json"],
       );
       expect(gmWent.json?.warnings).toEqual([warning]);
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       // a party character standing with Hollis: the party sees him, and its reply is whole
       await ok(dir, "move", "tamsin", "--to", "cove", ...gm);
       const seen = await ok(
@@ -985,7 +987,7 @@ describe("hidden ways and secret places", () => {
         ...["move", "wren", "hollis", "--to", "ford", "--json"],
       );
       expect(seen.json?.warnings).toEqual([warning]);
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect(
         (await bardoIn(dir, "move", "hollis", "wren", "--to", "cove", "--json"))
           .json?.error,
@@ -1160,10 +1162,9 @@ describe("hidden ways and secret places", () => {
       expect(last.summary).toBe(gmLine);
       expect(JSON.stringify(last.sights)).not.toMatch(/Den\b|"den"/);
       expect(last.sights.by[":party"].line).toBe(party);
-      // undo's reply reads the line as the party read it
-      const undone = await ok(dir, "undo");
-      expect(undone.stdout).toContain(`move: ${party}`);
-      expect(undone.stdout).not.toMatch(/Den\b/);
+      // undo's reply is the GM's: it reads the line as the GM does
+      const undone = await ok(dir, "undo", "--gm");
+      expect(undone.stdout).toContain(`move: ${gmLine}`);
       expect((await ok(dir, "history", "--gm")).stdout).toContain(
         `Undid event ${last.seq}: ${gmLine}`,
       );
@@ -1240,8 +1241,9 @@ describe("hidden ways and secret places", () => {
         "Wren, Hollis moved from Far Cove and elsewhere to Far Shore (4m); Wren is no longer winded",
       );
       expect(await views(b)).toEqual(await views(a));
-      const undo = async (dir: string) => (await ok(dir, "undo")).stdout;
-      expect(await undo(b)).toEqual(await undo(a));
+      await ok(b, "undo", "--gm");
+      await ok(a, "undo", "--gm");
+      expect(await views(b)).toEqual(await views(a));
       // the GM's views tell them apart
       expect((await ok(a, "history", "--gm")).stdout).toContain("The Den");
       expect((await ok(b, "history", "--gm")).stdout).toContain(

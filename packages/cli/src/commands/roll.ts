@@ -21,6 +21,7 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
+import { veiled } from "./people.ts";
 import { leakCheck } from "./sessionLines.ts";
 import {
   beliefsBefore,
@@ -167,68 +168,86 @@ export const roll = Command.make(
           who,
           expr: opt(input.expr),
         });
-        const person = (id: string | null) =>
-          Effect.gen(function* () {
-            const e = id === null ? null : yield* store.entity(id);
-            if (e && e.header.kind !== "character" && e.header.kind !== "npc")
-              return yield* bardoError(
-                "NOT_A_CHARACTER",
-                `“${id}” is not a character or NPC.`,
-              );
-            return e;
-          });
-        const roller = yield* person(who);
-        const opponent = yield* person(vs);
-        const targetId = opt(input.target);
-        const target = targetId === null ? null : yield* store.entity(targetId);
         const config = yield* store.config;
+        const targetId = opt(input.target);
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
         const label = opt(input.label);
         const leaks = label === null ? undefined : yield* leakCheck(store);
-        const r = yield* store.commit((ctx) =>
-          Effect.gen(function* () {
-            const rule =
-              check === null ? null : yield* lookupRule(store, check);
-            const { events } = yield* store.logs;
-            return decideRoll(
-              {
-                expr: opt(input.expr),
-                who,
-                reason: opt(input.reason),
-                check,
-                vs,
-                gm: input.gm,
-                target: targetId,
-                label,
-                mod: opt(input.mod),
-                modReason: opt(input.modReason),
-                force: input.force,
-              },
-              {
-                roller,
-                opponent,
-                target,
-                rule: () => rule,
-                recorded: recordedApprovals(events.lines),
-                ...(leaks ? { leaks } : {}),
-                effects: {
-                  engine: engineOf(ctx),
-                  combatOn: isModuleOn(config, "combat"),
-                  items: isModuleOn(config, "items"),
-                  defeat: isModuleOn(config, "combat")
-                    ? combatSettings(config).defeat
-                    : null,
-                  minutesPerDay: minutesPerDay(calendar),
-                  entities: map,
-                  calendar,
-                  party: config.party,
-                },
-              },
-              ctx,
-              cryptoRng,
-            );
-          }),
+        // a roll about someone the party has not met goes through, and the party reads
+        // someone; a refusal is the miss's: with no one the party has not met, as core's veil does
+        const { r, target } = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            Effect.gen(function* () {
+              const entityOf = (id: string) =>
+                unmet.has(id) ? Effect.succeed(null) : store.entity(id);
+              const person = (id: string | null) =>
+                Effect.gen(function* () {
+                  const e = id === null ? null : yield* entityOf(id);
+                  if (
+                    e &&
+                    e.header.kind !== "character" &&
+                    e.header.kind !== "npc"
+                  )
+                    return yield* bardoError(
+                      "NOT_A_CHARACTER",
+                      `“${id}” is not a character or NPC.`,
+                    );
+                  return e;
+                });
+              const roller = yield* person(who);
+              const opponent = yield* person(vs);
+              const target =
+                targetId === null ? null : yield* entityOf(targetId);
+              const r = yield* store.commit((ctx) =>
+                Effect.gen(function* () {
+                  const rule =
+                    check === null ? null : yield* lookupRule(store, check);
+                  const { events } = yield* store.logs;
+                  return decideRoll(
+                    {
+                      expr: opt(input.expr),
+                      who,
+                      reason: opt(input.reason),
+                      check,
+                      vs,
+                      gm: input.gm,
+                      target: targetId,
+                      label,
+                      mod: opt(input.mod),
+                      modReason: opt(input.modReason),
+                      force: input.force,
+                    },
+                    {
+                      roller,
+                      opponent,
+                      target,
+                      rule: () => rule,
+                      recorded: recordedApprovals(events.lines),
+                      ...(leaks ? { leaks } : {}),
+                      effects: {
+                        engine: engineOf(ctx),
+                        combatOn: isModuleOn(config, "combat"),
+                        items: isModuleOn(config, "items"),
+                        defeat: isModuleOn(config, "combat")
+                          ? combatSettings(config).defeat
+                          : null,
+                        minutesPerDay: minutesPerDay(calendar),
+                        entities: map,
+                        calendar,
+                        party: config.party,
+                      },
+                    },
+                    ctx,
+                    cryptoRng,
+                  );
+                }),
+              );
+              return { r, target };
+            }),
+          ["USAGE"],
         );
         const warnings: Warning[] = [];
         // a target the party's line does not name: --target cannot part two rolls about them

@@ -41,7 +41,7 @@ interface Actor {
 }
 
 /**
- * Every one that works toward goals, from one rule (review m16 round 2 P2-A): a faction file and
+ * Every one that works toward goals, from one rule: a faction file and
  * a deep world's polity of the same id are one actor. Its resources are the regions the polity
  * holds (up to 5), unless its profile's `resources` gives a number; a faction with no polity has
  * its profile's. Its attitude toward another is the atlas's relation between the two, unless a
@@ -104,7 +104,7 @@ export function factionsTick(t: Tick): void {
   for (const c of [...clocks].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const f = c.faction === undefined ? undefined : byId.get(c.faction);
     // the world moves only the GM's clocks: a public clock's value is the party's to see, so the
-    // GM ticks it by hand (review m16 P1-1)
+    // GM ticks it by hand
     if (!f || c.gm !== true || c.value >= c.segments) continue;
     const allies = factions.filter((o) => {
       const a = o !== f ? o.toward(f.id) : null;

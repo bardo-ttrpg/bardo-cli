@@ -1,6 +1,5 @@
 import {
   CHRONICLE_PATH,
-  type Claim,
   currenciesOf,
   defaultEngine,
   eventContext,
@@ -88,7 +87,7 @@ export const simShown = (o: { readonly sim?: SimRecord }, lens: Lens) =>
 /**
  * How the party knows what a rumour names: a place by the name the party's view shows (its
  * shown-as until learned; a secret place as none), a faction only when the party's view knows of
- * it (review m16 P2-3). Its sight log is read only when some GM faction clock could start a rumour.
+ * it. Its sight log is read only when some GM faction clock could start a rumour.
  */
 export const partyNamer = (store: Store) =>
   Effect.gen(function* () {
@@ -108,8 +107,8 @@ export const partyNamer = (store: Store) =>
           entities,
           events: logs.events.lines,
           log,
-          context: eventContext(logs.events.lines, claims as readonly Claim[]),
-          claims: claims as readonly Claim[],
+          context: eventContext(logs.events.lines, claims),
+          claims: claims,
         },
         lens,
       ).known;

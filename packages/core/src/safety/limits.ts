@@ -166,7 +166,7 @@ const NO_LIMITS = /^(none|no|nothing|no limits|none at all|n\/a)[.!]?$/i;
 
 /**
  * The list after a session-zero limits answer: the answer joins it as one line, so the player's
- * words always show where the limits do (review m12 P1-2). A list that was an older campaign's
+ * words always show where the limits do. A list that was an older campaign's
  * answer is replaced by the new one; words the list holds already, or an answer of "none", add
  * nothing. `full`: the list holds the most it may, so the answer could not join it.
  */
@@ -249,7 +249,7 @@ export function limitsNow(
 
 /**
  * The limits as every view shows them first: null for none; when the file cannot be read, the
- * limits that still read and a notice that it does not, never nothing (review m12 P2-1).
+ * limits that still read and a notice that it does not, never nothing.
  */
 export function limitsShownText(
   fileText: string | null,

@@ -1,4 +1,4 @@
-// How each view's lens fails today (refactor m5-lens): pinned before the lens builders become
+// How each view's lens fails today: pinned before the lens builders become
 // one module. Each call site keeps its failure behaviour: the guarded views and the boundary
 // fail closed, check builds what it can, undo goes on without naming anything, history --gm
 // needs no entity, and scene and history refuse a view the caller may not take.
@@ -24,9 +24,14 @@ const put = (dir: string, rel: string, text: string) => {
 // A knowledge file of a party member that does not parse: the party lens cannot be built.
 const breakKnowledge = (dir: string) =>
   put(dir, "knowledge/wren.md", "---\nbardo: knowledge\nholder: [\n---\n");
-// An entity file that does not parse: no command can load the entities.
+// An entity file that does not parse and whose secret does not read either, so that nothing is
+// known of what it hides: no command can load the entities.
 const breakEntity = (dir: string) =>
-  put(dir, "npcs/broken.md", "---\nbardo: npc\nid: [\n---\n");
+  put(
+    dir,
+    "npcs/broken.md",
+    "---\nbardo: npc\nid: [\nsecret:\n  token: [x\n---\n",
+  );
 
 const json = async (dir: string, ...args: string[]) => {
   const r = await bardoIn(dir, ...args, "--json");
@@ -132,7 +137,7 @@ describe("optional: undo goes on when the party lens cannot be built", () => {
       (await json(dir, "counter", "hooded-pilgrim", "hp", "-1")).json.ok,
     ).toBe(true);
     breakKnowledge(dir);
-    const r = await json(dir, "undo");
+    const r = await json(dir, "undo", "--gm");
     expect(r.json.ok).toBe(true);
     expect(r.json.data).toBeNull();
     expect(
@@ -141,16 +146,16 @@ describe("optional: undo goes on when the party lens cannot be built", () => {
     expect(r.out).not.toContain("hooded-pilgrim");
     expect(r.out).not.toContain("Sister Ide");
   });
-  it("with the lens, a restored file is named as the party knows it", async () => {
+  it("with the lens, a restored file is named by id, as the GM's reply names it", async () => {
     const dir = campaign();
-    // in front of the party: a counter of an NPC's is the GM's, and its undo names nothing
+    // in front of the party: a counter of an NPC's is the GM's, and its undo names the file to the GM
     expect(
       (await json(dir, "condition", "hooded-pilgrim", "add", "prone")).json.ok,
     ).toBe(true);
-    const r = await json(dir, "undo");
+    const r = await json(dir, "undo", "--gm");
     expect(r.json.ok).toBe(true);
-    expect((r.json.data as { files: unknown[] }).files).toEqual([
-      { name: "a hooded pilgrim" },
+    expect((r.json.data as { files: { id?: string }[] }).files).toMatchObject([
+      { id: "hooded-pilgrim" },
     ]);
   });
 });
@@ -162,9 +167,9 @@ describe("tolerant: check builds the party lens from whatever reads", () => {
     breakEntity(dir);
     put(dir, "notes.md", "Sister Ide waits.\n");
     const r = await json(dir, "check");
-    expect(r.code).toBe(2);
-    expect(r.out).toContain("BAD_FILE");
     expect(r.out).not.toContain("Sister Ide");
+    expect(r.out).not.toContain("ENTITY_FILE_ISSUE");
+    expect((await json(dir, "check", "--gm")).code).toBe(2);
   });
   it("with a broken bardo.json the lens has no viewers and hides every protected name", async () => {
     const dir = campaign();
@@ -175,7 +180,7 @@ describe("tolerant: check builds the party lens from whatever reads", () => {
   });
 });
 
-// Review m5-lens P2-1, P3-3: scene reads the lens data, then the state and the world, and only
+// scene reads the lens data, then the state and the world, and only
 // then refuses a view (base 8550ea5). history reads the state before its lens, so the two agree.
 const unreadable = (dir: string, rel: string) => {
   rmSync(join(dir, rel), { recursive: true, force: true });
@@ -229,7 +234,7 @@ describe("scene's order: lens data, then state and world, then the refusal", () 
   });
 });
 
-// Review m5-lens P2-2: scene --gm reads the event log for its lens, as it always did; the
+// scene --gm reads the event log for its lens, as it always did; the
 // guarded GM views never did.
 describe("which GM views read the event and dice logs", () => {
   for (const rel of [".bardo/events.jsonl", ".bardo/dice.jsonl"])

@@ -124,7 +124,7 @@ describe("progress clocks", () => {
       expect((await ok(dir, "clock", "tick", "flood", "-1")).stdout).toBe(
         "The flood: 3/3 to 2/3\n",
       );
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       expect((await ok(dir, "clock")).stdout).toContain("The flood 3/3 (full)");
       expect(await code(dir, "clock", "add", "X", "13")).toBe("BAD_CLOCK");
       expect(await code(dir, "clock", "add", "X", "1")).toBe("BAD_CLOCK");
@@ -160,7 +160,9 @@ describe("progress clocks", () => {
         "--quest",
         "q0",
       );
-      await ok(dir, "clock", "tick", "plan");
+      // without --gm a GM clock is an id nothing has, and ticking it changes nothing
+      expect(await code(dir, "clock", "tick", "plan")).toBe("UNKNOWN_CLOCK");
+      await ok(dir, "clock", "tick", "plan", "--gm");
       expect(await views(dir)).toEqual(before);
       const advance = await ok(dir, "time", "advance", "2h");
       expect(advance.stdout).not.toContain("cult");
@@ -276,11 +278,11 @@ describe("progress clocks", () => {
   );
 
   it(
-    "clock ids and entity ids are one space, in both orders (review m11 P2-4)",
+    "clock ids and entity ids are one space, in both orders",
     async () => {
       const dir = campaign();
       await ok(dir, "module", "on", "factions");
-      // clock add refuses an id an entity holds; its default id is its name and event (review m13 P2-2)
+      // clock add refuses an id an entity holds; its default id is its name and event
       expect(await code(dir, "clock", "add", "Wren", "4", "--id", "wren")).toBe(
         "ID_TAKEN",
       );
@@ -368,7 +370,7 @@ describe("progress clocks", () => {
   );
 
   it(
-    "world seed makes no place with a clock's id (review m11 P2-4)",
+    "world seed makes no place with a clock's id",
     async () => {
       const seed = ["world", "seed", "--seed", "0123abcd", "--regions", "1"];
       const first = campaign();
@@ -390,7 +392,7 @@ describe("progress clocks", () => {
   );
 
   it(
-    "an older campaign's entity that shares a clock's id: check --gm names it, and each keeps to its own (review m11 P2-4)",
+    "an older campaign's entity that shares a clock's id: check --gm names it, and each keeps to its own",
     async () => {
       const dir = campaign();
       await ok(dir, "clock", "add", "Harvest", "6", "--id", "harvest");

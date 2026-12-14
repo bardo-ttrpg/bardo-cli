@@ -191,7 +191,7 @@ describe("tolerantEntities keeps whatever parses (check's lens)", () => {
     expect(got.get("guest")?.path).toBe("npcs/f3.md");
     expect(duplicates).toEqual([]);
   });
-  it("the first file of an id wins; a later one's protections still hide (review m2 r3 F2)", () => {
+  it("the first file of an id wins; a later one's protections still hide", () => {
     const twin =
       '---\nbardo: npc\nid: guest\nname: "Obsidian"\nshown_as: "a quiet clerk"\nsecret:\n  pin: "RED_DOOR"\n---\n';
     const { entities: got, duplicates } = tolerantEntities(

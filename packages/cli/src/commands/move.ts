@@ -18,6 +18,7 @@ import {
   type TravelOutput,
   type TravelView,
   travelView,
+  veil,
   type WithEncounters,
   type WithSim,
   withEncounters,
@@ -33,6 +34,7 @@ import {
   encountersShown,
   encounterWorld,
 } from "./encounterLines.ts";
+import { veiled } from "./people.ts";
 import {
   beliefsBefore,
   calendarOf,
@@ -92,7 +94,7 @@ const unseenMove = (
 
 /**
  * The puzzles the party came upon by this move or journey (module puzzles), from its sight of the
- * event alone: what lets the GM narrate them without asking (review m14 round 3 P3-2).
+ * event alone: what lets the GM narrate them without asking.
  */
 const puzzlesMetIn = (
   store: Store,
@@ -131,6 +133,12 @@ const puzzleLines = (d: {
     (p) => `A puzzle here (${p.puzzleId}): ${p.puzzleText}`,
   );
 
+/**
+ * A thing given as the place reads as an id nothing has; the other refusals keep the rule for an
+ * NPC the party does not see (a refusal naming only who, no exit straight to where it stands).
+ */
+const MOVE_VEILED = ["NOT_A_PLACE"] as const;
+
 export const move = Command.make(
   "move",
   {
@@ -159,31 +167,38 @@ export const move = Command.make(
         const explore = yield* travelWorld(store);
         const sim = yield* simWorldOf(store);
         const puzzles = isModuleOn(config, "puzzles");
-        const r = yield* store.commitWitnessed(
-          ({ ctx, session, knowledge }) => {
-            const p = decideMove(
-              {
-                ids: splitList(input.ids),
-                to: input.to,
-                force: input.force,
-                reason: opt(input.reason),
-              },
-              {
-                config,
-                entities: map,
-                calendar,
-                knowledge,
-                session,
-                display: (id) => lens.display(id),
-                gmView: lens.kind === "gm",
-                ...explore,
-                sim,
-              },
-              ctx,
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commitWitnessed(({ ctx, session, knowledge }) => {
+            const p = veil(
+              (entities) =>
+                decideMove(
+                  {
+                    ids: splitList(input.ids),
+                    to: input.to,
+                    force: input.force,
+                    reason: opt(input.reason),
+                  },
+                  {
+                    config,
+                    entities,
+                    calendar,
+                    knowledge,
+                    session,
+                    display: (id) => lens.display(id),
+                    gmView: lens.kind === "gm",
+                    ...explore,
+                    sim,
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+              [],
+              MOVE_VEILED,
             );
             // the party characters who arrive come upon the puzzles there (module puzzles)
             return puzzles ? withPuzzleMeetings(p, config.party, ctx) : p;
-          },
+          }),
         );
         const seen = yield* unseenMove(lens, store, r);
         const { knew } = yield* beliefsBefore(store, lens, r.seq);
@@ -254,24 +269,35 @@ export const travel = Command.make(
           ? yield* encounterWorld(store)
           : null;
         const sim = yield* simWorldOf(store);
-        const r = yield* store.commitWitnessed(
-          ({ ctx, session, knowledge }) => {
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commitWitnessed(({ ctx, session, knowledge }) => {
             const decided:
               | Plan<WithEncounters<WithSim<TravelOutput>>>
-              | Refusal = decideTravel(
-              { ids: splitList(input.ids), to: input.to, by: opt(input.by) },
-              {
-                config,
-                entities: map,
-                calendar,
-                knowledge,
-                session,
-                display: (id) => lens.display(id),
-                gmView: lens.kind === "gm",
-                ...explore,
-                sim,
-              },
-              ctx,
+              | Refusal = veil(
+              (entities) =>
+                decideTravel(
+                  {
+                    ids: splitList(input.ids),
+                    to: input.to,
+                    by: opt(input.by),
+                  },
+                  {
+                    config,
+                    entities,
+                    calendar,
+                    knowledge,
+                    session,
+                    display: (id) => lens.display(id),
+                    gmView: lens.kind === "gm",
+                    ...explore,
+                    sim,
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+              [],
+              MOVE_VEILED,
             );
             const p = isModuleOn(config, "puzzles")
               ? withPuzzleMeetings(decided, config.party, ctx)
@@ -286,7 +312,7 @@ export const travel = Command.make(
                   cryptoRng,
                 )
               : p;
-          },
+          }),
         );
         const seen = yield* unseenMove(lens, store, r);
         const { knew } = yield* beliefsBefore(store, lens, r.seq);

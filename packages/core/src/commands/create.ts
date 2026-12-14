@@ -7,7 +7,7 @@
 
 import { parseExpr, rollExpr } from "../dice/expr.ts";
 import type { Scalar } from "../entity/entityFile.ts";
-import { serializeEntityFile } from "../entity/entityFile.ts";
+import { own, serializeEntityFile } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { type Beliefs, believedAt } from "../knowledge/beliefs.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
@@ -41,11 +41,15 @@ export interface CreateOutput {
   readonly placeable: boolean;
 }
 
+/** What to do when there is no creation rule to make a character by. */
+export const NO_CREATION_RULE_HINT =
+  "Write one from the player's rulebook, in your own words, with bardo rules put creation (the guide's \"Character creation by rule\" shows the format), and have the player approve it. Or make the character with bardo add character.";
+
 const noRule = () =>
   refuse(
     "NO_CREATION_RULE",
     "This campaign has no creation rule to make a character by.",
-    "Write one from the player's rulebook, in your own words (rules/<id>.md with bardo: creation; the guide's \"Character creation by rule\" shows the format), then bardo check --accept. Or make the character with bardo add character.",
+    NO_CREATION_RULE_HINT,
   );
 
 /** `stat=value` pairs, each a number, each stat once. */
@@ -272,7 +276,7 @@ export function decidePlace(
     return refuse("USAGE", "Name where each value goes: --assign grit=12.");
   const now = new Map<string, number>();
   for (const s of rolled) {
-    const v = e.header.facts[s.name];
+    const v = own(e.header.facts, s.name);
     now.set(s.name, typeof v === "number" ? v : s.value);
   }
   for (const [k, v] of given) {

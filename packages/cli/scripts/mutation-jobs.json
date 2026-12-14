@@ -1,0 +1,67 @@
+[
+  {
+    "name": "lens",
+    "file": "packages/core/src/views/lens.ts",
+    "mutate": "packages/core/src/views/lens.ts"
+  },
+  {
+    "name": "partyFiles",
+    "file": "packages/core/src/views/partyFiles.ts",
+    "mutate": "packages/core/src/views/partyFiles.ts"
+  },
+  {
+    "name": "brief",
+    "file": "packages/core/src/commands/brief.ts",
+    "mutate": "packages/core/src/commands/brief.ts"
+  },
+  {
+    "name": "secrets",
+    "file": "packages/core/src/secrets.ts",
+    "mutate": "packages/core/src/secrets.ts"
+  },
+  {
+    "name": "vet",
+    "file": "packages/core/src/views/vet.ts",
+    "mutate": "packages/core/src/views/vet.ts"
+  },
+  {
+    "name": "boundary",
+    "file": "packages/cli/src/boundary.ts",
+    "mutate": "packages/cli/src/boundary.ts"
+  },
+  {
+    "name": "store-1",
+    "file": "packages/cli/src/store.ts",
+    "mutate": "packages/cli/src/store.ts:1-716"
+  },
+  {
+    "name": "store-2",
+    "file": "packages/cli/src/store.ts",
+    "mutate": "packages/cli/src/store.ts:717-1414"
+  },
+  {
+    "name": "store-3",
+    "file": "packages/cli/src/store.ts",
+    "mutate": "packages/cli/src/store.ts:1415-99999"
+  },
+  {
+    "name": "journal",
+    "file": "packages/cli/src/journal.ts",
+    "mutate": "packages/cli/src/journal.ts"
+  },
+  {
+    "name": "guideSync",
+    "file": "packages/cli/src/guideSync.ts",
+    "mutate": "packages/cli/src/guideSync.ts"
+  },
+  {
+    "name": "lock",
+    "file": "packages/cli/src/lock.ts",
+    "mutate": "packages/cli/src/lock.ts"
+  },
+  {
+    "name": "recovery",
+    "file": "packages/cli/src/recovery.ts",
+    "mutate": "packages/cli/src/recovery.ts"
+  }
+]

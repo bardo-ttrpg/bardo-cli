@@ -1,5 +1,5 @@
-// Re-review m5-sec P2-2: two more patterns were quadratic on a 60 kB line, siblings of the heading
-// patterns of review m5-format #4. A rule file's header value with a long run of blanks took 3.7 s
+// two more patterns were quadratic on a 60 kB line, siblings of the heading
+// patterns of the heading checks. A rule file's header value with a long run of blanks took 3.7 s
 // to parse, and every `rules`, `check` and `roll --check` parses every rule file.
 import { describe, expect, it } from "vitest";
 import { parseRuleFile } from "../src/rules/rule.ts";

@@ -65,7 +65,7 @@ export function runsWhilePaused(
 }
 
 export const PAUSE_HINT =
-  "Stop the scene and check in with the players. Rewind with bardo undo or skip past it, as they choose, then run bardo resume.";
+  "Stop the scene and check in with the players. Rewind with bardo undo --gm or skip past it, as they choose, then run bardo resume. bardo guide safety lists what still works while paused.";
 
 /** PAUSED for a change that waits for the pause to end; null when it may run. */
 export function pauseGate(

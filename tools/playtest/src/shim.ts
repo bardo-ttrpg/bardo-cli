@@ -1,5 +1,5 @@
 // The run's `bardo`: bin/bardo execs `node shim.ts <campaign> <bardo.mjs> <args...>`. It runs
-// this checkout's bardo on the run's campaign only (review m4 F2): --campaign or BARDO_CAMPAIGN
+// this checkout's bardo on the run's campaign only: --campaign or BARDO_CAMPAIGN
 // naming another folder, and `init` (the campaign exists), are refused with a nonzero exit
 // before bardo starts. Then it moves into the campaign and sets BARDO_CAMPAIGN to it, so a
 // command run from any other folder still plays this campaign (re-review F2). The bubblewrap

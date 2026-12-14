@@ -38,11 +38,13 @@ describe("check and recovery advice (issue #74)", () => {
       const dir = await played("One.");
       const writes = Array.from({ length: 8 }, (_, i) =>
         bardoBinAsync(dir, ["record", `Line ${i}.`], {
+          BARDO_TESTING: "1",
           BARDO_LOCK_WAIT_MS: "30000",
         }),
       );
       const checks = Array.from({ length: 8 }, () =>
         bardoBinAsync(dir, ["check", "--json"], {
+          BARDO_TESTING: "1",
           BARDO_LOCK_WAIT_MS: "30000",
         }),
       );
@@ -104,7 +106,7 @@ describe("check and recovery advice (issue #74)", () => {
     expect((await bardoIn(dir, "set", "wren", "mood=tired")).code).toBe(0);
     const wren = join(dir, "characters/wren.md");
     writeFileSync(wren, readFileSync(wren, "utf8").replace("tired", "grumpy"));
-    const r = await bardoIn(dir, "undo", "--json");
+    const r = await bardoIn(dir, "undo", "--gm", "--json");
     expect(r.json).toMatchObject({ error: { code: "UNDO_CONFLICT" } });
     const hint = (r.json as unknown as { error: { hint: string } }).error.hint;
     expect(hint).toMatch(/put the change back by hand/);

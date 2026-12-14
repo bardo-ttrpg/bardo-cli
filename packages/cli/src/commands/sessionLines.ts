@@ -1,6 +1,5 @@
 import {
   bardoWrote,
-  type Claim,
   defaultEngine,
   EMPTY_ATLAS,
   eventContext,
@@ -65,7 +64,7 @@ export const leakCheck = (store: Store, spec: ViewSpec = { kind: "party" }) =>
     const { events } = yield* store.logs;
     const { calendar } = yield* calendarOf(store);
     const engine = parseEngine(yield* store.state) ?? defaultEngine;
-    const party = claims as readonly Claim[];
+    const party = claims;
     const context = eventContext(events.lines, party);
     const { known, nameOnly } = knownSets(
       {

@@ -1,4 +1,4 @@
-// Review m17 fixes-1 P2-1: one rule for a condition change, by `bardo condition` and by a check's
+// one rule for a condition change, by `bardo condition` and by a check's
 // effects alike. A public change makes the truth what the party sees, so a hidden timer never
 // outlives the party's view, and a public timed change never ends in the party's world alone.
 import { readFileSync } from "node:fs";
@@ -89,7 +89,7 @@ describe("a public effect over a --gm one", () => {
   );
 
   it(
-    "bardo condition over a hidden end says so to the GM alone (P3-1)",
+    "bardo condition over a hidden end says so to the GM alone",
     () => {
       const dir = campaign();
       roll(dir, "jab", true);

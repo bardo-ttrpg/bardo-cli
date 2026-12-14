@@ -89,7 +89,7 @@ describe("the Bardo MCP server", () => {
     expect(instructions).not.toMatch(
       /use your own tools|reading and listing files|shell loops|two at once|plain `bardo` commands/,
     );
-    expect(instructions).toContain('`args: ["guide"]`');
+    expect(instructions).toContain('`args: ["guide", "--without-hard-rules"]`');
   });
   // #72: the guide is written for an agent that can open the campaign's files; here it cannot
   it("prints the guide with a note that files cannot be opened here, and never tells the model to read them", async () => {
@@ -235,9 +235,10 @@ setInterval(() => undefined, 1000);
       args: ["init", "--name", "T"],
     });
     expect(made.isError, made.text).toBe(false);
+    // the broken secret line keeps the file on the refusal path: what it hides is not known
     writeFileSync(
       join(root, "torn", "npcs", "mara.md"),
-      "---\nbardo: npc\nid: mara\nname: [\n---\n",
+      "---\nbardo: npc\nid: mara\nname: [\nsecret:\n  token: [x\n---\n",
     );
     const r = await call({ campaign: "torn", args: ["scene"] });
     expect(r.isError).toBe(true);
@@ -287,6 +288,101 @@ setInterval(() => undefined, 1000);
     expect(failed.text).toContain("bardo check --fix");
     expect(failed.text).not.toContain(HAND_EDIT_HERE.trim());
     rmSync(join(root, "torn"), { recursive: true, force: true });
+  });
+  // #240: a game master with no file tool sets each rule file up with bardo rules put
+  it("lets a game master set up each rule file through rules put, with no file edit, and waits for the player's approval", async () => {
+    const name = "rules-put";
+    const made = await call({ campaign: name, args: ["init", "--name", "R"] });
+    expect(made.isError, made.text).toBe(false);
+    for (const m of ["calendar", "downtime", "exploration"])
+      expect(
+        (await call({ campaign: name, args: ["module", "on", m] })).isError,
+      ).toBe(false);
+    const texts: [string, string, string][] = [
+      [
+        "advancement",
+        "advancement",
+        "---\nbardo: advancement\nid: advancement\nlevels:\n  - 2 at 10: counter hp +2\n---\nGrowth.\n",
+      ],
+      [
+        "creation",
+        "making",
+        "---\nbardo: creation\nid: making\nstats:\n  - grit: 2d6\n---\nMaking.\n",
+      ],
+      [
+        "activity",
+        "training",
+        "---\nbardo: activity\nid: training\ncheck: notice\nevery: week\nresults:\n  - success: self skill +1\n---\nTraining.\n",
+      ],
+      [
+        "supplies",
+        "supplies",
+        "---\nbardo: supplies\nid: supplies\nstock: packs\nspend:\n  - rations: 1\n---\nRations.\n",
+      ],
+      [
+        "calendar",
+        "calendar",
+        "# Calendar\n<!-- bardo:calendar v1 -->\nhours per day: 24\nstart: 1 | 1 | 1\nleap: none\n\n## Months\n- Thaw | 30\n\n## Weekdays\n- Moonday\n",
+      ],
+    ];
+    for (const [kind, id, text] of texts) {
+      const put = await call({
+        campaign: name,
+        args: ["rules", "put", kind, `--text=${text}`],
+      });
+      expect(put.isError, put.text).toBe(false);
+      expect(put.text).not.toContain(HAND_EDIT_HERE.trim());
+      expect(
+        readdirSync(join(root, name, "rules")).length,
+        kind,
+      ).toBeGreaterThan(0);
+      const approved = await call({
+        campaign: name,
+        args: ["rules", "approve", id],
+      });
+      expect(approved.isError, approved.text).toBe(false);
+    }
+    expect(
+      readFileSync(join(root, name, "rules/world/calendar.md"), "utf8"),
+    ).toContain("status: approved");
+    const bad = await call({
+      campaign: name,
+      args: ["rules", "put", "supplies", "--text=---\nbardo: supplies\n---\n"],
+    });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toContain("BAD_RULE");
+    expect((await call({ campaign: name, args: ["check"] })).isError).toBe(
+      false,
+    );
+    expect(GUIDE_HERE).not.toContain("calendar.md");
+    expect(GUIDE_HERE).toContain("bardo rules put");
+  });
+  it("runs bardo vet with the inline --text= form: a hidden name is flagged, a shown-as passes (#168)", async () => {
+    const name = "vet-168";
+    expect(
+      (await call({ campaign: name, args: ["init", "--name", "V"] })).isError,
+    ).toBe(false);
+    const added = await call({
+      campaign: name,
+      args: ["add", "npc", "Sister Ide", "--shown-as", "a hooded pilgrim"],
+    });
+    expect(added.isError, added.text).toBe(false);
+    const vet = (text: string) =>
+      call({ campaign: name, args: ["vet", "--gm", `--text=${text}`] });
+    const leak = await vet('Sister Ide, "quote" and a --flag, nods.');
+    expect(leak.isError).toBe(true);
+    expect(leak.text).toContain("NARRATION_LEAK");
+    expect(leak.text).toContain("HIDDEN_NAME");
+    expect(leak.text).toContain("a hooded pilgrim");
+    const clean = await vet("A hooded pilgrim nods.");
+    expect(clean.isError, clean.text).toBe(false);
+    expect(clean.text).toContain("Clean");
+    const party = await call({
+      campaign: name,
+      args: ["vet", "--text=Sister Ide nods."],
+    });
+    expect(party.isError).toBe(true);
+    expect(party.text).not.toContain("Ide");
   });
   // #72: parallel calls on one campaign raced, and all but one got STALE
   it(

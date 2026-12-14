@@ -86,7 +86,7 @@ describe("the advancement rule", () => {
     ]) {
       const r = await bardoIn(dir, ...args, "--json");
       expect(r.stdout, args.join(" ")).toContain("NO_ADVANCEMENT_RULE");
-      expect(r.stdout).toContain("bardo: advancement");
+      expect(r.stdout).toContain("rules put advancement");
     }
   });
 });
@@ -133,7 +133,7 @@ describe("xp and advance", () => {
     expect((await bardoIn(dir, "scene", "--as", "wren")).stdout).toContain(
       "Second Wind",
     );
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(readFileSync(join(dir, "characters/wren.md"), "utf8")).toBe(
       readFileSync(join(dir, "characters/wren.md"), "utf8"),
     );
@@ -253,7 +253,7 @@ describe("xp and advance", () => {
   });
 });
 
-describe("an advance keeps a counter's secrecy, as a counter change does (review m12 P1-1)", () => {
+describe("an advance keeps a counter's secrecy, as a counter change does", () => {
   const secretRule = `---
 bardo: advancement
 id: growth
@@ -323,7 +323,7 @@ Experience by deeds (in the GM's own words).
   });
 });
 
-describe("an NPC's experience refusals hold no value of its GM-only counters (review m12 P3-A)", () => {
+describe("an NPC's experience refusals hold no value of its GM-only counters", () => {
   it("NOT_ENOUGH_XP and TOP_LEVEL say only that it cannot advance; --gm-reply gives the numbers", async () => {
     const dir = withRule();
     await bardoIn(dir, "xp", "hollis", "7", "--reason", "secret progress");

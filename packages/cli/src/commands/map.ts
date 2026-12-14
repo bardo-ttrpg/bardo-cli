@@ -35,7 +35,7 @@ import { viewMap } from "./worldLines.ts";
 /**
  * Where --svg may write: a .svg file inside the campaign folder, never in .bardo/, never through
  * a symbolic link (the file or a folder on the way: each is resolved and must stay inside), never
- * over a folder or a file that is not an SVG (review m14 P3-3, P3-4). The target, or the refusal.
+ * over a folder or a file that is not an SVG. The target, or the refusal.
  */
 const svgTarget = (root: string, path: string) => {
   const no = (why: string) => ({

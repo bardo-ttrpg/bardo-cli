@@ -151,7 +151,7 @@ describe("puzzles", () => {
     expect(after).not.toBe(before);
     const q = await ok(dir, "quest", "show", "q0", "--json");
     expect(JSON.stringify(q.json)).toMatch(/"isDone":true/);
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(readFileSync(join(dir, "story/quests.md"), "utf8")).toBe(before);
     expect(
       await code(
@@ -183,7 +183,7 @@ describe("puzzles", () => {
       "night",
       "--gm",
     );
-    // without --gm a GM-only puzzle's id answers as no puzzle (review m14 P3-8)
+    // without --gm a GM-only puzzle's id answers as no puzzle
     expect(await code(dir, "puzzle", "hint", "add", "door", "Look up.")).toBe(
       "UNKNOWN_PUZZLE",
     );

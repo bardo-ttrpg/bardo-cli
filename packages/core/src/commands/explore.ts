@@ -398,7 +398,7 @@ export function decideDiscover(
       ? `There is a hidden way from ${fromName} to ${to.header.name}.`
       : `${to.header.name} is a secret place.`;
   // a way found teaches the secret places at either end of it: every view then agrees it is
-  // there (the map, search, the brief; review m14 P3-5)
+  // there (the map, search, the brief)
   const fromSecret =
     from !== null && world.entities.get(from)?.header.hidden === true;
   const refs: Ref[] = [

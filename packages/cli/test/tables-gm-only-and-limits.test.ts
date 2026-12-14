@@ -1,10 +1,5 @@
 // The second M8 fix review's findings, through the CLI.
-import {
-  appendFileSync,
-  existsSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample, type Ran } from "./helpers.ts";
@@ -44,21 +39,7 @@ const gmTable = (dir: string, id: string, ...entries: string[]) =>
     ...(entries.length ? entries : ["a", "b"]).flatMap((e) => ["--entry", e]),
   );
 
-describe("P3-A: no party output names a GM-only table by its id or path", () => {
-  it("a party undo refused UNDO_CONFLICT on a GM event's file names no path", async () => {
-    const dir = campaign();
-    await gmTable(dir, "zqtraitor");
-    appendFileSync(join(dir, "tables/zqtraitor.md"), "- extra\n");
-    for (const r of await both(dir, "undo")) {
-      expect(r.code).not.toBe(0);
-      const out = r.stdout + r.stderr;
-      expect(out).toContain("UNDO_CONFLICT");
-      expect(out).not.toContain("zqtraitor");
-      expect(out).not.toContain("tables/");
-    }
-    const gm = await bardoIn(dir, "check", "--gm");
-    expect(gm.stdout).toContain("tables/zqtraitor.md");
-  });
+describe("no party output names a GM-only table by its id or path", () => {
   it("party table leaves out a GM table whose header no longer reads; table --gm lists it", async () => {
     const dir = campaign();
     await gmTable(dir, "zqplot");
@@ -100,7 +81,7 @@ describe("P3-A: no party output names a GM-only table by its id or path", () => 
   });
 });
 
-describe("P3-B: one event never makes more than 200 rolls, an oracle twist included", () => {
+describe("one event never makes more than 200 rolls, an oracle twist included", () => {
   const D = "{1d4}".repeat(8);
   const M = "{table:inner}".repeat(8);
   const heavy = async () => {
@@ -150,7 +131,7 @@ describe("P3-B: one event never makes more than 200 rolls, an oracle twist inclu
   });
 });
 
-describe("P3-C: a hand-edited guide from an older Bardo", () => {
+describe("a hand-edited guide from an older Bardo", () => {
   const M7_GUIDE = readFileSync(
     new URL("./fixtures/agents-m7.md", import.meta.url),
     "utf8",
@@ -191,25 +172,5 @@ describe("P3-C: a hand-edited guide from an older Bardo", () => {
     expect(w?.message).not.toContain("may not describe");
     expect(w?.message).toContain("older Bardo");
     expect(w?.message).toContain("bardo guide --write --force");
-  });
-});
-
-describe("P3-D: a party undo of a GM-only event does not name its command", () => {
-  it("says only that a GM-only event was undone, in text and JSON", async () => {
-    const dir = campaign();
-    await ok(dir, "module", "on", "oracle");
-    for (const args of [
-      ["oracle", "Is the door locked?", "--odds", "even", "--gm"],
-      ["roll", "4d6", "--gm", "--reason", "ambush"],
-      ["record", "zqthe mayor hides the key", "--gm"],
-    ]) {
-      await ok(dir, ...args);
-      const u = await ok(dir, "undo");
-      expect(u.stdout).toMatch(/^Undid the latest event\.\n?$/);
-      await ok(dir, ...args);
-      const j = await ok(dir, "undo", "--json");
-      expect(j.json?.data).toMatchObject({ command: null, hidden: true });
-      expect(JSON.stringify(j.json)).not.toContain(`"${args[0]}"`);
-    }
   });
 });

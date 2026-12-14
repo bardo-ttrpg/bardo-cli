@@ -101,7 +101,7 @@ describe("a deep world through the bin", () => {
       expect(a.peoples.some((p) => p.id === priest?.facts.people)).toBe(true);
       const second = ok(dir, "world", "npc", faith.id).data as { id: string };
       expect(second.id).not.toBe(p.id);
-      ok(dir, "undo");
+      ok(dir, "undo", "--gm");
       expect(fails(dir, "world", "npc", "no-such-faith")).toBe("UNKNOWN_REALM");
       expect(bardoBin(dir, ["world", "--gm"]).stdout).toContain(`[${r.id}]`);
     },
@@ -109,7 +109,7 @@ describe("a deep world through the bin", () => {
   );
 
   it(
-    "a feast reads only where its faith is practised: never at the inn, which no faith holds (review m17 P2-3)",
+    "a feast reads only where its faith is practised: never at the inn, which no faith holds",
     () => {
       const a = atlasOf();
       const feasts = a.faiths.flatMap((f) =>
@@ -128,7 +128,7 @@ describe("a deep world through the bin", () => {
   );
 
   it(
-    "a polity the party knows shows no relation and names no other polity (review m17 P1-1)",
+    "a polity the party knows shows no relation and names no other polity",
     () => {
       const a = atlasOf();
       const [known, heard, ...rest] = a.polities;
@@ -171,7 +171,7 @@ describe("a deep world through the bin", () => {
   );
 });
 
-describe("world --gm reads a polity's relations from one source (review m17 fixes-1 P3-2)", () => {
+describe("world --gm reads a polity's relations from one source", () => {
   it(
     "the atlas's relation, until a bond the GM sets replaces it",
     () => {
@@ -206,7 +206,7 @@ describe("world --gm reads a polity's relations from one source (review m17 fixe
   );
 });
 
-describe("the recap leak check knows the atlas's names (review m17 P3)", () => {
+describe("the recap leak check knows the atlas's names", () => {
   it(
     "refuses a recap naming a polity or faith the party never heard of",
     () => {
@@ -240,7 +240,7 @@ describe("the recap leak check knows the atlas's names (review m17 P3)", () => {
   );
 });
 
-describe("a starfaring world's kinds of way (review m17 P2-2)", () => {
+describe("a starfaring world's kinds of way", () => {
   it(
     "exit --kind takes the pack's kinds and refuses road",
     () => {
@@ -292,7 +292,7 @@ describe("an older world", () => {
           "$1 way=wormhole\n",
         ),
       );
-      const r = bardoBin(dir, ["check", "--json"]).json as unknown as {
+      const r = bardoBin(dir, ["check", "--gm", "--json"]).json as unknown as {
         data: { warnings?: { code: string }[] };
         warnings?: { code: string }[];
       };
@@ -340,8 +340,8 @@ describe("a deep world's seed through every commit step (M15's index included)",
         expect(bardoBin(dir, ["check", "--json"]).json).toMatchObject({
           ok: true,
         });
-        ok(dir, "undo");
-        ok(dir, "undo");
+        ok(dir, "undo", "--gm");
+        ok(dir, "undo", "--gm");
         expect(() => readFileSync(join(dir, "rules/world/atlas.md"))).toThrow();
         expect(bardoBin(dir, ["faction", "--gm"]).stdout).not.toContain(pol.id);
       },

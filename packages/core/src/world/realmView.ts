@@ -2,7 +2,7 @@ import type { CalendarDef } from "../time/calendar.ts";
 import type { Entity } from "../world.ts";
 import { type AtlasDoc, chokepoints, realmWords } from "./atlas.ts";
 import type { HistoryEvent } from "./history.ts";
-import type { WorldPack } from "./pack.ts";
+import { peopleName, type WorldPack } from "./pack.ts";
 import { historyRole } from "./structure.ts";
 import type { GeographyDoc } from "./worldFiles.ts";
 
@@ -62,7 +62,7 @@ export function realmReport(
   const words = realmWords(pack);
   const byPolity = (id: string) =>
     atlas.regions.filter((r) => r.polity === id).map((r) => nameOf(r.id));
-  const peopleName = (id: string) => pack.peoples?.[id]?.name ?? id;
+  const nameOfPeople = (id: string) => peopleName(pack, id) ?? id;
   const npcs = [...entities.values()].filter((e) => e.header.kind === "npc");
   const regionOf = new Map<string, string>();
   const places = geography?.places ?? [];
@@ -124,7 +124,7 @@ export function realmReport(
       faith: atlas.faiths.find((f) => f.id === p.faith)?.name ?? null,
       regions: byPolity(p.id),
       // the atlas's relation is where it starts; a bond the GM set since (a fact of the polity's
-      // faction) is what holds now (review m17 fixes-1 P3-2)
+      // faction) is what holds now
       relations: atlas.polities
         .filter((o) => o.id !== p.id)
         .flatMap((o) => {
@@ -153,7 +153,7 @@ export function realmReport(
     })),
     peoples: atlas.peoples.map((p) => ({
       id: p.id,
-      name: peopleName(p.id),
+      name: nameOfPeople(p.id),
       homeland: nameOf(p.homeland),
       spread: p.spread.map(nameOf),
       tongue: p.tongue,
@@ -167,7 +167,7 @@ export function realmReport(
       name: nameOf(r.id),
       land: atlas.lands.find((l) => l.id === r.land)?.name ?? r.land,
       polity: atlas.polities.find((p) => p.id === r.polity)?.name ?? r.polity,
-      people: r.people === null ? null : peopleName(r.people),
+      people: r.people === null ? null : nameOfPeople(r.people),
       band: r.band,
       height: r.height,
     })),

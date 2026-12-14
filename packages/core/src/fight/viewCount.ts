@@ -59,14 +59,14 @@ const joined = (order: readonly string[], id: string, after: unknown) => {
 
 /**
  * Whether a view that sighted turn `prev`, the order standing as `then` when it last saw it, and
- * then turn `t`, the order standing as `now`, can tell a round began between them: from whose
- * turns they were and the orders it saw, never from the truth's round (review m10-fixes-11
- * P3-1). `passed`: it saw the turn pass from `prev` to `t`; a round began when the turn went round
- * to someone at or before `prev`'s holder in the order at the pass (nextTurn: a join keeps the
- * turn with its holder). Back after a gap, it can tell one began when `t`'s holder is earlier
- * than `prev`'s in the order now and was not later in the order it saw then: a leave and a join
- * again behind the turn count for nothing. A log whose turns name no one (written before Bardo
- * recorded whose turn it was) reads the truth's round at a pass it saw, as it did then.
+ * then turn `t`, the order standing as `now`, can tell a round began between them: from whose turns
+ * they were and the orders it saw, never from the truth's round. `passed`: it saw the turn pass
+ * from `prev` to `t`; a round began when the turn went round to someone at or before `prev`'s
+ * holder in the order at the pass (nextTurn: a join keeps the turn with its holder). Back after a
+ * gap, it can tell one began when `t`'s holder is earlier than `prev`'s in the order now and was
+ * not later in the order it saw then: a leave and a join again behind the turn count for nothing. A
+ * log whose turns name no one (written before Bardo recorded whose turn it was) reads the truth's
+ * round at a pass it saw, as it did then.
  */
 function newRound(
   prev: Turn,

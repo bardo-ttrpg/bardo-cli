@@ -60,10 +60,13 @@ const run = async (dir: string, ...args: string[]) =>
   expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
 
 describe.skipIf(noBinUnderStryker)(
-  "a command stopped at any commit step is no hand edit of state.json (review m10-fixes-6 P3-1)",
+  "a command stopped at any commit step is no hand edit of state.json",
   () => {
     for (const step of STEPS)
-      for (const stopped of [["time", "advance", "1h"], ["undo"]] as const)
+      for (const stopped of [
+        ["time", "advance", "1h"],
+        ["undo", "--gm"],
+      ] as const)
         it(`${step}, stopping ${stopped.join(" ")}: no STATE_EDITED before or after recovery`, async () => {
           const dir = example();
           await run(dir, "setup", "done");
@@ -192,7 +195,7 @@ const farWorld = async (dir: string, start: "fen" | "moor") => {
   await ok(dir, "session", "start");
 };
 
-describe("P1-1: a party member who watches a move or journey reads a witness line", () => {
+describe("a party member who watches a move or journey reads a witness line", () => {
   const twin = async (start: "fen" | "moor", to: string, why: string) => {
     const dir = example();
     await farWorld(dir, start);
@@ -235,15 +238,6 @@ describe("P1-1: a party member who watches a move or journey reads a witness lin
     for (const word of ["sanctum", "cult", "fen", "hollow", "summoned"])
       expect(await text(dir, "search", word), word).toBe("Nothing found.\n");
   });
-  it("undo names the move as the party saw it", async () => {
-    const dir = await twin("fen", "sanctum", "summoned by the cult leader");
-    expect(await text(dir, "undo")).toMatch(
-      /^Undid event \d+ \(move: a scarred man leaves\.\)/,
-    );
-    expect(await text(dir, "undo")).toMatch(
-      /^Undid event \d+ \(move: a scarred man arrives\. Time passed: \d+m, to /,
-    );
-  });
   it("a party member who moves still reads the whole journey", async () => {
     const dir = example();
     await ok(dir, "travel", "wren", "tamsin", "--to", "old-mill");
@@ -253,7 +247,7 @@ describe("P1-1: a party member who watches a move or journey reads a witness lin
   });
 });
 
-describe("P1-2: a counter of an NPC, or of a thing an NPC carries, shows no line to the party", () => {
+describe("a counter of an NPC, or of a thing an NPC carries, shows no line to the party", () => {
   const pack = async (charges: string) => {
     const dir = example();
     await ok(
@@ -271,7 +265,7 @@ describe("P1-2: a counter of an NPC, or of a thing an NPC carries, shows no line
     await bardoIn(dir, "setup", "done");
     return dir;
   };
-  it("the review's repro: no history, brief or search line, and undo names nothing", async () => {
+  it("the review's repro: no history, brief or search line", async () => {
     const dir = await pack("3");
     await ok(
       dir,
@@ -288,7 +282,9 @@ describe("P1-2: a counter of an NPC, or of a thing an NPC carries, shows no line
       );
     expect(await text(dir, "brief", "--long")).not.toContain("Amulet");
     expect(await text(dir, "search", "amulet")).toBe("Nothing found.\n");
-    expect(await text(dir, "undo")).toBe("Undid the latest event.\n");
+    expect(await text(dir, "undo", "--gm")).toMatch(
+      /^GM VIEW \(spoilers\)\nUndid event \d+ \(/,
+    );
   });
   it("its charges, the change and the GM's reason make no player view differ", async () => {
     const a = await pack("3");
@@ -315,7 +311,9 @@ describe("P1-2: a counter of an NPC, or of a thing an NPC carries, shows no line
     expect(await text(dir, "history", "--gm", "-n", "1")).toContain(
       "Hollis: hp 6 to 3 (cut)",
     );
-    expect(await text(dir, "undo")).toBe("Undid the latest event.\n");
+    expect(await text(dir, "undo", "--gm")).toMatch(
+      /^GM VIEW \(spoilers\)\nUndid event \d+ \(/,
+    );
   });
   it("a counter that takes an NPC out of a fight in front of the party shows the defeat alone", async () => {
     const dir = example();
@@ -532,7 +530,7 @@ describe("A re-roll no party member saw is no part of a player view", () => {
   });
 });
 
-describe("P3-2: a log written before this branch makes no re-roll main did not flag", () => {
+describe("a log written before this branch makes no re-roll main did not flag", () => {
   /** The events as main wrote them: a counter names those present only with a defeat, a move no one watching. */
   const asMainWrote = (dir: string) => {
     const file = join(dir, ".bardo/events.jsonl");

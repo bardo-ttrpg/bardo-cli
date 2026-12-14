@@ -1,4 +1,4 @@
-// Review m5-format #2: a usage or parse error is printed by the CLI parser, outside the output
+// a usage or parse error is printed by the CLI parser, outside the output
 // boundary, and it echoed the rejected text: bidi controls, and a hidden name or a secret that
 // the GM's own command line carried. It now says what was wrong without the text.
 import { join } from "node:path";
@@ -83,7 +83,7 @@ describe("review #2: a usage error does not echo what was typed", () => {
     expect(text.stderr).toContain("error USAGE:");
     expect(text.stderr).not.toContain("nosuchcommand");
   });
-  it("a cluster of unknown short flags is one message, not one per letter (re-review P3-7)", () => {
+  it("a cluster of unknown short flags is one message, not one per letter", () => {
     for (const args of [
       ["scene", "-Sister Ide"],
       ["--json", "scene", "-xyz"],
@@ -101,9 +101,9 @@ describe("review #2: a usage error does not echo what was typed", () => {
   });
 });
 
-// Re-review m5-sec P3-8: NO_CAMPAIGN is not a parser error, but it is the one other place where
+// NO_CAMPAIGN is not a parser error, but it is the one other place where
 // what was typed (the --campaign path, which may be a hidden name) came back.
-describe("re-review P3-8: NO_CAMPAIGN does not echo the --campaign path", () => {
+describe("NO_CAMPAIGN does not echo the --campaign path", () => {
   it("in text and JSON, for an absolute and a relative path", () => {
     for (const path of [
       "/nonexistent/Sister Ide",

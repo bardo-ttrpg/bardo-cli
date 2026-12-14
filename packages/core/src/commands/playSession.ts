@@ -88,7 +88,7 @@ export const leakRefusal = (what: string, leak: RecapLeak) => {
 /**
  * A play session's start or end as the log keeps it, and party history prints it: made only of
  * reserved words besides its title or recap, so a secret value that is a plain word (begins,
- * recap) stays hidden, and no [hidden] lands in the line (review m10-fixes P3-1).
+ * recap) stays hidden, and no [hidden] lands in the line.
  */
 export const sessionSummary = (
   edge: "start" | "end",

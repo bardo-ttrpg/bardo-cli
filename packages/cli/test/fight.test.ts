@@ -222,8 +222,8 @@ describe("counter and condition", () => {
     expect(
       (await json(dir, "counter", "wren", "ammo", "=6")).data,
     ).toMatchObject({ after: 6 });
-    await json(dir, "undo");
-    await json(dir, "undo");
+    await json(dir, "undo", "--gm");
+    await json(dir, "undo", "--gm");
     expect(readFileSync(join(dir, "characters/wren.md"), "utf8")).toBe(before);
     expect(
       (await json(dir, "condition", "wren", "remove", "prone")).data,

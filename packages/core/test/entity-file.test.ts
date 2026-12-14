@@ -200,4 +200,21 @@ counters:
     const big = `---\nbardo: npc\nid: a\n---\n${"x".repeat(MAX_ENTITY_FILE_BYTES)}`;
     expect(code(() => parseEntityFile(big))).toBe("TOO_LARGE");
   });
+  it("takes the key constructor, which every plain object inherits (#186)", () => {
+    for (const block of ["facts", "counters", "secret"]) {
+      const { header } = parseEntityFile(
+        `---\nbardo: npc\nid: a\n${block}:\n  constructor: 1\n---\n`,
+      );
+      expect(
+        Object.hasOwn(header?.[block as "facts"] ?? {}, "constructor"),
+      ).toBe(true);
+    }
+    expect(
+      code(() =>
+        parseEntityFile(
+          "---\nbardo: npc\nid: a\nfacts:\n  constructor: 1\n  constructor: 2\n---\n",
+        ),
+      ),
+    ).toBe("DUPLICATE_KEY");
+  });
 });

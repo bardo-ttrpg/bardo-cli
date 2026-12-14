@@ -1,4 +1,4 @@
-// Review m10b-sight-log round 1, P3-1: a damaged sight is a damaged line. isSight checks every
+// a damaged sight is a damaged line. isSight checks every
 // field of a sight, so a bad value in any of them makes its event line one parseEventLine
 // refuses (check reports it) rather than one a view breaks on.
 import fc from "fast-check";
@@ -185,7 +185,7 @@ const lineWith = (sight: unknown) =>
     sights: { of: ["wren"], by: { ":party": sight } },
   });
 
-describe("a damaged sight is a damaged line (review m10b P3-1)", () => {
+describe("a damaged sight is a damaged line", () => {
   it("a sight with every field sound is a sight, and its line parses", () => {
     expect(isSight(FULL)).toBe(true);
     expect(parseEventLine(lineWith(FULL))).not.toBeNull();

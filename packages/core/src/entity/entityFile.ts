@@ -1,12 +1,12 @@
 import { isValidId } from "../campaign/path.ts";
-import { groupAt, isMember, isStringArray } from "../guards.ts";
+import { groupAt, ID_SOURCE, isMember, isStringArray } from "../guards.ts";
 import {
   ATTITUDES,
   isAttitude,
   MAX_BOND_NOTE,
   parseBondKey,
 } from "../playerView/bonds.ts";
-import { hasControl, utf8Length } from "../text.ts";
+import { hasControl, headerText, utf8Length } from "../text.ts";
 import {
   formatSlot,
   parseSlot,
@@ -128,6 +128,24 @@ export const isHeaderField = (key: string) => HEADER_FIELD_NAMES.has(key);
 export const hasProfile = (kind: EntityKind) =>
   kind === "character" || kind === "npc" || kind === "faction";
 
+/** Whether a kind is someone: a character or an NPC (a faction is not, though it holds bonds). */
+export const isPersonKind = (kind: EntityKind) =>
+  kind === "character" || kind === "npc";
+
+type Headed = { readonly header: { readonly kind: EntityKind } };
+/** Whether an entity is a person. Given what may be missing, it also says the entity is there. */
+export function isPerson(e: Headed): boolean;
+export function isPerson<E extends Headed>(e: E | undefined): e is E;
+export function isPerson(e: Headed | undefined) {
+  return e !== undefined && isPersonKind(e.header.kind);
+}
+
+/** The value an object holds under `key` itself, never one it inherits (`constructor`). */
+export const own = <T>(
+  o: Readonly<Record<string, T>>,
+  key: string,
+): T | undefined => (Object.hasOwn(o, key) ? o[key] : undefined);
+
 export const validKey = (key: string) => /^[a-z][a-z0-9_.-]{0,79}$/.test(key);
 const bare = /^[a-z][a-z0-9_.-]{0,79}$/;
 const MAX_STRING = 500;
@@ -194,7 +212,7 @@ export function parseEntityFile(text: string): {
 } {
   if (utf8Length(text) > MAX_ENTITY_FILE_BYTES)
     fail("TOO_LARGE", "The file is larger than 64 KB.");
-  const normalized = text.replace(/\r\n/g, "\n");
+  const normalized = headerText(text);
   if (!normalized.startsWith("---\n")) return { header: null, body: text };
   if (!/^bardo:/m.test(normalized.split("\n").slice(0, 200).join("\n")))
     return { header: null, body: text };
@@ -313,7 +331,7 @@ export function parseEntityFile(text: string): {
       continue;
     }
     if (block === "routine" && rawLine.startsWith("  ")) {
-      const home = /^ {2}home: ([a-z][a-z0-9_-]{0,63})\s*$/.exec(rawLine);
+      const home = new RegExp(`^ {2}home: (${ID_SOURCE})\\s*$`).exec(rawLine);
       if (home) {
         if (routineHome !== null)
           fail("DUPLICATE_KEY", "The routine names its home twice.", line);
@@ -364,7 +382,8 @@ export function parseEntityFile(text: string): {
       const key = (m[1] ?? "").trim();
       if (!validKey(key)) fail("BAD_KEY", "A key is not a valid name.", line);
       const target = header[block];
-      if (key in target) fail("DUPLICATE_KEY", "A key appears twice.", line);
+      if (Object.hasOwn(target, key))
+        fail("DUPLICATE_KEY", "A key appears twice.", line);
       const value = scalar(m[2] ?? "", line);
       if (block === "secret" && typeof value === "string" && hasControl(value))
         refuseInvisible("A secret: value", line);
@@ -380,6 +399,8 @@ export function parseEntityFile(text: string): {
     const key = groupAt(top, 1);
     const value = (top[2] ?? "").trim();
     endProfile();
+    const bareSecret =
+      block === "secret" && Object.keys(header.secret).length === 0;
     block = null;
     switch (key) {
       case "profile":
@@ -558,6 +579,12 @@ export function parseEntityFile(text: string): {
         block = key;
         break;
       default:
+        if (bareSecret)
+          fail(
+            "BAD_BLOCK",
+            `${key}: follows an empty secret: but is not indented under it, so it would not be secret: indent it by two spaces.`,
+            line,
+          );
         header.extra.push(rawLine);
         block = "extra";
     }
@@ -729,11 +756,19 @@ export const folderFor = (kind: EntityKind) => folders[kind];
  * factions/ is where the factions module keeps its factions, and a campaign from before it may
  * hold a folder of its own there, which Bardo never read. Only a faction's file there reads as an
  * entity: one that does not parse, has no header, is another kind's, or has an id another file
- * holds is skipped (check names it), so a file there never fails a command (review m11 P3-1).
+ * holds is skipped (check names it), so a file there never fails a command.
  * The other folders are read first, so they keep an id a file here shares.
  */
 export const SHARED_FOLDER = "factions";
 export const ENTITY_FOLDERS = Object.values(folders);
+export const directFileIn = (path: string, folders: readonly string[]) => {
+  const slash = path.lastIndexOf("/");
+  return (
+    slash > 0 && path.endsWith(".md") && folders.includes(path.slice(0, slash))
+  );
+};
+export const isEntityPath = (path: string) =>
+  directFileIn(path, ENTITY_FOLDERS);
 export const kindForFolder = (folder: string): EntityKind | undefined =>
   ENTITY_KINDS.find((k) => folders[k] === folder);
 

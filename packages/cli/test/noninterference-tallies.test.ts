@@ -1,4 +1,4 @@
-// review perf-log P3-2: a noninterference part run without the global setup that checks its
+// A noninterference part run without the global setup that checks its
 // tally fails, at its start (playPart asks for the folder first), rather than passing unchecked.
 import { afterEach, describe, expect, it } from "vitest";
 import { DIR, recordTally, tallyFolder } from "./noninterference/tallies.ts";

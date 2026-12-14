@@ -192,7 +192,7 @@ describe("encounter tables", () => {
       join(dir, "tables/bad.md"),
       "---\nbardo: table\nid: bad\nname: Bad\nchance: 90\n---\n- a\n- b\n",
     );
-    const check = await bardoIn(dir, "check", "--json");
+    const check = await bardoIn(dir, "check", "--gm", "--json");
     expect(JSON.stringify(check.json)).toContain("chance: is a whole percent");
   });
 
@@ -279,7 +279,7 @@ describe("encounter tables", () => {
     const recent = await ok(dir, "encounter", "--gm");
     expect(recent.stdout).toContain("Recent encounters:");
     // undo takes the checks back with the time
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const after = readFileSync(join(dir, ".bardo/events.jsonl"), "utf8");
     expect(after).toContain('"command":"undo"');
   });

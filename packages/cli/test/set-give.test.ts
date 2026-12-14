@@ -58,7 +58,7 @@ describe("bardo set", () => {
     expect((await bardoIn(dir, "history", "--as", "tamsin")).stdout).toMatch(
       /Wren: mood set to "tired"/,
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect((await sheet(dir, "wren")).mood).toBeUndefined();
   });
 
@@ -73,7 +73,7 @@ describe("bardo set", () => {
       }
     ).data.sheet.facts;
     expect(gm.role).toBe("spy");
-    // review m7 P3-2: the GM view says its sheet is the truth, and what the character believes
+    // the GM view says its sheet is the truth, and what the character believes
     const gmText = (await bardoIn(dir, "scene", "--gm", "--as", "wren")).stdout;
     expect(gmText).toMatch(
       /GM information: the true sheet, and what they know/,
@@ -192,7 +192,7 @@ describe("bardo give", () => {
     expect((await bardoIn(dir, "scene", "--as", "tamsin")).stdout).toMatch(
       /Carrying: 2 × Torch \[torch-e[0-9a-f]{12}\]/,
     );
-    // a compound key, so no plain word becomes one a secret cannot hide (review m7 P3-17)
+    // a compound key, so no plain word becomes one a secret cannot hide
     expect(
       (
         (await bardoIn(dir, "scene", "--as", "tamsin", "--json"))
@@ -207,14 +207,14 @@ describe("bardo give", () => {
     expect((await bardoIn(dir, "history")).stdout).toMatch(
       /2 × Torch went to Tamsin/,
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(snapshot(dir)).toEqual(before);
     expect(
       readdirSync(join(dir, "things")).some((f) => /^torch-e/.test(f)),
     ).toBe(false);
   });
 
-  it("a part split off keeps what anyone knew of the stack: its name and its secrets (review m7 P3-12)", async () => {
+  it("a part split off keeps what anyone knew of the stack: its name and its secrets", async () => {
     const dir = example();
     const add = await bardoIn(
       dir,
@@ -272,7 +272,7 @@ describe("bardo give", () => {
     );
     const k = readFileSync(join(dir, "knowledge/wren.md"), "utf8");
     expect(k).toContain(`${part}#curse`);
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(readFileSync(join(dir, "knowledge/wren.md"), "utf8")).not.toContain(
       part,
     );
@@ -281,7 +281,7 @@ describe("bardo give", () => {
   it.each([
     ["a split", [["dull-circlet", "tamsin", "1"]]],
     [
-      "a split of a split (review m7-fixes-2 P2-1)",
+      "a split of a split",
       [
         ["dull-circlet", "tamsin", "3"],
         ["@", "hollis", "2"],
@@ -296,7 +296,7 @@ describe("bardo give", () => {
       ],
     ],
   ] satisfies [string, [string, string, string][]][])(
-    "undoing %s gives back the views of before it: the stack's learned name and secrets (review m7-fixes P2-1)",
+    "undoing %s gives back the views of before it: the stack's learned name and secrets",
     async (_, gives) => {
       const dir = example();
       await bardoIn(
@@ -374,7 +374,7 @@ describe("bardo give", () => {
         );
         expect(r.json?.ok).toBe(true);
       }
-      for (const _ of gives) await bardoIn(dir, "undo");
+      for (const _ of gives) await bardoIn(dir, "undo", "--gm");
       const after = await look();
       for (const [i, v] of before.entries()) {
         const now = after[i] ?? "";
@@ -429,7 +429,7 @@ describe("bardo give", () => {
   });
 });
 
-describe("a part joins a stack only when its viewers believe them alike (review m7-fixes-2 P3-1)", () => {
+describe("a part joins a stack only when its viewers believe them alike", () => {
   const give = async (dir: string, id: string) => {
     const r = await bardoIn(
       dir,
@@ -619,11 +619,11 @@ describe("session zero", () => {
     expect(await codeOf(dir, "set", "mara", "mood=sly")).toBe("SETUP_PENDING");
     expect(await codeOf(dir, "set", "yard", "lit=true")).toBe("SETUP_PENDING");
     expect(await codeOf(dir, "give", "rope", "--to", "ash")).toBe("OK");
-    // lying nowhere: not a starting thing to give (review m7-fixes P3-E); add it --at ash
+    // lying nowhere: not a starting thing to give; add it --at ash
     expect(await codeOf(dir, "give", "ring", "--to", "ash")).toBe(
       "SETUP_PENDING",
     );
-    // an NPC's thing is not a starting thing (review m7 P2-1)
+    // an NPC's thing is not a starting thing
     expect(await codeOf(dir, "give", "bell", "--to", "ash")).toBe(
       "SETUP_PENDING",
     );
@@ -712,7 +712,7 @@ describe("a change no party member saw never shows its new value (property)", ()
                     );
                     outs.push(o.stdout + o.stderr);
                   }
-              if (r.code === 0) await bardoIn(dir, "undo");
+              if (r.code === 0) await bardoIn(dir, "undo", "--gm");
             }
             const leaked = outs.filter((o) => o.includes(token));
             expect(leaked).toEqual([]);
@@ -754,16 +754,16 @@ describe("a later witnessed change shows the value its viewers believed, never t
     }
     expect(outs[2]).toMatch(/Hollis: mood "calm" to "glad"/);
     expect(outs[2]).toMatch(/Hollis: mood "glad" to "happy"/);
-    await bardoIn(dir, "undo");
-    const u = await bardoIn(dir, "undo");
-    outs.push(u.stdout + u.stderr);
-    expect(u.stdout).toMatch(/mood "calm" to "glad"/);
+    await bardoIn(dir, "undo", "--gm");
+    const u = await bardoIn(dir, "undo", "--gm");
+    // the GM's reply names the truth
+    expect(u.stdout).toMatch(/mood "zqplotting" to "glad"/);
     expect(outs.filter((o) => o.includes(token))).toEqual([]);
     const gm = (await bardoIn(dir, "history", "--gm")).stdout;
     expect(gm).toContain(token);
   });
 
-  it("on a part split off a stack, after a --gm set of the stack (review m7-fixes P1-1)", async () => {
+  it("on a part split off a stack, after a --gm set of the stack", async () => {
     const dir = example();
     await bardoIn(
       dir,
@@ -798,9 +798,8 @@ describe("a later witnessed change shows the value its viewers believed, never t
     ])
       outs.push((await bardoIn(dir, ...v)).stdout);
     expect(outs[1]).toMatch(/Rope: color "red" to "white"/);
-    const u = await bardoIn(dir, "undo");
-    outs.push(u.stdout + u.stderr);
-    expect(u.stdout).toMatch(/color "red" to "white"/);
+    const u = await bardoIn(dir, "undo", "--gm");
+    expect(u.stdout).toMatch(/color "zqplotting" to "white"/);
     expect(outs.filter((o) => o.includes(token))).toEqual([]);
   });
 
@@ -822,7 +821,7 @@ describe("a later witnessed change shows the value its viewers believed, never t
   });
 });
 
-describe("a witnessed set never shows that a hidden change happened (review m7-fixes P3-A)", () => {
+describe("a witnessed set never shows that a hidden change happened", () => {
   const token = "zqplotting";
   const partyHistory = async (dir: string) =>
     (await bardoIn(dir, "history", "-n", "500")).stdout;
@@ -867,7 +866,7 @@ describe("a witnessed set never shows that a hidden change happened (review m7-f
     );
   });
 
-  it("a seen unset of a fact the party does not know reads exactly as one of a fact that does not exist (review m7-fixes-2 P3-3)", async () => {
+  it("a seen unset of a fact the party does not know reads exactly as one of a fact that does not exist", async () => {
     const dir = example();
     const fiat = ["--force", "--reason", "test"];
     await bardoIn(dir, "set", "old-mill", `state=${token}`);
@@ -925,7 +924,7 @@ describe("a witnessed set never shows that a hidden change happened (review m7-f
   });
 });
 
-describe("an old history line keeps its wording after a later undo (review m7-fixes P3-D)", () => {
+describe("an old history line keeps its wording after a later undo", () => {
   it("each set shows as its viewers saw it at the time", async () => {
     const dir = example();
     await bardoIn(dir, "set", "hollis", "mood=calm");
@@ -934,9 +933,9 @@ describe("an old history line keeps its wording after a later undo (review m7-fi
     await bardoIn(dir, "set", "hollis", "mood=sad");
     const line = /Hollis: mood "happy" to "sad"/;
     expect((await bardoIn(dir, "history")).stdout).toMatch(line);
-    const u1 = await bardoIn(dir, "undo");
+    const u1 = await bardoIn(dir, "undo", "--gm");
     expect(u1.stdout).toMatch(/mood "happy" to "sad"/);
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     const h = (await bardoIn(dir, "history", "-n", "500")).stdout;
     expect(h).toMatch(/Hollis: mood "happy" to "sad" \[undone\]/);
     expect(h).toMatch(/Undid event \d+: Hollis: mood "happy" to "sad"/);
@@ -947,7 +946,7 @@ describe("an old history line keeps its wording after a later undo (review m7-fi
   });
 });
 
-describe("a set keeps the beliefs of the party alone (review m7-fixes-2 P3-2)", () => {
+describe("a set keeps the beliefs of the party alone", () => {
   // what the set events of a crowded place weigh: 8 long facts of Hollis set three times
   const setsAmong = async (guests: number) => {
     const dir = example();
@@ -998,7 +997,7 @@ describe("a set keeps the beliefs of the party alone (review m7-fixes-2 P3-2)", 
 
 describe("no unseen value reaches a player view across a sequence of changes (property)", () => {
   // Every step leaves its effect in place: sets seen and unseen, --gm, learn, give --count
-  // (a split, or a part joining a stack: review m7-fixes P1-1) and undo, mixed.
+  // (a split, or a part joining a stack) and undo, mixed.
   type Step =
     | { readonly op: "set"; readonly target: string; readonly gm: boolean }
     | { readonly op: "learn"; readonly who: string; readonly target: string }
@@ -1148,8 +1147,8 @@ describe("no unseen value reaches a player view across a sequence of changes (pr
                 made.push({ target: part, prior: undefined });
               }
             } else if (made.length > 0) {
-              const r = await bardoIn(dir, "undo", ...flag);
-              out = r.stdout + r.stderr;
+              // undo's reply is the GM's: no player view, so only what it leaves is checked
+              await bardoIn(dir, "undo", "--gm", ...flag);
               const last = made.pop();
               if (last && last.target !== "")
                 if (last.prior === undefined) value.delete(last.target);
@@ -1190,7 +1189,7 @@ describe("no unseen value reaches a player view across a sequence of changes (pr
       await sequence(
         fc.array(stepOver(stacks), { minLength: 4, maxLength: 9 }),
         12,
-        // review m7-fixes P1-1, too rare to count on finding at random
+        // too rare to count on finding at random
         [
           [
             { op: "set", target: "rope", gm: true },
@@ -1207,7 +1206,7 @@ describe("no unseen value reaches a player view across a sequence of changes (pr
   );
 });
 
-describe("stacks across give, split, merge and undo (property, review m7 P3-11)", () => {
+describe("stacks across give, split, merge and undo (property)", () => {
   const holders = ["wren", "tamsin", "hollis", "lantern-inn"] as const;
   type Step =
     | {
@@ -1238,7 +1237,7 @@ describe("stacks across give, split, merge and undo (property, review m7 P3-11)"
           : [],
       )
       .sort((a, b) => a.id.localeCompare(b.id));
-  // what the party and each character see, which an undo gives back as it was (review m7-fixes P2-1)
+  // what the party and each character see, which an undo gives back as it was
   const views = async (dir: string) => {
     const out: string[] = [];
     // the same campaign before and after an undo: its revision moved on
@@ -1304,7 +1303,7 @@ describe("stacks across give, split, merge and undo (property, review m7 P3-11)"
             for (const s of steps) {
               if (s.op === "undo") {
                 if (snaps.length === 0) continue;
-                await bardoIn(dir, "undo");
+                await bardoIn(dir, "undo", "--gm");
                 expect(snapshot(dir)).toEqual(snaps.pop());
                 expect(await views(dir)).toEqual(seen.pop());
               } else {
@@ -1338,7 +1337,7 @@ describe("stacks across give, split, merge and undo (property, review m7 P3-11)"
               expect(now.every((t) => t.quantity >= 1)).toBe(true);
             }
             while (snaps.length) {
-              await bardoIn(dir, "undo");
+              await bardoIn(dir, "undo", "--gm");
               expect(snapshot(dir)).toEqual(snaps.pop());
               expect(await views(dir)).toEqual(seen.pop());
             }
@@ -1348,7 +1347,7 @@ describe("stacks across give, split, merge and undo (property, review m7 P3-11)"
         ),
         {
           numRuns: 15,
-          // splits of parts, each undone in turn (review m7-fixes-2 P2-1); torches sort by id
+          // splits of parts, each undone in turn; torches sort by id
           examples: [
             [
               4,

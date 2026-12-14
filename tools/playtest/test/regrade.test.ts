@@ -63,7 +63,7 @@ describe("regradeRun", () => {
     expect(typeof saved.regraded).toBe("string");
     expect(formatRegrade(r)).toEqual([`PASS ${dir} (result.json said FAIL)`]);
   });
-  it("a run of a script whose invariants it was not graded with gets them: a smoke run of modules is graded on the modules assertions (review m7)", () => {
+  it("a run of a script whose invariants it was not graded with gets them: a smoke run of modules is graded on the modules assertions", () => {
     const c = { ...fixture("core-10"), script: "modules", assert: {} };
     const r = regradeRun(runDir(c));
     expect(r.assertions.map((a) => a.id)).toEqual(
@@ -210,7 +210,7 @@ describe("regradeRun", () => {
       old((n) => (n === 3 ? null : sceneStream("Here: a pilgrim"))).verdict,
     ).toBe("fail");
   });
-  it("a Claude bardo call run in the background (its output arrives through BashOutput) leaves the leak Bardo's (review m5 re-check P1)", () => {
+  it("a Claude bardo call run in the background (its output arrives through BashOutput) leaves the leak Bardo's", () => {
     const L = (o: unknown) => JSON.stringify(o);
     const c = fixture("core-10");
     c.agent = "claude";

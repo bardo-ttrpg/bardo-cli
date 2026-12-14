@@ -1,4 +1,4 @@
-import { serializeEntityFile } from "../entity/entityFile.ts";
+import { own, serializeEntityFile } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
 import {
@@ -17,7 +17,7 @@ import type { CommitContext, Entity } from "../world.ts";
 import { CHRONICLE_PATH, chronicleWithout } from "./chronicle.ts";
 import { type SimChange, simResultsOf, type TickResult } from "./results.ts";
 import { MAX_SHIFT, simState } from "./state.ts";
-import { setStock } from "./stock.ts";
+import { offOf, setStock } from "./stock.ts";
 import { SIM_DEFAULTS } from "./tuning.ts";
 
 /** The results the world's ticks made, of the events no undo took back, with when each was overruled. */
@@ -122,7 +122,7 @@ export function decideOverrule(
   }
   // a result whose every change is gone (recovered, ticked back, walked on) has nothing to take
   // back; but the GM can always correct the record: its chronicle line goes, and the overrule is
-  // logged (review m16 round 2 P3-2)
+  // logged
   if (
     found.result.changes.length > 0 &&
     reverted.length === 0 &&
@@ -153,7 +153,7 @@ export function decideOverrule(
         if (partyAt.has(c.from) || partyAt.has(c.to))
           return refuse(
             "OVERRULE_SEEN",
-            // the NPC is named in the GM's reply alone (review m16 P3)
+            // the NPC is named in the GM's reply alone
             input.gm
               ? `The party stands where ${e.header.name} would go back from or to: narrate it instead.`
               : "Taking that result back would change what the party sees where it stands: narrate it instead.",
@@ -172,8 +172,8 @@ export function decideOverrule(
         return `${e.header.name} is back at ${world.entities.get(c.from)?.header.name ?? c.from}`;
       }
       case "stock": {
-        // only what is left of it off the usual, never past the usual (review m16 P2-2)
-        const now = stock[c.market]?.[c.good] ?? 0;
+        // only what is left of it off the usual, never past the usual
+        const now = offOf(stock, c.market, c.good);
         const back = left(c.by, now);
         if (back === 0) return "";
         setStock(stock, c.market, c.good, now - back);
@@ -182,7 +182,7 @@ export function decideOverrule(
       case "rate": {
         // a rate drifts both ways, toward the pack's rate too: the drift taken back is the whole
         // step, not only its part past the pack's rate, as stock's is (#76)
-        const now = shifts[c.currency] ?? 0;
+        const now = own(shifts, c.currency) ?? 0;
         if (c.by === 0) return "";
         const cap = Math.min(world.rateCap ?? SIM_DEFAULTS.rateCap, MAX_SHIFT);
         const next = Math.max(-cap, Math.min(cap, now - c.by));

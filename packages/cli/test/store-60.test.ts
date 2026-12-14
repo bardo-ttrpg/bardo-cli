@@ -717,7 +717,7 @@ describe("entities", () => {
     const e = await fail((await open()).entities);
     expect(e.code).toBe("TOO_MANY_ENTITIES");
     expect(e.hint).toBe(
-      "Remove or merge files in characters/, npcs/, places/ and things/ by hand, then run bardo check.",
+      "Remove or merge files in characters/, npcs/, places/, things/, factions/ by hand, then run bardo check.",
     );
     expect(e.message).toMatch(
       /^The entity folders hold [\d,]+ Markdown files; Bardo reads at most [\d,]+\.$/,
@@ -4113,7 +4113,7 @@ describe("second pass: what an event's sights are decided from", () => {
 
   it("sees an undo as the event it undid, which is in the events it is decided among", async () => {
     expect((await bardoIn(dir, "record", "A beat.")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(lastEvent().command).toBe("undo");
     expect(lastEvent().sights.by[":party"]).toEqual({
       command: "undo",

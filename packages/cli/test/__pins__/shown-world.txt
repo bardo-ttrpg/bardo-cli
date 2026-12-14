@@ -19,9 +19,10 @@ $ bardo world seed --seed c0ffee00 --regions 2 --join lantern-inn --routines
 exit 0
 World seeded: 2 region(s), 21 new place(s), 1 road(s) to your places, 2 routine(s); 30 file(s) written. bardo world --gm lists it (never show that to the player).
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 2 (world: World seeded: 2 region(s), 21 new place(s), 1 join(s), 2 routine(s)). Restored: bardo.json, Hollis, a hooded pilgrim, Biziwick, Bourdriwick, Drindvouholt, Droudrirmidale, Drourvouwick, Irndraistead, Ithzithdrihave, Krarndouhaven, Krarndourndaih, The Lantern Inn, Milmouholt, Mindtouwick, Moulzoutoudale, Ourndraihaven, Tairndahaven, Taithdrouthdro, Tithkrastead, Toundmidrouhol, Zindmouholt, Zournistead, Zouthkrahaven, Zoutirzouwick, rules/world/atlas.md, rules/world/geography.md, rules/world/history.md, rules/world/markets.md, rules/world/pack.json.
 
 $ bardo world seed --seed c0ffee00 --regions 2 --join lantern-inn --routines --json
 exit 0
@@ -245,9 +246,10 @@ $ bardo world routine hollis --home lantern-inn --slot 08:00-18:00 square
 exit 0
 Routine set for Hollis: home The Lantern Inn; 08:00-18:00 square.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 5 (world: Routine for Hollis: home lantern-inn; 08:00-18:00 square). Restored: Hollis.
 
 $ bardo world routine hollis --home lantern-inn --slot 08:00-18:00 square --json
 exit 0
@@ -257,9 +259,10 @@ $ bardo world routine hooded-pilgrim --home silverbriar
 exit 0
 Routine set for a hooded pilgrim: home a nameless crossing.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 8 (world: Routine for a hooded pilgrim: home [hidden]). Restored: a hooded pilgrim.
 
 $ bardo world routine hooded-pilgrim --home silverbriar --json
 exit 0
@@ -273,9 +276,10 @@ $ bardo world routine hollis --resume
 exit 0
 Hollis keeps to their routine again.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 12 (world: Hollis keeps to their routine again). Restored: Hollis.
 
 $ bardo world routine hollis --resume --json
 exit 0
@@ -285,9 +289,10 @@ $ bardo world pack use neutral
 exit 0
 The world pack is now neutral (rules/world/pack.json); it keeps grain, ore, timber, wool, which the seeded world already uses (its files keep their words). Adapt its words to the campaign's genre before seeding more.
 
-$ bardo undo
+$ bardo undo --gm
 exit 0
-Undid the latest event.
+GM VIEW (spoilers)
+Undid event 15 (world: World pack: neutral (keeps grain, ore, timber, wool)). Restored: rules/world/pack.json.
 
 $ bardo world pack use neutral --json
 exit 0

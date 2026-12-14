@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { RUN_WORDS, recapChecker } from "../src/commands/recap.ts";
 import { STOP } from "../src/safety/recapLeak.ts";
 
-// GM notes in ordinary GM style (review m10-fixes P2-1), and the shipped example's
+// GM notes in ordinary GM style, and the shipped example's
 const NOTES = [
   "Mira is the lookout for a band of smugglers. Every evening she carefully signals their boats with a green lantern from the mill loft. She is suspicious of strangers and dangerous when cornered. Yesterday afternoon she quarrelled with Hollis about the money she owes him; eventually she promised to pay after the next delivery.",
   "Bram saw everything that night, but he is frightened and will only talk for a warm meal.",
@@ -134,7 +134,7 @@ describe("recapChecker", () => {
   });
 });
 
-describe("recapChecker: unmet names, and GM lines that count only through a run (review m10-fixes-2 P3-3, m10-fixes-3 P2-1)", () => {
+describe("recapChecker: unmet names, and GM lines that count only through a run", () => {
   const LINES = [
     "The smugglers will melt the bell metal at the coast on the new moon.",
     "A green lantern hidden under the loft floorboards.",

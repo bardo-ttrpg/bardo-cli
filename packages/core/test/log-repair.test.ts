@@ -66,7 +66,7 @@ describe("logRepair", () => {
   });
 });
 
-// Review m2 r2 R5: a roll line may record whether a secret stat fed into it (additive).
+// a roll line may record whether a secret stat fed into it (additive).
 describe("the dice log's secretStat field", () => {
   const roll = (extra: Record<string, unknown>) =>
     JSON.stringify({

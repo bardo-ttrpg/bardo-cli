@@ -141,7 +141,7 @@ describe("condition", () => {
         ?.conditions,
     ).toEqual([]);
   });
-  // review m9-fixes-2 P2-1, P2-2: the same event and the same file, whatever the truth was
+  // the same event and the same file, whatever the truth was
   it("adding one it has, or removing one it lacks, is still an event that writes the file", () => {
     for (const [op, name] of [
       ["add", "tired"],

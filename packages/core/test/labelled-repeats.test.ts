@@ -1,5 +1,5 @@
 // A label marks a separate roll in every view, but it never hides a repeat from the GM:
-// labelledRepeatsOf lists the pairs alike in all but their labels (review m10-fixes-9 P3-3).
+// labelledRepeatsOf lists the pairs alike in all but their labels.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {

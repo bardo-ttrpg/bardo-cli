@@ -10,6 +10,7 @@ import {
   isValidId,
 } from "../campaign/path.ts";
 import {
+  directFileIn,
   ENTITY_FOLDERS,
   EntityFileError,
   type EntityKind,
@@ -43,17 +44,18 @@ import { isModuleOn, unknownModules } from "../modules/enabled.ts";
 import { NEWLY_RESERVED } from "../modules/modules.ts";
 import { type Plan, plan } from "../plan.ts";
 import { seenRerolls } from "../playerView/rerolls.ts";
-import { ACTIVITY_ISSUE_TEXT, parseActivity } from "../rules/activity.ts";
+import { parseActivity } from "../rules/activity.ts";
 import {
-  GROWTH_ISSUE_TEXT,
+  isDraftRule,
   parseAdvancement,
   parseCreation,
   ruleKindOf,
 } from "../rules/growth.ts";
 import { parseRuleFile, ruleApproval } from "../rules/rule.ts";
-import { parseSupplies, SUPPLIES_ISSUE_TEXT } from "../rules/supplies.ts";
+import { parseSupplies } from "../rules/supplies.ts";
 import { gmOnlyLines } from "../secrets.ts";
 import type { SeenEvent } from "../sight/sight.ts";
+import type { ProgressClock } from "../story/clocks.ts";
 import { parseQuests, QUESTS_PATH } from "../story/quests.ts";
 import { parsePlaySession, playSessionPath } from "../story/sessions.ts";
 import { parseSessionZero, SESSION_ZERO_PATH } from "../story/sessionZero.ts";
@@ -112,6 +114,8 @@ import {
   twistTooManyRolls,
 } from "./oracle.ts";
 import { recordedApprovals } from "./rules.ts";
+import { calendarProblem, growthProblem } from "./rulesPut.ts";
+import { secretCollisions } from "./secretCollides.ts";
 import { crossIssueText } from "./table.ts";
 
 const NEWLY_RESERVED_SET: ReadonlySet<string> = new Set(NEWLY_RESERVED);
@@ -145,6 +149,14 @@ export interface CheckInput {
    * reads (playerView/rerolls.ts seenRerolls), `read` naming and redacting what the log holds as
    * the party's view does. Without it, a player's report flags none.
    */
+  /**
+   * A player's report: the ids of the entities the party knows. A file may name any other id (a
+   * place, a container, a holder): the party cannot tell whether it is absent, unread or hidden,
+   * so such a reference is never an error there, and no hidden header decides anything.
+   */
+  readonly partyKnown?: ReadonlySet<string>;
+  /** The campaign's progress clocks (state.json), for the GM's report. */
+  readonly clocks?: readonly ProgressClock[];
   readonly seen?: {
     readonly log: readonly SeenEvent[];
     readonly read: (text: string) => string;
@@ -182,13 +194,7 @@ export const TRACKED_FOLDERS = [
 
 /** Files whose content is game state, so a change Bardo did not make is a hand edit. */
 export const isTrackedPath = (path: string) =>
-  path === "bardo.json" ||
-  /^(characters|npcs|places|things|knowledge|sessions)\/[^/]+\.md$/.test(
-    path,
-  ) ||
-  /^rules\/(?:world\/)?[^/]+\.md$/.test(path) ||
-  /^tables\/[^/]+\.md$/.test(path) ||
-  /^story\/(?:threads\/|clues\/|sessions\/)?[^/]+\.md$/.test(path);
+  path === "bardo.json" || directFileIn(path, TRACKED_FOLDERS);
 
 const at = (text: string, re: RegExp) => {
   const i = text
@@ -212,6 +218,17 @@ function proseLine(
   const i = bodyLines.findIndex((l, n) => !gm[n] && matches(l));
   return i < 0 ? 0 : offset + i + 1;
 }
+
+const partyQuests = (files: CheckInput["files"]) => {
+  const q = parseQuests(files.find((f) => f.path === QUESTS_PATH)?.text ?? "");
+  return q.ok ? q.quests : [];
+};
+const partyThreads = (files: CheckInput["files"]) =>
+  files.flatMap((f) => {
+    if (!/^story\/threads\/[^/]+\.md$/.test(f.path)) return [];
+    const t = parseThread(f.text);
+    return t.ok ? [t.value] : [];
+  });
 
 /** Whether `path` is one of check's refused paths (CheckInput.refused), or lies in a refused folder. */
 export const isRefusedPath = (refused: readonly string[], path: string) =>
@@ -421,10 +438,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
   const refusedEntities = unreadOf(refused, input.events.lines);
   for (const [id, kind] of refusedEntities.ids) unread.set(id, kind);
   const unreadAll: Unread = { ids: unread, folders: refusedEntities.folders };
+  /** An id a player's report does not know: nothing about it is read from the files. */
+  const aside = (id: string) =>
+    input.partyKnown !== undefined && !input.partyKnown.has(id);
   /** Whether an id no file names may be an entity of one of `kinds` check could not read. */
   const mayBe = (id: string, ...kinds: EntityKind[]) =>
     kindOf(id) === undefined &&
-    mayBeUnread(unreadAll, id, kinds.length ? kinds : undefined);
+    (aside(id) || mayBeUnread(unreadAll, id, kinds.length ? kinds : undefined));
   if (entities.size > MAX_ENTITIES)
     err(
       "TOO_MANY_ENTITIES",
@@ -432,7 +452,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
     );
   // an id whose file does not parse is of its folder's kind: what names it is no error of its own
   const kindOf = (id: string): EntityKind | undefined =>
-    entities.get(id)?.header.kind ?? unread.get(id);
+    aside(id) ? undefined : (entities.get(id)?.header.kind ?? unread.get(id));
+  /** The entity `id` for what lies on a chain of containers: none the party does not know. */
+  const holderOf = (id: string) => (aside(id) ? undefined : entities.get(id));
   // what tells a hidden name is also an ordinary word: the words of the campaign's text and log
   const clashOf = nameClashes(
     [...entities.values()].map((e) => e.header),
@@ -447,7 +469,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       ...input.events.lines.map((l) => l.summary),
     ],
   );
-  let clashes = false;
+  const secretTokens: { e: Entity; key: string; token: string }[] = [];
   for (const e of entities.values()) {
     const h = e.header;
     if (h.at !== null) {
@@ -482,9 +504,9 @@ export function checkCampaign(input: CheckInput): CheckReport {
       const seen = new Set([h.id]);
       let depth = 0;
       for (
-        let up = h.at === null ? undefined : entities.get(h.at);
+        let up = h.at === null ? undefined : holderOf(h.at);
         up?.header.kind === "thing";
-        up = up.header.at === null ? undefined : entities.get(up.header.at)
+        up = up.header.at === null ? undefined : holderOf(up.header.at)
       ) {
         if (seen.has(up.header.id)) {
           err(
@@ -524,7 +546,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     let nowUnhideable = false;
     let inProse = 0;
     let shownInProse = 0;
-    for (const value of Object.values(h.secret)) {
+    for (const [key, value] of Object.entries(h.secret)) {
       const fit = secretFit(value);
       if (fit === "short") tooShort = true;
       if (fit === "unsearchable") {
@@ -534,6 +556,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       }
       const token = secretToken(value);
       if (token === null) continue;
+      if (input.gm) secretTokens.push({ e, key, token });
       const n = proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token));
       if (n && (inProse === 0 || n < inProse)) inProse = n;
       // a line where it is joined to text without spaces: views show it there
@@ -598,7 +621,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
     // a party view never names the file: two disguises that share a name are one secret
     const clash = clashOf(h);
     if (clash && input.gm) warn(clash, NAME_CLASH_TEXT[clash], e.path);
-    else if (clash) clashes = true;
     if (idRevealsName(h))
       warn(
         "ID_REVEALS_NAME",
@@ -618,11 +640,6 @@ export function checkCampaign(input: CheckInput): CheckReport {
         );
     }
   }
-  if (clashes)
-    warn(
-      "HIDDEN_NAME",
-      "A name an entity hides behind its shown_as is also an ordinary word of the campaign, another entity's name, or a name another entity hides behind too: player views may not tell them apart. bardo check --gm names the files.",
-    );
   if (config)
     for (const id of config.party) {
       const k = kindOf(id);
@@ -676,6 +693,27 @@ export function checkCampaign(input: CheckInput): CheckReport {
         `knowledge/${c.holder}.md`,
       );
 
+  if (config && secretTokens.length > 0) {
+    const collides = secretCollisions({
+      config,
+      entities,
+      claims: allClaims,
+      events: input.events.lines,
+      dice: input.dice.lines,
+      quests: partyQuests(files),
+      threads: partyThreads(files),
+      clocks: input.clocks ?? [],
+    });
+    for (const { e, key, token } of secretTokens) {
+      const hit = collides(e, token);
+      if (hit)
+        warn(
+          "SECRET_COLLIDES",
+          `Its secret: ${key} is "${token}", which player views hide wherever it appears, so they show [hidden] where they now show ${hit}. Make the value more specific ("the cellar key", not "key").`,
+          e.path,
+        );
+    }
+  }
   const recorded = recordedApprovals(input.events.lines);
   const ruleIds = new Set<string>();
   const growthFiles = { advancement: 0, supplies: 0 };
@@ -697,16 +735,19 @@ export function checkCampaign(input: CheckInput): CheckReport {
             : kind === "activity"
               ? parseActivity(f.text)
               : parseSupplies(f.text);
-      if (!g.ok)
-        err(
-          "BAD_RULE",
-          `The ${kind} rule does not read: ${GROWTH_ISSUE_TEXT[g.issue] ?? SUPPLIES_ISSUE_TEXT[g.issue] ?? ACTIVITY_ISSUE_TEXT[g.issue] ?? g.issue} [${g.issue}]${g.line ? ` (line ${g.line})` : ""}.`,
-          f.path,
-        );
+      if (!g.ok) err("BAD_RULE", `${growthProblem(kind, g)}.`, f.path);
       else if (g.rule.id !== m[1])
         warn(
           "ID_MISMATCH",
           `The file name does not match its id${at(f.text, /^id:/)}.`,
+          f.path,
+        );
+      if (g.ok && isDraftRule(f.text))
+        warn(
+          "RULE_PENDING",
+          g.rule.id === m[1]
+            ? `The ${kind} rule waits for the player's approval, so nothing uses it yet. Show it to the player, then run bardo rules approve ${g.rule.id} after a yes.`
+            : `The ${kind} rule waits for the player's approval, but its id: line does not match its file name, so it cannot be approved: make them match first.`,
           f.path,
         );
       // the stock the supplies are counters of: a thing or a character there is
@@ -907,7 +948,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       );
   }
   // the table's limits and players: a file Bardo cannot read is an error, so check --accept never
-  // adopts one (review m12 P2-1)
+  // adopts one
   const bardos = bardoWritten(input.events.lines);
   for (const f of files) {
     const t = tableFileIssue(f.path, f.text, bardos.has(f.path));
@@ -919,7 +960,14 @@ export function checkCampaign(input: CheckInput): CheckReport {
   if (parsed.calendar && !parsed.calendar.ok)
     err(
       "BAD_CALENDAR",
-      `The calendar does not read (${parsed.calendar.issues.join(", ")}); time shows as Day N, HH:MM until it is fixed.`,
+      `${calendarProblem(parsed.calendar.issues)}; time shows as Day N, HH:MM until it is fixed.`,
+      CALENDAR_PATH,
+    );
+
+  if (parsed.calendar?.ok && parsed.calendar.draft)
+    warn(
+      "RULE_PENDING",
+      "The calendar waits for the player's approval, so time shows as Day N, HH:MM. Show it to the player, then run bardo rules approve calendar after a yes.",
       CALENDAR_PATH,
     );
 
@@ -1086,13 +1134,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
   for (const n of input.events.bad)
     err(
       "BAD_LOG",
-      `Line ${n} of the event log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
+      `${input.gm === true ? `Line ${n}` : "A line"} of the event log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
       ".bardo/events.jsonl",
     );
   for (const n of input.dice.bad)
     err(
       "BAD_LOG",
-      `Line ${n} of the dice log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
+      `${input.gm === true ? `Line ${n}` : "A line"} of the dice log does not parse. If it is the torn last line of an interrupted command, bardo check --fix repairs it.`,
       ".bardo/dice.jsonl",
     );
   const seqs = input.events.lines.map((e) => e.seq);
@@ -1151,7 +1199,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     : input.seen !== undefined
       ? seenRerolls(input.seen.log, input.seen.read)
       : new Map();
-  // the GM's: two rolls a label alone parts (review m10-fixes-9 P3-3)
+  // the GM's: two rolls a label alone parts
   const labelled =
     input.gm === true
       ? labelledRepeatsOf(input.dice.lines, input.events.lines)

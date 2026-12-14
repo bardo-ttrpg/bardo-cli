@@ -114,7 +114,7 @@ describe("store #1: a forged journal or undo image writes only Bardo's own files
     ".vscode/tasks.json",
     "rules/world/x.json",
     "npcs/sub/x.md",
-    // review m5-store #2: .BARDO/ is .bardo/ on a case-insensitive file system
+    // .BARDO/ is .bardo/ on a case-insensitive file system
     ".BARDO/state.json",
     ".Bardo/lock",
   ])
@@ -174,7 +174,7 @@ describe("store #1: a forged journal or undo image writes only Bardo's own files
     });
     writeFileSync(image, JSON.stringify(blob));
     const before = snapshot(dir, false);
-    const u = await bardoIn(dir, "--json", "undo");
+    const u = await bardoIn(dir, "--json", "undo", "--gm");
     expect(u.json).toMatchObject({
       ok: false,
       error: { code: "NOTHING_TO_UNDO" },
@@ -193,7 +193,7 @@ describe("store #1: a forged journal or undo image writes only Bardo's own files
     blob.files[0].before = "SECRET-PAYLOAD not an entity file\n";
     writeFileSync(image, JSON.stringify(blob));
     const before = snapshot(dir, false);
-    const u = await bardoIn(dir, "--json", "undo");
+    const u = await bardoIn(dir, "--json", "undo", "--gm");
     expect(u.json).toMatchObject({
       ok: false,
       error: { code: "NOTHING_TO_UNDO" },
@@ -206,7 +206,7 @@ describe("store #1: a forged journal or undo image writes only Bardo's own files
     const dir = campaign();
     const wren = readFileSync(join(dir, "characters/wren.md"), "utf8");
     await bardoIn(dir, "--json", "counter", "wren", "hp", "-1");
-    expect((await bardoIn(dir, "--json", "undo")).json).toMatchObject({
+    expect((await bardoIn(dir, "--json", "undo", "--gm")).json).toMatchObject({
       ok: true,
     });
     expect(readFileSync(join(dir, "characters/wren.md"), "utf8")).toBe(wren);
@@ -226,7 +226,7 @@ describe("format #5: a file is read only up to its cap", () => {
   const smallHeap = ["--max-old-space-size=32"];
 
   it(
-    "a 64 MB NPC file is refused under a 32 MB heap, by scene and by check",
+    "a 64 MB NPC file is refused under a 32 MB heap, by quest, by the party's scene and by check",
     async () => {
       const dir = campaign();
       huge(
@@ -235,7 +235,7 @@ describe("format #5: a file is read only up to its cap", () => {
       );
       const s = await bardoBinAsync(
         dir,
-        ["scene", "--gm", "--json"],
+        ["quest", "--gm", "--json"],
         {},
         smallHeap,
       );
@@ -246,6 +246,17 @@ describe("format #5: a file is read only up to its cap", () => {
           message: "npcs/huge.md: The file is larger than 64 KB.",
         },
       });
+      // the party's view cannot tell what the file hides, so it refuses too, naming no file
+      const p = await bardoBinAsync(dir, ["scene", "--json"], {}, smallHeap);
+      expect(p.json, p.stderr).toMatchObject({
+        ok: false,
+        error: {
+          code: "BAD_FILE",
+          message:
+            "A campaign file cannot be read. Fix it by hand, then run bardo check.",
+        },
+      });
+      expect(p.stdout + p.stderr).not.toContain("huge");
       const c = await bardoBinAsync(
         dir,
         ["check", "--gm", "--json"],
@@ -380,11 +391,15 @@ describe("store #3: reads do not follow a link out of the campaign", () => {
       '---\nbardo: npc\nid: outsider\nname: "Outsider"\nat: lantern-inn\n---\n\nOUTSIDE-PRIVATE-PROSE token=abc123\n',
     );
     symlinkSync(join(out, "outsider.md"), join(d2, "npcs/outsider.md"));
-    for (const args of [["scene"], ["scene", "--gm"], ["check"]]) {
+    for (const args of [["scene"], ["scene", "--gm"], ["check", "--gm"]]) {
       const r = await bardoIn(d2, "--json", ...args);
       expect(r.stdout, args.join(" ")).not.toContain("OUTSIDE-PRIVATE");
       expect(r.json, args.join(" ")).toMatchObject({ ok: false });
     }
+    // the party's check leaves a refused entity file out altogether
+    const party = await bardoIn(d2, "--json", "check");
+    expect(party.stdout).not.toContain("OUTSIDE-PRIVATE");
+    expect(party.json).toMatchObject({ ok: true });
   });
 
   it("refuses a linked folder that leads outside", async () => {
@@ -460,7 +475,8 @@ describe.skipIf(process.platform === "win32")(
     };
     for (const [rel, args] of [
       ["npcs/pipe.md", ["scene", "--json"]],
-      ["npcs/pipe.md", ["check", "--json"]],
+      ["npcs/pipe.md", ["quest", "--gm", "--json"]],
+      ["npcs/pipe.md", ["check", "--gm", "--json"]],
       ["rules/pipe.md", ["rules", "--json"]],
       [".bardo/events.jsonl", ["record", "x", "--json"]],
       [".bardo/state.json", ["roll", "d6", "--reason", "x", "--json"]],
@@ -473,7 +489,7 @@ describe.skipIf(process.platform === "win32")(
           expect(spawnBounded("mkfifo", [join(dir, rel)]).status).toBe(0);
           const r = timed(dir, [...args]);
           expect(r.signal).toBeNull();
-          // check reports it among its errors (#75)
+          // check reports it among its errors (#75): the party's view too, as it is Bardo's own file
           expect(r.json).toMatchObject(
             args[0] === "check"
               ? {
@@ -587,12 +603,16 @@ describe("store #9: an id the path gate refuses is refused where it is read, not
         join(dir, "npcs/evil.md"),
         `---\nbardo: npc\nid: ${id}\nname: "Evil"\nat: lantern-inn\n---\n\nAn evil thing.\n`,
       );
-      const r = await bardoIn(dir, "--json", "record", "Something happened");
-      expect(r.json).toMatchObject({
+      // its id line does not read as an id, so the party's command refuses it, never INTERNAL
+      const r = await bardoIn(dir, "--json", "scene");
+      expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
+      expect(r.stdout + r.stderr).not.toContain("evil");
+      const q = await bardoIn(dir, "--json", "quest", "--gm");
+      expect(q.json).toMatchObject({
         ok: false,
         error: { code: "BAD_FILE" },
       });
-      const gm = await bardoIn(dir, "--json", "scene", "--gm");
+      const gm = await bardoIn(dir, "--json", "quest", "--gm");
       expect(gm.json).toMatchObject({
         ok: false,
         error: {
@@ -818,7 +838,7 @@ describe("format #7: the entity cap (10,000 since M15) holds at load", () => {
   );
 });
 
-describe("fix round P1-1: replay, undo and commit write only the exact files Bardo writes", () => {
+describe("replay, undo and commit write only the exact files Bardo writes", () => {
   /** A real journal with `path` added to its writes and to its event's files, as forge2.mjs does. */
   const forged = (path: string, content: string) => {
     const base = baseJournal();
@@ -882,7 +902,7 @@ describe("fix round P1-1: replay, undo and commit write only the exact files Bar
       });
       writeFileSync(image, JSON.stringify(blob));
       const before = snapshot(dir, false);
-      const u = await bardoIn(dir, "--json", "undo");
+      const u = await bardoIn(dir, "--json", "undo", "--gm");
       expect(u.json).toMatchObject({
         ok: false,
         error: { code: "NOTHING_TO_UNDO" },
@@ -913,7 +933,7 @@ describe("fix round P1-1: replay, undo and commit write only the exact files Bar
   });
 });
 
-describe("fix round P2-3: a .bardo file that is a link inside the campaign is refused before any write", () => {
+describe("a .bardo file that is a link inside the campaign is refused before any write", () => {
   const cases = [
     [".bardo/events.jsonl", "real.jsonl", ["record", "hello"]],
     [".bardo/dice.jsonl", "real.jsonl", ["roll", "2d6", "--reason", "x"]],
@@ -945,7 +965,7 @@ describe("fix round P2-3: a .bardo file that is a link inside the campaign is re
 });
 
 describe.skipIf(process.platform !== "linux")(
-  "fix round P2-4: a folder swapped back and forth under the writer never gets a file outside",
+  "a folder swapped back and forth under the writer never gets a file outside",
   () => {
     // A second process flips sessions between a folder inside the campaign and one outside, as
     // the reviewer's race.mjs did, while this one writes the session log over and over.
@@ -997,7 +1017,7 @@ describe.skipIf(process.platform !== "linux")(
   },
 );
 
-describe("fix round P2-5: the event and dice logs have a hard ceiling", () => {
+describe("the event and dice logs have a hard ceiling", () => {
   for (const [log, args] of [
     [".bardo/events.jsonl", ["scene"]],
     [".bardo/events.jsonl", ["record", "x"]],
@@ -1026,7 +1046,7 @@ describe("fix round P2-5: the event and dice logs have a hard ceiling", () => {
     );
 });
 
-describe("fix round P3-2: a folder linked out of the campaign is not listed", () => {
+describe("a folder linked out of the campaign is not listed", () => {
   it("check, scene and record refuse the folder and print no outside file name", async () => {
     const out = outside();
     writeFileSync(join(out, "PRIVATE-FILENAME.md"), "x\n");
@@ -1042,11 +1062,12 @@ describe("fix round P3-2: a folder linked out of the campaign is not listed", ()
       });
     }
     // check reports it as an error instead (final round N-P3-3)
-    for (const args of [["check"], ["check", "--gm"]]) {
-      const r = await bardoIn(dir, "--json", ...args);
-      expect(r.stdout, args.join(" ")).not.toContain("PRIVATE-FILENAME");
-      expect(r.code, args.join(" ")).toBe(2);
-    }
+    const party = await bardoIn(dir, "--json", "check");
+    expect(party.stdout).not.toContain("PRIVATE-FILENAME");
+    expect(party.code).toBe(0);
+    const gmRun = await bardoIn(dir, "--json", "check", "--gm");
+    expect(gmRun.stdout).not.toContain("PRIVATE-FILENAME");
+    expect(gmRun.code).toBe(2);
     const gm = await bardoIn(dir, "--json", "check", "--gm");
     expect(gm.stdout).toContain(
       "things/ leads outside the campaign through a symbolic link",
@@ -1054,7 +1075,7 @@ describe("fix round P3-2: a folder linked out of the campaign is not listed", ()
   });
 });
 
-describe("fix round P3-3: files without a header count toward the entity cap", () => {
+describe("files without a header count toward the entity cap", () => {
   it(
     "header-less files in npcs/ over the cap refuse with TOO_MANY_ENTITIES before any is read",
     async () => {
@@ -1087,7 +1108,7 @@ describe("fix round P3-3: files without a header count toward the entity cap", (
   );
 });
 
-describe("fix round P3-5: a file where a folder should be is named as such, before anything is written", () => {
+describe("a file where a folder should be is named as such, before anything is written", () => {
   for (const folder of ["knowledge", ".bardo/undo"])
     it(`a regular file at ${folder}: a commit is BAD_FILE, says so, and writes nothing`, async () => {
       const dir = campaign();
@@ -1149,7 +1170,7 @@ describe("final round N-P2-1: a hand-named entity file is BAD_INPUT, not INTERNA
   ])
     it(`${args.slice(0, 2).join(" ")} on npcs/Hollis.md is the old BAD_INPUT and writes nothing`, async () => {
       const dir = renamed();
-      const c = await bardoIn(dir, "--json", "check");
+      const c = await bardoIn(dir, "--json", "check", "--gm");
       expect(JSON.stringify(c.json)).toContain("ID_MISMATCH");
       const before = snapshot(dir, false);
       const r = await bardoIn(dir, "--json", ...args);
@@ -1217,13 +1238,13 @@ describe("final round N-P3-3: party check reports what makes changing commands r
     const dir = campaign();
     rmSync(join(dir, "things"), { recursive: true });
     symlinkSync(out, join(dir, "things"));
-    const c = await bardoIn(dir, "--json", "check");
+    const c = await bardoIn(dir, "--json", "check", "--gm");
     expect(c.code).toBe(2);
     expect(report(c)).toContain(
       "things/ leads outside the campaign through a symbolic link.",
     );
     expect(report(c)).not.toContain("PRIVATE-FILENAME");
-    const text = await bardoIn(dir, "check");
+    const text = await bardoIn(dir, "check", "--gm");
     expect(text.stdout).toContain("error BAD_FILE");
     expect(text.stdout).not.toContain("PRIVATE-FILENAME");
   });

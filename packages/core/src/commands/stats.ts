@@ -1,3 +1,4 @@
+import { own } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import type { Entity } from "../world.ts";
 
@@ -14,7 +15,8 @@ export function statsOf(
   if (!roller) return refuse("STAT_NEEDS_WHO");
   for (const name of names) {
     const key = name.toLowerCase();
-    const value = roller.header.facts[key] ?? roller.header.counters[key];
+    const value =
+      own(roller.header.facts, key) ?? own(roller.header.counters, key);
     if (value === undefined)
       return refuse(
         "UNKNOWN_STAT",
@@ -39,7 +41,7 @@ export function statsOf(
 
 /**
  * Whether a roll adds one of the roller's secret stats (a fact or counter that is also under
- * secret:): its total gives the value away, so summaries leave the total out (review m2 F5).
+ * secret:): its total gives the value away, so summaries leave the total out.
  */
 export const addsSecretStat = (
   names: readonly string[],

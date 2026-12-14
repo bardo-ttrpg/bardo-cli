@@ -1,7 +1,6 @@
 import { randomInt } from "node:crypto";
 import {
   believedCounter,
-  CALENDAR_PATH,
   type Claim,
   clockLine,
   clockView,
@@ -23,7 +22,6 @@ import {
   type RollDraft,
   type RollLine,
   type RuleLookup,
-  readCalendar,
   readLine,
   rerollOf,
   rulePath,
@@ -42,10 +40,12 @@ import {
 import { Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 import { emission, type Outcome, type Printed, protect } from "../boundary.ts";
+import { calendarOf } from "../calendar.ts";
 import { BardoError, bardoError, errorText, fromRefusal } from "../errors.ts";
 import { readBounded } from "../files.ts";
-import { viewLens } from "../lens.ts";
+import { checkPartyLens, viewLens } from "../lens.ts";
 import { emitFailure, emitSuccess, erased, type Success } from "../output.ts";
+import { hiddenUnread } from "../partyContext.ts";
 import { readSeams } from "../seams.ts";
 import {
   locateCampaign,
@@ -113,6 +113,14 @@ const openCampaign = Effect.gen(function* () {
     process.cwd(),
   );
   const store = yield* openStore(dir, storeOptions());
+  const past = emission.pastUnreadable;
+  if (past !== "none")
+    store.pastUnreadableBy(
+      past === "all"
+        ? Effect.succeed((): boolean => true)
+        : hiddenUnread(store),
+      past === "hidden",
+    );
   emission.opened(store);
   return store;
 });
@@ -130,7 +138,11 @@ const asError = (d: unknown) =>
 
 export const run = <R>(
   body: Effect.Effect<Success, BardoError, R>,
-  opts: { readonly gm?: boolean; readonly tolerant?: boolean } = {},
+  opts: {
+    readonly gm?: boolean;
+    readonly tolerant?: boolean;
+    readonly pastBroken?: boolean;
+  } = {},
 ) =>
   Effect.gen(function* () {
     const root = yield* bardo;
@@ -189,14 +201,19 @@ export const lookupRule = (store: Store, id: string) =>
       : ({ text, parse: parseRuleFile(text) } satisfies RuleLookup);
   });
 
-/** The campaign's calendar: its file when the calendar module is on, else Day N, HH:MM. */
-export const calendarOf = (store: Store) =>
+/** The GM's line naming each entity file the view read past because it cannot be read; none for a party view. */
+export const unreadableWarnings = (store: Store, gm: boolean) =>
   Effect.gen(function* () {
-    const config = yield* store.config;
-    return readCalendar(
-      isModuleOn(config, "calendar") ? yield* store.read(CALENDAR_PATH) : null,
-    );
+    if (!gm) return [];
+    const { skipped } = yield* store.entities;
+    return skipped.map(({ path }) => ({
+      code: "BAD_FILE",
+      message: `${path} cannot be read and is left out of this view. Fix it by hand, then run bardo check --gm.`,
+      path,
+    }));
   });
+
+export { calendarOf };
 
 /** Refuses (MODULE_OFF) a command of a module that is off in this campaign. */
 export const requireModule = (store: Store, id: string) =>
@@ -393,7 +410,7 @@ export const namedIn = (
 
 /**
  * The warnings an unseen reply keeps: advice that reads the same whatever the truth holds
- * (learn --believes's tip, review m10-fixes P2-2). Any other warning of what the command did would
+ * (learn --believes's tip). Any other warning of what the command did would
  * tell the party of it.
  */
 const ADVICE = new Set(["BELIEF_TIP"]);
@@ -438,14 +455,19 @@ export const partyReply = (
     };
   });
 
+const tolerantParty = (store: Store, tolerant: boolean) =>
+  tolerant
+    ? checkPartyLens(store)
+    : viewLens(store, { kind: "party" }, "optional");
+
 /**
  * The party's sight log and how its view reads what it holds (readLine): what a player view of
  * the whole log reads (check's re-rolls). An empty log without a party lens or a log.
  */
-export const partySeen = (store: Store) =>
+export const partySeen = (store: Store, tolerant = false) =>
   Effect.gen(function* () {
-    const party = yield* viewLens(store, { kind: "party" }, "optional");
-    const log = yield* partySightLog(store);
+    const party = yield* tolerantParty(store, tolerant);
+    const log = yield* partySightLog(store, tolerant);
     return {
       log,
       read: (t: string) => (party === null ? t : readLine(t, party.lens)),
@@ -469,15 +491,15 @@ export const sightLogFor = (
   });
 
 /** The party's sight log (sightLogOf); empty without a party lens or a log. */
-export const partySightLog = (store: Store) =>
+export const partySightLog = (store: Store, tolerant = false) =>
   Effect.gen(function* () {
-    const party = yield* viewLens(store, { kind: "party" }, "optional");
+    const party = yield* tolerantParty(store, tolerant);
     const logs = yield* Effect.result(store.logs);
     if (party === null || logs._tag === "Failure") return [];
     return sightLogOf(party.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
   });
 
@@ -499,7 +521,7 @@ const partyRerollOf = (
     const log = sightLogOf(party.lens, {
       events: logs.success.events.lines,
       dice: logs.success.dice.lines,
-      claims: party.claims as readonly Claim[],
+      claims: party.claims,
     });
     const of = seenRerollOf(log, id, (t) => readLine(t, party.lens));
     if (of === null) return null;

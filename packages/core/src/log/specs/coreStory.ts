@@ -17,7 +17,7 @@ export const questSpecs = actions<QuestData>(
     gate: "build",
     writes: ["quests"],
     parse: (d) => ({ kind: d.kind, owner: d.owner, gm: d.gm }),
-    // a --gm clue is the GM's, whatever quest it is on (review m10-fixes-5 P1-1)
+    // a --gm clue is the GM's, whatever quest it is on
     player: ({ e, data, seen }) =>
       data.gm !== true &&
       (data.kind === "main" ||

@@ -366,7 +366,7 @@ describe("scene --in", () => {
       ).data.speechIn;
     expect((await speech("--gm")).followedBy).toEqual(["Hollis"]);
     expect((await speech()).followedBy).toEqual([]);
-    // the party has seen no languages fact of Hollis: unknown, not "not by" (review m17 P3-3)
+    // the party has seen no languages fact of Hollis: unknown, not "not by"
     expect((await speech()).lostTo).not.toContain("Hollis");
     expect(
       (
@@ -412,7 +412,7 @@ const PARTY_VIEWS = [
   ["brief"],
 ];
 
-describe("who follows a tongue is the GM's secret where the GM keeps it (review m17 P1-1, P1-2, P2-1, P2-2)", () => {
+describe("who follows a tongue is the GM's secret where the GM keeps it", () => {
   it("twins differing only in an NPC's --gm languages read alike: a telling repeated, and undone", async () => {
     const [a, b] = await twins(
       [
@@ -435,16 +435,18 @@ describe("who follows a tongue is the GM's secret where the GM keeps it (review 
         "hill",
         "--json",
       ],
-      ["undo", "--json"],
-      ["undo", "--json"],
+      ["undo", "--gm", "--json"],
+      ["undo", "--gm", "--json"],
       ["record", "The vault opens at midnight", "--in", "hill", "--json"],
-      ["undo", "--json"],
+      ["undo", "--gm", "--json"],
     ];
     for (const step of steps) {
       const [ra, rb] = [await bardoIn(a, ...step), await bardoIn(b, ...step)];
-      expect(norm(rb.stdout + rb.stderr), step.join(" ")).toBe(
-        norm(ra.stdout + ra.stderr),
-      );
+      // undo is the GM's: its reply is no party view, so only what it leaves behind is compared
+      if (step[0] !== "undo")
+        expect(norm(rb.stdout + rb.stderr), step.join(" ")).toBe(
+          norm(ra.stdout + ra.stderr),
+        );
       for (const v of PARTY_VIEWS)
         expect(
           norm((await bardoIn(b, ...v)).stdout),
@@ -513,7 +515,7 @@ describe("who follows a tongue is the GM's secret where the GM keeps it (review 
   });
 });
 
-describe("the recap leak check and speech (review m17 P2-3)", () => {
+describe("the recap leak check and speech", () => {
   it("refuses a recap that copies words the party did not follow, and keeps one that copies words it did", async () => {
     const dir = await speaking();
     expect((await bardoIn(dir, "session", "start")).code).toBe(0);
@@ -552,7 +554,7 @@ describe("the recap leak check and speech (review m17 P2-3)", () => {
   });
 });
 
-describe("the lexicon's seed and the languages facts (review m17 P3-1, P3-2)", () => {
+describe("the lexicon's seed and the languages facts", () => {
   it("keeps its words when the world is seeded after the module came on", async () => {
     const dir = await speaking();
     const words = async () =>
@@ -573,7 +575,7 @@ describe("the lexicon's seed and the languages facts (review m17 P3-1, P3-2)", (
   });
 });
 
-describe("what a party character follows is never the GM's secret (review m17 round 2, P1-1, P1-2, P3-1)", () => {
+describe("what a party character follows is never the GM's secret", () => {
   it("refuses a --gm or secret change of any fact that decides it, with the module on or off", async () => {
     for (const dir of [await speaking(), example()]) {
       for (const args of [
@@ -648,8 +650,8 @@ describe("what a party character follows is never the GM's secret (review m17 ro
       (await bardoIn(dir, "world", "seed", "--seed", "abcdef0123456789")).code,
     ).toBe(0);
     expect(await words()).toEqual(first);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(
       JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).languages,
     ).toBeUndefined();

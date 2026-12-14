@@ -1,4 +1,4 @@
-// Redaction invariants of views/lens.ts and text.ts that used to live in comments (m5 no-comments).
+// Redaction invariants of views/lens.ts and text.ts that used to live in comments.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";

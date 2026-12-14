@@ -105,7 +105,7 @@ const replyRoll = (r: Ran) => {
   return d.oracleRoll ?? d.tablePicks?.[0]?.pickRoll ?? d.id;
 };
 
-describe("P1-1: a GM roll and a party roll of the same thing", () => {
+describe("a GM roll and a party roll of the same thing", () => {
   for (const [kind, args] of Object.entries(KINDS)) {
     it(`${kind}: GM first, then the party — the GM views flag it, the party sees a first roll`, async () => {
       const dir = await fresh();
@@ -188,7 +188,7 @@ const diceText = (dir: string) => {
   return existsSync(p) ? readFileSync(p, "utf8") : "";
 };
 
-describe("P2-1: a table roll is refused or allowed before any die", () => {
+describe("a table roll is refused or allowed before any die", () => {
   const add = async (dir: string, id: string, entries: string[]) =>
     bardoIn(
       dir,
@@ -299,7 +299,7 @@ describe("P2-1: a table roll is refused or allowed before any die", () => {
   });
 });
 
-describe("P3-1: a question asked again differing only in case, spacing or final punctuation", () => {
+describe("a question asked again differing only in case, spacing or final punctuation", () => {
   it("is flagged by the oracle, history and check", async () => {
     const dir = await fresh();
     const ask = (q: string) =>
@@ -314,7 +314,7 @@ describe("P3-1: a question asked again differing only in case, spacing or final 
   });
 });
 
-describe("P3-2: party views do not show that GM activity happened", () => {
+describe("party views do not show that GM activity happened", () => {
   it("party check counts only the rolls the party can see; check --gm counts them all", async () => {
     const dir = await fresh();
     for (let i = 0; i < 2; i++)
@@ -334,7 +334,7 @@ describe("P3-2: party views do not show that GM activity happened", () => {
     expect(
       (await bardoIn(dir, "roll", "d6", "--gm", "--reason", "x")).code,
     ).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     type Counts = {
       counts: { rolls: number; rerolls: number; voided: number };
     };
@@ -362,7 +362,7 @@ describe("P3-2: party views do not show that GM activity happened", () => {
       await bardoIn(dir, "history", "--gm", "--json"),
     ).events;
     expect(events.at(-1)?.command).toBe("module");
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     for (const id of inspiration) expect(has(dir, id), id).toBe(false);
   });
   it("keeps a campaign's own inspiration table when the oracle is switched on", async () => {
@@ -448,27 +448,9 @@ describe("P3-2: party views do not show that GM activity happened", () => {
       ).code,
     ).toBe(0);
   });
-  it("a party undo of a GM event names no file and no roll", async () => {
-    const dir = await fresh();
-    for (const args of [
-      ["oracle", "Is the door locked?", "--odds", "even", "--gm"],
-      ["table", "roll", "loot", "--gm", "--count", "3", "--reason", "chest"],
-      ["roll", "4d6", "--gm", "--reason", "ambush"],
-      ["record", "zqthe mayor hides the key", "--gm"],
-    ]) {
-      expect((await bardoIn(dir, ...args)).code).toBe(0);
-      const u = await bardoIn(dir, "undo", "--json");
-      expect(u.code).toBe(0);
-      expect(u.json?.data).toMatchObject({ files: [], voided: [] });
-      const text = (
-        await bardoIn(dir, ...args).then(() => bardoIn(dir, "undo"))
-      ).stdout;
-      expect(text).toMatch(/^Undid the latest event\.\n?$/);
-    }
-  });
 });
 
-describe("P3-3: party outputs never name a GM-only table by its id", () => {
+describe("party outputs never name a GM-only table by its id", () => {
   const ID = "zqcause";
   const gmTable = async (dir: string) => {
     const r = await bardoIn(
@@ -582,7 +564,7 @@ describe("P3-3: party outputs never name a GM-only table by its id", () => {
   });
 });
 
-describe("P3-4: a guide an older Bardo wrote is stale, and check --fix or guide --write brings it up to date", () => {
+describe("a guide an older Bardo wrote is stale, and check --fix or guide --write brings it up to date", () => {
   // The example campaign's AGENTS.md as main (4b9eae1, before M8) wrote it: the same modules, no Tables section.
   const M7_GUIDE = readFileSync(
     new URL("./fixtures/agents-m7.md", import.meta.url),

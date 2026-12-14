@@ -757,7 +757,7 @@ describe("M13: the setup gate for gear, items and money", () => {
     expect(
       setupGate("counter", world, { id: "ash", name: "purse.mark", set: true }),
     ).toBeNull();
-    // review m13 P2-4: closing or opening a container builds the scene, as adding it does; the
+    // closing or opening a container builds the scene, as adding it does; the
     // value and rarity of a thing a party character carries are their starting gear. Anything
     // else of a thing, or an NPC's door, still plays.
     expect(
@@ -824,7 +824,7 @@ describe("M14: the setup gate for encounters, downtime and puzzles", () => {
   // An encounter table is written by table add and rolled by table roll (pinned above): writing
   // one builds, a roll by no one plays. Downtime is time passing in the story, so it plays.
   // Writing a puzzle is preparing the story, so it builds; bringing it before the party, giving
-  // a hint, an answer tried and a solve happen in play (review m14 P3-4).
+  // a hint, an answer tried and a solve happen in play.
   const GATES: Readonly<Record<string, string>> = {
     "downtime/*": "play",
     "puzzle/add": "build",

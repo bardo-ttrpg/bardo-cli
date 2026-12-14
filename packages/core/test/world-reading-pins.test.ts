@@ -1,5 +1,5 @@
 // How check's world section and validateWrite read the world's files today (refactor
-// m5-world-reader): pinned before they are built on one reader. Pure, no store.
+// the world reader): pinned before they are built on one reader. Pure, no store.
 import { describe, expect, it } from "vitest";
 import { validateWrite } from "../src/campaign/fileKinds.ts";
 import { checkCampaign } from "../src/commands/check.ts";

@@ -1,5 +1,10 @@
 import type { CampaignConfig } from "../campaign/config.ts";
-import { quantityOf, type Scalar } from "../entity/entityFile.ts";
+import {
+  isPerson,
+  own,
+  quantityOf,
+  type Scalar,
+} from "../entity/entityFile.ts";
 import {
   contentsOf,
   MAX_NESTING,
@@ -72,7 +77,7 @@ export interface Held {
  * Someone's conditions as the view may see them: the GM's are the file's, with the time left on
  * the truth's clock, and beside them each condition a --gm change or a told time leaves otherwise
  * in the party's scene, as that scene has it (`partySees`, from believedHeld for the party, so the
- * same told-time rule as the party's scene: review m10-fixes-5 P3-1); a player view's are those it
+ * same told-time rule as the party's scene); a player view's are those it
  * believes they have (believedHeld).
  */
 const heldOf = (
@@ -394,11 +399,7 @@ function placeScene(
       };
     }),
     present: here
-      .filter(
-        (e) =>
-          (e.header.kind === "character" || e.header.kind === "npc") &&
-          e.header.id !== viewer,
-      )
+      .filter((e) => isPerson(e) && e.header.id !== viewer)
       .map((e) => ({
         ...ref(e),
         text: strip(e.body),
@@ -525,8 +526,8 @@ export function sceneView(
     .sort(byId)
     .map((e) => carried(e));
   const believed = believedFacts(me, [id], world.facts ?? new Map(), claims);
-  // The GM view's sheet is the truth; where the character believes otherwise, it says so
-  // (review m7 P3-2). null: they do not know the fact at all.
+  // The GM view's sheet is the truth; where the character believes otherwise, it says so;
+  // null: they do not know the fact at all.
   const belief =
     lens.view === "gm"
       ? Object.fromEntries(
@@ -536,9 +537,9 @@ export function sceneView(
               ...Object.keys(believed),
             ]),
           ]
-            .filter((k) => believed[k] !== me.header.facts[k])
+            .filter((k) => own(believed, k) !== own(me.header.facts, k))
             .sort()
-            .map((k) => [k, believed[k] ?? null]),
+            .map((k) => [k, own(believed, k) ?? null]),
         )
       : {};
   return redactStrings(lens, {

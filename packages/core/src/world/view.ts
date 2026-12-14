@@ -1,7 +1,7 @@
 import { isRecord } from "../guards.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
 import { eventSpecOf } from "../log/registry.ts";
-import { stockPercent } from "../sim/stock.ts";
+import { offOf, stockPercent } from "../sim/stock.ts";
 import { simTuning } from "../sim/tuning.ts";
 import {
   type CalendarDef,
@@ -23,7 +23,7 @@ import {
 } from "./economy.ts";
 import { type Festival, festivalOn, nextFestival } from "./festivals.ts";
 import type { HistoryEvent } from "./history.ts";
-import type { WorldPack } from "./pack.ts";
+import { peopleName, type WorldPack } from "./pack.ts";
 import { eraIn, historyDate, historyText, realmReport } from "./realmView.ts";
 import {
   EVENT_WINDOWS,
@@ -118,7 +118,7 @@ export interface WeatherNow {
 
 /**
  * The weather at a place at a minute: the one reader (scene's world line, world, the GM's report
- * and forecast, route, move and travel; review m14 P2-4). What the GM set there (`bardo weather
+ * and forecast, route, move and travel). What the GM set there (`bardo weather
  * set`, the engine's `weather`) holds over the world's own; without either, none is known (fair).
  */
 export function weatherAt(
@@ -163,7 +163,7 @@ function generatedWeather(
 }
 
 /**
- * The faiths practised at places (review m17 P2-3): the faith of each place's region's polity,
+ * The faiths practised at places: the faith of each place's region's polity,
  * and each faith one of whose holy places is among them or among `holyKnown`.
  */
 export function faithsAt(
@@ -270,12 +270,7 @@ export function pricesAt(
       stock === undefined
         ? eventPercent(events, placeId, good, day)
         : // the next unit's price: what a buy of one charges (sim/stock.ts tradeLot)
-          stockPercent(
-            profile,
-            good,
-            (stock[placeId]?.[good] ?? 0) - 1,
-            tuning,
-          ),
+          stockPercent(profile, good, offOf(stock, placeId, good) - 1, tuning),
     festival: festivalAt(w, minute, faithsAt(w, [placeId])) !== null,
   });
 }
@@ -489,7 +484,7 @@ export function gmReport(
     geo.find((p) => p.id === id)?.name ??
     w.atlas?.polities.find((p) => p.id === id)?.name ??
     w.atlas?.faiths.find((f) => f.id === id)?.name ??
-    w.pack.peoples?.[id]?.name ??
+    peopleName(w.pack, id) ??
     id;
   const regions = geo
     .filter((p) => p.kind === "region")

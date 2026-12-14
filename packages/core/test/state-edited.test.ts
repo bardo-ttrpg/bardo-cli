@@ -1,4 +1,4 @@
-// stateEditedAt (review m10-fixes-5 P3-2): the undo images' chain of states shows where
+// stateEditedAt: the undo images' chain of states shows where
 // .bardo/state.json changed outside Bardo, even after a later command carried the edit on.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

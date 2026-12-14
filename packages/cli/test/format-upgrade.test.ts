@@ -106,15 +106,14 @@ describe("a campaign made before modules", () => {
     const original = readFileSync(join(dir, "bardo.json"), "utf8");
     await bardoIn(dir, "record", "The bell is silent.");
     expect(commands(dir)).toEqual(["upgrade", "record"]);
-    expect((await bardoIn(dir, "undo", "--json")).json).toMatchObject({
+    expect((await bardoIn(dir, "undo", "--gm", "--json")).json).toMatchObject({
       ok: true,
-      data: { undid: 1 },
+      data: { undid: 2, command: "record" },
     });
     expect(config(dir).bardo).toBe(2);
-    // the upgrade is Bardo's bookkeeping, not in the party's view: its undo names nothing
-    expect((await bardoIn(dir, "undo", "--json")).json).toMatchObject({
+    expect((await bardoIn(dir, "undo", "--gm", "--json")).json).toMatchObject({
       ok: true,
-      data: { undid: null, command: null, hidden: true },
+      data: { undid: 1, command: "upgrade" },
     });
     expect(readFileSync(join(dir, "bardo.json"), "utf8")).toBe(original);
     await bardoIn(dir, "record", "Again.");
@@ -169,7 +168,7 @@ describe("a campaign made before modules", () => {
         ok: false,
         error: { code: "CAMPAIGN_TOO_NEW" },
       });
-      // review m7 P3-14: the hint says to update Bardo too, not to fix the campaign
+      // the hint says to update Bardo too, not to fix the campaign
       const hint = (r.json?.error as { hint: string } | undefined)?.hint;
       expect(hint, args.join(" ")).toMatch(/Update Bardo/);
       expect(hint).not.toMatch(/fix what it reports/);
@@ -185,7 +184,7 @@ describe("a campaign made before modules", () => {
 });
 
 describe.skipIf(noBinUnderStryker)(
-  "a command stopped while it upgrades the campaign (review m7 P3-9)",
+  "a command stopped while it upgrades the campaign",
   () => {
     const FAULT = (step: string) => ({
       BARDO_TESTING: "1",
@@ -228,8 +227,8 @@ describe.skipIf(noBinUnderStryker)(
         const c = await bardoIn(dir, "check", "--json");
         expect(c.json).toMatchObject({ data: { errors: [] } });
         // and undo takes both back, byte for byte
-        await bardoIn(dir, "undo");
-        await bardoIn(dir, "undo");
+        await bardoIn(dir, "undo", "--gm");
+        await bardoIn(dir, "undo", "--gm");
         expect(config(dir).bardo).toBe(1);
       });
   },

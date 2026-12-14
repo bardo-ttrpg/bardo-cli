@@ -1,4 +1,4 @@
-// M16 review round 2: each finding's repro as a test (twins where it is secrecy).
+// Each finding's repro as a test (twins where it is secrecy).
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
@@ -93,7 +93,7 @@ const heardAtParty = (secret: boolean, seed: string) => {
   );
 };
 
-describe("P1-A: no cap decides whether the party's place hears a rumour", () => {
+describe("no cap decides whether the party's place hears a rumour", () => {
   it("the reviewer's seeds: secret places by the market change nothing at the party's place", () => {
     for (const seed of ["200a00c0ffee0000", "202e00c0ffee0000"])
       expect(heardAtParty(true, seed), seed).toBe(heardAtParty(false, seed));
@@ -113,7 +113,7 @@ describe("P1-A: no cap decides whether the party's place hears a rumour", () => 
   });
 });
 
-describe("P2-B: no buying and selling without time passing makes money", () => {
+describe("no buying and selling without time passing makes money", () => {
   it("whatever the tuning, lots and order (property)", () => {
     fc.assert(
       fc.property(
@@ -186,7 +186,7 @@ describe("P2-B: no buying and selling without time passing makes money", () => {
   });
 });
 
-describe("round 2 P3: a witness's rumours, bounded by what a view shows", () => {
+describe("a witness's rumours, bounded by what a view shows", () => {
   const rumour = (n: number, extra: Partial<Claim> = {}): Claim => ({
     id: `k_${String(n).padStart(24, "0")}`,
     holder: "wren",
@@ -236,7 +236,7 @@ describe("round 2 P3: a witness's rumours, bounded by what a view shows", () => 
     expect(visible(plain)).toMatch(/thing 900/);
     expect(visible(plain)).not.toMatch(/thing 0\./);
   });
-  it("a consequence witnessed by a full holder is not written, never refused (round 3 F-2)", () => {
+  it("a consequence witnessed by a full holder is not written, never refused", () => {
     const full = Array.from({ length: 400 }, (_, i) => gmLine(i));
     const { gmOnly: _, ...open } = gmLine(999);
     const consequence: Claim = { ...open, asserts: "The bell tolls." };

@@ -70,8 +70,8 @@ describe("bardo session", () => {
     );
     const two = await ok(dir, "session", "start");
     expect(two.data.sessionNo).toBe(2);
-    await ok(dir, "undo");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
+    await ok(dir, "undo", "--gm");
     expect(await text(dir, "session")).toContain(
       "Session 1: The silent bell (running)",
     );
@@ -122,7 +122,7 @@ describe("bardo session", () => {
     expect(refused.stdout + refused.stderr).toContain(
       "“abbot hoards the clapper”",
     );
-    // one ordinary word the GM's prose also holds is no leak (review m10 P2-3)
+    // one ordinary word the GM's prose also holds is no leak
     await ok(
       dir,
       "session",

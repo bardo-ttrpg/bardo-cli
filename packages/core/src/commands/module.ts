@@ -54,7 +54,7 @@ export const copiedTables = (files: readonly FileWrite[]) =>
 
 /**
  * Combat switched off while a fight runs would leave a live fight no command can reach, which
- * comes back when combat is on again (review m7 P3-13): end it first.
+ * comes back when combat is on again: end it first.
  */
 export function refuseMidFight(
   before: CampaignConfig,

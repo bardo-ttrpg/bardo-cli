@@ -480,16 +480,6 @@ export const regionOf = (g: Canon, id: string): string | null => {
   return null;
 };
 
-export function adjacent(g: Canon, id: string): string[] {
-  const out = new Set<string>();
-  for (const l of Object.values(g.links))
-    if (l.mode === "border") {
-      if (l.a === id) out.add(l.b);
-      if (l.b === id) out.add(l.a);
-    }
-  return [...out].sort();
-}
-
 export function route(
   g: Canon,
   from: string,

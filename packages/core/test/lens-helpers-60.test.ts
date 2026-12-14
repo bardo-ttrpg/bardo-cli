@@ -182,7 +182,7 @@ describe("a shown_as that holds the hidden name (nameInShownAs, playtest finding
   });
 });
 
-describe("a disguise that holds another's hidden name (shownAsHoldsOtherName, review m2 r2 R2)", () => {
+describe("a disguise that holds another's hidden name (shownAsHoldsOtherName)", () => {
   const a = { id: "a", name: "A", shownAs: "a man called Bee" };
   const b = { id: "b", name: "Bee", shownAs: "a beggar" };
   it("is true when a's shown_as holds b's hidden name", () => {
@@ -263,7 +263,7 @@ describe("a header's protection (protectedOf, review r3 F3)", () => {
   });
 });
 
-describe("a protection normalized the way output is sanitized (normalProtected, review m2 r4 F2)", () => {
+describe("a protection normalized the way output is sanitized (normalProtected)", () => {
   const p: Protected = {
     id: "pilgrim",
     names: ["Sister Ide"],

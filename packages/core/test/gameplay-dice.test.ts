@@ -3,25 +3,16 @@
 import { describe, expect, it } from "vitest";
 import {
   canonical,
-  type DiceSpec,
-  keptFaces,
   MAX_DICE,
   MAX_MODIFIER,
-  MAX_NOTATION_CHARS,
   MAX_SIDES,
   naturalOf,
-  parseDice,
   range,
   roll,
 } from "../src/dice/dice.ts";
+import { MAX_EXPR_CHARS, parseExpr } from "../src/dice/expr.ts";
 import { scriptedRng } from "../src/rng.ts";
-import { lcgRng } from "./helpers.ts";
-
-const spec = (n: string): DiceSpec => {
-  const r = parseDice(n);
-  if (!r.ok) throw new Error(r.code);
-  return r.spec;
-};
+import { keptFaces, lcgRng, diceSpec as spec } from "./helpers.ts";
 
 describe("dice notation", () => {
   it("parses the closed grammar", () => {
@@ -58,30 +49,28 @@ describe("dice notation", () => {
   });
 
   it("rejects anything outside the grammar or the limits with a named reason", () => {
-    const code = (n: string) => {
-      const r = parseDice(n);
+    const code = (n: unknown) => {
+      const r = parseExpr(n);
       return r.ok ? "OK" : r.code;
     };
     for (const bad of [
       "",
-      "d",
       "2d",
       "d6+",
-      "2d6+-1",
-      " 2d6",
       "2D6",
-      "2d6 ",
-      "2d6+1+1",
+      "2d6+",
+      "2d6+-1",
+      "2d6;",
+      "2d6\n",
       "1e3d6",
       "0x2d6",
       "2d6kx1",
       "2d6k1",
-      "-2d6",
-      "2d6;",
-      "2d6\n",
+      "-2d6;",
     ])
       expect(code(bad)).toBe("BAD_NOTATION");
-    expect(code("x".repeat(MAX_NOTATION_CHARS + 1))).toBe("TOO_LONG");
+    expect(code("d")).toBe("NO_DICE");
+    expect(code("x".repeat(MAX_EXPR_CHARS + 1))).toBe("TOO_LONG");
     expect(code("0d6")).toBe("COUNT_RANGE");
     expect(code(`${MAX_DICE + 1}d6`)).toBe("COUNT_RANGE");
     expect(code("2d1")).toBe("SIDES_RANGE");
@@ -90,7 +79,7 @@ describe("dice notation", () => {
     expect(code("2d6kh3")).toBe("KEEP_RANGE");
     expect(code(`2d6+${MAX_MODIFIER + 1}`)).toBe("MODIFIER_RANGE");
     expect(code(`2d6-${MAX_MODIFIER + 1}`)).toBe("MODIFIER_RANGE");
-    expect(parseDice(null as never)).toEqual({ ok: false, code: "TOO_LONG" });
+    expect(code(null)).toBe("TOO_LONG");
     expect(code(`${MAX_DICE}d${MAX_SIDES}+${MAX_MODIFIER}`)).toBe("OK");
   });
 });

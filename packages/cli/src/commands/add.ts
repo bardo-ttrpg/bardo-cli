@@ -1,6 +1,7 @@
-import { decideAdd, ENTITY_KINDS } from "@bardo/core";
+import { decideAdd, ENTITY_KINDS, veil } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+import { veiled } from "./people.ts";
 import { unseatedLines } from "./sessionLines.ts";
 import { committed, many, open, opt, run } from "./shared.ts";
 
@@ -67,26 +68,33 @@ export const add = Command.make(
         const store = yield* open;
         const config = yield* store.config;
         const { map, paths } = yield* store.entities;
-        const r = yield* store.commit((ctx) =>
-          decideAdd(
-            {
-              kind: input.kind,
-              name: input.name,
-              id: opt(input.id) ?? undefined,
-              at: opt(input.at) ?? undefined,
-              shownAs: opt(input.shownAs) ?? undefined,
-              exits: input.exit,
-              facts: input.fact,
-              counters: input.counter,
-              secrets: input.secret,
-              text: opt(input.text) ?? undefined,
-              gmText: opt(input.gmText) ?? undefined,
-              quantity: opt(input.quantity) ?? undefined,
-              capacity: opt(input.capacity) ?? undefined,
-              gm: input.gm,
-            },
-            { config, entities: map, paths },
-            ctx,
+        const r = yield* veiled(store, false, (unmet) =>
+          store.commit((ctx) =>
+            veil(
+              (entities) =>
+                decideAdd(
+                  {
+                    kind: input.kind,
+                    name: input.name,
+                    id: opt(input.id) ?? undefined,
+                    at: opt(input.at) ?? undefined,
+                    shownAs: opt(input.shownAs) ?? undefined,
+                    exits: input.exit,
+                    facts: input.fact,
+                    counters: input.counter,
+                    secrets: input.secret,
+                    text: opt(input.text) ?? undefined,
+                    gmText: opt(input.gmText) ?? undefined,
+                    quantity: opt(input.quantity) ?? undefined,
+                    capacity: opt(input.capacity) ?? undefined,
+                    gm: input.gm,
+                  },
+                  { config, entities, paths },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         const o = r.plan.output;

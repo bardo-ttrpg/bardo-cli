@@ -300,7 +300,7 @@ const giveEvent = (
   data: { thing, id, merged, count: 1, witnesses: [] },
 });
 
-describe("a part split off a stack keeps the stack's fact history (review m7-fixes P1-1)", () => {
+describe("a part split off a stack keeps the stack's fact history", () => {
   const events = [
     setEvent(
       2,
@@ -352,7 +352,7 @@ describe("a part split off a stack keeps the stack's fact history (review m7-fix
       ]).has("rope-x#color"),
     ).toBe(false);
   });
-  it("a part id used again starts from its stack's history alone, never its earlier life's (review m7-fixes-2 P3-6)", () => {
+  it("a part id used again starts from its stack's history alone, never its earlier life's", () => {
     const h = factHistory([
       setEvent(2, "rope", [{ key: "color", before: null, after: "red" }], []),
       giveEvent(3, "rope", "rope-2"),
@@ -376,7 +376,7 @@ describe("a part split off a stack keeps the stack's fact history (review m7-fix
   });
 });
 
-describe("the protection a split's part leaves behind (review m7-fixes P2-1)", () => {
+describe("the protection a split's part leaves behind", () => {
   const prot = (id: string) => ({
     id,
     names: ["Crown of Vos"],
@@ -407,7 +407,7 @@ describe("the protection a split's part leaves behind (review m7-fixes P2-1)", (
     ]);
     expect(retiredOf([split]).map((p) => p.of ?? null)).toEqual([null, null]);
   });
-  it("a part of a part lifts as the root stack's does, however deep, once every split is undone (review m7-fixes-2 P2-1)", () => {
+  it("a part of a part lifts as the root stack's does, however deep, once every split is undone", () => {
     const deeper = (seq: number, from: string, to: string) =>
       withProtect(giveEvent(seq, from, to), [from, to]);
     const undoOf = (seq: number, undoes: number, id: string) =>
@@ -456,7 +456,7 @@ describe("the protection a split's part leaves behind (review m7-fixes P2-1)", (
   });
 });
 
-describe("a set keeps what its viewers believed before it (review m7-fixes P3-D)", () => {
+describe("a set keeps what its viewers believed before it", () => {
   const events = [
     setEvent(
       2,
@@ -517,7 +517,7 @@ describe("a set keeps what its viewers believed before it (review m7-fixes P3-D)
   });
 });
 
-describe("decideSet: a set those there see teaches them the truth (review m7-fixes P3-A)", () => {
+describe("decideSet: a set those there see teaches them the truth", () => {
   const history = factHistory([
     setEvent(
       2,
@@ -570,7 +570,7 @@ describe("decideSet: a set those there see teaches them the truth (review m7-fix
     expect("noop" in (run({}, { unset: ["mood"], gm: true }) as object)).toBe(
       true,
     );
-    // a fact the party does not know of reads as one nobody ever had (review m7-fixes-2 P3-3)
+    // a fact the party does not know of reads as one nobody ever had
     const unknown = run({}, { unset: ["other"] });
     const truthOnly = run({ other: "zq" }, { unset: ["other"] }, ["ash"]);
     expect("noop" in (unknown as object)).toBe(true);
@@ -579,7 +579,7 @@ describe("decideSet: a set those there see teaches them the truth (review m7-fix
   });
 });
 
-describe("the before a player view shows: what its viewers believed (review m7 P1-1)", () => {
+describe("the before a player view shows: what its viewers believed", () => {
   const change = (before: Scalar | null, after: Scalar | null) => ({
     key: "mood",
     before,
@@ -664,7 +664,7 @@ describe("bardo give", () => {
       witnesses: ["hollis", "wren"],
     });
   });
-  it("--count splits a stack into a new thing with an id from its event (review m13 P2-2), or joins the one identical stack there", () => {
+  it("--count splits a stack into a new thing with an id from its event, or joins the one identical stack there", () => {
     const p = ok(give({ count: 2 }));
     expect(header(p, 0)).toMatchObject({
       id: "torch",
@@ -766,9 +766,9 @@ describe("session zero: set and give play, except as character creation", () => 
     expect(give("inn", "place")).toBe("OK");
     expect(give("wren", "character")).toBe("OK");
     // a thing lying nowhere cannot be given without --force, which setup refuses: add it
-    // --at the character instead (review m7-fixes P3-E)
+    // --at the character instead
     expect(give(null, null)).toBe("SETUP_PENDING");
-    // never an NPC's thing (review m7 P2-1), another character's or one inside a thing
+    // never an NPC's thing, another character's or one inside a thing
     expect(give("hollis", "npc")).toBe("SETUP_PENDING");
     expect(give("vos", "character")).toBe("SETUP_PENDING");
     expect(give("chest", "thing")).toBe("SETUP_PENDING");

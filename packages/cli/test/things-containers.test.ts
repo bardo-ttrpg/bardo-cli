@@ -90,7 +90,7 @@ describe("containers", () => {
       parseEntityFile(readFileSync(join(dir, "things/rope.md"), "utf8")).header
         ?.at,
     ).toBe("wren");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(
       parseEntityFile(readFileSync(join(dir, "things/rope.md"), "utf8")).header
         ?.at,
@@ -106,7 +106,7 @@ describe("containers", () => {
         "at: rope",
       ),
     );
-    const bad = await bardoIn(dir, "check", "--json");
+    const bad = await bardoIn(dir, "check", "--gm", "--json");
     expect(bad.stdout).toContain("BAD_LOCATION");
     expect(bad.stdout).toContain("no container");
   });
@@ -249,7 +249,7 @@ describe("equipment, value and a thing's history", () => {
     expect(readFileSync(join(dir, "things/sword.md"), "utf8")).not.toContain(
       "equipped",
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(readFileSync(join(dir, "things/sword.md"), "utf8")).toContain(
       'equipped: "hand"',
     );

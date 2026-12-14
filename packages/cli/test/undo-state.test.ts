@@ -90,7 +90,7 @@ describe("undo restores state.json", () => {
       const r = await bardoIn(dir, ...step, "--json");
       expect(r.code, r.stdout).toBe(0);
       expect(image(dir)).not.toEqual(want);
-      const u = await bardoIn(dir, "undo", "--json");
+      const u = await bardoIn(dir, "undo", "--gm", "--json");
       expect(u.code, u.stdout).toBe(0);
       expect(image(dir)).toEqual(want);
       // do it again so the next step starts from a changed state
@@ -120,11 +120,11 @@ describe("undo restores state.json", () => {
             undone += before.length;
             while (before.length) {
               const want = before.pop() as ReturnType<typeof image>;
-              const u = await bardoIn(dir, "undo", "--json");
+              const u = await bardoIn(dir, "undo", "--gm", "--json");
               expect(u.code, u.stdout).toBe(0);
               expect(image(dir)).toEqual(want);
             }
-            const done = await bardoIn(dir, "undo", "--json");
+            const done = await bardoIn(dir, "undo", "--gm", "--json");
             expect(done.json).toMatchObject({
               error: { code: "NOTHING_TO_UNDO" },
             });

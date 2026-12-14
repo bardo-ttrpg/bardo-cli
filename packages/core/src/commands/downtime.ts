@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 import { canonicalExpr, statNames } from "../dice/expr.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import { takesPart } from "../fight/roundsHolder.ts";
@@ -16,7 +17,7 @@ import {
   parseActivity,
 } from "../rules/activity.ts";
 import { COST, type Effect, effectText } from "../rules/effects.ts";
-import { GROWTH_ISSUE_TEXT } from "../rules/growth.ts";
+import { GROWTH_ISSUE_TEXT, isDraftRule } from "../rules/growth.ts";
 import { resolveCheck } from "../rules/resolve.ts";
 import type { Rule } from "../rules/rule.ts";
 import type { SimRecord } from "../sim/output.ts";
@@ -100,23 +101,27 @@ export interface DowntimeWorld extends TimeWorld {
   readonly combatOn: boolean;
 }
 
-const ACTIVITY_ID = /^[a-z][a-z0-9_-]{0,63}$/;
-
 /** The activity `id`, or why it cannot be done. */
 export function activityOf(
   id: string,
   lookup: (id: string) => ActivityLookup,
 ): ActivityRule | Refusal {
-  if (!ACTIVITY_ID.test(id))
+  if (!isIdShape(id))
     return refuse("UNKNOWN_ACTIVITY", `“${id}” is not an activity id.`);
   const f = lookup(id);
   if (!f)
     return refuse(
       "UNKNOWN_ACTIVITY",
       `No activity has the id “${id}” (no file rules/${id}.md).`,
-      "Write one (bardo: activity, with its check, every, cost and results), then run bardo check --accept.",
+      "Write one with bardo rules put activity (its check, every, cost and results), and have the player approve it.",
     );
   const p = parseActivity(f.text);
+  if (p.ok && isDraftRule(f.text))
+    return refuse(
+      "UNKNOWN_ACTIVITY",
+      `The activity ${id} waits for the player's approval, so Bardo does not use it yet.`,
+      "Show the player the activity, then run bardo rules approve with its id (named above) after a yes.",
+    );
   if (!p.ok)
     return p.issue === "BAD_KIND"
       ? refuse(
@@ -221,10 +226,10 @@ export function decideDowntime(
       `Its bands: ${[...bands].join(", ") || "none"}.`,
     );
   const engine0 = engineOf(ctx);
-  // downtime is time away from a fight: refused while the party's views show one (m10-fixes-8's
-  // rule, as roundsRefusal reads it) or one of its own doers is in it; a fight the party does
-  // not see runs on as time passes, as under time advance, and never decides the reply (review
-  // m15 NONINTERFERENCE_RUNS=40: any running fight was refused, which told of a far one)
+  // downtime is time away from a fight: refused while the party's views show one (the rule
+  // roundsRefusal reads) or one of its own doers is in it; a fight the party does not see runs on
+  // as time passes, as under time advance, and never decides the reply (a noninterference run once
+  // found any running fight refused, which told of a far one)
   const fight = engine0.fight;
   const standing = fight
     ? standingAt(world.entities, world.calendar, engine0.clock)

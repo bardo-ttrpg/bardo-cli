@@ -1,3 +1,4 @@
+import { own } from "../entity/entityFile.ts";
 import type { SimChange, TickKind } from "./results.ts";
 import { MAX_SHIFT } from "./state.ts";
 import type { SimWorld, Tick } from "./tick.ts";
@@ -16,7 +17,7 @@ export function ratesTick(t: Tick): void {
   for (const c of [...m.currencies].sort()) {
     const d = t.dice.for(`rate:${c}`).d100();
     const by = Math.round(((d - 50.5) / 49.5) * span);
-    const now = Math.max(-cap, Math.min(cap, (t.shifts[c] ?? 0) + by));
+    const now = Math.max(-cap, Math.min(cap, (own(t.shifts, c) ?? 0) + by));
     if (now === 0) delete t.shifts[c];
     else t.shifts[c] = now;
   }
@@ -34,13 +35,13 @@ export function rateResults(
 }[] {
   if (!w.markets) return [];
   return [...w.markets.currencies].sort().flatMap((c) => {
-    const by = (after[c] ?? 0) - (before[c] ?? 0);
+    const by = (own(after, c) ?? 0) - (own(before, c) ?? 0);
     if (by === 0) return [];
     const pct = (n: number) => `${n >= 0 ? "+" : ""}${(n / 10).toFixed(1)}%`;
     return [
       {
         kind: "rate" as const,
-        text: `${c} moved ${pct(by)} against the base (now ${pct(after[c] ?? 0)} off the pack's rate)`,
+        text: `${c} moved ${pct(by)} against the base (now ${pct(own(after, c) ?? 0)} off the pack's rate)`,
         changes: [{ kind: "rate" as const, currency: c, by }],
       },
     ];

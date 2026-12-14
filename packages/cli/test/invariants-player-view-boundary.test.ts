@@ -68,7 +68,10 @@ describe("the player views read sights alone", () => {
         (spec) => `${relative(SRC, f)}: ${spec}`,
       ),
     );
-    expect(bad).toEqual([]);
+    expect(
+      bad,
+      "A player view reads sights alone. Pass what it needs in through the sight (sight/sight.ts), never add an import to ALLOWED to make this pass.",
+    ).toEqual([]);
   });
 
   it("what they may import reaches nothing else either", () => {

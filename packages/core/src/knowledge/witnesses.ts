@@ -1,3 +1,4 @@
+import { isPerson } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { peopleAt } from "../world/perception.ts";
 import type { Entity } from "../world.ts";
@@ -9,9 +10,6 @@ export interface WitnessInput {
   readonly gm: boolean;
   readonly who: readonly string[] | null;
 }
-
-const isPerson = (e: Entity | undefined) =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 
 export function witnessesOf(
   entities: ReadonlyMap<string, Entity>,

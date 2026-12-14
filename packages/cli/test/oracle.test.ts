@@ -70,7 +70,7 @@ describe("bardo oracle", () => {
     expect(h.stdout).toContain(
       `Asked the oracle (likely): Is the ferryman awake? Answer: ${out.oracleAnswer}`,
     );
-    const u = await bardoIn(dir, "undo");
+    const u = await bardoIn(dir, "undo", "--gm");
     // a player's reply names the rolls by the view's own numbers (#96): the first two it saw
     expect(u.stdout).toContain("Voided: r-1, r-2");
   });
@@ -154,8 +154,8 @@ describe("bardo oracle", () => {
               "--json",
             );
             expect(JSON.stringify(mine.json?.warnings)).not.toContain("REROLL");
-            expect((await bardoIn(dir, "undo")).code).toBe(0); // the party's own question
-            outs.push((await bardoIn(dir, "undo")).stdout); // the GM's
+            expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0); // the party's own question
+            expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0); // the GM's: its reply is no player view
             expect(outs.join("\n")).not.toContain(token);
           } finally {
             cleanup(join(dir, ".."));

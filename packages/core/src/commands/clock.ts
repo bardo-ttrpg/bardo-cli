@@ -169,7 +169,6 @@ export function decideClockAdd(
     every = d.minutes;
   }
   // a clock's value is the fact <id>#progress, so a clock and an entity never share an id
-  // (review m11 P2-4)
   const taken = new Set(clocks.map((c) => c.id));
   const held = (x: string) => taken.has(x) || world.entities.has(x);
   let id: string;
@@ -194,7 +193,7 @@ export function decideClockAdd(
       );
     id = input.id;
   } else {
-    // from the event alone, never stepping past ids in use (review m13 P2-2)
+    // from the event alone, never stepping past ids in use
     id = madeId(slugify(input.name) ?? "clock", ctx.seq, saltOf(ctx));
     if (held(id))
       return refuse(
@@ -260,6 +259,8 @@ export function decideClockTick(
     readonly n: number;
     readonly reason: string | null;
     readonly gm: boolean;
+    /** The reply goes to the party: a GM clock reads as an id that names nothing. */
+    readonly party?: boolean;
   },
   world: ClockWorld,
   ctx: CommitContext,
@@ -267,7 +268,9 @@ export function decideClockTick(
   const engine = engineOf(ctx);
   const clocks = engine.clocks ?? [];
   const c = clocks.find((x) => x.id === input.id);
-  if (!c) return refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
+  const miss = () =>
+    refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
+  if (!c || (input.party === true && c.gm)) return miss();
   if (
     !Number.isSafeInteger(input.n) ||
     input.n === 0 ||
@@ -328,14 +331,15 @@ export function decideClockTick(
 
 /** `bardo clock remove`. */
 export function decideClockRemove(
-  input: { readonly id: string },
+  input: { readonly id: string; readonly party?: boolean },
   _world: ClockWorld,
   ctx: CommitContext,
 ): Plan<ShownClock> | Refusal {
   const engine = engineOf(ctx);
   const clocks = engine.clocks ?? [];
   const c = clocks.find((x) => x.id === input.id);
-  if (!c) return refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
+  if (!c || (input.party === true && c.gm))
+    return refuse("UNKNOWN_CLOCK", `No clock has the id “${input.id}”.`);
   return plan({
     command: "clock",
     summary: `Clock removed: ${c.name}${c.gm ? " [GM]" : ""}`,
@@ -370,7 +374,7 @@ export function clockWarnings(
 ): Warning[] {
   const out: Warning[] = [];
   for (const c of engine.clocks ?? []) {
-    // made before ids were one space, or by a hand-made file since (review m11 P2-4)
+    // made before ids were one space, or by a hand-made file since
     if (world.entities.has(c.id))
       out.push({
         code: "CLOCK_ID_CLASH",

@@ -7,8 +7,9 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "preinstall": "node -e \"if(!/^pnpm\\//.test(process.env.npm_config_user_agent??''))throw new Error('Use pnpm, not npm or yarn')\"",
     "build": "pnpm --filter @bardo-ttrpg/cli --filter @bardo-ttrpg/mcp run build",
-    "typecheck": "pnpm -r run typecheck",
+    "typecheck": "pnpm -r run typecheck && tsc -p tools/tsconfig.json",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "coverage:all": "pnpm build && node tools/coverage-all.ts",

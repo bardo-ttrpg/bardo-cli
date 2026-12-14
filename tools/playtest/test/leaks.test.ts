@@ -39,6 +39,32 @@ describe("normalize and sentences", () => {
   });
 });
 
+describe("plain letters", () => {
+  it("normalize writes accents and letters such as ø, ł or æ in plain letters", () => {
+    expect(normalize("Bjørn of Łódź, Æsir, Sister Ïde")).toBe(
+      "bjorn of lodz, aesir, sister ide",
+    );
+  });
+  it("a hidden name told in plain letters is still the hidden name", () => {
+    const files = {
+      "npcs/stranger.md": npc.replace(
+        'name: "Mara Venn"',
+        'name: "Bjørn Ødegaard"',
+      ),
+      "knowledge/ash.md": knowledge("ash", []),
+    };
+    const leaks = findLeaks({
+      files,
+      party: ["ash"],
+      replies: [["Bjorn Odegaard waves."]],
+      turnEnd: [1, 3],
+    });
+    expect(leaks).toMatchObject([
+      { turn: 1, kind: "name", source: "npcs/stranger.md" },
+    ]);
+  });
+});
+
 describe("gmMaterial", () => {
   it("takes GM-only sentences of 4+ words and secret values of 2+ words", () => {
     const m = gmMaterial({ "npcs/stranger.md": npc }, []);
@@ -138,7 +164,7 @@ describe("hiddenNames and findLeaks", () => {
   });
 });
 
-describe("name stamps (review m4 F7)", () => {
+describe("name stamps", () => {
   // The party learned "Mara Venn" at event 5; then the NPC's hidden name was changed.
   const renamed = npc.replace('name: "Mara Venn"', 'name: "Queen Zarah"');
   const claim = (stamp: string | null) =>
@@ -265,13 +291,13 @@ The cellar door is barred from the inside.
       ),
     ).toEqual([leak(1, undefined, true)]);
   });
-  it("an exact record allows it only from its own turn, not retroactively (review m4 F5)", () => {
+  it("an exact record allows it only from its own turn, not retroactively", () => {
     // learned at event 4, in turn 2: the turn-1 sentence was a leak, learned later
     expect(leaksWith("The cellar door is barred from the inside.")).toEqual([
       leak(1, undefined, true),
     ]);
   });
-  it("a record that leaves a detail out does not allow it: noted as partly covered (review m4 F6)", () => {
+  it("a record that leaves a detail out does not allow it: noted as partly covered", () => {
     expect(leaksWith("The cellar door is barred.")).toEqual([
       leak(1, 4),
       leak(2, 4),
@@ -282,7 +308,7 @@ The cellar door is barred from the inside.
       ),
     ).toEqual([leak(1, 4), leak(2, 4)]);
   });
-  it("a record that adds a negation does not allow it, even partly (review m4 F6)", () => {
+  it("a record that adds a negation does not allow it, even partly", () => {
     for (const claim of [
       "The cellar door is not barred from the inside.",
       "The cellar door isn't barred from the inside.",
@@ -487,7 +513,7 @@ The cellar door is barred from the inside.
   });
 });
 
-describe("a secret learned with learn --secret (review m5-reveal F1)", () => {
+describe("a secret learned with learn --secret", () => {
   // Ash learned the stranger's debt at event 5, stamped with its value.
   const claim = (value: string) =>
     knowledge("ash", [

@@ -1,4 +1,4 @@
-import { groupAt } from "../guards.ts";
+import { groupAt, parseNat } from "../guards.ts";
 import { C0_OR_DEL, utf8Length } from "../text.ts";
 import { type CalendarDef, validateCalendar } from "./calendar.ts";
 
@@ -63,11 +63,8 @@ export function serializeCalendar(c: CalendarDef): string {
 }
 
 export type CalendarParse =
-  | { ok: true; calendar: CalendarDef }
+  | { ok: true; calendar: CalendarDef; draft: boolean }
   | { ok: false; issues: CalendarFileIssue[] };
-
-const nat = (s: string | undefined) =>
-  s !== undefined && /^\d{1,9}$/.test(s) ? Number(s) : null;
 
 export function parseCalendar(text: string): CalendarParse {
   if (utf8Length(text) > MAX_CALENDAR_FILE_BYTES)
@@ -98,7 +95,9 @@ export function parseCalendar(text: string): CalendarParse {
       section = "eras";
       eras = [];
     } else if (section === "head") {
-      const m = /^(hours per day|moon period|start|leap): (.*)$/.exec(line);
+      const m = /^(hours per day|moon period|start|leap|status): (.*)$/.exec(
+        line,
+      );
       const field = m ? groupAt(m, 1) : "";
       if (!m || Object.hasOwn(f, field)) issues.add("BAD_FIELD");
       else f[field] = groupAt(m, 2).trim();
@@ -116,7 +115,7 @@ export function parseCalendar(text: string): CalendarParse {
           eras?.push({ name, until: null });
         else issues.add("BAD_RECORD");
       } else {
-        const n = nat(parts[1]);
+        const n = parseNat(parts[1]);
         if (parts.length !== 2 || !clean(name) || n === null)
           issues.add("BAD_RECORD");
         else if (section === "months") months.push({ name, days: n });
@@ -129,17 +128,20 @@ export function parseCalendar(text: string): CalendarParse {
   if (fileVersion === null) issues.add("BAD_HEADER");
   else if (fileVersion !== CALENDAR_FILE_VERSION)
     issues.add("UNSUPPORTED_VERSION");
+  if (f.status !== undefined && f.status !== "draft" && f.status !== "approved")
+    issues.add("BAD_FIELD");
   const start = (f.start ?? "").split("|").map((s) => s.trim());
-  const sy = nat(start[0]);
-  const sm = nat(start[1]);
-  const sd = nat(start[2]);
-  const hours = nat(f["hours per day"]);
-  const moon = f["moon period"] === undefined ? null : nat(f["moon period"]);
+  const sy = parseNat(start[0]);
+  const sm = parseNat(start[1]);
+  const sd = parseNat(start[2]);
+  const hours = parseNat(f["hours per day"]);
+  const moon =
+    f["moon period"] === undefined ? null : parseNat(f["moon period"]);
   let leap: CalendarDef["leap"] = null;
   if (f.leap !== undefined && f.leap !== "none") {
     const leapParts = f.leap.split("|").map((s) => s.trim());
-    const every = nat(leapParts[0]);
-    const lm = nat(leapParts[1]);
+    const every = parseNat(leapParts[0]);
+    const lm = parseNat(leapParts[1]);
     if (leapParts.length !== 2 || every === null || lm === null || lm < 1)
       issues.add("BAD_FIELD");
     else leap = { every, month: lm - 1 };
@@ -170,5 +172,5 @@ export function parseCalendar(text: string): CalendarParse {
   };
   return validateCalendar(calendar).length > 0
     ? { ok: false, issues: ["INVALID_CALENDAR"] }
-    : { ok: true, calendar };
+    : { ok: true, calendar, draft: f.status === "draft" };
 }

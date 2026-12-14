@@ -348,7 +348,7 @@ describe("the fold (property)", () => {
 });
 
 // The review of the first fix (issue #68): each case main hid, refused or warned about, and the
-// first fix let through, with what origin/main gave.
+// first fix let through, with what the matching before #68 gave.
 describe("what a character next to a name does: the name is still a whole word", () => {
   const SMITH = "a tall smith";
   const rook = party(
@@ -623,7 +623,7 @@ describe("check warns where a hidden name folds onto a word of another script or
 });
 
 // The third review of the fix (issue #68): each case main hid or refused and the second fix let
-// through, with what origin/main gave.
+// through, with what the matching before #68 gave.
 describe("marks before a match belong to the letter before them", () => {
   const VS16 = c(0xfe0f);
   it("a vowel sign of a name before a secret stays with the name", () => {

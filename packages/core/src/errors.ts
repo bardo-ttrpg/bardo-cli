@@ -108,12 +108,12 @@ export const ERROR_CODES = {
   ],
   PAUSED: [
     "refusal",
-    "The game is paused (a safety stop): nothing changes until bardo resume, but undo, the limits and the read-only views.",
+    "The game is paused (a safety stop): nothing changes until bardo resume, but undo (with --gm), the limits and the read-only views. bardo guide safety lists what still works while paused.",
   ],
   UNKNOWN_LIMIT: ["refusal", "No limit has this id (bardo limits lists them)."],
   NO_ADVANCEMENT_RULE: [
     "refusal",
-    "The campaign has no advancement rule. Write one from the player's rulebook, in your own words (rules/<id>.md, bardo: advancement), then run bardo check --accept.",
+    "The campaign has no advancement rule. Write one from the player's rulebook, in your own words, with bardo rules put advancement, and have the player approve it.",
   ],
   NOT_ENOUGH_XP: [
     "refusal",
@@ -125,7 +125,7 @@ export const ERROR_CODES = {
   ],
   NO_CREATION_RULE: [
     "refusal",
-    "The campaign has no creation rule (or not the one named). Write one from the player's rulebook, in your own words (rules/<id>.md, bardo: creation), or make the character with bardo add character.",
+    "The campaign has no creation rule (or not the one named). Write one from the player's rulebook, in your own words, with bardo rules put creation (and have the player approve it), or make the character with bardo add character.",
   ],
   BAD_POINT_BUY: [
     "refusal",
@@ -248,6 +248,10 @@ export const ERROR_CODES = {
     "refusal",
     "No table file tables/<id>.md, or a {table:<id>} an entry names, reads.",
   ],
+  BAD_RULE: [
+    "usage",
+    "The rule text would not read as the file bardo check reads for its kind: bardo rules put writes nothing until it does.",
+  ],
   BAD_TABLE: [
     "usage",
     "The table would not read, or a roll on it could fail: its ranges must cover the dice exactly, its weights be positive, the tables it names exist, without a loop, at most 4 deep, and one event make at most 200 rolls, with --count or an oracle twist.",
@@ -262,7 +266,7 @@ export const ERROR_CODES = {
   ],
   UNKNOWN_ACTIVITY: [
     "refusal",
-    "No downtime activity rules/<id>.md (bardo: activity) has that id.",
+    "No approved downtime activity rules/<id>.md (bardo: activity) has that id.",
   ],
   UNKNOWN_PUZZLE: ["refusal", "No puzzle has that id (bardo puzzle list)."],
   UNKNOWN_RESULT: [
@@ -546,6 +550,10 @@ export const ERROR_CODES = {
     "refusal",
     "The recap (or a session's title) is player-facing, and it gives away what only the GM knows: a secret, a name the party has not learned or of someone or somewhere it has not met, a GM fact value, or a run of words copied from the GM's prose. The refusal names them and is for the GM alone, never the player: rewrite them, or keep them in --gm-recap.",
   ],
+  NARRATION_LEAK: [
+    "refusal",
+    "The draft narration says what the party may not hear: a hidden name or alias, a secret value, or a sentence of GM-only text. The refusal names each one and what to say instead, and is for the GM alone, never the player: rewrite the draft and run bardo vet again.",
+  ],
   INTERNAL: ["internal", "Bardo hit an unexpected error. Please report it."],
   INTERNAL_STATE: [
     "internal",
@@ -601,7 +609,7 @@ export const warningsSeen = (
 /**
  * The refusal for an id Bardo makes from its event (madeId, questId, threadId, clueId) that a
  * file made by hand holds already: the GM's own refusal, never a step to another id, which
- * would depend on what exists (review m13 P2-2, fixes 1 P3-7).
+ * would depend on what exists.
  */
 export const madeIdTaken = (id: string): Refusal =>
   refuse(

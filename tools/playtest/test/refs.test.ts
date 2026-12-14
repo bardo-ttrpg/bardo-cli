@@ -1,5 +1,5 @@
 // The scripted player names the threads and clues it made by their order, never by an id an
-// event number made (review m10 P3-13).
+// event number made.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -1,4 +1,4 @@
-// Re-review m5-sec P2-1: the output keeps characters that are invisible when rendered but that the
+// the output keeps characters that are invisible when rendered but that the
 // control-and-format strip does not remove (variation selectors, U+034F, Hangul fillers, combining
 // marks, ...), so `## GM<U+FE0F> only` printed its section. A GM marker now counts however the
 // viewer reads it with every default-ignorable code point and every combining mark dropped, and

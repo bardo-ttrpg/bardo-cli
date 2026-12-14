@@ -1,4 +1,4 @@
-// The on-disk shapes of .bardo/ files, pinned (m5 no-comments). Some field names look like they
+// The on-disk shapes of .bardo/ files, pinned. Some field names look like they
 // could be renamed (`before`/`after` mean different things in different files); they are STORED
 // data and may never change without a migration.
 import { createHash } from "node:crypto";

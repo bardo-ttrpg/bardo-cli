@@ -72,7 +72,7 @@ const GM_CLUE = [
 const GM_THREAD = ["thread", "add", "The smugglers return.", "--gm"];
 const ROLL = ["roll", "1d6", "--who", "wren", "--reason", "search"];
 
-describe("P1-1: quest clue --gm on a public quest is an event no player view shows", () => {
+describe("quest clue --gm on a public quest is an event no player view shows", () => {
   const twin = async (between: string[] | null) => {
     const dir = example();
     await bardoIn(dir, "setup", "done");
@@ -115,32 +115,6 @@ describe("P1-1: quest clue --gm on a public quest is an event no player view sho
     expect(gm.check).toEqual(["REROLL"]);
     expect(await twice(GM_CLUE)).toEqual(gm);
   });
-  it("its undo, and the refusal of a changed file, name nothing, as for a --gm thread", async () => {
-    const undoAfter = async (args: string[]) => {
-      const dir = example();
-      await ok(dir, ...args);
-      const t = norm(await text(dir, "undo"));
-      await ok(dir, ...args);
-      const j = norm((await bardoIn(dir, "undo", "--json")).stdout);
-      await ok(dir, ...args);
-      const log = readFileSync(join(dir, ".bardo/events.jsonl"), "utf8")
-        .trim()
-        .split("\n");
-      const last = JSON.parse(log.at(-1) ?? "{}") as {
-        files: { path: string }[];
-      };
-      const path = last.files.find((f) => f.path.endsWith(".md"))?.path ?? "";
-      const file = join(dir, path);
-      writeFileSync(file, `${readFileSync(file, "utf8")}\nA hand note.\n`);
-      const rt = await bardoIn(dir, "undo");
-      const rj = await bardoIn(dir, "undo", "--json");
-      return [t, j, rt.code, norm(rt.stdout + rt.stderr), norm(rj.stdout)];
-    };
-    const gm = await undoAfter(GM_THREAD);
-    expect(gm[0]).toBe("Undid the latest event.\n");
-    expect(gm[3]).toContain("UNDO_CONFLICT");
-    expect(await undoAfter(GM_CLUE)).toEqual(gm);
-  });
   it("a GM-only clue does not move the quest file: its stall start is the party's", async () => {
     const dir = example();
     await ok(dir, ...GM_CLUE);
@@ -150,7 +124,7 @@ describe("P1-1: quest clue --gm on a public quest is an event no player view sho
   });
 });
 
-describe("P2-2: a clue found out of the party's sight does not move its thread for the party", () => {
+describe("a clue found out of the party's sight does not move its thread for the party", () => {
   const twin = async (find: boolean) => {
     const dir = example();
     const th = String(
@@ -233,7 +207,7 @@ const SEEN: Record<string, string[][]> = {
   ],
   "a party member's learn": [["learn", "tamsin", "The mill is haunted."]],
   "a public schedule": [["time", "schedule", "The bell tolls.", "--in", "3h"]],
-  // the clock it runs is the party's too: their views read "Time passed." (review m10-fixes-7 P3-3)
+  // the clock it runs is the party's too: their views read "Time passed."
   "an NPC's journey between places no party member is at, which takes time": [
     ["move", "vask", "--to", "ford"],
   ],
@@ -241,7 +215,6 @@ const SEEN: Record<string, string[][]> = {
 /** Changes no party member is there for: the party's view does not show them. */
 const UNSEEN: Record<string, string[][]> = {
   // an NPC's counters are the GM's: a change by hand shows no line, even in front of the party
-  // (review m10-fixes-6 P1-2)
   "an NPC's counter, in front of the party": [
     ["counter", "hollis", "hp", "-3", "--reason", "cut"],
   ],
@@ -257,7 +230,7 @@ const UNSEEN: Record<string, string[][]> = {
   ],
 };
 
-describe("P2-1: a change the party's view shows parts two identical rolls, as on main", () => {
+describe("a change the party's view shows parts two identical rolls, as on main", () => {
   const twice = async (between: string[][]) => {
     const dir = example();
     await ok(
@@ -304,7 +277,7 @@ describe("P2-1: a change the party's view shows parts two identical rolls, as on
     const r = await ok(dir, ...ROLL);
     expect(r.warnings.map((w) => w.code)).not.toContain("REROLL");
   });
-  it("the party's history shows no line for an NPC's counter changed by hand (review m10-fixes-6 P1-2)", async () => {
+  it("the party's history shows no line for an NPC's counter changed by hand", async () => {
     const dir = example();
     await ok(dir, "counter", "hollis", "hp", "-3", "--reason", "cut");
     await ok(dir, "counter", "hollis", "hp", "=4");
@@ -344,35 +317,7 @@ describe("P2-1: a change the party's view shows parts two identical rolls, as on
   });
 });
 
-describe("P3-3: undo in a player view names an event that view shows, as it shows it", () => {
-  it("a public schedule is named; an NPC's counter change, which no player view shows, is not", async () => {
-    const dir = example();
-    await ok(dir, "time", "schedule", "The bell tolls.", "--in", "3h");
-    const s = await text(dir, "undo");
-    expect(s).toContain("Scheduled c1");
-    expect(s).toContain("The bell tolls.");
-    expect(s).not.toContain("hidden from the party");
-    await ok(dir, "counter", "hollis", "hp", "-3", "--reason", "cut");
-    expect(await text(dir, "undo")).toMatch(/^Undid the latest event\.\n$/);
-  });
-  it("an event the view does not show still reads hidden", async () => {
-    const dir = example();
-    await ok(
-      dir,
-      "add",
-      "npc",
-      "Vask",
-      "--at",
-      "old-mill",
-      "--counter",
-      "hp=9",
-    );
-    await ok(dir, "counter", "vask", "hp", "-3");
-    expect(await text(dir, "undo")).toBe("Undid the latest event.\n");
-  });
-});
-
-describe("P2-1: the guide says what in front of the party parts two rolls", () => {
+describe("the guide says what in front of the party parts two rolls", () => {
   it("names the changes the party sees, and those it does not", async () => {
     const guide = await text(example(), "guide", "--all");
     expect(guide).toContain(
@@ -387,7 +332,7 @@ describe("P2-1: the guide says what in front of the party parts two rolls", () =
   });
 });
 
-describe("P3-1: scene --gm's (the party sees: …) follows the party scene's told-time rule", () => {
+describe("scene --gm's (the party sees: …) follows the party scene's told-time rule", () => {
   const dazing = async () => {
     const dir = example();
     await ok(dir, "set", "hollis", "pow=20");
@@ -482,7 +427,7 @@ describe("P3-1: scene --gm's (the party sees: …) follows the party scene's tol
   });
 });
 
-describe("P3-2: check finds the hand edit of state.json that INTERNAL_STATE's hint sends the agent to", () => {
+describe("check finds the hand edit of state.json that INTERNAL_STATE's hint sends the agent to", () => {
   const edit = (dir: string, change: (st: Record<string, unknown>) => void) => {
     const file = join(dir, ".bardo/state.json");
     const st = JSON.parse(readFileSync(file, "utf8"));
@@ -508,7 +453,7 @@ describe("P3-2: check finds the hand edit of state.json that INTERNAL_STATE's hi
     const after = await stateWarnings(dir);
     expect(after).toHaveLength(1);
     expect(after[0]?.path).toBe(".bardo/state.json");
-    expect(after[0]?.message).toContain("after the last event");
+    expect(after[0]?.message).not.toContain("after the last event");
     await ok(dir, "time", "schedule", "A", "--in", "2h");
     const r = await bardoIn(
       dir,
@@ -526,10 +471,9 @@ describe("P3-2: check finds the hand edit of state.json that INTERNAL_STATE's hi
     for (const view of [[], ["--gm"]]) {
       const w = await stateWarnings(dir, ...view);
       expect(w, view.join(" ")).toHaveLength(1);
-      // the party's view names no event number (#96)
-      expect(w[0]?.message).toMatch(
-        view.length === 0 ? /before an event/ : /before event \d+/,
-      );
+      // the party's view names no event number and no place in the log (#96)
+      if (view.length === 0) expect(w[0]?.message).not.toMatch(/before|after/);
+      else expect(w[0]?.message).toMatch(/before event \d+/);
     }
     expect(await text(dir, "check")).toContain("warning STATE_EDITED");
   });
@@ -553,11 +497,11 @@ describe("P3-2: check finds the hand edit of state.json that INTERNAL_STATE's hi
     );
     await ok(dir, "fight", "start", "wren", "hollis", "--order", "wren,hollis");
     await ok(dir, "fight", "turn");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     await ok(dir, "record", "The lamp gutters.");
     await ok(dir, "time", "advance", "2h");
-    await ok(dir, "undo");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
+    await ok(dir, "undo", "--gm");
     await ok(dir, "fight", "end");
     await ok(dir, "time", "advance", "10m");
     expect(await stateWarnings(dir)).toEqual([]);

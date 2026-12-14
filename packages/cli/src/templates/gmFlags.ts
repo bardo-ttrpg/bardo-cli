@@ -2,12 +2,14 @@ import { MODULES } from "@bardo/core";
 
 /** What --gm means on a command, if it takes one; and whether it takes --gm-reply. */
 export type Flags = {
-  readonly gm: "secret" | "view" | null;
+  readonly gm: "secret" | "view" | "required" | null;
   readonly reply: boolean;
 };
 const SECRET = { gm: "secret", reply: false } as const;
 const SECRET_REPLY = { gm: "secret", reply: true } as const;
 const VIEW = { gm: "view", reply: false } as const;
+/** A GM command: it refuses without --gm, and its reply is the GM view. */
+const GM_ONLY = { gm: "required", reply: false } as const;
 const REPLY = { gm: null, reply: true } as const;
 const NONE = { gm: null, reply: false } as const;
 
@@ -45,7 +47,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   "clue add": SECRET,
   "table add": SECRET,
   oracle: SECRET,
-  // M14: an encounter roll by no one is the GM's open dice; --gm-reply is its GM view (review m14 P3-9)
+  // M14: an encounter roll by no one is the GM's open dice; --gm-reply is its GM view
   encounter: VIEW,
   "encounter add": SECRET,
   "encounter roll": SECRET_REPLY,
@@ -66,7 +68,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   "table roll": SECRET_REPLY,
   set: SECRET_REPLY,
   // M11: a profile is the GM's: --gm shows an NPC's. A profile has no secret form, so on a change
-  // --gm is refused with the M10b hint, and --gm-reply is the GM's reply (review m11 P2-3)
+  // --gm is refused with the M10b hint, and --gm-reply is the GM's reply
   profile: { gm: "view", reply: true },
   // M11: a bond's --gm is a secret change; without an attitude, bond shows bonds and --gm is the
   // GM's view of them
@@ -75,12 +77,12 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   "faction show": VIEW,
   "faction join": SECRET_REPLY,
   "faction leave": SECRET_REPLY,
-  // M11: progress clocks: --gm makes a GM clock, or a tick nobody sees
+  // M11: progress clocks: --gm makes a GM clock, or a tick nobody sees; a GM clock is ticked and removed with it
   clock: VIEW,
   "clock show": VIEW,
   "clock add": SECRET,
   "clock tick": SECRET_REPLY,
-  "clock remove": NONE,
+  "clock remove": SECRET,
   record: SECRET_REPLY,
   // changes with no secret form: --gm is not accepted, --gm-reply is the GM's full reply
   "time advance": REPLY,
@@ -97,7 +99,8 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   learn: REPLY,
   tell: REPLY,
   distrust: REPLY,
-  undo: REPLY,
+  undo: GM_ONLY,
+  vet: GM_ONLY,
   // the GM's authoring and the campaign's setup: replies echo only what the GM typed
   init: NONE,
   setup: NONE,
@@ -121,6 +124,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   add: SECRET,
   rules: NONE,
   "rules add": NONE,
+  "rules put": NONE,
   "rules approve": NONE,
   "fight settings": NONE,
   "world seed": NONE,

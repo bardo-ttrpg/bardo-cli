@@ -52,6 +52,13 @@ const finishLine = (main: boolean) =>
     ? "Every question has an answer and the main quest is open: run bardo setup done."
     : 'Every question has an answer. Make the main quest from the length-and-goal answer (bardo quest add "<title>" --kind main --goal "<goal>"), then run bardo setup done.';
 
+const PARTY_FORM =
+  'Record it: bardo setup answer party "<the player\'s answer>" --players <n> (or --you-decide). --players counts the people who play, not their characters; with more than one, the players module switches on.';
+const recordLine = (id: string) =>
+  id === "party"
+    ? PARTY_FORM
+    : `Record it: bardo setup answer ${id} "<the player's answer>" (or --you-decide).`;
+
 function setupText(v: SetupView): string {
   const out: string[] = [];
   out.push(
@@ -80,9 +87,7 @@ function setupText(v: SetupView): string {
             ...moduleLinesText(n.moduleChoices),
             `Record it: bardo setup answer ${n.questionId} <ids...> (or none), with --you-decide when the player left it to you. It switches those modules on and the others off.`,
           ]
-        : [
-            `Record it: bardo setup answer ${n.questionId} "<the player's answer>" (or --you-decide).`,
-          ]),
+        : [recordLine(n.questionId)]),
     );
   } else if (v.status === "setup") out.push("", finishLine(v.mainQuest));
   for (const a of v.everyQuestion ?? []) {
@@ -91,6 +96,7 @@ function setupText(v: SetupView): string {
       `## ${a.questionText} [${a.questionId}${a.gmOwn ? ", your own" : ""}] ${stateLabel[a.answerState]}`,
     );
     if (a.answerText !== null) out.push(a.answerText);
+    if (a.questionId === "party") out.push(recordLine("party"));
   }
   return out.join("\n");
 }

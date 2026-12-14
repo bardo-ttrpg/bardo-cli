@@ -57,7 +57,7 @@ function paySeen(s: PlayerSummary<Data>): string | null {
   return `${who(from, data.payerSeen)} paid ${who(to, data.payeeSeen)} ${data.money}${data.forced === true ? " [forced]" : ""}${reason}`;
 }
 
-/** A trade as a player view sees it, built from its data (review m13 P2-1); its summary for an older line. */
+/** A trade as a player view sees it, built from its data; its summary for an older line. */
 function tradeSeen(s: PlayerSummary<Data>): string | null {
   const { data } = s;
   if (!s.witnessed(data.witnesses)) return null;
@@ -65,7 +65,7 @@ function tradeSeen(s: PlayerSummary<Data>): string | null {
   if (typeof data.money !== "string" || who === null) return s.e.summary;
   const name = nameIn(s);
   const at = str(data.at);
-  // the stack as the view names the thing, never the good as typed (fixes 1 P3-6)
+  // the stack as the view names the thing, never the good as typed
   const what =
     str(data.id) === null ? String(data.good) : name(String(data.id));
   return `${name(who)} ${s.e.command === "buy" ? "bought" : "sold"} ${String(data.qty)} × ${what} for ${data.money}${at === null ? "" : ` at ${name(at)}`}${typeof data.paidMoney === "string" ? `, ${s.e.command === "buy" ? "paid" : "paid in"} ${data.paidMoney}` : ""}`;

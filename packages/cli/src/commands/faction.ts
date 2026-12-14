@@ -3,6 +3,7 @@ import {
   FACTIONS,
   factHistory,
   gmOnlyProse,
+  isPerson,
   joinLines,
   type MembershipOutput,
   PARTY_KEY,
@@ -11,6 +12,7 @@ import {
   seenBondReply,
   storedSight,
   stripGmOnly,
+  veil,
 } from "@bardo/core";
 import { Effect, type Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -18,7 +20,13 @@ import { bardoError } from "../errors.ts";
 import type { Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { clocksSeen, clockText } from "./clockLines.ts";
-import { bondsLine, type PeopleView, peopleView } from "./people.ts";
+import {
+  bondsLine,
+  type PeopleView,
+  peopleView,
+  unmetOf,
+  veiled,
+} from "./people.ts";
 
 import {
   asFlag,
@@ -51,11 +59,7 @@ const factionView = (v: PeopleView, id: string) => {
   if (e === undefined) return null;
   const shown = v.lens.display(id);
   const members = [...v.entities.values()]
-    .filter(
-      (p) =>
-        (p.header.kind === "character" || p.header.kind === "npc") &&
-        v.known.has(p.header.id),
-    )
+    .filter((p) => isPerson(p) && v.known.has(p.header.id))
     .flatMap((p) => {
       const m = v.membershipsOf(p.header.id).find((x) => x.faction === id);
       return m === undefined
@@ -238,26 +242,44 @@ const membership = (leave: boolean) =>
           const { calendar } = yield* calendarOf(store);
           const rank =
             "rank" in input ? opt(input.rank as Option.Option<string>) : null;
-          const r = yield* store.commitWitnessed(
-            ({ ctx, knowledge, events }) =>
-              decideMembership(
-                {
-                  faction: input.faction,
-                  member: input.member,
-                  leave,
-                  rank,
-                  gm: input.gm,
-                },
-                {
-                  config,
-                  entities: map,
-                  calendar,
-                  knowledge,
-                  facts: factHistory(events),
-                },
-                ctx,
-              ),
-            { events: true },
+          // a faction the party has not heard of is an id nothing has, even where the change
+          // would succeed, for its reply names it (the GM joins its members with --gm)
+          const hidden =
+            lens.kind === "gm"
+              ? new Set<string>()
+              : new Set(
+                  [...(yield* unmetOf(store, false))].filter(
+                    (id) => map.get(id)?.header.kind === "faction",
+                  ),
+                );
+          const unheard = new Map([...map].filter(([id]) => !hidden.has(id)));
+          const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+            store.commitWitnessed(
+              ({ ctx, knowledge, events }) =>
+                veil(
+                  (entities) =>
+                    decideMembership(
+                      {
+                        faction: input.faction,
+                        member: input.member,
+                        leave,
+                        rank,
+                        gm: input.gm,
+                      },
+                      {
+                        config,
+                        entities,
+                        calendar,
+                        knowledge,
+                        facts: factHistory(events),
+                      },
+                      ctx,
+                    ),
+                  unheard,
+                  unmet,
+                ),
+              { events: true },
+            ),
           );
           const noop = "noop" in r;
           const o: MembershipOutput = noop ? r.output : r.plan.output;

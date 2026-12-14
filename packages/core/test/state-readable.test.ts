@@ -1,4 +1,4 @@
-// Review m10-fixes-3 P1-1: no command writes a state.json that Bardo cannot read back. A state
+// no command writes a state.json that Bardo cannot read back. A state
 // the reader refuses makes every later command fail, undo and check --fix included. Each limit
 // the reader keeps (state.ts) is one the commands refuse to pass, before they write, and nothing
 // they keep is dropped to stay under it.

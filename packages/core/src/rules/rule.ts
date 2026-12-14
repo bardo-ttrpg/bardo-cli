@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 import type { Naturals } from "../dice/dice.ts";
 import { canonicalExpr, type Expr, parseExpr } from "../dice/expr.ts";
 import { groupAt, isMember } from "../guards.ts";
@@ -79,7 +80,6 @@ export type RuleParse =
   | { readonly ok: true; readonly rule: null }
   | { readonly ok: false; readonly issue: string; readonly line?: number };
 
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
 const HASH = /^[0-9a-f]{64}$/;
 const STATUS_LINE = /^status:/;
 const HASH_LINE = /^approved_hash:/;
@@ -173,7 +173,7 @@ export function parseRuleFile(text: string): RuleParse {
         if (value !== "rule") return fail("BAD_KIND");
         break;
       case "id":
-        if (!ID.test(value)) return fail("BAD_ID");
+        if (!isIdShape(value)) return fail("BAD_ID");
         id = value;
         break;
       case "name": {

@@ -10,6 +10,7 @@ import {
   type EntityHeader,
   MAX_CONDITIONS,
   MAX_COUNTER,
+  own,
 } from "../entity/entityFile.ts";
 import {
   BROKEN,
@@ -237,8 +238,8 @@ function bandRefusal(
       ? (counters.get(key) ?? null)
       : has
         ? {
-            lo: holder.header.counters[a.counter] ?? 0,
-            hi: holder.header.counters[a.counter] ?? 0,
+            lo: own(holder.header.counters, a.counter) ?? 0,
+            hi: own(holder.header.counters, a.counter) ?? 0,
           }
         : null;
     const c = a.change;
@@ -286,7 +287,7 @@ function bandRefusal(
     if (!startOf.has(key))
       startOf.set(
         key,
-        has ? (holder.header.counters[a.counter] ?? null) : null,
+        has ? (own(holder.header.counters, a.counter) ?? null) : null,
       );
   }
   const d = world.defeat;
@@ -545,7 +546,7 @@ export function applyEffects(
         id,
         counter,
         before,
-        after: headers.get(id)?.counters[counter] ?? null,
+        after: own(headers.get(id)?.counters ?? {}, counter) ?? null,
       };
     }),
   );

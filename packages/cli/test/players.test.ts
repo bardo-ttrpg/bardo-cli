@@ -123,7 +123,7 @@ describe("the players module", () => {
     expect((await bardoIn(dir, "guide", "players")).stdout).toContain(
       "## Several players",
     );
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(
       JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).modules,
     ).not.toContain("players");
@@ -275,7 +275,7 @@ describe("players", () => {
     }
     expect((await bardoIn(dir, "player", "remove", "ana lima")).code).toBe(0);
     expect((await bardoIn(dir, "player")).stdout).not.toContain("Ana");
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect((await bardoIn(dir, "player")).stdout).toContain("Ana Lima");
   });
 
@@ -335,7 +335,7 @@ describe("the spotlight", () => {
     expect((await bardoIn(dir, "spotlight")).stdout).toContain(
       "The spotlight is even.",
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect((await bardoIn(dir, "spotlight")).stdout).toContain(
       "Bo has had the least",
     );
@@ -424,7 +424,7 @@ describe("handouts", () => {
       ["search", "smugglers", "--for", "wren"],
       ["scene", "--as", "wren"],
       ["brief", "--for", "wren"],
-      // the party's view is the shared screen: a handout is one player's (review m12 P3-C)
+      // the party's view is the shared screen: a handout is one player's
       ["search", "smugglers"],
       ["search", "smugglers", "--json"],
       ["search", "passage", "--kind", "knowledge"],
@@ -457,7 +457,7 @@ describe("handouts", () => {
     expect(readFileSync(join(dir, "handouts/bo/2.md"), "utf8")).toContain(
       "Tell no one.",
     );
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(existsSync(join(dir, "handouts/bo/2.md"))).toBe(false);
     expect(
       readFileSync(join(dir, "knowledge/tamsin.md"), "utf8"),
@@ -465,7 +465,7 @@ describe("handouts", () => {
     expect(
       (await bardoIn(dir, "handout", "nobody", "x", "--json")).stdout,
     ).toContain("UNKNOWN_PLAYER");
-    // a quest clue ties to a claim the party's view holds, never a handout's (review m12-fixes-1 P3-4)
+    // a quest clue ties to a claim the party's view holds, never a handout's
     const claim = /k:(k_[0-9a-f]+)/.exec(
       readFileSync(join(dir, "knowledge/tamsin.md"), "utf8"),
     )?.[1];
@@ -485,7 +485,7 @@ describe("handouts", () => {
       .map((l) => JSON.parse(l))
       .at(-1);
     expect(ev.data.claim).toBe(false);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
   });
 });
 

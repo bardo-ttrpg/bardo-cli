@@ -1,4 +1,4 @@
-// The GM-only span classifier was reshaped from a 0 sentinel to null (m5 typescript pass).
+// The GM-only span classifier was reshaped from a 0 sentinel to null.
 // This keeps the pre-reshape algorithm as an oracle: secrecy depends on every line agreeing.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

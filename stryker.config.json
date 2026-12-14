@@ -7,7 +7,10 @@
   "dryRunTimeoutMinutes": 30,
   "mutate": [
     "packages/core/src/views/lens.ts",
+    "packages/core/src/views/partyFiles.ts",
+    "packages/core/src/commands/brief.ts",
     "packages/core/src/secrets.ts",
+    "packages/core/src/views/vet.ts",
     "packages/cli/src/boundary.ts",
     "packages/cli/src/store.ts",
     "packages/cli/src/journal.ts",
@@ -21,5 +24,5 @@
   "reporters": ["html", "clear-text"],
   "htmlReporter": { "fileName": "reports/mutation/mutation.html" },
   "tempDirName": ".stryker-tmp",
-  "vitest": { "configFile": "vitest.config.ts" }
+  "vitest": { "configFile": "vitest.mutation.config.ts" }
 }

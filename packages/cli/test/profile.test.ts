@@ -100,7 +100,7 @@ describe("bardo profile", () => {
       expect(file()).toContain(
         'profile:\n  goal: "Keep the inn"\n  fear: "Fire"',
       );
-      expect((await bardoIn(dir, "undo")).code).toBe(0);
+      expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
       expect(file()).not.toContain("fear");
       expect(
         (await bardoIn(dir, "profile", "hollis", "--clear", "goal")).code,
@@ -123,7 +123,7 @@ describe("bardo profile", () => {
   );
 
   it(
-    "a faction's refusal names a faction, and one the party never heard of reads as a missing id (review m11 P3-3)",
+    "a faction's refusal names a faction, and one the party never heard of reads as a missing id",
     async () => {
       const twin = async (gm: boolean) => {
         const dir = await campaign();
@@ -173,7 +173,7 @@ describe("bardo profile", () => {
   );
 
   it(
-    "a change to a faction the party never heard of names it by its id, in text and --json (review m11-fixes-1 P2-1)",
+    "a change to a faction the party never heard of names it by its id, in text and --json",
     async () => {
       const dir = await campaign();
       await bardoIn(dir, "module", "on", "factions");
@@ -211,7 +211,7 @@ describe("bardo profile", () => {
       );
       expect(gm.stdout).toContain("The Pale Court's profile: goal changed.");
       // once the party has heard of it, the reply names it as the party knows it
-      await bardoIn(dir, "faction", "join", "pale", "hollis");
+      await bardoIn(dir, "faction", "join", "pale", "hollis", "--gm-reply");
       const known = await bardoIn(dir, "profile", "pale", "--fear", "Light");
       expect(known.stdout).toContain("The Pale Court's profile changed.");
     },

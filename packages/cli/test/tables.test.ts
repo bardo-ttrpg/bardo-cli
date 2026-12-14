@@ -94,9 +94,11 @@ describe("tables through the CLI", () => {
     expect(wolves).toHaveLength(near.length);
     expect(log.filter((l) => l.table === "place")).toHaveLength(near.length);
     // Undo voids every roll of the event, and rolling again is flagged as a re-roll. A table
-    // rolled for no party character is not in the party's view: undo names none of its rolls.
-    const u = await ok(dir, "undo");
-    expect(u.stdout).toMatch(/^Undid the latest event\.\n$/);
+    // rolled for no party character is not in the party's view: undo is the GM's.
+    const u = await ok(dir, "undo", "--gm");
+    expect(u.stdout).toMatch(
+      /^GM VIEW \(spoilers\)\nUndid event \d+ \(table: GM rolled/,
+    );
     expect(
       diceLog(dir)
         .filter((l) => l.type === "void")
@@ -136,7 +138,7 @@ describe("tables through the CLI", () => {
       join(dir, "tables/weather.md"),
       '---\nbardo: table\nid: weather\nname: "Weather"\ndice: 2d6\n---\n\n- 2-6: rain\n- 8-12: sun\n',
     );
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(JSON.stringify(c.json)).toContain("covered by no entry");
     writeFileSync(
@@ -278,9 +280,8 @@ describe("a GM-only table", () => {
     expect(all).not.toMatch(/ZQTWIST|zqhidden|Plot twists/);
     expect((await bardoIn(dir, "history", "--gm")).stdout).toContain("ZQTWIST");
     expect((await bardoIn(dir, "table", "--gm")).stdout).toContain("plot");
-    const u = await ok(dir, "undo");
-    expect(u.stdout).toContain("Undid the latest event");
-    expect(u.stdout).not.toMatch(/ZQTWIST|zqhidden/);
+    const u = await ok(dir, "undo", "--gm");
+    expect(u.stdout).toContain("Undid event");
   });
   it("a player table that names a GM-only table is refused at add, and its roll needs --gm when the file says so", async () => {
     const dir = fresh();
@@ -417,8 +418,7 @@ describe("a GM-only table", () => {
                     (await bardoIn(dir, ...args, ...(json ? ["--json"] : [])))
                       .stdout,
                   );
-              const u = await bardoIn(dir, "undo");
-              outs.push(u.stdout);
+              await bardoIn(dir, "undo", "--gm");
               const all = outs.join("\n");
               for (const s of [...secret, "zqreason"])
                 expect(all).not.toContain(s);

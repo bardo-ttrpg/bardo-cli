@@ -71,7 +71,7 @@ export const SETUP_QUESTIONS: readonly SetupQuestion[] = [
     id: "party",
     title: "The party",
     why: "Who plays, how many characters and how they know each other.",
-    ask: "How many characters will you play, and how do they know each other?",
+    ask: "How many people will play, how many characters each, and how do they know each other?",
     youDecide:
       "The GM suggests a small party with a reason to travel together.",
   },

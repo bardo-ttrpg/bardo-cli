@@ -39,7 +39,7 @@ const both = async (args: string[], fails?: string) => {
     }
     expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
     if (!a.includes("--json") && mutating(args))
-      expect((await bardoIn(dir, "undo")).code).toBe(0);
+      expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
   }
 };
 const mutating = (args: string[]) =>
@@ -240,7 +240,7 @@ describe("M2 leak tests", () => {
     const all = outputs.map((o) => o.out).join("\n");
     expect(all).toMatch(/a dark cellar/);
     expect(all).toMatch(/a hooded pilgrim/);
-    // a GM-only consequence fired, and no party reply says so (review m10-fixes P1-1)
+    // a GM-only consequence fired, and no party reply says so
     expect(all).not.toMatch(/GM-only consequence|gmFired/);
     const gm = await bardoIn(dir, "history", "-n", "200", "--gm");
     expect(gm.stdout).toMatch(/\[GM\]: GMLEAK-SCHED/);

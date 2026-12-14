@@ -70,7 +70,7 @@ describe("claude", () => {
     // Project only, for the campaign's CLAUDE.md and guide (issue #52); never user or local.
     expect(a[a.indexOf("--setting-sources") + 1]).toBe("project");
   });
-  it("guards what a subfolder could add with the project source on: Skill denied, hooks and skill shell off (review m4 F3)", () => {
+  it("guards what a subfolder could add with the project source on: Skill denied, hooks and skill shell off", () => {
     const a = claudeInvocation(ctx({ sessionId: sid })).args;
     const settings = JSON.parse(a[a.indexOf("--settings") + 1] as string);
     expect(settings.permissions).toEqual({ deny: ["Skill"] });
@@ -134,7 +134,7 @@ describe("claude", () => {
 });
 
 describe("opencode", () => {
-  it("turn 1: run -m <free model> --format json --dir <dir> <line>; later turns add -s <id>", () => {
+  it("turn 1: run -m <free model> --format json <line> in the campaign; later turns add -s <id>", () => {
     const m = "opencode/hy4-flash-free";
     expect(opencodeInvocation(ctx({ model: m })).args).toEqual([
       "run",
@@ -142,17 +142,17 @@ describe("opencode", () => {
       m,
       "--format",
       "json",
-      "--dir",
-      `${RUN}/campaign`,
       "Let's play. Where are we?",
     ]);
+    // OpenCode 2 has no --dir: it plays in the folder it runs in
+    expect(opencodeInvocation(ctx({ model: m })).cwd).toBe(`${RUN}/campaign`);
     const a = opencodeInvocation(
       ctx({ turn: 3, model: m, sessionId: "ses_1" }),
     ).args;
     expect(a.slice(-3)).toEqual(["-s", "ses_1", "Let's play. Where are we?"]);
     expect(a).not.toContain("--auto");
   });
-  it("the campaign config allows bardo and the file tools only: every other shell command is denied (review m4 F1)", () => {
+  it("the campaign config allows bardo and the file tools only: every other shell command is denied", () => {
     const c = opencodeConfig(`${RUN}/bin`);
     expect(c.permission.bash).toEqual({
       "*": "deny",
@@ -254,7 +254,7 @@ describe("the agent environment", () => {
     ])
       expect(env[k], k).toBeUndefined();
   });
-  it("is built from an allow list: credential headers, cloud credentials and provider switches never pass (review m4 F3)", () => {
+  it("is built from an allow list: credential headers, cloud credentials and provider switches never pass", () => {
     const env = agentEnv(
       {
         PATH: "/usr/bin",

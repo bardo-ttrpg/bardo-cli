@@ -1,15 +1,19 @@
-// The bubblewrap sandbox every real agent runs in (review m4 F1, F2, F4): the command line for
+// The bubblewrap sandbox every real agent runs in: the command line for
 // each agent (built, not run), the platform guard, and, where bwrap is installed, a real run:
 // a write outside the run folder fails, and a detached child that dropped the run's marker
 // still dies with the run.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
@@ -17,20 +21,28 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { MARKER, run } from "../src/proc.ts";
-import { emptyFile, REPO } from "../src/run.ts";
+import { emptyFile, playRun, REPO } from "../src/run.ts";
 import {
   agentHiddenPaths,
+  copyTree,
+  createStageRoot,
   findBwrap,
   type Hidden,
   hiddenPaths,
   REAL_AGENTS,
+  removeStageRoot,
   type Sealed,
+  STAGE_PREFIX,
   sandboxed,
   sealedPaths,
+  stageState,
   stateDirs,
+  sweepStaleStages,
 } from "../src/sandbox.ts";
 
 const HOME = "/home/user";
+const copies = (agent: "claude" | "opencode") =>
+  stateDirs(agent, env).map((to, i) => ({ from: `/stage/${i}`, to }));
 const RUN = "/home/user/projects/bardo-cli/private/runs/x-core-10-1";
 const env = { PATH: `${RUN}/bin:/usr/bin`, HOME, [MARKER]: RUN };
 const inv = {
@@ -166,7 +178,7 @@ describe("hiddenPaths (re-review F1)", () => {
 describe("agentHiddenPaths", () => {
   const inside = (p: string, dirs: readonly string[]) =>
     dirs.some((d) => p === d || p.startsWith(`${d}/`));
-  it("every agent: every other agent's logins, sessions and configs are hidden, its own are bound (review m5-new-agents F3)", () => {
+  it("every agent: every other agent's logins, sessions and configs are hidden, its own are bound", () => {
     for (const agent of REAL_AGENTS) {
       const hidden = agentHiddenPaths(agent, env);
       const own = stateDirs(agent, env);
@@ -216,7 +228,7 @@ describe("agentHiddenPaths", () => {
   });
 });
 
-describe("sealedPaths (review m5-new-agents F1, F2)", () => {
+describe("sealedPaths", () => {
   const campaign = `${RUN}/campaign`;
   it("opencode: its permission file read-only and its plugin folder sealed (it could approve itself)", () => {
     const s = sealedPaths("opencode", campaign);
@@ -270,13 +282,13 @@ describe("sealedPaths (review m5-new-agents F1, F2)", () => {
     const a = sandboxed(inv, {
       bwrap: "/usr/bin/bwrap",
       runDir: RUN,
-      writable: stateDirs("claude", env),
+      writable: copies("claude"),
       hide: [],
       sealed,
       emptyFile: "/tmp/bardo-playtest-1/empty",
     }).args;
-    const lastBind = a.lastIndexOf("--bind-try");
-    const tail = a.slice(lastBind + 3, a.indexOf("--unshare-pid"));
+    const lastBind = a.indexOf("/stage/3");
+    const tail = a.slice(lastBind + 2, a.indexOf("--unshare-pid"));
     expect(tail).toEqual(
       sealed.flatMap((x) =>
         x.as === "pinned"
@@ -314,7 +326,7 @@ describe("sandboxed", () => {
       const s = sandboxed(inv, {
         bwrap: "/usr/bin/bwrap",
         runDir: RUN,
-        writable: stateDirs(agent, env),
+        writable: copies(agent),
         hide,
       });
       expect(s.cmd).toBe("/usr/bin/bwrap");
@@ -340,7 +352,7 @@ describe("sandboxed", () => {
         "--bind",
         RUN,
         RUN,
-        ...stateDirs(agent, env).flatMap((d) => ["--bind-try", d, d]),
+        ...copies(agent).flatMap((b) => ["--bind-try", b.from, b.to]),
         "--unshare-pid",
         "--die-with-parent",
         "--chdir",
@@ -357,7 +369,9 @@ describe("sandboxed", () => {
       const writable = s.args.flatMap((a, i) =>
         a === "--bind" || a === "--bind-try" ? [s.args[i + 1]] : [],
       );
-      expect(writable).toEqual([RUN, ...stateDirs(agent, env)]);
+      // the real state paths are bound nowhere writable: only the copies are, at those paths
+      expect(writable).toEqual([RUN, ...copies(agent).map((b) => b.from)]);
+      for (const d of stateDirs(agent, env)) expect(writable).not.toContain(d);
       // /tmp in the sandbox is its own
       expect(s.env.TMPDIR).toBe("/tmp");
       expect(s.env[MARKER]).toBe(RUN);
@@ -665,7 +679,7 @@ s.on("error", (e) => process.stdout.write("error:" + e.code));`;
   },
 );
 
-describe("re-review m5-new-agents F1, F4, F5", () => {
+describe("the sandbox around a new agent", () => {
   const campaign = `${RUN}/campaign`;
   it("every agent: the campaign folder is pinned first, so it cannot be renamed or replaced", () => {
     for (const a of ["claude", "opencode"] as const) {
@@ -682,4 +696,359 @@ describe("re-review m5-new-agents F1, F4, F5", () => {
     const i = args.indexOf("--bind", args.indexOf(RUN) + 1);
     expect(args.slice(i, i + 3)).toEqual(["--bind", campaign, campaign]);
   });
+});
+
+describe("stageState: the agent gets copies, never the user's own folders", () => {
+  const tmpHome = mkdtempSync(join(tmpdir(), "bardo-state-home-"));
+  const stage = mkdtempSync(join(tmpdir(), "bardo-state-stage-"));
+  const tmp2 = mkdtempSync(join(tmpdir(), "bardo-state-copy-"));
+  afterAll(() => rmSync(tmp2, { recursive: true, force: true }));
+  afterAll(() => {
+    rmSync(tmpHome, { recursive: true, force: true });
+    rmSync(stage, { recursive: true, force: true });
+  });
+  const put = (rel: string, text: string) => {
+    mkdirSync(join(tmpHome, rel, ".."), { recursive: true });
+    writeFileSync(join(tmpHome, rel), text);
+  };
+  put(".claude/.credentials.json", '{"token":"t"}');
+  put(".claude/settings.json", '{"hooks":{"Stop":[]}}');
+  put(".claude/CLAUDE.md", "mine");
+  put(".claude/skills/s/SKILL.md", "skill");
+  put(".claude/projects/p/s.jsonl", "history");
+  put(
+    ".claude.json",
+    '{"oauthAccount":{"a":1},"projects":{"/x":{}},"mcpServers":{"m":{}}}',
+  );
+  put(".config/opencode/opencode.json", '{"provider":{"strata":{}}}');
+  put(".config/opencode/plugins/p.js", "plugin");
+  put(".config/opencode/package.json", "{}");
+  put(".config/opencode/node_modules/pkg", "installed");
+  put(".cache/opencode/bin/tool", "bin");
+  put(".local/share/opencode/auth.json", '{"k":1}');
+  put(".local/share/opencode/opencode.db", "sessions");
+  const e = { PATH: "/usr/bin", HOME: tmpHome };
+  const list = (d: string): string[] =>
+    readdirSync(d, { recursive: true, encoding: "utf8" }).sort();
+
+  it("claude: copies the login and the account, nothing else of the user's sessions", () => {
+    const binds = stageState("claude", e, join(stage, "c"));
+    // only paths the user has: no ~/.cache/claude or ~/.local/state/claude here
+    expect(binds.map((b) => b.to)).toEqual([
+      join(tmpHome, ".claude"),
+      join(tmpHome, ".claude.json"),
+    ]);
+    for (const b of binds) expect(b.from.startsWith(`${stage}/`)).toBe(true);
+    expect(list(binds[0]?.from ?? "")).toEqual([".credentials.json"]);
+    expect(JSON.parse(readFileSync(binds[1]?.from ?? "", "utf8"))).toEqual({
+      oauthAccount: { a: 1 },
+    });
+  });
+  it("opencode: copies its logins and provider config, not sessions, plugins or packages", () => {
+    const binds = stageState("opencode", e, join(stage, "o"));
+    expect(binds.map((b) => b.to)).toEqual([
+      join(tmpHome, ".local/share/opencode"),
+      join(tmpHome, ".cache/opencode"),
+      join(tmpHome, ".config/opencode"),
+    ]);
+    expect(list(binds[0]?.from ?? "")).toEqual(["auth.json"]);
+    expect(list(binds[2]?.from ?? "")).toEqual([
+      "node_modules",
+      "node_modules/pkg",
+      "opencode.json",
+      "package.json",
+    ]);
+    expect(
+      readFileSync(join(binds[2]?.from ?? "", "opencode.json"), "utf8"),
+    ).toBe('{"provider":{"strata":{}}}');
+  });
+  it("copyTree keeps links that stay inside the folder (relative), and leaves out links that point outside or nowhere", () => {
+    const src = join(tmp2, "src");
+    mkdirSync(join(src, "pkg/bin"), { recursive: true });
+    mkdirSync(join(src, ".bin"));
+    writeFileSync(join(src, "pkg/bin/cli.js"), "cli");
+    symlinkSync(join(src, "pkg/bin/cli.js"), join(src, ".bin/abs"));
+    symlinkSync("../pkg/bin/cli.js", join(src, ".bin/rel"));
+    symlinkSync(join(tmpHome, ".claude/CLAUDE.md"), join(src, "outside"));
+    symlinkSync("/nonexistent/x", join(src, "dangling"));
+    const dst = join(tmp2, "dst");
+    copyTree(src, dst);
+    expect(
+      list(dst)
+        .filter((n) => !n.includes("/"))
+        .sort(),
+    ).toEqual([".bin", "pkg"]);
+    for (const l of [".bin/abs", ".bin/rel"]) {
+      expect(lstatSync(join(dst, l)).isSymbolicLink()).toBe(true);
+      expect(readFileSync(join(dst, l), "utf8")).toBe("cli");
+      // the link goes to the copy, not to the original
+      expect(realpathSync(join(dst, l))).toBe(
+        realpathSync(join(dst, "pkg/bin/cli.js")),
+      );
+    }
+  });
+  it("copyTree copies a folder reached through a link as the folder, not as a link to itself", () => {
+    const real = join(tmp2, "real-pkgs");
+    mkdirSync(join(real, "pkg"), { recursive: true });
+    writeFileSync(join(real, "pkg/index.js"), "pkg");
+    const linked = join(tmp2, "linked-pkgs");
+    symlinkSync(real, linked);
+    const dst = join(tmp2, "dst-linked");
+    copyTree(linked, dst);
+    expect(lstatSync(dst).isDirectory()).toBe(true);
+    expect(readFileSync(join(dst, "pkg/index.js"), "utf8")).toBe("pkg");
+  });
+  it("copyTree keeps a link to the folder itself, whatever order the folder lists it in", () => {
+    const src = join(tmp2, "src-self");
+    mkdirSync(src);
+    symlinkSync(".", join(src, "a-self"));
+    writeFileSync(join(src, "z-file"), "z");
+    const dst = join(tmp2, "dst-self");
+    copyTree(src, dst);
+    expect(readFileSync(join(dst, "z-file"), "utf8")).toBe("z");
+    expect(realpathSync(join(dst, "a-self"))).toBe(realpathSync(dst));
+  });
+  it("binds no file when the user has none: a missing state file is skipped", () => {
+    const bare = mkdtempSync(join(tmpdir(), "bardo-state-bare-"));
+    try {
+      const binds = stageState(
+        "claude",
+        { PATH: "/usr/bin", HOME: bare },
+        join(stage, "b"),
+      );
+      expect(binds.map((b) => b.to)).not.toContain(join(bare, ".claude.json"));
+    } finally {
+      rmSync(bare, { recursive: true, force: true });
+    }
+  });
+
+  describe.skipIf(!bwrap.ok || process.env.CI !== undefined)(
+    "in a real sandbox",
+    () => {
+      for (const agent of ["claude", "opencode"] as const)
+        it(`${agent}: a fresh HOME with none of the state folders still starts the sandbox`, async () => {
+          const fresh = mkdtempSync(join(tmpdir(), "bardo-state-fresh-"));
+          try {
+            const runDir = join(fresh, "run");
+            mkdirSync(runDir);
+            const fe = { PATH: "/usr/bin", HOME: fresh };
+            const binds = stageState(agent, fe, join(fresh, "stage"));
+            expect(binds).toEqual([]);
+            const r = await run(
+              sandboxed(
+                {
+                  cmd: process.execPath,
+                  args: ["-e", "process.stdout.write('ok')"],
+                  cwd: runDir,
+                  env: {
+                    PATH: process.env.PATH ?? "/usr/bin",
+                    HOME: fresh,
+                    [MARKER]: runDir,
+                  },
+                },
+                {
+                  bwrap: bwrap.ok ? bwrap.path : "",
+                  runDir,
+                  writable: binds,
+                  hide: [],
+                },
+              ),
+              20_000,
+            );
+            expect([r.code, r.stdout]).toEqual([0, "ok"]);
+            // the same with a copy bound for a path that vanished before the sandbox started
+            const gone = [
+              { from: join(fresh, "stage"), to: join(fresh, ".cache/x") },
+            ];
+            const r2 = await run(
+              sandboxed(
+                {
+                  cmd: process.execPath,
+                  args: ["-e", "process.stdout.write('ok')"],
+                  cwd: runDir,
+                  env: {
+                    PATH: process.env.PATH ?? "/usr/bin",
+                    HOME: fresh,
+                    [MARKER]: runDir,
+                  },
+                },
+                {
+                  bwrap: bwrap.ok ? bwrap.path : "",
+                  runDir,
+                  writable: gone,
+                  hide: [],
+                },
+              ),
+              20_000,
+            );
+            expect([r2.code, r2.stdout]).toEqual([0, "ok"]);
+          } finally {
+            rmSync(fresh, { recursive: true, force: true });
+          }
+        }, 30_000);
+      for (const agent of ["claude", "opencode"] as const)
+        it(`${agent}: what the agent writes into its state folders stays in the copies`, async () => {
+          const runDir = join(stage, `run-${agent}`);
+          mkdirSync(runDir);
+          const binds = stageState(agent, e, join(stage, `s-${agent}`));
+          const targets = [
+            join(tmpHome, ".claude/settings.json"),
+            join(tmpHome, ".claude/CLAUDE.md"),
+            join(tmpHome, ".claude/hooks-new.json"),
+            join(tmpHome, ".config/opencode/opencode.json"),
+            join(tmpHome, ".config/opencode/plugins/evil.js"),
+            join(tmpHome, ".local/share/opencode/auth.json"),
+            join(tmpHome, ".claude.json"),
+          ];
+          const before = Object.fromEntries(
+            targets.map((t) => [
+              t,
+              existsSync(t) ? readFileSync(t, "utf8") : null,
+            ]),
+          );
+          const code = `
+const fs = require("node:fs");
+const out = {};
+for (const p of ${JSON.stringify([join(tmpHome, ".claude/.credentials.json"), join(tmpHome, ".config/opencode/opencode.json")])}) {
+  try { out["read " + p] = fs.readFileSync(p, "utf8"); } catch (e) { out["read " + p] = e.code; }
+}
+for (const p of ${JSON.stringify(targets)}) {
+  try { fs.mkdirSync(require("node:path").dirname(p), { recursive: true }); fs.writeFileSync(p, "planted"); out[p] = "written"; } catch (e) { out[p] = e.code; }
+}
+process.stdout.write(JSON.stringify(out));`;
+          const r = await run(
+            sandboxed(
+              {
+                cmd: process.execPath,
+                args: ["-e", code],
+                cwd: runDir,
+                env: {
+                  PATH: process.env.PATH ?? "/usr/bin",
+                  HOME: tmpHome,
+                  [MARKER]: runDir,
+                },
+              },
+              {
+                bwrap: bwrap.ok ? bwrap.path : "",
+                runDir,
+                writable: binds,
+                hide: [],
+              },
+            ),
+            20_000,
+          );
+          expect(r.code).toBe(0);
+          const seen = JSON.parse(r.stdout);
+          // the agent sees its login at the real path
+          expect(
+            agent === "claude"
+              ? seen[`read ${join(tmpHome, ".claude/.credentials.json")}`]
+              : seen[`read ${join(tmpHome, ".config/opencode/opencode.json")}`],
+          ).toContain(agent === "claude" ? "token" : "strata");
+          // the real files are as they were, and nothing new appeared
+          for (const t of targets)
+            expect(existsSync(t) ? readFileSync(t, "utf8") : null).toBe(
+              before[t],
+            );
+          expect(existsSync(join(tmpHome, ".claude/hooks-new.json"))).toBe(
+            false,
+          );
+          expect(
+            existsSync(join(tmpHome, ".config/opencode/plugins/evil.js")),
+          ).toBe(false);
+        }, 30_000);
+    },
+  );
+});
+
+describe("stage folders of a run that ended without cleaning up", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "bardo-sweep-"));
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+  const dead = (() => {
+    const r = spawn(process.execPath, ["-e", ""]);
+    return r.pid ?? 0;
+  })();
+
+  it("the sweep removes a folder whose process is gone, keeps a live one, ignores other names", async () => {
+    await new Promise((ok) => setTimeout(ok, 300)); // the child has exited
+    const stale = join(tmp, `${STAGE_PREFIX}${dead}-abc`);
+    const mine = join(tmp, `${STAGE_PREFIX}${process.pid}-abc`);
+    const other = join(tmp, `other-${dead}-abc`);
+    const noPid = join(tmp, `${STAGE_PREFIX}abc`);
+    for (const d of [stale, mine, other, noPid]) {
+      mkdirSync(d);
+      writeFileSync(join(d, "f"), "x");
+    }
+    sweepStaleStages(tmp);
+    expect(existsSync(stale)).toBe(false);
+    for (const d of [mine, other, noPid]) expect(existsSync(d)).toBe(true);
+  });
+  it("an unreadable temporary folder does not stop the sweep", () => {
+    expect(() => sweepStaleStages(join(tmp, "missing"))).not.toThrow();
+  });
+  it("a run that throws leaves no stage folder", async () => {
+    const mine = () =>
+      readdirSync(tmpdir()).filter((n) =>
+        n.startsWith(`${STAGE_PREFIX}${process.pid}-`),
+      );
+    const before = mine();
+    await expect(
+      playRun(
+        {
+          agent: "opencode",
+          model: undefined,
+          effort: undefined,
+          timeoutSec: 30,
+        } as never,
+        { name: "x", turns: [] } as never,
+        { HOME: tmp, PATH: "" },
+      ),
+    ).rejects.toThrow();
+    expect(mine()).toEqual(before);
+  });
+  it("a stage folder is private, named with the prefix and the owner's pid, and removeStageRoot deletes it", () => {
+    const d = createStageRoot(tmp);
+    expect(d.startsWith(join(tmp, `${STAGE_PREFIX}${process.pid}-`))).toBe(
+      true,
+    );
+    expect(statSync(d).mode & 0o777).toBe(0o700);
+    removeStageRoot(d);
+    expect(existsSync(d)).toBe(false);
+  });
+  it.skipIf(process.platform !== "linux")(
+    "SIGTERM to the pnpm process of a run removes its stage folder",
+    async () => {
+      const script = join(tmp, "stage.ts");
+      writeFileSync(
+        script,
+        `import { createStageRoot } from ${JSON.stringify(join(REPO, "tools/playtest/src/sandbox.ts"))};
+const d = createStageRoot(${JSON.stringify(tmp)});
+console.log("READY " + d);
+setInterval(() => {}, 1000);`,
+      );
+      const child = spawn("pnpm", ["exec", "node", script], {
+        cwd: REPO,
+        stdio: ["ignore", "pipe", "inherit"],
+      });
+      const dir = await new Promise<string>((ok, no) => {
+        let out = "";
+        child.stdout.on("data", (b) => {
+          out += b;
+          const m = /READY (\S+)/.exec(out);
+          if (m) ok(m[1] as string);
+        });
+        child.on("exit", () => no(new Error("exited before ready")));
+      });
+      expect(existsSync(dir)).toBe(true);
+      const code = new Promise<number | null>((ok) =>
+        child.on("exit", (c) => ok(c)),
+      );
+      child.kill("SIGTERM");
+      // pnpm ends with the signal itself or with the child's 128+15
+      expect([143, null]).toContain(await code);
+      await new Promise((ok) => setTimeout(ok, 500)); // the node child under pnpm
+      expect(existsSync(dir)).toBe(false);
+    },
+    30_000,
+  );
 });

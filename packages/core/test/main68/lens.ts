@@ -1,5 +1,5 @@
-// Frozen copy of origin/main (278fe49) for the differential tests of issue #68: the old matching,
-// verbatim but for import paths. Never change it to make a test pass.
+// Frozen copy of the code at commit 278fe49, before #68, for the differential tests of issue #68:
+// the old matching, verbatim but for import paths. Never change it to make a test pass.
 import type { CampaignConfig } from "../../src/campaign/config.ts";
 import { slugify } from "../../src/campaign/path.ts";
 import type { EntityHeader, Scalar } from "../../src/entity/entityFile.ts";
@@ -51,8 +51,8 @@ export interface Lens {
    */
   readonly redact: (text: string, opts?: RedactOptions) => string;
   /**
-   * One fact value: text redacted. A number or a boolean is never hidden by its value (issue #67,
-   * review m2 r2 R7): a secret one is hidden by its key (`hides`).
+   * One fact value: text redacted. A number or a boolean is never hidden by its value (issue #67):
+   * a secret one is hidden by its key (`hides`).
    */
   readonly redactValue: (value: Scalar) => Scalar;
   /**
@@ -63,7 +63,7 @@ export interface Lens {
   /**
    * Where `redact(text, { fixedWords: true })` may leave a hidden name alone because it is one
    * of Bardo's words: [start, end) of each such word in `text` (NFC). The boundary redacts it
-   * after all when it overlaps campaign text (review m2 r4 F1). [] for the GM.
+   * after all when it overlaps campaign text. [] for the GM.
    */
   readonly fixedWordHits: (
     text: string,
@@ -95,7 +95,7 @@ export interface RedactOptions {
   /**
    * The text was rendered from data whose campaign fields were already redacted: a hidden name
    * that is one of Bardo's own words (PROTOCOL_WORDS, such as "End" or "Party") is left alone,
-   * since what is left of it is Bardo's fixed text (review m2 r3 F4).
+   * since what is left of it is Bardo's fixed text.
    */
   readonly fixedWords?: boolean;
 }
@@ -116,11 +116,11 @@ export const MIN_REDACTED = 2;
 /**
  * Words Bardo's own output is made of: the keys and fixed values of its JSON, the words of its
  * fixed text, booleans, and the placeholders a player view shows. A secret value that is one of
- * them cannot be searched for without breaking the output or asserting something false (review
- * m2 r2 R6, R7), so it is not searched for at all: check reports SECRET_NOT_HIDEABLE, and the
- * player views hide the field by its key (a secret: field is never shown; a fact or counter
- * under the same key is a secret stat). The core and each module list the words of their own
- * output (ModuleSpec.words); leaks-all.test.ts checks that every JSON key Bardo prints is here.
+ * them cannot be searched for without breaking the output or asserting something false, so it is
+ * not searched for at all: check reports SECRET_NOT_HIDEABLE, and the player views hide the field
+ * by its key (a secret: field is never shown; a fact or counter under the same key is a secret
+ * stat). The core and each module list the words of their own output (ModuleSpec.words);
+ * leaks-all.test.ts checks that every JSON key Bardo prints is here.
  */
 export const PROTOCOL_WORDS: ReadonlySet<string> = new Set(
   [
@@ -380,7 +380,7 @@ type Disguised = Pick<EntityHeader, "id" | "name" | "shownAs"> & {
 /**
  * Whether `a`'s shown_as holds the hidden name (or an alias) of another entity `b` that hides
  * behind a shown_as: replacing b's name with a's shown_as would then name b, so a disguise name
- * must not hold any hidden name (review m2 r2 R2).
+ * must not hold any hidden name.
  */
 export function shownAsHoldsOtherName(a: Disguised, b: Disguised): boolean {
   if (a.shownAs === undefined || b.shownAs === undefined || a.id === b.id)
@@ -460,7 +460,7 @@ function protectionOf(h: EntityHeader): Protected | null {
 
 /**
  * A protection with its names, shown_as and secrets normalized the way output is sanitized:
- * control and invisible characters stripped (review m2 r4 F2), so the protection matches the
+ * control and invisible characters stripped, so the protection matches the
  * output it guards. A secret that is too short or not searchable once normalized is dropped,
  * as secretToken drops it. Null when nothing is left to hide.
  */
@@ -1051,7 +1051,7 @@ function redactBySchema(lens: Lens, value: unknown, numbers: boolean): unknown {
 /**
  * `value` with every non-empty string that is not a fixed field, and every key of a campaign
  * map, wrapped in `open` and `close`: so text rendered from it shows which parts came from the
- * data (boundary.ts; review m2 r4 F1). Empty strings stay empty, so a renderer's tests of them
+ * data (boundary.ts). Empty strings stay empty, so a renderer's tests of them
  * do not change.
  */
 export function markData(value: unknown, open: string, close: string): unknown {
@@ -1075,8 +1075,8 @@ export function redactStrings<T>(lens: Lens, value: T): T {
 /**
  * `value` as a player view may see it, the last safety net of the output boundary: strings
  * redacted by the output schema (fixed values never); a number is never hidden by its value
- * (issue #67). Object keys are the output's schema and stay as they are
- * (review m2 r2 R6): a key taken from the campaign (a band label, a fact key) is redacted where
+ * (issue #67). Object keys are the output's schema and stay as they are;
+ * a key taken from the campaign (a band label, a fact key) is redacted where
  * it is made, with `redactKeys`. A boolean stays as it is (R7). The GM view is the identity. The
  * result is typed `unknown`.
  */

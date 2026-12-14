@@ -120,7 +120,7 @@ describe("bardo create", () => {
       ).toContain(
         `Ana was made by the rule making: grit 2d6 = ${dice[0].total}`,
       );
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(existsSync(join(dir, "characters/ana.md"))).toBe(false);
     expect(
       JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).party,
@@ -225,7 +225,7 @@ describe("bardo create", () => {
     ).toContain("NOT_PLACEABLE");
   });
 
-  it("the placing's reply and --json are the party's sight, never a --gm value (review m12 P2-2)", async () => {
+  it("the placing's reply and --json are the party's sight, never a --gm value", async () => {
     const dir = withRule();
     let id = "";
     let g = 0;
@@ -241,7 +241,7 @@ describe("bardo create", () => {
     expect(g).not.toBe(w);
     expect((await bardoIn(dir, "set", id, "grit=99", "--gm")).code).toBe(0);
     // placed where the party already believed them: the party there saw no change, and the reply
-    // says so as set does, never that no party member saw it (review m12-fixes-1 P3-3)
+    // says so as set does, never that no party member saw it
     const same = await bardoIn(
       dir,
       "create",
@@ -254,7 +254,7 @@ describe("bardo create", () => {
     expect(same.code, same.stdout + same.stderr).toBe(0);
     expect(same.stdout).toContain("Unchanged as far as the party knows");
     expect(same.stdout).not.toContain("No party member saw it");
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     const args = [
       "create",
       id,
@@ -269,7 +269,7 @@ describe("bardo create", () => {
     const party = `${id.replace("an", "An")}: grit ${g} to ${w}, wits ${w} to ${g}`;
     expect(r.stdout).toContain(party);
     expect((await bardoIn(dir, "history")).stdout).toContain(party);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     const j = await bardoIn(dir, ...args, "--json");
     expect(j.json?.ok, j.stdout).toBe(true);
     expect(j.stdout).not.toContain("99");

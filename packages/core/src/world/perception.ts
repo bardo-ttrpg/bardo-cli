@@ -1,3 +1,4 @@
+import { isPerson } from "../entity/entityFile.ts";
 import { sealOf } from "../entity/inventory.ts";
 import { inFight } from "../fight/tracker.ts";
 import type { Fight } from "../state.ts";
@@ -7,15 +8,13 @@ import { standingAt } from "./whereabouts.ts";
 
 /**
  * Who perceives what, as people stand (`standing`: standingAt, routines included). Every path that
- * asks whether someone sees a person, a place or a thing asks here: witnesses, meetings on
- * arrival, the together rules, counters, conditions, facts, check effects, timed ends, fights and
- * the entities a player view knows (review m10-fixes-7: each path that kept its own reading let a
- * thing in an NPC's pack through).
+ * asks whether someone sees a person, a place or a thing asks here: witnesses, meetings on arrival,
+ * the together rules, counters, conditions, facts, check effects, timed ends, fights and the
+ * entities a player view knows. Each path that kept its own reading let a thing in an NPC's pack
+ * through.
  */
 type Standing = ReadonlyMap<string, Entity>;
 
-const isPerson = (e: Entity | undefined): e is Entity =>
-  e !== undefined && (e.header.kind === "character" || e.header.kind === "npc");
 const isPlace = (standing: Standing, id: string | null) =>
   id !== null && standing.get(id)?.header.kind === "place";
 
@@ -161,7 +160,7 @@ export const perceiversOfAny = (
 /**
  * Who sees a fight now: whoever perceives someone still in it, the combatants themselves
  * included. A fight nobody of a view perceives is none to that view: far off between NPCs, it
- * reads as no fight at all (review m10-fixes-7 P1-2).
+ * reads as no fight at all.
  */
 export const fightPerceivers = (
   fight: Fight,

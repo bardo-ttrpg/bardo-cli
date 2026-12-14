@@ -6,7 +6,9 @@ import {
   roundSeconds,
   serializeConfig,
 } from "../campaign/config.ts";
+import { isIdShape } from "../campaign/path.ts";
 import { canonicalExpr, parseExpr, rollExpr, statNames } from "../dice/expr.ts";
+import { own } from "../entity/entityFile.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { dueOutOfFight } from "../fight/roundsHolder.ts";
 import { type FightStatus, fightStatus, secretStats } from "../fight/status.ts";
@@ -87,7 +89,8 @@ import { type FiredView, firedData, firedView, passedData } from "./time.ts";
  */
 function notDefeated(world: FightWorld, p: Entity): Refusal | null {
   const rule = combatSettings(world.config).defeat;
-  const value = rule === null ? undefined : p.header.counters[rule.counter];
+  const value =
+    rule === null ? undefined : own(p.header.counters, rule.counter);
   const met =
     rule !== null && typeof value === "number" && value <= rule.atMost;
   if (!met && !p.header.conditions.includes(DEFEATED)) return null;
@@ -200,10 +203,10 @@ export function damageOf(hits: readonly Hit[], lens: Lens) {
 export type Damage = ReturnType<typeof damageOf>;
 
 /**
- * A fight as the view may see it: combatants named as the view knows them, and the initiative
- * of anyone with a secret stat hidden (it may have been rolled with it). It is hidden when the
- * fight recorded that the roll used a secret stat (the provenance written at fight start, review
- * m2 r3 F1), or when the combatant has a secret stat now.
+ * A fight as the view may see it: combatants named as the view knows them, and the initiative of
+ * anyone with a secret stat hidden (it may have been rolled with it). It is hidden when the fight
+ * recorded that the roll used a secret stat (the provenance written at fight start), or when the
+ * combatant has a secret stat now.
  */
 export function fightView(
   lens: Lens,
@@ -239,7 +242,7 @@ export function fightView(
           ? { ...still, in: true }
           : seen;
       // why someone outside the party left is the GM's note, unless Bardo's own defeat took them
-      // out (review m10-fixes-6)
+      // out
       const { reason: _why, ...open } = c;
       const note =
         "reason" in c && typeof c.reason === "string" && c.reason !== DEFEATED;
@@ -753,7 +756,7 @@ export function decideFightJoin(
   if (reason !== null && !validLine(reason, 200))
     return refuse("BAD_TEXT", badLine("--reason", reason, 200));
   // a join is an arrival: the newcomer stands where someone still in the fight stands, as
-  // fight start asks of its combatants (review m10-fixes-8 P2-3)
+  // fight start asks of its combatants
   if (!force) {
     const standing = standingAt(
       world.entities,
@@ -1190,10 +1193,7 @@ export function decideFightSettings(
   _ctx: CommitContext,
 ): Plan<FightSettingsOutput> | Noop<FightSettingsOutput> | Refusal {
   const now = fightSettings(config);
-  if (
-    input.rule !== null &&
-    !(input.rule === "none" || /^[a-z][a-z0-9_-]{0,63}$/.test(input.rule))
-  )
+  if (input.rule !== null && !(input.rule === "none" || isIdShape(input.rule)))
     return refuse("USAGE", "--rule is a rule id or none.");
   if (
     input.round !== null &&

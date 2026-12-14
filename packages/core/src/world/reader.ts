@@ -67,7 +67,22 @@ export function readCalendar(text: string | null): {
 } {
   if (text === null) return { calendar: null, warnings: [], parsed: null };
   const parsed = parseCalendar(text);
-  if (parsed.ok) return { calendar: parsed.calendar, warnings: [], parsed };
+  // a calendar that waits for the player's approval (rules put) reads as none
+  if (parsed.ok)
+    return {
+      calendar: parsed.draft ? null : parsed.calendar,
+      warnings: parsed.draft
+        ? [
+            {
+              code: "RULE_PENDING",
+              message:
+                "The calendar waits for the player's approval, so time shows as Day N, HH:MM.",
+              path: CALENDAR_PATH,
+            },
+          ]
+        : [],
+      parsed,
+    };
   return {
     calendar: null,
     warnings: [

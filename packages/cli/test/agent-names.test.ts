@@ -131,7 +131,7 @@ describe("a campaign that already holds files named claude, agents or gemini", (
 
   it("check warns once per file with the fix and shows no hidden name or secret", async () => {
     const dir = withFiles();
-    const r = await bardoIn(dir, "check", "--json");
+    const r = await bardoIn(dir, "check", "--gm", "--json");
     const said = JSON.stringify(r.json);
     expect(said.match(/AGENT_FILE_NAME/g)?.length).toBe(4);
     expect(said).toMatch(/[Rr]ename/);

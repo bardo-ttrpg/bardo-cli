@@ -1,4 +1,4 @@
-// Review m5-format #4: the heading patterns backtracked, so a heading-like line of a few
+// the heading patterns backtracked, so a heading-like line of a few
 // thousand spaces ending in U+2028 kept the process busy for minutes. Classifying must take time
 // linear in the text, however the text is built.
 import { describe, expect, it } from "vitest";

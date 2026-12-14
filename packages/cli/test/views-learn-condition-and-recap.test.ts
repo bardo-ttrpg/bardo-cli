@@ -39,7 +39,7 @@ const refused = async (dir: string, ...args: string[]) => {
 const stateOf = (dir: string) =>
   readFileSync(join(dir, ".bardo/state.json"), "utf8");
 
-describe("P1-1: learn --condition refuses, before it writes, a learner past the told limit", () => {
+describe("learn --condition refuses, before it writes, a learner past the told limit", () => {
   it(
     "the 33rd learner of one told time is refused, nothing is written, and the campaign plays on",
     async () => {
@@ -81,7 +81,7 @@ describe("P1-1: learn --condition refuses, before it writes, a learner past the 
       expect(told.flatMap((t) => t.learners)).toHaveLength(32);
       await text(dir, "scene");
       await text(dir, "check");
-      await ok(dir, "undo");
+      await ok(dir, "undo", "--gm");
       await ok(dir, "learn", "w32", "told", "--condition", "wren:dazed");
       // once the told time runs out, a new one has room for them all
       await ok(dir, "time", "advance", "15m");
@@ -93,7 +93,7 @@ describe("P1-1: learn --condition refuses, before it writes, a learner past the 
   );
 });
 
-describe("P1-1: the store writes no state.json it could not read back", () => {
+describe("the store writes no state.json it could not read back", () => {
   it("refuses, before it writes, a consequence id past the longest the reader takes", async () => {
     const dir = example();
     await ok(dir, "time", "advance", "1m");
@@ -121,7 +121,7 @@ describe("P1-1: the store writes no state.json it could not read back", () => {
   });
 });
 
-describe("P2-1: the recap check is the previous round's: a pair of everyday words never counts", () => {
+describe("the recap check is the previous round's: a pair of everyday words never counts", () => {
   const refusedRecap = async (dir: string, recap: string) => {
     const r = await bardoIn(dir, "session", "end", "--recap", recap, "--json");
     return r.json?.ok === false
@@ -204,7 +204,7 @@ describe("P2-1: the recap check is the previous round's: a pair of everyday word
   });
 });
 
-describe("P2-2: a secret quest's events part no roll in a party view", () => {
+describe("a secret quest's events part no roll in a party view", () => {
   const norm = (s: string) => s.replace(/"ts":"[^"]*"/g, '"ts":"#"');
   const ROLL = ["roll", "1d6", "--who", "wren", "--reason", "search"];
   /** A campaign with a secret quest q1, and what each GM-only quest command between two rolls is. */
@@ -266,39 +266,6 @@ describe("P2-2: a secret quest's events part no roll in a party view", () => {
       expect(plain.codes).toContain("REROLL");
       expect(hidden).toEqual(plain);
     });
-
-  it("the guide counts a secret quest's commands among the hidden events undo names nothing of", async () => {
-    expect(await text(example(), "guide", "--all")).toContain(
-      "of an event the party's view does not show (any `--gm` command, a secret quest's,",
-    );
-  });
-
-  it("undo of a secret quest's event reads as undo of any GM-only event", async () => {
-    const undoAfter = async (args: string[]) => {
-      const dir = example();
-      await ok(dir, ...args);
-      return [
-        norm(await text(dir, "undo")),
-        norm((await bardoIn(dir, "history", "-n", "3")).stdout),
-      ];
-    };
-    const quest = await undoAfter([
-      "quest",
-      "add",
-      "Flood the tunnel",
-      "--kind",
-      "secret",
-      "--goal",
-      "Hollis floods it.",
-    ]);
-    const thread = await undoAfter([
-      "thread",
-      "add",
-      "Hollis floods the tunnel.",
-      "--gm",
-    ]);
-    expect(quest).toEqual(thread);
-  });
 });
 
 /** The example with a check that always dazes its target for 10 minutes. */
@@ -336,7 +303,7 @@ const daze = (dir: string, target: string, ...gm: string[]) =>
     "trap",
   );
 
-describe("P3-1: a told end and the truth's own end print one line", () => {
+describe("a told end and the truth's own end print one line", () => {
   it("Tamsin sees her daze end and Wren was told its time: the party hears of it once", async () => {
     const dir = await dazing();
     await ok(dir, "move", "wren", "--to", "square");
@@ -351,7 +318,7 @@ describe("P3-1: a told end and the truth's own end print one line", () => {
       const mine = await text(dir, "history", "-n", "1", "--as", who);
       expect(mine.match(/Tamsin is no longer dazed/g), who).toHaveLength(1);
     }
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const j = await ok(dir, "time", "advance", "15m");
     expect(
       (j.data.ended as { condition: string }[]).filter(
@@ -361,7 +328,7 @@ describe("P3-1: a told end and the truth's own end print one line", () => {
   });
 });
 
-describe("P3-3: a party --cancel of a GM-only id refuses as an unknown id does", () => {
+describe("a party --cancel of a GM-only id refuses as an unknown id does", () => {
   const cancel = async (dir: string, id: string) => {
     const r = await bardoIn(dir, "time", "schedule", "--cancel", id, "--json");
     const t = await bardoIn(dir, "time", "schedule", "--cancel", id);
@@ -402,7 +369,7 @@ describe("P3-3: a party --cancel of a GM-only id refuses as an unknown id does",
   });
 });
 
-describe("P3-2: the learner's views show the time learn --condition told them", () => {
+describe("the learner's views show the time learn --condition told them", () => {
   const wrenLine = async (dir: string, ...view: string[]) =>
     (await text(dir, "scene", ...view))
       .split("\n")

@@ -134,7 +134,7 @@ const ROLLS = {
   check: ["--check", "spot", "--who", "hollis"],
 } as const;
 
-describe("P2-1: a roll names whom it is about, as the view knows them", () => {
+describe("a roll names whom it is about, as the view knows them", () => {
   it(
     "forced rolls about two party characters name each, and the party's mark follows the names (r3b)",
     async () => {
@@ -168,7 +168,7 @@ describe("P2-1: a roll names whom it is about, as the view knows them", () => {
         /hollis rolled 1d20 about Wren = \d+ \[forced\]\n.*hollis rolled 1d20 about Tamsin = \d+ \[forced\]\n/,
       );
       expect(hb).not.toMatch(/REROLL/);
-      // Tamsin, at the inn, does not perceive Wren at the square (m10-fixes-14)
+      // Tamsin, at the inn, does not perceive Wren at the square
       const ta = await text(a, "history", "-n", "2", "--as", "tamsin");
       const tb = await text(b, "history", "-n", "2", "--as", "tamsin");
       expect(ta).toMatch(
@@ -226,7 +226,7 @@ describe("P2-1: a roll names whom it is about, as the view knows them", () => {
         }
         if (force) {
           // met, but far as the rolls are made: no line names them, and the two read alike
-          // (m10-fixes-14)
+          //
           for (const dir of [a, b]) {
             expect(await last(dir)).toMatch(
               /hollis rolled 1d20 = \d+ \[forced\] \[REROLL of r-\d+\]/,
@@ -404,7 +404,7 @@ describe("P2-1: a roll names whom it is about, as the view knows them", () => {
   );
 
   it(
-    "a far target is named by no roll, met before it or after it (m10-fixes-14)",
+    "a far target is named by no roll, met before it or after it",
     async () => {
       const dir = await apart();
       const why = ["--force", "--reason", "x"];
@@ -441,7 +441,7 @@ describe("P2-1: a roll names whom it is about, as the view knows them", () => {
   );
 });
 
-describe("P3-1: the put-back rule reads a thing a party character carries as the party believed it", () => {
+describe("the put-back rule reads a thing a party character carries as the party believed it", () => {
   /** Wren carries a lamp with oil 5; a GM-only drain takes it to 4, then a drain the party sees. */
   const drained = async () => {
     const dir = example();
@@ -507,7 +507,7 @@ describe("P3-1: the put-back rule reads a thing a party character carries as the
   );
 });
 
-describe("P3-2: the guide says what the round rule keeps, and when a carried thing leaves a fight", () => {
+describe("the guide says what the round rule keeps, and when a carried thing leaves a fight", () => {
   it("the party's count follows what they saw, and can be a round off after leaves and joins they did not see", async () => {
     const guide = await text(example(), "guide", "--all");
     expect(guide).toContain(
@@ -571,8 +571,8 @@ describe("P3-2: the guide says what the round rule keeps, and when a carried thi
   );
 });
 
-describe("P2-1: the guide says how a roll names its target", () => {
-  it("about <name> only where they are perceived as the roll is made (m10-fixes-14)", async () => {
+describe("the guide says how a roll names its target", () => {
+  it("about <name> only where they are perceived as the roll is made", async () => {
     const guide = await text(example(), "guide", "--all");
     expect(guide).toContain(
       "its line reads `about <name>` only in the views of characters who perceive them as you roll",

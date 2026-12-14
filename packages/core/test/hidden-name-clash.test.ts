@@ -319,12 +319,10 @@ describe("add and check warn about a hidden name the campaign uses (issue #66)",
       "npcs/beggar.md",
       "npcs/hooded-pilgrim.md",
     ]);
-    // the party's view would tell two disguises share a name: one warning, naming no file
+    // the party's view says nothing of it: that would tell two disguises share a name
     const party = report(false).warnings.filter((w) =>
       w.code.startsWith("HIDDEN_NAME"),
     );
-    expect(party).toEqual([
-      { code: "HIDDEN_NAME", message: expect.stringContaining("check --gm") },
-    ]);
+    expect(party).toEqual([]);
   });
 });

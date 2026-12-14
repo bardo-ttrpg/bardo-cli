@@ -81,7 +81,7 @@ const hurts = async (dir: string) => {
 };
 
 describe("known issue 2: an old check names its sides to those who saw it", () => {
-  // a check with no reason cannot have been forced (a forced one needs a reason): review m10b P3-2
+  // a check with no reason cannot have been forced (a forced one needs a reason)
   it("main recorded `seen` on every check: one that cannot have been forced names its roller and target there", async () => {
     const dir = example();
     await ok(dir, "rules", "approve", "struggle");

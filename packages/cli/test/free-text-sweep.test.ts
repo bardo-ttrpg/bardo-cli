@@ -1,8 +1,8 @@
-// Every option that takes free text, found by walking the command registry (review m10-fixes-9
-// P1-1). Each is classified: public by design (the party may read it, with the reason why), no
-// free text at all (an id, a number, a duration, dice, a query), or swept. A swept option is the
-// GM's text in the case it names: an event about no party character, or a GM-only one. Each case
-// runs as twins that differ only in that text, and every player view must read alike: text and
+// Every option that takes free text, found by walking the command registry. Each is classified:
+// public by design (the party may read it, with the reason why), no free text at all (an id, a
+// number, a duration, dice, a query), or swept. A swept option is the GM's text in the case it
+// names: an event about no party character, or a GM-only one. Each case runs as twins that differ
+// only in that text, and every player view must read alike: text and
 // --json, history (the party's and --as each character), scene, check, the brief, the draft,
 // searches for the text's words, and the undo's reply with the history after it. A command that
 // gains a text option later fails the first test until it is classified here.
@@ -67,6 +67,7 @@ const NO_FREE_TEXT: readonly string[] = [
   "module on <ids>",
   "module off <ids>",
   "guide <topic>",
+  "guide <code>",
   "quest --as",
   "quest add --kind",
   "quest add --giver",
@@ -109,6 +110,8 @@ const NO_FREE_TEXT: readonly string[] = [
   "rules add --tie",
   "rules add --modifiers",
   "rules add <id>",
+  "rules put <id>",
+  "rules put <kind>",
   "rules approve <id>",
   "rules show <id>",
   "table add --dice",
@@ -201,6 +204,8 @@ const NO_FREE_TEXT: readonly string[] = [
   "name --status",
   "name --family",
   "name --parent",
+  // the draft narration vet checks is read and never written
+  "vet --text",
   // M17: a language id; a phrase only the GM's own bardo lang --gm prints, never logged
   "lang <language>",
   "lang <phrase>",
@@ -361,6 +366,8 @@ const PUBLIC: Readonly<Record<string, string>> = {
     "a public label the party sees with the roll, leak-checked (RECAP_LEAK)",
   "rules add --text":
     "the rule in the GM's words, for the player, who approves it",
+  "rules put --text":
+    "the rule file in the GM's words, for the player, who approves it; no party view shows it",
   "rules add --band": "the rule's bands, which the player approves",
   "rules add --effect": "the rule's effects, which the player approves",
   "table add --name": "a table without --gm is the table's; --gm is gm-sweep's",
@@ -1233,8 +1240,8 @@ const twin = async (c: Case, t: string) => {
   };
   await all();
   for (const j of [[], ["--json"]]) {
-    const r = await bardoIn(dir, "undo", ...j);
-    out.push(`$ undo ${j.join(" ")}\n${norm(r.stdout + r.stderr)}`);
+    // undo is the GM's: its reply is no player view, so only what it leaves behind is compared
+    await bardoIn(dir, "undo", "--gm", ...j);
     if (j.length === 0) await must(dir, args);
   }
   for (const v of [

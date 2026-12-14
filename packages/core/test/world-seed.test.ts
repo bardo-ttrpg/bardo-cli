@@ -591,7 +591,7 @@ describe("world seed: a deep world (M17) and an older one", () => {
     expect(cal.ok && cal.calendar.moons).toBeUndefined();
   });
 
-  it("with the factions module on, each polity is a faction with a neutral id, and its relations stay in the atlas (review m17 P1-1)", () => {
+  it("with the factions module on, each polity is a faction with a neutral id, and its relations stay in the atlas", () => {
     const files = campaign();
     const state = { ...stateOf(files), factions: true };
     const p = decideWorldSeed(input({ regions: 8, seed: "0a1b2c3d" }), state);

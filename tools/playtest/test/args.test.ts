@@ -139,6 +139,22 @@ describe("parseOptions", () => {
         err(["--agent", "opencode", "--script", "core-10", "--model", paid]),
       ).toMatch(/free/);
   });
+  it("lets OpenCode run a model the local Strata server serves, which costs nothing", () => {
+    expect(
+      ok([
+        "--agent",
+        "opencode",
+        "--script",
+        "core-10",
+        "--model",
+        "strata/qwen4-35b-a3b-compact",
+      ]).model,
+    ).toBe("strata/qwen4-35b-a3b-compact");
+    for (const bad of ["strata/", "strata/a/b", "strata/Qwen", "xstrata/q"])
+      expect(
+        err(["--agent", "opencode", "--script", "core-10", "--model", bad]),
+      ).toMatch(/free/);
+  });
   it("refuses --model for the scripted player, which has none", () => {
     expect(
       err(["--agent", "scripted", "--script", "core-10", "--model", "x"]),

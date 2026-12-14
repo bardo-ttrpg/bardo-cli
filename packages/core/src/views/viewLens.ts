@@ -8,11 +8,18 @@ import type { Entity } from "../world.ts";
 import {
   type Lens,
   makeLens,
+  normalProtected,
   type Protected,
   protectedOf,
   type ViewSpec,
 } from "./lens.ts";
-import { recoverProtected } from "./recover.ts";
+import {
+  recoverProtected,
+  skippedProtection,
+  strictHeaderId,
+} from "./recover.ts";
+
+export { skippedProtection, strictHeaderId };
 
 export interface LensSource {
   readonly config: CampaignConfig;
@@ -58,8 +65,8 @@ export function viewClaims(
  * What the event log says entities hid. The protection of a part split off a stack whose split
  * was undone (EventSpec.derives) never stood apart from its stack: from the split to its undo
  * it lifts as the stack's does (`of`), so the undo gives back the views of before the split,
- * the stack's learned name and secrets too (review m7-fixes P2-1). For a part of such a part,
- * `of` is the root stack, however deep (review m7-fixes-2 P2-1).
+ * the stack's learned name and secrets too. For a part of such a part,
+ * `of` is the root stack, however deep.
  */
 export function retiredOf(events: readonly EventLine[]): Protected[] {
   const undoneBy = new Map(
@@ -119,9 +126,9 @@ export function lensFor(spec: ViewSpec, source: LensSource): Lens | Refusal {
 /**
  * The entities of whatever entity files parse, for check's lens: a file that does not parse is
  * left out, and so is one without a header. Every header that parses adds its protections, also
- * one whose id an earlier file already holds (review m2 r3 F2): those come back as
+ * one whose id an earlier file already holds: those come back as
  * `duplicates`, to be hidden like retired protections. A file that does not parse is left out
- * too, but what it still says to hide comes back in `recovered` (review m5-format #3): its path
+ * too, but what it still says to hide comes back in `recovered`: its path
  * may hold the name it hides. So does what a file says that Bardo takes for no entity at all (a
  * blank line before its header, an indented one): check names its path in a warning. The paths
  * of the files that do not parse come back as `unparsed`.
@@ -158,4 +165,51 @@ export function tolerantEntities(
       if (p) recovered.push(p);
     }
   return { entities, duplicates, recovered, unparsed };
+}
+
+/** What files a view read past (it could not read them) still say to hide: their names and secrets. */
+export function skippedProtections(
+  files: readonly { readonly path: string; readonly text: string }[],
+): Protected[] {
+  return files.flatMap(({ text }) => {
+    const p = skippedProtection(text)?.protection;
+    return p ? [p] : [];
+  });
+}
+
+/**
+ * What files a party view left out as GM-only copies of an id (splitPartyFiles) still say to hide:
+ * their names (when they hide behind a shown_as), aliases and secret values, never their id, which
+ * is the party file's own. A name the party's own entities (`kept`) bear too is not hidden: it is
+ * the party's name for them.
+ */
+export function droppedProtections(
+  files: readonly { readonly path: string; readonly text: string }[],
+  kept: ReadonlyMap<string, Entity>,
+): Protected[] {
+  const folded = (n: string) => n.trim().toLowerCase();
+  const own = new Set(
+    [...kept.values()].flatMap((e) =>
+      [e.header.name, ...(e.header.aliases ?? [])].map(folded),
+    ),
+  );
+  return files
+    .flatMap((f) => {
+      const { entities, recovered } = tolerantEntities([f]);
+      return [
+        ...[...entities.values()].flatMap((e) => protectedOf(e.header) ?? []),
+        ...recovered,
+      ];
+    })
+    .flatMap((p, i) => {
+      const names = p.names.filter((n) => !own.has(folded(n)));
+      const hidden = p.shownAs !== undefined && names.length > 0;
+      const n = normalProtected({
+        id: `\u0000copy${i}`,
+        names: hidden ? names : [],
+        ...(hidden ? { shownAs: p.shownAs } : {}),
+        secrets: p.secrets,
+      });
+      return n ? [n] : [];
+    });
 }

@@ -245,7 +245,7 @@ describe("init", () => {
       /`--gm` only when you need hidden material to adjudicate/,
     );
     expect(rules).toMatch(
-      /never quote `--gm` or `--gm-reply` output to the player/,
+      /Never quote `--gm` or `--gm-reply` output to the player/,
     );
     expect(rules.split("\n").filter((l) => /^\d\./.test(l))).toHaveLength(5);
   });
@@ -435,21 +435,22 @@ describe("errors and envelopes", () => {
   });
   it("reports a broken file as BAD_FILE (exit 4) and check names it", async () => {
     const dir = campaign();
+    // the broken secret line keeps the file on the refusal path: what it hides is not known
     writeFileSync(
       join(dir, "npcs/hollis.md"),
-      "---\nbardo: npc\nid: hollis\nfacts:\n  mood: unquoted\n---\n",
+      "---\nbardo: npc\nid: hollis\nfacts:\n  mood: unquoted\nsecret:\n  token: [x\n---\n",
     );
     const r = await bardoIn(dir, "scene", "--json");
     expect(r.code).toBe(4);
     expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(c.json).toMatchObject({
       ok: false,
       error: { code: "CHECK_FAILED" },
       data: { errors: [{ code: "BAD_FILE", path: "npcs/hollis.md" }] },
     });
-    const accept = await bardoIn(dir, "check", "--accept", "--json");
+    const accept = await bardoIn(dir, "check", "--accept", "--gm", "--json");
     expect(accept.code).toBe(2);
     expect(accept.json).toMatchObject({ error: { code: "CHECK_FAILED" } });
   });
@@ -457,7 +458,7 @@ describe("errors and envelopes", () => {
     const dir = campaign();
     writeFileSync(join(dir, "npcs/notes.md"), "# Ideas\n\nA miller?\n");
     expect((await bardoIn(dir, "scene", "--json")).code).toBe(0);
-    expect((await bardoIn(dir, "check", "--json")).json).toMatchObject({
+    expect((await bardoIn(dir, "check", "--gm", "--json")).json).toMatchObject({
       data: {
         errors: [],
         warnings: expect.arrayContaining([
@@ -497,15 +498,14 @@ describe("errors and envelopes", () => {
       2,
       "UNKNOWN_ENTITY",
     ]);
-    expect(await code("roll", "2d6", "--who", "brass-key")).toEqual([
-      2,
-      "NOT_A_CHARACTER",
-    ]);
+    expect(
+      await code("roll", "2d6", "--who", "brass-key", "--gm-reply"),
+    ).toEqual([2, "NOT_A_CHARACTER"]);
     expect(await code("learn", "wren", "--forget", "k_none")).toEqual([
       2,
       "UNKNOWN_CLAIM",
     ]);
-    expect(await code("undo")).toEqual([2, "NOTHING_TO_UNDO"]);
+    expect(await code("undo", "--gm")).toEqual([2, "NOTHING_TO_UNDO"]);
     // nothing above wrote an event
     expect((await bardoIn(dir, "history", "--json")).json).toMatchObject({
       data: { total: 0 },
@@ -692,7 +692,7 @@ describe("spoiler-safe output", () => {
       data: { view: "gm", viewer: "wren" },
     });
     // check still tells the author, without printing what it found
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const codes = (
       c.json as unknown as {
         data: { warnings: { code: string; message: string }[] };
@@ -740,12 +740,10 @@ describe("spoiler-safe output", () => {
     ).toMatchObject({
       data: { view: "gm" },
     });
-    // undoing the GM-only record neither echoes it nor brings it into history
-    expect((await bardoIn(dir, "undo")).code).toBe(0); // the fire
-    expect((await bardoIn(dir, "undo")).code).toBe(0); // the learn
-    const u = await bardoIn(dir, "undo", "--json");
-    expect(u.code).toBe(0);
-    expect(u.stdout).not.toContain("GM_SENTINEL");
+    // undoing the GM-only record does not bring it into the party's history
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0); // the fire
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0); // the learn
+    expect((await bardoIn(dir, "undo", "--gm", "--json")).code).toBe(0);
     expect((await bardoIn(dir, "history", "--json")).stdout).not.toContain(
       "GM_SENTINEL",
     );
@@ -801,7 +799,7 @@ describe("the GM view of scene", () => {
     const here = t.stdout.split("\n").filter((l) => l.includes("Sister Ide"));
     expect(here).toHaveLength(1);
     expect(here[0]).toContain("staff across her knees.");
-    expect(here[0]).not.toMatch(/GM only|She took/);
+    expect(here[0]).not.toMatch(/GM only:|She took/);
     const gm = t.stdout.split("\n").filter((l) => l.includes("She took"));
     expect(gm).toHaveLength(1);
     expect(gm[0]).toMatch(/^ {2}GM only: She took the bell's clapper/);
@@ -938,11 +936,11 @@ describe("player views", () => {
         )
       ).json,
     ).toMatchObject({ ok: false, error: { code: "UNKNOWN_SECRET" } });
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(await history()).not.toContain("cellar key");
   });
 
-  it("warn when a learned secret stays hidden because another NPC keeps the same words (review m5-reveal F2)", async () => {
+  it("warn when a learned secret stays hidden because another NPC keeps the same words", async () => {
     const dir = campaign();
     expect(
       (
@@ -992,7 +990,7 @@ describe("undo", () => {
       "--reason",
       "Search the cellar door",
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     const again = await bardoIn(
       dir,
       "roll",
@@ -1022,7 +1020,7 @@ describe("undo", () => {
       k,
       `${readFileSync(k, "utf8")}- An edit. <!-- k:x observed ev:1 -->\n`,
     );
-    const r = await bardoIn(dir, "undo", "--json");
+    const r = await bardoIn(dir, "undo", "--gm", "--json");
     expect(r.code).toBe(3);
     expect(r.json).toMatchObject({ error: { code: "UNDO_CONFLICT" } });
   });
@@ -1104,11 +1102,11 @@ describe("undo", () => {
             undone += before.length;
             while (before.length) {
               const want = before.pop() as Record<string, string>;
-              const u = await bardoIn(dir, "undo", "--json");
+              const u = await bardoIn(dir, "undo", "--gm", "--json");
               expect(u.code, u.stdout).toBe(0);
               expect(snapshot(dir)).toEqual(want);
             }
-            const done = await bardoIn(dir, "undo", "--json");
+            const done = await bardoIn(dir, "undo", "--gm", "--json");
             expect(done.json).toMatchObject({
               error: { code: "NOTHING_TO_UNDO" },
             });
@@ -1135,7 +1133,7 @@ describe("check and an unfinished command", () => {
       join(dir, "npcs/hollis.md"),
       "---\nbardo: npc\nid: hollis\nfacts:\n  a: b\n---\n",
     );
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(c.json).toMatchObject({
       ok: false,
@@ -1150,7 +1148,7 @@ describe("check and an unfinished command", () => {
         ]),
       },
     });
-    const text = await bardoIn(dir, "check");
+    const text = await bardoIn(dir, "check", "--gm");
     expect(text.code).toBe(2);
     expect(text.stdout).toContain("error BAD_JOURNAL");
     expect(text.stdout).toContain("error BAD_FILE");
@@ -1474,7 +1472,7 @@ describe("short and typed secrets stay hidden", () => {
       "The code is XY, pin 42, and answer true.",
     );
     expect(added.code, added.stdout).toBe(0);
-    // A boolean secret is kept, hidden by its key only: add says so (review m2 r2 R7).
+    // A boolean secret is kept, hidden by its key only: add says so.
     expect(added.stdout).toContain("SECRET_NOT_HIDEABLE");
     for (const args of [["scene"], ["scene", "--as", "wren"]])
       for (const json of [[], ["--json"]]) {
@@ -1484,7 +1482,8 @@ describe("short and typed secrets stay hidden", () => {
         );
         expect(out).not.toMatch(/\bXY\b/);
       }
-    const c = (await bardoIn(dir, "check", "--json")).json as unknown as {
+    const c = (await bardoIn(dir, "check", "--gm", "--json"))
+      .json as unknown as {
       data: { warnings: { code: string; path?: string }[] };
     };
     expect(c.data.warnings).toContainEqual(
@@ -1566,7 +1565,7 @@ describe("1-character secrets", () => {
     cfg.party.push("single");
     writeFileSync(join(dir, "bardo.json"), `${JSON.stringify(cfg, null, 2)}\n`);
     // check reports; its exit code stays 0 with errors listed
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const data = (
       c.json as unknown as {
         data: { errors: { code: string; path?: string }[] };
@@ -1625,8 +1624,8 @@ describe("history keeps its redaction when an entity is removed", () => {
       (await bardoIn(dir, "record", "Duchess Umbra uses BLUE_SENTINEL")).code,
     ).toBe(0);
     await expectHidden(dir);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     expect(existsSync(join(dir, "npcs/stranger.md"))).toBe(false);
     await expectHidden(dir);
     // the GM view still shows everything
@@ -1651,8 +1650,8 @@ describe("history keeps its redaction when an entity is removed", () => {
     expect(
       (await bardoIn(dir, "record", "Duchess Umbra uses BLUE_SENTINEL")).code,
     ).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
-    expect((await bardoIn(dir, "undo")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
+    expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     const reuse = await bardoIn(
       dir,
       "add",
@@ -1738,7 +1737,7 @@ describe("hidden identities stay out of ids and paths", () => {
       (await bardoIn(dir, ...args, "--id", "veiled", "--json")).json,
     ).toMatchObject({ data: { id: "veiled" } });
   });
-  it("record, undo, scene and history name entities by what the party knows", async () => {
+  it("record, scene and history name entities by what the party knows", async () => {
     const dir = campaign();
     // bardo add refuses an --id that gives the hidden name away (finding 10a), so the file is
     // written by hand, as an author might, and adopted.
@@ -1783,14 +1782,6 @@ describe("hidden identities stay out of ids and paths", () => {
       const r = await bardoIn(dir, ...args);
       expect(leaks(r.stdout), `${args.join(" ")}: ${r.stdout}`).toBe(false);
     }
-    for (const json of [[], ["--json"]]) {
-      const u = await bardoIn(dir, "undo", ...json);
-      expect(u.code).toBe(0);
-      expect(leaks(u.stdout), u.stdout).toBe(false);
-    }
-    const u = await bardoIn(dir, "undo", "--json");
-    expect(leaks(u.stdout), u.stdout).toBe(false);
-    expect(u.stdout).toContain("a cloaked guest");
   });
   it("check warns ID_REVEALS_NAME when a shown_as entity's id holds a word of its name", async () => {
     const dir = campaign();
@@ -1848,11 +1839,12 @@ describe("hidden identities stay out of ids and paths", () => {
     const c = (await bardoIn(dir, "check", "--json")).json as unknown as {
       data: { warnings: { code: string; path?: string; message: string }[] };
     };
-    const hits = c.data.warnings.filter((x) => x.code === "ID_REVEALS_NAME");
-    // One file, named as the party may see it: its path gives the name away, so since review
-    // m2 r2 R1 the output boundary shows the shown_as there (the GM finds the file by it).
-    expect(hits.map((x) => x.path)).toEqual(["npcs/a cloaked guest.md"]);
+    const hits = c.data.warnings.filter((x) => x.code === "ENTITY_FILE_ISSUE");
+    expect(hits).toEqual([]);
     expect(JSON.stringify(c)).not.toMatch(/duchess|midnight/i);
+    expect((await bardoIn(dir, "check", "--gm")).stdout).toContain(
+      "ID_REVEALS_NAME",
+    );
   });
 });
 
@@ -1866,8 +1858,8 @@ describe("check exit codes", () => {
       join(dir, "npcs/broken.md"),
       "---\nbardo: npc\nid: broken\nname: [unclosed\n---\n",
     );
-    expect((await bardoIn(dir, "check")).code).toBe(2);
-    const json = await bardoIn(dir, "check", "--json");
+    expect((await bardoIn(dir, "check", "--gm")).code).toBe(2);
+    const json = await bardoIn(dir, "check", "--gm", "--json");
     expect(json.code).toBe(2);
     expect(json.json).toMatchObject({
       ok: false,
@@ -1884,10 +1876,10 @@ describe("check exit codes", () => {
       join(dir, "npcs/single.md"),
       '---\nbardo: npc\nid: single\nname: "Single"\nat: lantern-inn\nsecret:\n  code: "Q"\n---\n',
     );
-    const text = await bardoIn(dir, "check", "--fix");
+    const text = await bardoIn(dir, "check", "--fix", "--gm");
     expect(text.stdout).toContain("SECRET_TOO_SHORT");
     expect(text.code).toBe(2);
-    const json = await bardoIn(dir, "check", "--fix", "--json");
+    const json = await bardoIn(dir, "check", "--fix", "--gm", "--json");
     expect(json.code).toBe(2);
     expect(json.json).toMatchObject({
       ok: false,

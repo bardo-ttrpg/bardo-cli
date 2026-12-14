@@ -185,7 +185,7 @@ describe("pronounceable", () => {
   });
 });
 
-describe("review m5-names", () => {
+describe("names from a pack", () => {
   const run = (
     p: WorldPack,
     over: Partial<NameRequest>,
@@ -292,7 +292,7 @@ describe("review m5-names", () => {
   });
 });
 
-describe("silentForms: what check warns about (review m5-names F7)", () => {
+describe("silentForms: what check warns about", () => {
   it("finds a status no request can name, and passes every built-in people", () => {
     const one: People = {
       name: "One",

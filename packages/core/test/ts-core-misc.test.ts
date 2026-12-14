@@ -17,7 +17,7 @@ import { escapeRe } from "../src/text.ts";
 import { intBetween } from "../src/world/dna.ts";
 
 describe("groupAt and elementAt", () => {
-  it("groupAt reads a group that took part and refuses one that did not (review m5-ts P3-5)", () => {
+  it("groupAt reads a group that took part and refuses one that did not", () => {
     const m = /^(a)(b)?(c)$/.exec("ac");
     expect(m).not.toBeNull();
     if (!m) return;
@@ -192,7 +192,7 @@ describe("parseConfig shapes", () => {
     });
   });
 
-  it("opens a campaign whose style is an array, as it always did (review m5-ts P2-1)", () => {
+  it("opens a campaign whose style is an array, as it always did", () => {
     const empty = cfg({ style: [] });
     expect(empty.ok && empty.config.style).toEqual({
       tone: null,
@@ -208,7 +208,7 @@ describe("parseConfig shapes", () => {
 describe("checkUndoBlob keeps what it was given", () => {
   const h = sha256Hex("x");
 
-  it("passes unknown keys and key order through at every level (review m5-ts P2-2)", () => {
+  it("passes unknown keys and key order through at every level", () => {
     const text = `{"zzz":1,"state":{"zz":1,"after":"${h}","before":{"clock":5}},"files":[{"zz":2,"after":"${h}","path":"sessions/2026-01-01.md","before":null}],"seq":3,"v":1}`;
     const blob = checkUndoBlob(JSON.parse(text));
     expect(JSON.stringify(blob)).toBe(text);

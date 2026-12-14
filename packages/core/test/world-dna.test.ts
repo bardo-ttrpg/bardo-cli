@@ -4,7 +4,6 @@ import {
   materialize,
   rngFrom,
   subSeed,
-  validateDna,
   type WorldDna,
 } from "../src/index.ts";
 
@@ -17,34 +16,6 @@ const dna = (over: Partial<WorldDna> = {}): WorldDna => ({
 const region = (rng: ReturnType<typeof rngFrom>) => ({
   name: `R${rng.int(1000)}`,
   biome: rng.pick(["forest", "marsh", "hills"]),
-});
-
-describe("validateDna", () => {
-  it("accepts a normal record", () => expect(validateDna(dna())).toEqual([]));
-  it.each([
-    ["an empty seed", { seed: "" }, "SEED_INVALID"],
-    ["a long seed", { seed: "x".repeat(65) }, "SEED_INVALID"],
-    ["a bad module id", { generators: { "Bad Id": 1 } }, "MODULE_INVALID"],
-    [
-      "__proto__-like module",
-      { generators: { __proto__x: 1 } },
-      "MODULE_INVALID",
-    ],
-    ["version zero", { generators: { region: 0 } }, "VERSION_INVALID"],
-    ["fractional version", { generators: { region: 1.5 } }, "VERSION_INVALID"],
-    [
-      "NaN constraint",
-      { constraints: { a: Number.NaN } },
-      "CONSTRAINT_INVALID",
-    ],
-    [
-      "object constraint",
-      { constraints: { a: {} as never } },
-      "CONSTRAINT_INVALID",
-    ],
-  ])("rejects %s", (_n, over, code) => {
-    expect(validateDna(dna(over as Partial<WorldDna>))).toContain(code);
-  });
 });
 
 describe("identity and seeds", () => {

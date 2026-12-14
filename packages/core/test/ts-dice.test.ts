@@ -1,17 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { keptFaces, naturalOf, parseDice, roll } from "../src/dice/dice.ts";
+import { naturalOf, roll } from "../src/dice/dice.ts";
 import type { Rng } from "../src/rng.ts";
+import { keptFaces, diceSpec as spec } from "./helpers.ts";
 
 const rngOf = (values: number[]): Rng => {
   let i = 0;
   return { int: () => values[i++] ?? 0 } as Rng;
-};
-
-const spec = (n: string) => {
-  const p = parseDice(n);
-  if (!p.ok) throw new Error(n);
-  return p.spec;
 };
 
 describe("keptFaces", () => {

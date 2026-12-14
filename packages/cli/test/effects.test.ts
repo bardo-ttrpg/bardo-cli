@@ -254,7 +254,7 @@ describe("rolling a check with effects", () => {
       effects: { rolls: { id: string }[] };
     };
     const rolled = [ids.id, ...ids.effects.rolls.map((x) => x.id)];
-    const u = await ok(dir, "undo", "--json");
+    const u = await ok(dir, "undo", "--gm", "--json");
     const voided = (u.json?.data ?? {}) as { voided: string[] };
     expect([...voided.voided].sort()).toEqual(rolled.sort());
     for (const [f, text] of files)
@@ -292,6 +292,7 @@ describe("rolling a check with effects", () => {
         "--check",
         "strike",
         ...args,
+        "--gm-reply",
         "--json",
       );
       expect(r.json, args.join(" ")).toMatchObject({

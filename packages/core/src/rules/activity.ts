@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 import {
   COST,
   type Effect,
@@ -6,7 +7,7 @@ import {
   parseAction,
   parseEffect,
 } from "./effects.ts";
-import { type GrowthParse, headerOf } from "./growth.ts";
+import { badStatusLine, type GrowthParse, headerOf } from "./growth.ts";
 
 /** How often a downtime activity rolls: each day, or each week of seven days. */
 export type ActivityPeriod = "day" | "week";
@@ -34,7 +35,6 @@ export interface ActivityRule {
   readonly results: readonly Effect[];
 }
 
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
 const BLOCKS: ReadonlySet<string> = new Set(["cost", "results"]);
 
 /** One cost line: `self <counter> -n`, or `purse -n` (the economy's). */
@@ -60,16 +60,19 @@ export function parseActivity(text: string): GrowthParse<ActivityRule> {
   const h = headerOf(text, BLOCKS);
   if (!h.ok) return h;
   const { values, blocks } = h.header;
-  const known = new Set(["bardo", "id", "name", "check", "every"]);
+  const badStatus = badStatusLine(h.header);
+  if (badStatus !== null)
+    return { ok: false, issue: "BAD_STATUS", line: badStatus };
+  const known = new Set(["bardo", "id", "name", "check", "every", "status"]);
   for (const [k, v] of values)
     if (!known.has(k)) return { ok: false, issue: "UNKNOWN_KEY", line: v.line };
   if (values.get("bardo")?.value !== "activity")
     return { ok: false, issue: "BAD_KIND" };
   const id = values.get("id");
-  if (!id || !ID.test(id.value))
+  if (!id || !isIdShape(id.value))
     return { ok: false, issue: "BAD_ID", ...(id ? { line: id.line } : {}) };
   const check = values.get("check");
-  if (!check || !ID.test(check.value))
+  if (!check || !isIdShape(check.value))
     return {
       ok: false,
       issue: "BAD_ACTIVITY_CHECK",

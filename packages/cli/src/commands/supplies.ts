@@ -1,4 +1,5 @@
 import {
+  isDraftRule,
   isModuleOn,
   parseSupplies,
   ruleKindOf,
@@ -9,14 +10,18 @@ import { bardoError } from "../errors.ts";
 import type { Store } from "../store.ts";
 import { loadWorld } from "./worldLines.ts";
 
-/** The campaign's one supplies rule (rules/supplies.ts); null when it has none or exploration is off. A broken one is BAD_FILE. */
+/** The campaign's one supplies rule (rules/supplies.md); null when it has none (a draft is none) or exploration is off. A broken one is BAD_FILE. */
 export const suppliesRule = (store: Store) =>
   Effect.gen(function* () {
     if (!isModuleOn(yield* store.config, "exploration")) return null;
     const found: { id: string; text: string }[] = [];
     for (const name of yield* store.listMarkdown("rules")) {
       const text = yield* store.read(`rules/${name}`);
-      if (text !== null && ruleKindOf(text) === "supplies")
+      if (
+        text !== null &&
+        ruleKindOf(text) === "supplies" &&
+        !isDraftRule(text)
+      )
         found.push({ id: name.slice(0, -".md".length), text });
     }
     const [first] = found;

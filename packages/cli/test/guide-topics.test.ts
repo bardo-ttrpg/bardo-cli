@@ -7,6 +7,7 @@ import { MODULE_IDS } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   agentsGuide,
+  coreHardRules,
   guideAll,
   guideTopic,
   skillGuide,
@@ -42,7 +43,7 @@ const SECRECY: readonly string[] = JSON.parse(
 
 describe("the guide's core and topics", () => {
   it("keeps every secrecy sentence of the guide before the split, word for word", () => {
-    expect(SECRECY.length).toBe(290);
+    expect(SECRECY.length).toBe(291);
     const all = guideAll("X", MODULE_IDS);
     expect(SECRECY.filter((s) => !all.includes(s))).toEqual([]);
     // the one reworded: the scene step's brief, in the core
@@ -60,6 +61,11 @@ describe("the guide's core and topics", () => {
       // they named two NPCs that shared one shown-as by their hidden names
       "Make each `--shown-as` tell that NPC apart from the others the party can see",
       "A command's reply is the party's view of what it did too",
+      // they narrated a hidden NPC's real name read in a --gm view (issue #168)
+      "`<shown-as> (GM only, real name: <name>)`: say only the shown-as, even in speech",
+      // #23: without them small models read the campaign's files on turn 1
+      "`bardo brief`, `bardo scene` and `bardo search <words>` tell you what you need.",
+      "- Remember the campaign with `bardo brief` (`--gm` for you alone) and `bardo search <words>`, not by reading its files.",
     ])
       expect(core, s).toContain(s);
     // the skill holds the hard rules too
@@ -72,6 +78,10 @@ describe("the guide's core and topics", () => {
       expect(
         Buffer.byteLength(agentsGuide("The Millbrook Bell", on)),
       ).toBeLessThan(16 * 1024);
+  });
+  it("keeps each line of the hard rules under 700 characters, so a new rule goes on its own line (#181)", () => {
+    const longest = Math.max(...coreHardRules.split("\n").map((l) => l.length));
+    expect(longest).toBeLessThan(700);
   });
   it("names every topic it has, and each topic once in its table", () => {
     const g = agentsGuide("X", MODULE_IDS);
@@ -162,5 +172,42 @@ describe("GEMINI.md", () => {
       data: { geminiWritten: false },
     });
     expect(readFileSync(join(dir, "GEMINI.md"), "utf8")).toBe("My own.\n");
+  });
+  it("guide --write writes a missing CLAUDE.md as init does and keeps one that is there", async () => {
+    const dir = await fresh();
+    cleanup(join(dir, "CLAUDE.md"));
+    const wrote = await bardoIn(dir, "guide", "--write", "--json");
+    expect(wrote.json).toMatchObject({
+      ok: true,
+      data: { claudeWritten: true, geminiWritten: false },
+    });
+    expect(readFileSync(join(dir, "CLAUDE.md"), "utf8")).toBe("@AGENTS.md\n");
+    expect((await bardoIn(dir, "guide", "--write")).stdout).not.toContain(
+      "CLAUDE.md",
+    );
+    writeFileSync(join(dir, "CLAUDE.md"), "My own.\n");
+    expect(
+      (await bardoIn(dir, "guide", "--write", "--json")).json,
+    ).toMatchObject({ ok: true, data: { claudeWritten: false } });
+    expect(readFileSync(join(dir, "CLAUDE.md"), "utf8")).toBe("My own.\n");
+  });
+  it("check warns of each missing pointer file, never as an error, and guide --write clears it", async () => {
+    const dir = await fresh();
+    for (const file of ["CLAUDE.md", "GEMINI.md"]) {
+      cleanup(join(dir, file));
+      const r = await bardoIn(dir, "check", "--json");
+      const data = r.json?.data as {
+        errors: unknown[];
+        warnings: { code: string; path: string; message: string }[];
+      };
+      expect(data.errors).toEqual([]);
+      const w = data.warnings.filter((x) => x.code === "POINTER_MISSING");
+      expect(w.map((x) => x.path)).toEqual([file]);
+      expect(w[0]?.message).toContain("bardo guide --write");
+      expect(r.code).toBe(0);
+      await bardoIn(dir, "guide", "--write");
+      const after = await bardoIn(dir, "check", "--json");
+      expect(JSON.stringify(after.json)).not.toContain("POINTER_MISSING");
+    }
   });
 });

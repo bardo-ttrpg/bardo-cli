@@ -161,7 +161,7 @@ describe("long jumps", () => {
     expect(parseClockDate("31 Sowing", calendar, 0)).toBeNull();
     expect(parseClockDate("1 Sowing year 412", calendar, 0)).toBeNull();
     expect(parseClockDate("day 2", null, 0)).toBe(DAY);
-    // review m15 P3-2: a yearless date that is now is next year's; a wrong weekday is no date
+    // a yearless date that is now is next year's; a wrong weekday is no date
     expect(parseClockDate("14 Sowing", calendar, 0)).toBe(
       parseClockDate("14 Sowing year 413", calendar, 0),
     );
@@ -426,7 +426,7 @@ describe("recurring consequences", () => {
     expect(sum?.summedtimes).toBe(240 - MAX_FIRED_PER_ADVANCE);
     expect(sum?.firedAt).toBe(240 * 60);
     expect((q.state as EngineState).schedule.pending[0]?.due).toBe(241 * 60);
-    // review m15 r2 P3-3: the session line of a sum says how many times, as the claim does
+    // the session line of a sum says how many times, as the claim does
     const qs = q.changes.find((c) => c.path.startsWith("sessions/"));
     expect(qs && "content" in qs ? String(qs.content) : "").toContain(
       `- The bell tolls. (${240 - MAX_FIRED_PER_ADVANCE} times) <!-- ev-9 c1.t${(MAX_FIRED_PER_ADVANCE + 1) * 60}-${240 - MAX_FIRED_PER_ADVANCE} -->`,
@@ -437,7 +437,7 @@ describe("recurring consequences", () => {
     );
   });
 
-  it("review m15 P2-2: a one-off is never crowded out by a recurring one: it fires at its own time in a long jump", () => {
+  it("a one-off is never crowded out by a recurring one: it fires at its own time in a long jump", () => {
     let s = ok(schedule(defaultEngine, { in: "1h", every: "1d" }))
       .state as EngineState;
     s = ok(
@@ -457,7 +457,7 @@ describe("recurring consequences", () => {
     ]);
   });
 
-  it("review m15 r2 P3-1: a recurring one ends when its next time would pass the clock's end", () => {
+  it("a recurring one ends when its next time would pass the clock's end", () => {
     const near: EngineState = {
       ...defaultEngine,
       clock: MAX_CLOCK_MINUTES - 2000,
@@ -484,7 +484,7 @@ describe("recurring consequences", () => {
     expect(code(advance(after, { d: "1h" }, 10))).toBe("OK");
   });
 
-  it("review m15 P2-3: an endless recurring one keeps a bounded state: its next time, never a growing number", () => {
+  it("an endless recurring one keeps a bounded state: its next time, never a growing number", () => {
     let s = ok(schedule(defaultEngine, { in: "10m", every: "1m" }))
       .state as EngineState;
     for (let i = 0; i < 5; i++) {

@@ -66,7 +66,7 @@ ${withoutShellAdvice(coreHardRules)}
 ## Playing through this server
 
 1. **Find the campaign.** Call \`campaigns\`: it lists the player's campaigns by folder. Name one as \`campaign\` in every \`bardo\` call.
-2. **Read the guide.** Call \`bardo\` with the campaign and \`args: ["guide"]\`, and read all of it before you play: it is the campaign's own Game Master guide, for the modules it has on, with the owner's notes. A topic of it comes the same way: \`args: ["guide", "<topic>"]\`.
+2. **Read the guide.** Call \`bardo\` with the campaign and \`args: ["guide", "--without-hard-rules"]\`, and read all of it before you play: it is the campaign's own Game Master guide without the hard rules above, for the modules it has on, with the owner's notes. A topic of it comes the same way: \`args: ["guide", "<topic>"]\`.
 3. **Commands.** Where the guide says to run \`bardo <command> <words>\`, call \`bardo\` with those words as \`args\`, one call per command and each word its own item: \`bardo roll 2d6 --who wren --reason "Wren climbs"\` is \`["roll", "2d6", "--who", "wren", "--reason", "Wren climbs"]\`. Leave out \`--campaign\`: \`campaign\` names it. You cannot open the campaign's files here, so read the world through \`scene\`, \`history\`, \`brief\` and the other views the guide names.
 4. **No campaign yet**: offer to create one: call \`bardo\` with a new folder name as \`campaign\` and \`["init", "--name", "<name>"]\`, then read its guide.
 `;
@@ -210,7 +210,7 @@ const text = (t: string, isError = false) => ({
  * that can open the campaign's files, and here it cannot (#72).
  */
 export const GUIDE_HERE =
-  "Through this server you cannot open, read, write or edit the campaign's files: skip what the guide says about doing so by hand (`bardo.json`, `AGENTS.md` and its `## Your notes`, files in `rules/`), and leave out `--campaign`. Use `bardo` commands for everything; where no command does it, ask the player to make that change in the campaign folder.\n\n";
+  "Through this server you cannot open, read, write or edit the campaign's files: skip what the guide says about doing so by hand (`bardo.json`, `AGENTS.md` and its `## Your notes`, files in `rules/` such as `rules/world/pack.json`, files in `tables/`), and leave out `--campaign`. Use `bardo` commands for everything; `bardo rules put` writes the growth, creation, activity, supplies and calendar rules; where no command does it, ask the player to make that change in the campaign folder.\n\n";
 
 /**
  * What the model reads after a refusal that asks for a change by hand (`BAD_FILE`'s "Fix it by

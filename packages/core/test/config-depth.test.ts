@@ -1,4 +1,4 @@
-// Review m5-format #8: bardo.json kept any extension data, however deeply nested, and the
+// bardo.json kept any extension data, however deeply nested, and the
 // serializer then overflowed the stack. A config is refused past MAX_CONFIG_DEPTH levels, and any
 // config parseConfig accepts serializes.
 import fc from "fast-check";

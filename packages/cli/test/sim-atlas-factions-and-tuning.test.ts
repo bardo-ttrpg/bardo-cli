@@ -1,4 +1,4 @@
-// M16 review round 2 through the CLI: polities on a real deep seed, and the money loop of a
+// Polities on a real deep seed, and the money loop of a
 // pack's tuning.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -36,7 +36,7 @@ const setbacksOn = async (dir: string, clock: string) => {
     .filter((r) => r.kind === "setback" && r.text.includes(clock)).length;
 };
 
-describe("P2-A: a deep world's polities tick by the atlas, with its faction files", () => {
+describe("a deep world's polities tick by the atlas, with its faction files", () => {
   // the seed's atlas: polity-cb98cb (the Duchy of Saengogard) is hostile to polity-3882cc
   const play = async (bond: boolean) => {
     const dir = await campaign("--regions", "12");
@@ -94,7 +94,7 @@ describe("P2-A: a deep world's polities tick by the atlas, with its faction file
   });
 });
 
-describe("P2-B: a pack's tuning brings back no money loop", () => {
+describe("a pack's tuning brings back no money loop", () => {
   it(
     "priceMax 1000: a lot bought, sold back a unit at a time, loses money",
     async () => {

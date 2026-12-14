@@ -1,4 +1,4 @@
-// Invariants the review of m5 no-comments found unpinned: the bookkeeping exemption, an exit to a
+// Invariants a review found unpinned: the bookkeeping exemption, an exit to a
 // deleted place, the latest protection of a removed entity, and the scene sheet's secret handling.
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";

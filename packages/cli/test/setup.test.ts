@@ -123,6 +123,31 @@ describe("bardo setup", () => {
       },
     });
   });
+  it("the party question prints --players and says it counts people; --all shows the same; the answer works without it", async () => {
+    const dir = await fresh();
+    const form = "--players <n>";
+    const people = "counts the people who play";
+    for (const id of SETUP_QUESTIONS.map((q) => q.id)) {
+      if (id === "party") break;
+      await bardoIn(
+        dir,
+        "setup",
+        "answer",
+        id,
+        id === "modules" ? "none" : "x",
+      );
+    }
+    const r = await bardoIn(dir, "setup");
+    expect(r.stdout).toContain("Next question: party");
+    expect(r.stdout).toContain(form);
+    expect(r.stdout).toContain(people);
+    const all = await bardoIn(dir, "setup", "--all");
+    expect(all.stdout).toContain(form);
+    expect(all.stdout).toContain(people);
+    expect(
+      (await bardoIn(dir, "setup", "answer", "party", "one friend")).code,
+    ).toBe(0);
+  });
   it("--all lists every question, its status and the answer", async () => {
     const dir = await fresh();
     await bardoIn(dir, "setup", "answer", "tone", "Cozy, with some danger.");
@@ -171,11 +196,11 @@ describe("bardo setup", () => {
       ok: true,
       data: { answerText: "None." },
     });
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(readFileSync(file, "utf8")).toContain(
       "Lines: no spiders. Veils: torture.",
     );
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(readFileSync(file, "utf8")).toBe(before);
     const h = await bardoIn(dir, "history");
     expect(h.stdout).toContain(
@@ -315,7 +340,7 @@ describe("the strict gate", () => {
     ["clue", "--gm"],
     ["session"],
     ["session", "draft"],
-    ["undo"],
+    ["undo", "--gm"],
   ];
   it("refuses every play command with SETUP_PENDING, naming the next question", async () => {
     const dir = await built();
@@ -353,7 +378,7 @@ describe("the strict gate", () => {
   it("undoing setup done puts the campaign back in setup", async () => {
     const dir = await built();
     await finish(dir);
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     const r = await bardoIn(dir, "record", "Something happens.", "--json");
     expect(r.json).toMatchObject({ error: { code: "SETUP_PENDING" } });
     expect(JSON.stringify(r.json)).toContain("bardo setup done");

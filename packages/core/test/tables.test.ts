@@ -446,7 +446,7 @@ describe("list and show", () => {
   });
 });
 
-describe("a roll is refused or allowed before any die is rolled (review m8 P2-1)", () => {
+describe("a roll is refused or allowed before any die is rolled", () => {
   /** A seeded Rng that counts its draws. */
   const counting = (seed: number) => {
     const inner = lcgRng(seed);
@@ -624,7 +624,7 @@ describe("a roll is refused or allowed before any die is rolled (review m8 P2-1)
   });
 });
 
-describe("a table the log made with --gm is GM-only whatever its file says now (review m8 fixes P3-A)", () => {
+describe("a table the log made with --gm is GM-only whatever its file says now", () => {
   it("a party view neither lists nor names it, nor a broken table a roll reaches", () => {
     const broken = "---\nbardo: table\nid: zqplot\ngm: true\nname: S\n- a\n";
     const files: TableFiles = new Map([

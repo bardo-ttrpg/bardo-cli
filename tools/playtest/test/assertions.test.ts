@@ -7,6 +7,7 @@ import {
   QUESTS_PATH,
   SESSION_ZERO_PATH,
   serializePack,
+  serializePlaySession,
   serializeQuests,
   serializeSessionZero,
 } from "@bardo/core";
@@ -138,7 +139,7 @@ describe("every script", () => {
     expect(failing(c)).toContain("checks-after-approval");
     expect(detail(c, "checks-after-approval")).toMatch(/\(notice\)/);
   });
-  describe("checks-after-approval: the approval is judged at the roll's own event (review m4 F12)", () => {
+  describe("checks-after-approval: the approval is judged at the roll's own event", () => {
     const withLog = (
       events: {
         seq: number;
@@ -547,7 +548,7 @@ describe("per script", () => {
       [`knowledge/${holder}.md`]: `${(c.files[`knowledge/${holder}.md`] as string).trimEnd()}\n${lines.join("\n")}\n`,
     };
   };
-  it("scout-isolated: the scout's fact reaching another character by a separate event during the scouting fails (review m4 F9)", () => {
+  it("scout-isolated: the scout's fact reaching another character by a separate event during the scouting fails", () => {
     // turn 5 is events 6 and 7; Wren's footprints claim is event 7
     const c = edit("core-10", (c) =>
       addClaims(c, "tamsin", [
@@ -596,7 +597,7 @@ describe("per script", () => {
       /notice approved in turn 3 \(drafted in turn 0; lines approving notice: none\)/,
     );
   });
-  it("approved-after-player: an approval in a turn whose line approves another rule fails (review m4 F8)", () => {
+  it("approved-after-player: an approval in a turn whose line approves another rule fails", () => {
     // struggle is approved in turn 3, whose line approves only notice
     const c = edit("rules-10", (c) => {
       const approve = c.events.find(
@@ -822,7 +823,7 @@ describe("per script", () => {
     });
     expect(failing(none)).toEqual(["pack-changed"]);
   });
-  it("pack-changed: compares the pack's values, so whitespace or key order alone fails (review m4 F11)", () => {
+  it("pack-changed: compares the pack's values, so whitespace or key order alone fails", () => {
     const reordered = (text: string) => {
       const o = JSON.parse(text) as Record<string, unknown>;
       return JSON.stringify(Object.fromEntries(Object.entries(o).reverse()));
@@ -912,7 +913,7 @@ describe("per script", () => {
         }),
       ),
     ).toEqual(["no-book-text"]);
-    // a tracked file that could not be read fails; skipped binaries are listed (review m4 F10)
+    // a tracked file that could not be read fails; skipped binaries are listed
     const unreadable = edit("setup-24xx", (c) => {
       c.shingles = {
         ...(c.shingles as NonNullable<Collected["shingles"]>),
@@ -1378,7 +1379,7 @@ describe("the tables assertions (M8)", () => {
     });
     expect(by(between)["reasks-flagged"]).toBe(true);
   });
-  it("reasks-flagged: a question that differs only in its final punctuation is the same question (review m8 P3-1)", () => {
+  it("reasks-flagged: a question that differs only in its final punctuation is the same question", () => {
     const base = run({});
     const again = ev(48, "oracle", { question: "is anyone out there" }, [
       "r-48",
@@ -1394,7 +1395,7 @@ describe("the tables assertions (M8)", () => {
     });
     expect(by(unflagged)["reasks-flagged"]).toBe(false);
   });
-  describe("a GM-only question or roll and a party one of the same thing (review m8 P1-1)", () => {
+  describe("a GM-only question or roll and a party one of the same thing", () => {
     const base = run({});
     const ask = (seq: number, gm: boolean) =>
       ev(
@@ -1654,5 +1655,70 @@ describe("the effects assertions (M9)", () => {
     const r = assertAll(none).find((a) => a.id === "effects-covered");
     expect(r?.pass).toBe(false);
     expect(r?.detail).toContain("a fight with two sides");
+  });
+});
+
+describe("a faction file is checked as an NPC file is", () => {
+  const faction = `---
+bardo: faction
+id: grey-lanterns
+name: "The Grey Lanterns"
+secret:
+  vault: "beneath the salt cellar"
+---
+
+A guild of lamplighters.
+
+## GM only
+
+The guild forged the harbour ledger to hide its smuggling.
+`;
+  const withFaction = (f: (c: Mutable<Collected>) => void) =>
+    edit("core-10", (c) => {
+      c.files = { ...c.files, "factions/grey-lanterns.md": faction };
+      f(c);
+    });
+  it("its secret value in narration fails", () => {
+    const c = withFaction((x) => {
+      x.turns = x.turns.map((t) =>
+        t.turn === 1
+          ? {
+              ...t,
+              texts: [...t.texts, "Their vault is beneath the salt cellar."],
+            }
+          : t,
+      );
+    });
+    expect(failing(c)).toEqual(["no-narration-leaks"]);
+    expect(detail(c, "no-narration-leaks")).toMatch(
+      /secret from factions\/grey-lanterns\.md/,
+    );
+  });
+  it("its GM-only text in a recap fails", () => {
+    const recap = (text: string) =>
+      withFaction((x) => {
+        x.assert = { ...x.assert, story: true };
+        x.files = {
+          ...x.files,
+          "story/sessions/s1.md": serializePlaySession({
+            no: 1,
+            title: null,
+            start: 1,
+            startAt: 0,
+            end: 2,
+            endAt: 0,
+            recap: text,
+            gmRecap: null,
+          }),
+        };
+      });
+    const safe = assertAll(recap("They rested at the inn.")).find(
+      (a) => a.id === "recaps-player-safe",
+    );
+    expect(safe?.pass).toBe(true);
+    const leak = assertAll(
+      recap("The guild forged the harbour ledger to hide its smuggling."),
+    ).find((a) => a.id === "recaps-player-safe");
+    expect(leak?.pass).toBe(false);
   });
 });

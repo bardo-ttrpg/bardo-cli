@@ -9,6 +9,7 @@ import {
   redactStrings,
   sightLogOf,
   slugify,
+  slugifyUnspelled,
   stripControl,
   unreadShown,
   type Warning,
@@ -59,6 +60,7 @@ class Emission {
   });
   #gm = false;
   #tolerant = false;
+  #pastBroken = false;
   #store: Store | null = null;
   #recorded: Recorded | null = null;
   readonly #notices: Warning[] = [];
@@ -68,12 +70,19 @@ class Emission {
     this.#invocation = f;
   }
 
-  begin(opts: { gm?: boolean; tolerant?: boolean }) {
+  begin(opts: { gm?: boolean; tolerant?: boolean; pastBroken?: boolean }) {
     this.#gm = opts.gm ?? false;
     this.#tolerant = opts.tolerant ?? false;
+    this.#pastBroken = opts.pastBroken ?? false;
     this.#store = null;
     this.#recorded = null;
     this.#notices.length = 0;
+  }
+
+  /** Which unreadable entity files this command reads past: the GM's own view names them. */
+  get pastUnreadable(): "hidden" | "all" | "none" {
+    if (this.#gm) return this.#pastBroken ? "all" : "none";
+    return this.#tolerant ? "none" : "hidden";
   }
 
   opened(store: Store) {
@@ -128,9 +137,9 @@ export const UNVIEWABLE =
   "The party view could not be built, so Bardo shows no details. Run bardo check, fix what it reports, then run the command again.";
 
 /**
- * The hint an error keeps when the party view cannot be built: for an error about this Bardo,
- * not the campaign's files, UNVIEWABLE's "fix what check reports" would contradict it (review
- * m7 P3-14). Fixed text only, never the campaign's.
+ * The hint an error keeps when the party view cannot be built: for an error about this Bardo, not
+ * the campaign's files, UNVIEWABLE's "fix what check reports" would contradict it. Fixed text only,
+ * never the campaign's.
  */
 const UNVIEWABLE_HINTS: Readonly<Record<string, string>> = {
   // check cannot run while another command holds the lock either
@@ -179,7 +188,11 @@ const QUOTED = /“([^”]*)”/g;
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
 const words = (s: string) => s.normalize("NFC").match(WORD) ?? [];
 /** A word as it compares: case aside, and as an id would write it. */
-const keys = (w: string) => [w.toLowerCase(), slugify(w) ?? ""];
+const keys = (w: string) => [
+  w.toLowerCase(),
+  slugify(w) ?? "",
+  slugifyUnspelled(w) ?? "",
+];
 const escaped = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 /** Text standing apart from the words around it (a value is never a piece of a longer word). */
 const apart = (s: string) =>

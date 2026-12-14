@@ -139,7 +139,7 @@ export interface EventSpec<D = Data> {
  * The line a player view shows for an event whose cause it does not perceive (a far fight's round
  * or an NPC's journey that ran the clock, someone seen leaving, a defeat by hand): every field is
  * built from what the view perceives alone, so it never carries the event's own command, kind or
- * ids (review m10-fixes-8 P1-1). `names` are the entities the line names, all of which the view
+ * ids. `names` are the entities the line names, all of which the view
  * perceives: what it may come to know of from the line.
  */
 export interface StandIn {

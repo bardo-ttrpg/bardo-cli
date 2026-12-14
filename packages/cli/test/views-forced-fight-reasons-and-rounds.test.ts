@@ -102,7 +102,7 @@ const millFolk = async () => {
   return dir;
 };
 
-describe("P1-1: the GM's reason on a forced fight start or join about no party character is the GM's note", () => {
+describe("the GM's reason on a forced fight start or join about no party character is the GM's note", () => {
   it(
     "a forced join of an NPC reads [forced] and no reason, in every player view and search",
     async () => {
@@ -133,10 +133,9 @@ describe("P1-1: the GM's reason on a forced fight start or join about no party c
       expect(await text(a, "history", "--gm", "-n", "1")).toMatch(
         /\[forced: the abbot's second blade\] Vask joined the fight/,
       );
-      // and the undo's reply reads the line as the view showed it
-      const [ua, ub] = [await text(a, "undo"), await text(b, "undo")];
-      expect(norm(ua)).toBe(norm(ub));
-      expect(ua).toMatch(/\[forced\] Vask joined the fight/);
+      // the undo is the GM's: its reply names the event, and the views after it still read alike
+      expect(await text(a, "undo", "--gm")).toMatch(/Vask joined the fight/);
+      await text(b, "undo", "--gm");
       await expectAlike(a, b);
     },
     120_000 * SLOW,
@@ -188,7 +187,7 @@ describe("P1-1: the GM's reason on a forced fight start or join about no party c
   });
 });
 
-describe("P3-4: a --reason without --force is recorded as move's and give's are", () => {
+describe("a --reason without --force is recorded as move's and give's are", () => {
   it("fight join --reason is the GM's note for an NPC and the party's for a party character", async () => {
     // the review's j2-join-reason.sh
     const dir = await millFolk();
@@ -264,7 +263,9 @@ describe("the guide says what a reason shows", () => {
     expect(guide).toContain(
       "The reason is for you alone: no player view shows it",
     );
-    expect(guide).toContain("join [--side] [--reason] [--force --reason]");
+    expect(guide).toContain(
+      "join <id> [--after <id>] [--side] [--force --reason]",
+    );
   });
 });
 
@@ -353,9 +354,9 @@ describe("P2: a player view counts only the rounds and turns it was shown", () =
       const read = await text(a, "history", "-n", "2");
       expect(read).toMatch(/Round 1: a scarred man's turn/);
       expect(read).toMatch(/Fight ended after 1 round\(s\), 1 turn\(s\)/);
-      for (const step of [0, 1]) {
-        const [ua, ub] = [await text(a, "undo"), await text(b, "undo")];
-        expect(norm(ua), `undo ${step}`).toBe(norm(ub));
+      for (const _ of [0, 1]) {
+        await text(a, "undo", "--gm");
+        await text(b, "undo", "--gm");
         await expectAlike(a, b);
       }
       // nothing rewrote a line the party had read: each reads as it did, marked undone
@@ -382,7 +383,7 @@ describe("P2: a player view counts only the rounds and turns it was shown", () =
     expect(await text(dir, "history", "-n", "1")).toMatch(
       /Round 2: Wren's turn/,
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     await ok(dir, "fight", "turn");
     expect(await text(dir, "history", "-n", "1")).toMatch(
       /Round 2: Wren's turn/,
@@ -394,7 +395,7 @@ describe("P2: a player view counts only the rounds and turns it was shown", () =
   });
 });
 
-describe("P2-3: a duration in rounds needs a fight its holder takes part in", () => {
+describe("a duration in rounds needs a fight its holder takes part in", () => {
   /** The party's own fight at the inn: Wren against Hollis; the brass key in Wren's hands. */
   const innFight = async () => {
     const dir = await millFolk();
@@ -443,10 +444,11 @@ describe("P2-3: a duration in rounds needs a fight its holder takes part in", ()
       "burning",
       "--for",
       "2r",
+      "--gm-reply",
     );
     expect(place.error.code).toBe("NOT_IN_FIGHT");
     expect(place.error.message).toMatch(
-      /“…” \(<id>\) takes no part in the running fight/,
+      /“old-mill” takes no part in the running fight/,
     );
     expect(place.error.hint).toMatch(/clock duration/);
     // a thing lying far off, carried by no one in it
@@ -468,6 +470,7 @@ describe("P2-3: a duration in rounds needs a fight its holder takes part in", ()
       "frayed",
       "--for",
       "2r",
+      "--gm-reply",
     );
     expect(thing.error.code).toBe("NOT_IN_FIGHT");
     expect(thing.error.hint).toMatch(/clock duration/);
@@ -541,7 +544,7 @@ describe("the guide says the count and the holder rules", () => {
   });
 });
 
-describe("P3-1: a check that gives a duration in rounds and defeats its holder", () => {
+describe("a check that gives a duration in rounds and defeats its holder", () => {
   it("shows the gain and its end in the line, the reply and the scene (the review's r3-gain-and-fall.sh)", async () => {
     for (const order of [
       ["hit: target gains dazed for 3r", "hit: target hp -50"],
@@ -591,7 +594,7 @@ describe("P3-1: a check that gives a duration in rounds and defeats its holder",
   });
 });
 
-describe("P3-2: --target on a plain roll follows a check's reach rule", () => {
+describe("--target on a plain roll follows a check's reach rule", () => {
   it("a far roll about a party character refuses NOT_TOGETHER and records nothing (the review's l1-target-far.sh)", async () => {
     const dir = await millFolk();
     const before = await text(dir, "history", "--gm", "-n", "300");
@@ -605,10 +608,29 @@ describe("P3-2: --target on a plain roll follows a check's reach rule", () => {
       "wren",
       "--reason",
       "does the curse find Wren",
+      "--gm-reply",
     );
     expect(r.error.code).toBe("NOT_TOGETHER");
     expect(r.error.hint).toMatch(/--force --reason/);
     expect(await text(dir, "history", "--gm", "-n", "300")).toBe(before);
+    // an NPC the party has met, far off, is read as it is in the party's own reply
+    await ok(
+      dir,
+      "move",
+      "hollis",
+      "--to",
+      "old-mill",
+      "--force",
+      "--reason",
+      "q",
+    );
+    const known = await refused(
+      dir,
+      ...["roll", "1d20", "--who", "hollis", "--target", "wren"],
+      ...["--reason", "does the curse find Wren"],
+    );
+    expect(known.error.code).toBe("NOT_TOGETHER");
+    expect(known.error.hint).toMatch(/--force --reason/);
     const f = await refused(
       dir,
       "roll",
@@ -618,6 +640,7 @@ describe("P3-2: --target on a plain roll follows a check's reach rule", () => {
       "--target",
       "wren",
       "--force",
+      "--gm-reply",
     );
     expect(f.error.code).toBe("REASON_REQUIRED");
   });
@@ -670,7 +693,7 @@ describe("P3-2: --target on a plain roll follows a check's reach rule", () => {
   });
 });
 
-describe("P3-3: a roll's label shows everywhere the roll does, and never hides a re-roll from the GM", () => {
+describe("a roll's label shows everywhere the roll does, and never hides a re-roll from the GM", () => {
   it("history --rolls and the draft's Rolls show the label", async () => {
     const dir = await millFolk();
     await ok(

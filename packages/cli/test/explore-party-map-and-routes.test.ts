@@ -1,4 +1,4 @@
-// Review m14-explore round 2: each repro, as a failing test first.
+// each repro, as a failing test first.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -50,9 +50,9 @@ const claimOf = (dir: string, who: string) =>
     readFileSync(join(dir, "knowledge", `${who}.md`), "utf8"),
   )?.[1] ?? "";
 
-describe("review m14-explore round 2", () => {
+describe("the party's map and routes", () => {
   it(
-    "P2-1: an NPC on a far way a --gm change hid runs the same clock, and every party view reads alike",
+    "an NPC on a far way a --gm change hid runs the same clock, and every party view reads alike",
     async () => {
       const twin = async (hide: boolean) => {
         const dir = await campaign();
@@ -81,7 +81,7 @@ describe("review m14-explore round 2", () => {
   );
 
   it(
-    "P2-2: a discovery the party forgot is off its map, as off its scene and route",
+    "a discovery the party forgot is off its map, as off its scene and route",
     async () => {
       const twin = async (found: boolean) => {
         const dir = await campaign();
@@ -120,7 +120,7 @@ describe("review m14-explore round 2", () => {
   );
 
   it(
-    "P2-3: the party's route plans over the party's map, never a far way it did not see; the GM's over the world",
+    "the party's route plans over the party's map, never a far way it did not see; the GM's over the world",
     async () => {
       const twin = async (shortcut: boolean) => {
         const dir = await campaign();
@@ -139,7 +139,7 @@ describe("review m14-explore round 2", () => {
   );
 
   it(
-    "P3-1: a place passed in the middle of a journey is not visited; its start and end are",
+    "a place passed in the middle of a journey is not visited; its start and end are",
     async () => {
       const dir = await campaign();
       await ok(dir, "travel", "wren", "tamsin", "--to", "old-mill");
@@ -152,7 +152,7 @@ describe("review m14-explore round 2", () => {
   );
 
   it(
-    "P3-2: a character's map says whose it is",
+    "a character's map says whose it is",
     async () => {
       const dir = await campaign();
       expect((await ok(dir, "map", "--as", "tamsin")).stdout).toMatch(

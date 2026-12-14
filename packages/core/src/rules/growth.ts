@@ -1,3 +1,4 @@
+import { isIdShape } from "../campaign/path.ts";
 /**
  * The campaign's rules for how characters grow and how they are made, written by the agent from
  * the player's rulebook in its own words: an advancement rule (`bardo: advancement`) and a
@@ -98,7 +99,31 @@ export function ruleKindOf(text: string): string | null {
   return null;
 }
 
-const ID = /^[a-z][a-z0-9_-]{0,63}$/;
+/** Whether a rule file waits for the player: `status: draft` in its header (`rules put` writes it, `rules approve` lifts it). */
+export const STATUS_DRAFT = "draft";
+const STATUSES: readonly string[] = [STATUS_DRAFT, "approved"];
+export const ALL_BLOCKS: ReadonlySet<string> = new Set([
+  "levels",
+  "stats",
+  "counters",
+  "facts",
+  "spend",
+  "cost",
+  "results",
+]);
+
+/** The line of a `status:` that is neither draft nor approved, or null. */
+export const badStatusLine = (header: Header): number | null => {
+  const s = header.values.get("status");
+  return s !== undefined && !STATUSES.includes(s.value) ? s.line : null;
+};
+
+/** Whether an advancement, creation, activity or supplies file is still a draft: its readers ignore it until the player approves it. */
+export function isDraftRule(text: string): boolean {
+  const h = headerOf(text, ALL_BLOCKS);
+  return h.ok && h.header.values.get("status")?.value === STATUS_DRAFT;
+}
+
 const ABILITY_KEY = /^[a-z][a-z0-9_-]{0,39}$/;
 /** A key a rule may write: a valid fact name Bardo does not manage, and not a field of the header (issue #68). */
 const usable = (k: string) =>
@@ -204,8 +229,11 @@ export function parseAdvancement(text: string): GrowthParse<AdvancementRule> {
   const h = headerOf(text);
   if (!h.ok) return h;
   const { values, blocks } = h.header;
+  const badStatus = badStatusLine(h.header);
+  if (badStatus !== null)
+    return { ok: false, issue: "BAD_STATUS", line: badStatus };
   for (const [k, v] of values)
-    if (!["bardo", "id", "experience", "level", "spend"].includes(k))
+    if (!["bardo", "id", "experience", "level", "spend", "status"].includes(k))
       return { ok: false, issue: "UNKNOWN_KEY", line: v.line };
   for (const [k, items] of blocks)
     if (k !== "levels")
@@ -213,7 +241,7 @@ export function parseAdvancement(text: string): GrowthParse<AdvancementRule> {
   if (values.get("bardo")?.value !== "advancement")
     return { ok: false, issue: "BAD_KIND" };
   const id = values.get("id")?.value ?? "";
-  if (!ID.test(id)) return { ok: false, issue: "BAD_ID" };
+  if (!isIdShape(id)) return { ok: false, issue: "BAD_ID" };
   const experience = values.get("experience")?.value ?? "xp";
   const level = values.get("level")?.value ?? "level";
   if (!usable(experience) || !usable(level) || experience === level)
@@ -273,13 +301,16 @@ export function parseCreation(text: string): GrowthParse<CreationRule> {
   const h = headerOf(text);
   if (!h.ok) return h;
   const { values, blocks } = h.header;
+  const badStatus = badStatusLine(h.header);
+  if (badStatus !== null)
+    return { ok: false, issue: "BAD_STATUS", line: badStatus };
   for (const [k, v] of values)
-    if (!["bardo", "id", "points", "costs", "assign"].includes(k))
+    if (!["bardo", "id", "points", "costs", "assign", "status"].includes(k))
       return { ok: false, issue: "UNKNOWN_KEY", line: v.line };
   if (values.get("bardo")?.value !== "creation")
     return { ok: false, issue: "BAD_KIND" };
   const id = values.get("id")?.value ?? "";
-  if (!ID.test(id)) return { ok: false, issue: "BAD_ID" };
+  if (!isIdShape(id)) return { ok: false, issue: "BAD_ID" };
   const statItems = blocks.get("stats") ?? [];
   if (statItems.length === 0) return { ok: false, issue: "NO_STATS" };
   if (statItems.length > MAX_CREATION_STATS)
@@ -394,6 +425,7 @@ export const GROWTH_ISSUE_TEXT: Readonly<Record<string, string>> = {
   BAD_COUNTER:
     "experience and level must be two different counter names Bardo can use",
   BAD_SPEND: "spend is true or false",
+  BAD_STATUS: "status is draft or approved",
   NO_LEVELS: "it lists no levels",
   TOO_MANY_LEVELS: `it lists more than ${MAX_LEVELS} levels`,
   BAD_LEVEL: "a level is `<level> at <experience>: <gains>`",

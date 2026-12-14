@@ -1,6 +1,6 @@
 import { isRecord, isStringArray } from "../guards.ts";
 import { COMMENT_MARK, LINE_CONTROL } from "../text.ts";
-import { isValidId } from "./path.ts";
+import { isIdShape, isValidId } from "./path.ts";
 
 /**
  * The campaign format this Bardo writes. Format 1 (before modules) has no `modules` and reads as
@@ -18,7 +18,7 @@ export const MAX_CAMPAIGN_NAME = 200;
  * A campaign name Bardo accepts, in `init --name` and in bardo.json alike: one line with no blank
  * at either end, no control character, no line or paragraph separator and no HTML comment mark,
  * up to MAX_CAMPAIGN_NAME characters. It is the rule `init` has always had, so every campaign an
- * earlier Bardo made opens (review m7-fixes P1-2): an emoji's joiner or a bidi mark is a
+ * earlier Bardo made opens: an emoji's joiner or a bidi mark is a
  * character of the name. The guide's title renders it as plain text (markdownText).
  */
 export const validCampaignName = (s: string) =>
@@ -72,9 +72,7 @@ const nullableString = (v: unknown): v is string | null =>
   v === null || typeof v === "string";
 
 const isCombatRule = (v: unknown): v is string | null =>
-  v === null ||
-  (typeof v === "string" &&
-    (v === "none" || /^[a-z][a-z0-9_-]{0,63}$/.test(v)));
+  v === null || (typeof v === "string" && (v === "none" || isIdShape(v)));
 
 /**
  * `"combat"` written as an object: the rule as before, and how long a round lasts on the clock

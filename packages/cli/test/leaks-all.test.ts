@@ -1,11 +1,11 @@
-// One generic leak test for every M2 command (review m2 F1, F3 to F6). A campaign is planted
+// One generic leak test for every M2 command. A campaign is planted
 // with secrets of every kind: a hidden NPC name, a hidden place whose id gives its name away
 // (on an untimed exit, so it reaches refusal hints), secret: values as text, as numbers and as
 // a counter of the same name, a secret condition, rule band labels and rule prose that repeat
 // protected material, GM-only rule prose and a GM-only schedule. Every M2 command then runs,
 // successful and refused, in text and in --json, and no planted secret may appear in anything
-// it prints: data, text, warnings, error messages and hints. The undo that resets each text
-// run is checked too.
+// it prints: data, text, warnings, error messages and hints. The undo --gm that resets each text
+// run is the GM's reply and is not checked.
 //
 // A second part breaks the party lens (a knowledge file or an unrelated NPC file that does not
 // read): every party-view command must then fail closed, with nothing committed.
@@ -137,8 +137,8 @@ describe("every M2 command keeps every planted secret out of player views", () =
     return r;
   };
   /**
-   * Text, then --json, from the same world: a change made by a run is undone (through the
-   * printed undo, which is checked too) unless `keep`, which keeps the JSON run's change.
+   * Text, then --json, from the same world: a change made by a run is undone (through undo --gm,
+   * the GM's reply, which no player view checks) unless `keep`, which keeps the JSON run's change.
    * `fails` is the refusal code expected in both formats.
    */
   const both = async (
@@ -159,7 +159,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       }
       expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
       if (opts.mutates && (!json || !opts.keep))
-        expect((await run("undo")).code).toBe(0);
+        expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     }
   };
   beforeAll(async () => {
@@ -250,7 +250,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       ["time", "schedule", "The cult moves the relic.", "--in", "3d", "--gm"],
       { mutates: true, keep: true },
     );
-    // a GM-only id is an unknown id to the party's reply (review m15 P2-1)
+    // a GM-only id is an unknown id to the party's reply
     await both(["time", "advance", "--until", "g1"], {
       fails: "UNKNOWN_CONSEQUENCE",
     });
@@ -414,7 +414,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       ],
       { mutates: true, keep: true },
     );
-    // A GM-only table's own output is the GM view (review m8 P3-3), so it is no player view.
+    // A GM-only table's own output is the GM view, so it is no player view.
     const plot = await bardoIn(
       dir,
       "table",
@@ -565,7 +565,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
       await both(
         ["roll", "--check", "smite", "--who", "wren", "--target", "brass-key"],
         {
-          fails: "NOT_TOGETHER",
+          fails: "UNKNOWN_ENTITY",
         },
       );
       await both(
@@ -767,7 +767,7 @@ describe("every M2 command keeps every planted secret out of player views", () =
 describe("a party view that cannot be built fails closed", () => {
   // Two ways the lens breaks: a party member's knowledge file and an unrelated NPC file that
   // do not read. The notice rule's ordinary prose repeats protected material.
-  const broken = async (how: "knowledge" | "npc") => {
+  const broken = async (how: "knowledge" | "npc" | "visible") => {
     const dir = fresh();
     const notice = join(dir, "rules/notice.md");
     writeFileSync(
@@ -781,13 +781,32 @@ describe("a party view that cannot be built fails closed", () => {
         join(dir, "knowledge/wren.md"),
         "---\nbardo: nonsense\n---\n",
       );
-    } else edit(dir, "npcs/hollis.md", "counters:", "counters: broken");
+    } else
+      edit(
+        dir,
+        how === "npc" ? "npcs/hollis.md" : "characters/tamsin.md",
+        "counters:",
+        "counters: broken",
+      );
     return dir;
   };
-  for (const how of ["knowledge", "npc"] as const)
-    it(`when ${how === "knowledge" ? "a knowledge file" : "an NPC file"} does not read`, async () => {
+  // what a party command does when an NPC file the party may not see does not read: it goes
+  // ahead as if the file were absent, except these, which refuse for their own reasons
+  const REFUSED_ANYWAY = new Set([
+    "move wren --to ford",
+    "fight start wren hooded-pilgrim",
+    "fight",
+  ]);
+  const WHAT = {
+    knowledge: "a knowledge file",
+    npc: "an NPC file the party may not see",
+    visible: "a character file of the party",
+  } as const;
+  for (const how of ["knowledge", "npc", "visible"] as const)
+    it(`when ${WHAT[how]} does not read`, async () => {
       const dir = await broken(how);
       const before = lines(join(dir, ".bardo/events.jsonl")).length;
+      const hollis = readFileSync(join(dir, "npcs/hollis.md"));
       const leaks: string[] = [];
       for (const args of [
         ["rules", "list"],
@@ -816,11 +835,20 @@ describe("a party view that cannot be built fails closed", () => {
               (re) => `${a.join(" ")} -> ${re}`,
             ),
           );
-          // Fails closed: an error, never a success without the party view.
-          expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).not.toBe(0);
+          // Fails closed: an error, never a success without the party view. Only a file the
+          // party may not see is read past, as if it were absent.
+          const label = `${a.join(" ")}: ${r.stdout}${r.stderr}`;
+          // (a command run a second time, as --json, may refuse for having been done)
+          if (how !== "npc") expect(r.code, label).not.toBe(0);
+          else if (!json)
+            if (REFUSED_ANYWAY.has(args.join(" ")))
+              expect(r.code, label).not.toBe(0);
+            else expect(r.code, label).toBe(0);
         }
       expect(leaks).toEqual([]);
-      expect(lines(join(dir, ".bardo/events.jsonl")).length).toBe(before);
+      if (how === "npc")
+        expect(readFileSync(join(dir, "npcs/hollis.md"))).toEqual(hollis);
+      else expect(lines(join(dir, ".bardo/events.jsonl")).length).toBe(before);
     });
 });
 
@@ -987,7 +1015,7 @@ describe("review r2 R6, R7: protocol words and booleans as secret values", () =>
       expect(Array.isArray(dataOf<{ events: unknown[] }>(h).events)).toBe(true);
       await ok(dir, "fight", "end");
       // Bardo cannot search output for a protocol word: check says so, as a warning.
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(c.code).toBe(0);
       expect(
         dataOf<{ warnings: { code: string; path?: string }[] }>(c).warnings,
@@ -1027,7 +1055,7 @@ describe("review r2 R6, R7: protocol words and booleans as secret values", () =>
       expect(JSON.stringify(list.json)).toMatch(/The bell rings false\./);
       const r = await ok(dir, "record", "The rumour is false.", "--json");
       expect(r.json?.data).toMatchObject({ gm: false });
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(
         dataOf<{ warnings: { code: string }[] }>(c).warnings.map((w) => w.code),
       ).toContain("SECRET_NOT_HIDEABLE");
@@ -1102,7 +1130,7 @@ describe("review r2 R2: a disguise name never holds another hidden name", () => 
         await run("history", "-n", "100");
         await run("history", "-n", "100", "--rolls");
         await run("check");
-        for (let i = 0; i < 4; i++) await run("undo");
+        for (let i = 0; i < 4; i++) await bardoIn(dir, ...a("undo", "--gm"));
       }
       expect(leaked(outs, NAMES)).toEqual([]);
       const all = outs.map((o) => o.out).join("\n");
@@ -1164,7 +1192,7 @@ describe("review r2 R2: a disguise name never holds another hidden name", () => 
     expect(
       (await bardoIn(dir, "add", "npc", "Marrow", "--at", "lantern-inn")).code,
     ).toBe(0);
-    const c = await bardoIn(chain(2), "check", "--json");
+    const c = await bardoIn(chain(2), "check", "--gm", "--json");
     expect(c.code).toBe(2);
     expect(
       dataOf<{ errors: { code: string; path?: string }[] }>(c).errors,
@@ -1340,9 +1368,7 @@ describe("review r3 F2: check protects the names of every header that parses", (
     const outs = await collect(dir, [["check"]]);
     expect(leaked(outs, [/vesper/i, /ravenmark/i])).toEqual([]);
     const all = outs.map((o) => o.out).join("\n");
-    expect(all).toMatch(/DUPLICATE_ID/);
-    // a file name holds the name in lower case: [hidden], not the disguise (issue #66)
-    expect(all).toMatch(/npcs\/\[hidden\]\.md/);
+    expect(all).not.toMatch(/DUPLICATE_ID|npcs\//);
   });
 });
 
@@ -1542,7 +1568,6 @@ describe("review r3 F4: hidden names never rewrite Bardo's fixed values", () => 
       ["time", "schedule", "--list"],
       ["counter", "wren", "hp", "-1"],
       ["check"],
-      ["undo"],
     ])
       outs.push(await json(...args));
     const fixed = outs.flatMap((o) => fixedValues(o, null, []));
@@ -1589,7 +1614,7 @@ describe("review r3 F5, issue #67: a secret number in campaign prose shows, and 
   };
   it("scene shows it, and check warns SECRET_NOT_HIDEABLE rather than claim it is hidden", async () => {
     const dir = await vault();
-    const c = await bardoIn(dir, "check", "--json");
+    const c = await bardoIn(dir, "check", "--gm", "--json");
     const codes = dataOf<{ warnings: { code: string }[] }>(c).warnings.map(
       (x) => x.code,
     );
@@ -1796,7 +1821,7 @@ describe("review r4 F2: invisible characters in protected metadata are refused a
   ] as const)
     it(`check names the field, and no view prints it (${JSON.stringify(name)}, ${JSON.stringify(secret)})`, async () => {
       const dir = metadata(name, secret);
-      const c = await bardoIn(dir, "check", "--json");
+      const c = await bardoIn(dir, "check", "--gm", "--json");
       expect(c.code).toBe(2);
       const errors = (
         c.json as {
@@ -1814,10 +1839,19 @@ describe("review r4 F2: invisible characters in protected metadata are refused a
         ["scene"],
       ]);
       expect(leaked(outs, SECRET)).toEqual([]);
-      // Commands that read entities fail closed with BAD_FILE.
+      // The party's view reads past the file it may not see, and still hides what it says.
       const r = await bardoIn(dir, "rules", "show", "notice", "--json");
-      expect(r.code).not.toBe(0);
-      expect(r.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
+      expect(r.code).toBe(0);
+      expect(
+        leaked(
+          [{ args: ["rules", "show", "notice"], out: r.stdout + r.stderr }],
+          SECRET,
+        ),
+      ).toEqual([]);
+      // The GM's commands that read entities fail closed with BAD_FILE.
+      const gm = await bardoIn(dir, "quest", "--gm", "--json");
+      expect(gm.code).not.toBe(0);
+      expect(gm.json).toMatchObject({ ok: false, error: { code: "BAD_FILE" } });
     });
   it("add refuses one in the name, --shown-as or a --secret value with BAD_INPUT", async () => {
     const dir = fresh();
@@ -1865,7 +1899,7 @@ describe("M3: the world keeps every planted secret out of player views", () => {
       }
       expect(r.code, `${a.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
       if (opts.mutates && (!json || !opts.keep))
-        expect((await run("undo")).code).toBe(0);
+        expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
     }
   };
   const planted3 = () => [
@@ -2013,7 +2047,7 @@ describe("M3: the world keeps every planted secret out of player views", () => {
       );
       await both(["scene"]);
       await both(["fight", "start", "wren", "tamsin", "hooded-pilgrim"], {
-        fails: "NOT_HERE",
+        fails: "UNKNOWN_ENTITY",
       });
       await both(["world", "routine", "hooded-pilgrim", "--resume"], {
         mutates: true,

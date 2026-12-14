@@ -1,4 +1,4 @@
-// Review m10-fixes-4 P2-2: a time learn --condition told counts in a view only while it is that
+// a time learn --condition told counts in a view only while it is that
 // view's latest news of the condition. In a view of several viewers (the party's), one viewer's
 // later news outlasts another's older told time, and that time's end is no news there.
 import fc from "fast-check";

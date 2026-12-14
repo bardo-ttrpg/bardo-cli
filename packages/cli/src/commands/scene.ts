@@ -12,6 +12,7 @@ import {
   heldHistory,
   hiddenFactions,
   isModuleOn,
+  isPerson,
   isRefusal,
   joinLines,
   knownLanguage,
@@ -55,6 +56,7 @@ import {
   opt,
   run,
   sightLogFor,
+  unreadableWarnings,
   viewSpec,
 } from "./shared.ts";
 import { questsOf } from "./storyFiles.ts";
@@ -156,7 +158,7 @@ function sceneText(
     out.push(
       `Viewing as ${withShownAs(`${v.sheet.name} [${v.sheet.id}]`, v.sheet.shownAs)} (${v.view === "gm" ? "GM information: the true sheet, and what they know" : "player-safe"}).`,
     );
-    // a purse shows as money on its own line, never among the counters (review m13 P3-10)
+    // a purse shows as money on its own line, never among the counters
     const counters = Object.fromEntries(
       Object.entries(v.sheet.counters).filter(
         ([k]) => currencyOfKey(k) === null,
@@ -423,8 +425,7 @@ export const scene = Command.make(
                         const here = [...standing.values()]
                           .filter(
                             (e) =>
-                              (e.header.kind === "character" ||
-                                e.header.kind === "npc") &&
+                              isPerson(e) &&
                               typeof e.header.at === "string" &&
                               places.has(e.header.at),
                           )
@@ -486,6 +487,7 @@ export const scene = Command.make(
           revision: st.revision,
           warnings: [
             ...(low ? [low] : []),
+            ...(yield* unreadableWarnings(store, lens.kind === "gm")),
             ...w.warnings,
             ...(isRefusal(zero)
               ? [
@@ -509,7 +511,7 @@ export const scene = Command.make(
           ...erased<SceneShown>(shown, (d) => sceneText(d, base, money)),
         } satisfies Success;
       }),
-      { gm: input.gm },
+      { gm: input.gm, pastBroken: true },
     ),
 ).pipe(
   Command.withDescription(

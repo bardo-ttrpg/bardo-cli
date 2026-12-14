@@ -219,6 +219,8 @@ describe("the CI path filter", () => {
     );
     for (const p of read) expect(runsFor(p), p).toBe(true);
     for (const p of [
+      "docs/campaigns.md",
+      "docs/agents.md",
       "src/x.ts",
       "examples/a/b.md",
       "packages/cli/test/fixtures/x.md",

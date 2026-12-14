@@ -18,12 +18,13 @@ import {
   skyAt,
   standingAt,
   structureOf,
+  veil,
   WAY_CROSSINGS,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { fromRefusal } from "../errors.ts";
-
+import { veiled } from "./people.ts";
 import {
   calendarOf,
   clockNow,
@@ -122,25 +123,38 @@ export const exit = Command.make(
           ).routes,
         );
         const minutes = opt(input.minutes);
-        const r = yield* store.commit((ctx) =>
-          decideExit(
-            {
-              from: input.from,
-              to: input.to,
-              ...(minutes === null ? {} : { minutes }),
-              ...(opt(input.kind) === null
-                ? {}
-                : { kind: opt(input.kind) ?? "none" }),
-              ...(opt(input.crossing) === null
-                ? {}
-                : { crossing: opt(input.crossing) ?? "none" }),
-              both: input.both,
-              gm: input.gm,
-              remove: input.remove,
-              reason: opt(input.reason),
-            },
-            { config, entities: map, calendar, partySaw: party.saw, routes },
-            ctx,
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commit((ctx) =>
+            veil(
+              (entities) =>
+                decideExit(
+                  {
+                    from: input.from,
+                    to: input.to,
+                    ...(minutes === null ? {} : { minutes }),
+                    ...(opt(input.kind) === null
+                      ? {}
+                      : { kind: opt(input.kind) ?? "none" }),
+                    ...(opt(input.crossing) === null
+                      ? {}
+                      : { crossing: opt(input.crossing) ?? "none" }),
+                    both: input.both,
+                    gm: input.gm,
+                    remove: input.remove,
+                    reason: opt(input.reason),
+                  },
+                  {
+                    config,
+                    entities,
+                    calendar,
+                    partySaw: party.saw,
+                    routes,
+                  },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         const seen =
@@ -241,16 +255,28 @@ export const discover = Command.make(
         const config = yield* store.config;
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
-        const r = yield* store.commitWitnessed(({ ctx, knowledge }) =>
-          decideDiscover(
-            {
-              target: input.target,
-              by: opt(input.by),
-              reason: opt(input.reason),
-            },
-            { config, entities: map, calendar, knowledge },
-            ctx,
-          ),
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commitWitnessed(({ ctx, knowledge }) =>
+              veil(
+                (entities) =>
+                  decideDiscover(
+                    {
+                      target: input.target,
+                      by: opt(input.by),
+                      reason: opt(input.reason),
+                    },
+                    { config, entities, calendar, knowledge },
+                    ctx,
+                  ),
+                map,
+                unmet,
+                ["NO_EXIT"],
+              ),
+            ),
+          ["NO_EXIT"],
         );
         const seen = (yield* partyReply(store, lens, r.seq, "discover")).unseen;
         const o = r.plan.output;
@@ -261,7 +287,10 @@ export const discover = Command.make(
           by: o.by === null ? null : lens.display(o.by),
           at: lens.display(o.at),
           from: o.from === null ? null : lens.display(o.from),
-          to: lens.display(o.to),
+          // the lens was read before the discovery: those who learned it know the place's name now
+          to: learners.length
+            ? { id: o.to, name: map.get(o.to)?.header.name ?? o.to }
+            : lens.display(o.to),
           foundWay: o.way,
           foundPlace: o.place,
           learnedBy: learners.map((id) => lens.display(id)),
@@ -351,7 +380,7 @@ export const route = Command.make(
             display: (id) => lens.display(id),
             gmView: lens.kind === "gm",
             ...explore,
-            // the party plans over its map; the GM over the world (review m14 round 2 P2-3)
+            // the party plans over its map; the GM over the world
             ...(lens.kind === "gm"
               ? {}
               : {
@@ -425,15 +454,22 @@ const weatherSet = Command.make(
           return yield* fromRefusal(
             refuse("BAD_DURATION", "--for is a span like 2h or 3d."),
           );
-        const r = yield* store.commit((ctx) =>
-          decideWeatherSet(
-            {
-              kind: input.kind,
-              at: splitList(input.at),
-              span: span === null ? null : span.minutes,
-            },
-            { config, entities: map, calendar, pack: w.world.pack },
-            ctx,
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commit((ctx) =>
+            veil(
+              (entities) =>
+                decideWeatherSet(
+                  {
+                    kind: input.kind,
+                    at: splitList(input.at),
+                    span: span === null ? null : span.minutes,
+                  },
+                  { config, entities, calendar, pack: w.world.pack },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         const seen = (yield* partyReply(store, lens, r.seq, "weather")).unseen;

@@ -1,7 +1,7 @@
 // The M2 sections of the campaign guide (AGENTS.md).
 import { MODULE_IDS } from "@bardo/core";
 import { describe, expect, it } from "vitest";
-import { guideAll } from "../src/templates/guide.ts";
+import { coreHardRules, guideAll } from "../src/templates/guide.ts";
 import { bardoBin } from "./helpers.ts";
 
 // the core and every topic: what bardo guide --all prints with every module on
@@ -14,15 +14,14 @@ const section = (title: string) => {
 };
 
 describe("the guide (M2)", () => {
-  it("drafting checks: show the exact rule, ask, and approve only after a yes", () => {
+  it("drafting checks: in the player's words; the approval is hard rule 2, and the CLI's reply says how to get it", () => {
     const s = section("Drafting checks");
     expect(s).toMatch(/bardo rules add/);
-    expect(s).toMatch(/"Use this rule\?"/);
-    expect(s).toMatch(
-      /`bardo rules approve <id>` only after the player says yes to that exact rule/,
-    );
-    expect(s).toMatch(/Never approve on the player's behalf/);
     expect(s).toMatch(/rulebook or from the player's own words/);
+    expect(s).not.toMatch(/rules approve/);
+    expect(coreHardRules).toMatch(
+      /only after the player has said yes to its exact rule: never approve one for them, and ask again when it changes/,
+    );
   });
   it("no rules: ask for rules or at least the dice; plain roll with bardo.json dice until then", () => {
     const s = section("No rules");
@@ -109,7 +108,7 @@ describe("the guide (M2)", () => {
   });
 });
 
-describe("the guide (M2 fixes, round 2)", () => {
+describe("the guide: hard rules and secret values", () => {
   // The second playtest: the agent named an unlearned NPC in a parenthesis while explaining
   // a rule to the player.
   it("hard rules: an unlearned NPC only by its shown_as, also in rule explanations and asides", () => {
@@ -125,7 +124,7 @@ describe("the guide (M2 fixes, round 2)", () => {
   });
 });
 
-describe("the guide (M2 fixes, round 3)", () => {
+describe("the guide on check --gm", () => {
   it("names check --gm as the repair view, never to be shown to the player", () => {
     expect(g).toMatch(
       /Use `bardo check --gm` when you need to repair files[^\n]*Never paste its output to the player\./,
@@ -153,7 +152,9 @@ describe("the guide (M3: the world)", () => {
     const s = section("The world");
     expect(s).toMatch(/Set the pack before `bardo world seed`/);
     expect(s).toContain("`PACK_IN_USE`");
-    expect(s).toMatch(/`bardo undo` the seed, set the pack, and seed again/);
+    expect(s).toMatch(
+      /`bardo undo --gm` to take the seed back, set the pack, and seed again/,
+    );
   });
   it("routines and pinned", () => {
     const s = section("The world");
@@ -221,7 +222,50 @@ describe("the guide (playtest 2026-11-21)", () => {
   });
 });
 
-describe("the guide (review m5-reveal)", () => {
+describe("the guide's game loop (#206)", () => {
+  it("states the session start as conditions, each with its command", () => {
+    const s = section("The game loop");
+    expect(s).toMatch(/first turn needs, in this order: the brief read/);
+    expect(s).toMatch(
+      /the brief read \(run `bardo brief --gm` and read it silently/,
+    );
+    expect(s).toMatch(/session zero done \(run `bardo setup --all`/);
+    expect(s).toMatch(/the session started \(`bardo session start`\)/);
+  });
+  it("keeps the session start's order: the brief, then session zero, then the session", () => {
+    const s = section("The game loop");
+    expect(s).toMatch(/first turn needs, in this order:/);
+    const brief = s.indexOf("`bardo brief --gm`");
+    const setup = s.indexOf("`bardo setup --all`");
+    const start = s.indexOf("`bardo session start`");
+    expect(brief).toBeGreaterThan(-1);
+    expect(brief).toBeLessThan(setup);
+    expect(setup).toBeLessThan(start);
+  });
+  it("asks about an unclear intent before acting, not after", () => {
+    const s = section("The game loop");
+    const ask = s.indexOf("ask one short question before you act");
+    expect(ask).toBeGreaterThan(s.indexOf("Look first"));
+    expect(ask).toBeLessThan(s.indexOf("Roll when the outcome is uncertain"));
+  });
+  it("makes recording come before narrating, and the roll before its result", () => {
+    const s = section("The game loop");
+    expect(s).toMatch(/Record every outcome before you narrate it/);
+    expect(s.indexOf("Record every outcome")).toBeGreaterThan(
+      s.indexOf("Roll when the outcome is uncertain"),
+    );
+    expect(s.indexOf("Record every outcome")).toBeLessThan(
+      s.indexOf("Narrate from the results"),
+    );
+  });
+  it("gives no numbered steps", () => {
+    const s = section("The game loop");
+    expect(s).not.toMatch(/^\d\. /m);
+    expect(s).not.toMatch(/Understand the intent|for every turn/);
+  });
+});
+
+describe("the guide", () => {
   it("says what SECRET_STILL_HIDDEN means and that a secret counter stays hidden", () => {
     const s = section("The game loop");
     expect(s).toMatch(/SECRET_STILL_HIDDEN/);

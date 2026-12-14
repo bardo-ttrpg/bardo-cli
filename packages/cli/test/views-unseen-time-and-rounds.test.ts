@@ -116,7 +116,7 @@ const farOff = async () => {
   return dir;
 };
 
-describe("P1-1: an unseen event that runs the clock reads exactly as time advance", () => {
+describe("an unseen event that runs the clock reads exactly as time advance", () => {
   it(
     "a far fight's rounds read as the GM passing each round's time, in every player view",
     async () => {
@@ -160,10 +160,10 @@ describe("P1-1: an unseen event that runs the clock reads exactly as time advanc
             ),
           }),
         ]);
-        // its undo reads as the undo of the GM's time advance
-        const [ua, ut] = [await text(a, "undo"), await text(t, "undo")];
-        expect(norm(ua)).toBe(norm(ut));
-        expect(ua).toMatch(/^Undid event \d+ \(time: Time passed: 16m/);
+        // its undo is the GM's: it names the time advance, and the views after it read alike
+        const ua = await text(a, "undo", "--gm");
+        await text(t, "undo", "--gm");
+        expect(ua).toMatch(/^GM VIEW \(spoilers\)\nUndid event \d+ \(/);
         await expectAlike(a, t);
       },
       120_000 * SLOW,
@@ -256,7 +256,7 @@ effects:
 Knock someone off balance.
 `;
 
-describe("P2-1: a duration in rounds needs its holder in the running fight", () => {
+describe("a duration in rounds needs its holder in the running fight", () => {
   it(
     "a far fight changes nothing: condition --for 1r refuses alike with it and without",
     async () => {
@@ -314,7 +314,7 @@ describe("P2-1: a duration in rounds needs its holder in the running fight", () 
   });
 });
 
-describe("P2-3: fight join is an arrival, refused NOT_HERE as fight start is", () => {
+describe("fight join is an arrival, refused NOT_HERE as fight start is", () => {
   it("joining someone at the inn to the fight at the old mill refuses, and the party sees no fight", async () => {
     // the review's p2-farjoin.sh
     const dir = await farFight(true);
@@ -360,7 +360,7 @@ describe("P2-3: fight join is an arrival, refused NOT_HERE as fight start is", (
   });
 });
 
-describe("P2-2: a player view counts a fight's rounds and turns from its first sight of it", () => {
+describe("a player view counts a fight's rounds and turns from its first sight of it", () => {
   // the review's p2-walkin-rounds.sh: twin A's fight runs six turns before Wren walks in, twin B's none
   const walkIn = async (farTurns: number) => {
     const dir = example();
@@ -425,8 +425,8 @@ describe("P2-2: a player view counts a fight's rounds and turns from its first s
     await ok(dir, "fight", "turn");
     await ok(dir, "fight", "turn");
     expect(await text(dir, "fight")).toMatch(/^Round 2: Orla's turn\./);
-    await ok(dir, "undo");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
+    await ok(dir, "undo", "--gm");
     // Wren's sight is now, again: the fight as it stands is her first round
     expect(await text(dir, "fight")).toMatch(/^Round 1: Orla's turn\./);
     expect(await text(dir, "fight", "--gm")).toMatch(/^GM VIEW[^\n]*\nRound 4/);
@@ -444,7 +444,7 @@ describe("P2-2: a player view counts a fight's rounds and turns from its first s
   });
 });
 
-describe("P3-1: a separate roll can say so where the party sees it", () => {
+describe("a separate roll can say so where the party sees it", () => {
   const pilgrim = async () => {
     const dir = example();
     await bardoIn(dir, "setup", "done");
@@ -512,7 +512,7 @@ describe("P3-1: a separate roll can say so where the party sees it", () => {
     await ok(dir, "counter", "hooded-pilgrim", "hp", "-2", "--reason", "x");
     const reworded = await ok(dir, ...check("--reason", "a new reason"));
     expect(reworded.warnings.map((w) => w.code)).toContain("REROLL");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const labelled = await ok(
       dir,
       ...check("--reason", "a new reason", "--label", "second exchange"),
@@ -561,7 +561,7 @@ describe("P3-1: a separate roll can say so where the party sees it", () => {
   });
 });
 
-describe("P3-2: an NPC's table roll in front of the party is theirs to see and weigh", () => {
+describe("an NPC's table roll in front of the party is theirs to see and weigh", () => {
   const tables = async () => {
     const dir = example();
     await ok(
@@ -631,7 +631,7 @@ describe("decision 1: a duration in rounds belongs to the fight, and ends when i
       expect(await text(dir, "history", "-n", "1", ...view)).toMatch(
         /^\d+ fight: Hollis left the fight; Hollis is no longer dazed$/m,
       );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(await dazed(dir)).toBe(true);
     expect(await text(dir, "scene", "--gm")).toMatch(/dazed \(3 rounds left\)/);
   });
@@ -642,7 +642,7 @@ describe("decision 1: a duration in rounds belongs to the fight, and ends when i
     expect(await text(dir, "history", "-n", "1")).toMatch(
       /^\d+ fight: Hollis is defeated and out of the fight; Hollis is no longer dazed$/m,
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(await dazed(dir)).toBe(true);
   });
   it("a defeat by a check's effect ends it in the same event", async () => {
@@ -672,7 +672,7 @@ describe("decision 1: a duration in rounds belongs to the fight, and ends when i
     expect(await text(dir, "history", "-n", "1")).toMatch(
       /Hollis is defeated and out of the fight; Hollis is no longer dazed$/m,
     );
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     expect(await dazed(dir)).toBe(true);
   });
   it("fight end still ends every one of them", async () => {

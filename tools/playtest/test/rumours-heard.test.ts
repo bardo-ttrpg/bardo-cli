@@ -1,7 +1,7 @@
 // sim-rumour-heard-there, on the rule of docs/perception.md ("The world moving on its own"): every
 // rumour a party character holds came in-world, heard where they stood when it arrived or told
 // where it had reached. The OpenCode run that failed the old rule (hearing where they stood was
-// the intended channel since M16 round 3) passes; a witness who stood elsewhere fails.
+// the intended channel since the deep world) passes; a witness who stood elsewhere fails.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {

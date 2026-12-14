@@ -1,5 +1,5 @@
 import { isValidId } from "../campaign/path.ts";
-import { groupAt, isMember, isRecord } from "../guards.ts";
+import { groupAt, isMember, isRecord, parseNat } from "../guards.ts";
 import { MADE_TAIL, madeHash } from "../hash.ts";
 import { CONSEQUENCE_ID } from "../state.ts";
 import { COMMENT_MARK, LINE_CONTROL, utf8Length } from "../text.ts";
@@ -74,11 +74,10 @@ export interface Quest {
 }
 
 /**
- * A quest's id: `q` and a hash of the event that made it under the campaign's secret (madeHash),
- * so an id never says how many quests exist, nor which others do, nor how many events (review
- * m13 fixes 1 P3-7, #96). A hand-written file may already
- * hold that id (the example's `q0` cannot clash): the command then refuses (`madeIdTaken`),
- * never stepping to another id, which would tell of that file.
+ * A quest's id: `q` and a hash of the event that made it under the campaign's secret (madeHash), so
+ * an id never says how many quests exist, nor which others do, nor how many events (#96). A
+ * hand-written file may already hold that id (the example's `q0` cannot clash): the command then
+ * refuses (`madeIdTaken`), never stepping to another id, which would tell of that file.
  */
 export const questId = (seq: number, salt: string) =>
   `q${madeHash(salt, "q", seq)}`;
@@ -136,8 +135,6 @@ export type QuestsParse =
   | { readonly ok: true; readonly quests: readonly Quest[] }
   | { readonly ok: false; readonly issues: readonly string[] };
 
-const nat = (s: string) => (/^\d{1,15}$/.test(s) ? Number(s) : null);
-
 function parseMarker(
   line: string,
 ): Omit<
@@ -161,9 +158,9 @@ function parseMarker(
     if (i < 1 || f.has(k)) return null;
     f.set(k, tok.slice(i + 1));
   }
-  const made = nat(f.get("made") ?? "");
-  const moved = nat(f.get("moved") ?? "");
-  const movedAt = nat(f.get("at") ?? "");
+  const made = parseNat(f.get("made") ?? "");
+  const moved = parseNat(f.get("moved") ?? "");
+  const movedAt = parseNat(f.get("at") ?? "");
   const giver = f.get("giver") ?? null;
   const owner = f.get("owner") ?? null;
   const deadline = f.get("deadline") ?? null;

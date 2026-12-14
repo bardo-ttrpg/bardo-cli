@@ -1,4 +1,4 @@
-// Invariants of several core modules that used to live in comments (m5 no-comments):
+// Invariants of several core modules that used to live in comments:
 // error messages that quote nothing, stable dice ties, the canonical state file and the
 // session file's GM-only section.
 import fc from "fast-check";

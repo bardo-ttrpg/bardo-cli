@@ -1,4 +1,4 @@
-// The run's `bardo` shim works on the run's campaign only (review m4 F2): --campaign pointing
+// The run's `bardo` shim works on the run's campaign only: --campaign pointing
 // anywhere else, BARDO_CAMPAIGN pointing anywhere else, and `init` with a folder are refused
 // with a clear message and a nonzero exit. The sandbox is the real boundary; this is a second
 // layer.

@@ -102,7 +102,7 @@ describe("calendar file", () => {
   it("round-trips exactly", () => {
     const text = serializeCalendar(cal);
     const r = parseCalendar(text);
-    expect(r).toEqual({ ok: true, calendar: cal });
+    expect(r).toEqual({ ok: true, calendar: cal, draft: false });
     expect(serializeCalendar((r as { calendar: CalendarDef }).calendar)).toBe(
       text,
     );
@@ -115,6 +115,7 @@ describe("calendar file", () => {
     expect(parseCalendar(serializeCalendar(plain))).toEqual({
       ok: true,
       calendar: plain,
+      draft: false,
     });
   });
   it("reports each kind of damage and repairs nothing", () => {
@@ -128,6 +129,10 @@ describe("calendar file", () => {
     expect(issues(t.replace("- Frost | 30", "- Frost | many"))).toContain(
       "BAD_RECORD",
     );
+    // one limit for every number: a calendar too big is the calendar's own to refuse
+    expect(
+      issues(t.replace("- Frost | 30", "- Frost | 1234567890123")),
+    ).toEqual(["INVALID_CALENDAR"]);
     expect(
       issues(t.replace("hours per day: 24", "hours per day: x")),
     ).toContain("BAD_FIELD");
@@ -189,7 +194,7 @@ describe("the clock display", () => {
   });
 });
 
-// Review m2 F9: an accepted calendar with one-day years and a start year near the cap used to
+// an accepted calendar with one-day years and a start year near the cap used to
 // loop forever once the date passed year 2,000,000.
 describe("calendar dates stay bounded", () => {
   const tiny: CalendarDef = {

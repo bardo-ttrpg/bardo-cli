@@ -223,7 +223,7 @@ describe("learn --secret: a character learns one secret value", () => {
   });
 });
 
-describe("learn --secret warns when the value stays hidden (review m5-reveal F2)", () => {
+describe("learn --secret warns when the value stays hidden", () => {
   const warned = (
     w: Map<string, Entity>,
     over: Partial<LearnInput>,

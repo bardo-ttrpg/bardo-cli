@@ -2,19 +2,19 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.bardo-ttrpg/bardo",
   "title": "Bardo",
-  "description": "Free and Open Source (MIT) local MCP server that turns your AI into a tabletop RPG Game Master.",
+  "description": "Free and Open Source (MIT) local MCP server that lets your AI chat app run a fair tabletop RPG.",
   "websiteUrl": "https://bardo.gg",
   "repository": {
     "url": "https://github.com/bardo-ttrpg/bardo-cli",
     "source": "github",
     "subfolder": "packages/mcp"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@bardo-ttrpg/mcp",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "environmentVariables": [

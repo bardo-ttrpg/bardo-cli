@@ -76,7 +76,7 @@ export const endedSeen = (s: PlayerSummary<Data>) =>
  * The clock an event the view saw nothing of ran on (an NPC's journey, a far fight's round): the
  * party lives through it as it lives through the GM passing time, so its views read it exactly
  * as `time advance` of the same span reads (`data.passed`, time.ts passedText): command `time`,
- * the span and the clock, what ended in front of them, and no reason (review m10-fixes-8 P1-1).
+ * the span and the clock, what ended in front of them, and no reason.
  * Null when it spent no time, and for an event written before Bardo recorded `passed`.
  */
 export const timePassed = (s: PlayerSummary<Data>): StandIn | null =>

@@ -1,5 +1,5 @@
 // A player view counts a fight's rounds and turns from the turn events it was shown alone
-// (fight/viewCount.ts, review m10-fixes-9 P2-1 and P2-2): rounds no viewer perceived count for
+// (fight/viewCount.ts): rounds no viewer perceived count for
 // nothing, an undone event never gives sight, and no later event changes the count of a line.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -195,7 +195,7 @@ describe("viewCount", () => {
   });
 });
 
-describe("viewCount after the order comes round (review m10-fixes-10 P3-1)", () => {
+describe("viewCount after the order comes round", () => {
   it("back at someone earlier in the order than the last turn it saw, the view counts a round", () => {
     // c0, c1: Wren sees the start (c0) and c1's turn, is away for c0's turn of round 2
     const { events } = fightOf(2, [true, false]);
@@ -342,7 +342,7 @@ const opArb = fc.oneof(
   }),
 );
 
-describe("viewCount reads the orders it saw, never the truth's round (review m10-fixes-11 P3-1)", () => {
+describe("viewCount reads the orders it saw, never the truth's round", () => {
   it("a leave and a join again behind the turn, unseen, count no round (the review's z7-round-rejoin.sh)", () => {
     // Orla, Vask, a scarred man, Hollis; Wren sees the start and Vask's turn, then is away
     const t = (seen = false): Op => ({ kind: "turn", seen });

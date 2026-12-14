@@ -156,8 +156,14 @@ describe("world simulation, the rest (issue #77)", () => {
       hint: "--gm-reply gives the whole reply.",
     });
     expect(await error(dir, "buy", "brin", "grain")).toMatchObject({
+      code: "UNKNOWN_ENTITY",
+      message: "Nothing has the id “…” (<character>).",
+    });
+    expect(
+      await error(dir, "buy", "brin", "grain", "--gm-reply"),
+    ).toMatchObject({
       code: "NO_MARKET",
-      message: "There is no market of the seeded world where Brin stands.",
+      message: "There is no market of the seeded world at The Drowned Chapel.",
     });
     expect(
       await error(dir, "buy", "oda", "grain", "--at", chapel, "--gm-reply"),
@@ -178,7 +184,8 @@ describe("world simulation, the rest (issue #77)", () => {
       const refused = await error(dir, ...args);
       expect(refused, args.join(" ")).toEqual({
         code: "UNKNOWN_ENTITY",
-        message: `Nothing has the id “…” (${args[2]}).`,
+        // the relic lies at the secret place: it is the first id nothing has
+        message: `Nothing has the id “…” (${args[1] === "relic" ? "<thing>" : args[2]}).`,
         hint: "--gm-reply gives the whole reply.",
       });
     }
@@ -205,7 +212,7 @@ describe("world simulation, the rest (issue #77)", () => {
   it("an undone buy keeps the good's name in the party's history", async () => {
     const dir = salt();
     await ok(dir, "buy", "oda", "grain", "--qty", "2");
-    await ok(dir, "undo");
+    await ok(dir, "undo", "--gm");
     const h = (await ok(dir, "history")).stdout;
     expect(h).toContain("Oda bought 2 × Grain for");
     expect(h).not.toMatch(/× grain-e\d+/);

@@ -326,7 +326,7 @@ export const give = Command.make(
           ["USAGE"],
         );
         // into or out of a container (M13), the party's reply is its stored line, the one path
-        // every M13 command replies by (review m13 fixes 1 P2-A): a container the party did not
+        // every M13 command replies by: a container the party did not
         // perceive is named in neither
         if (where.into !== null || where.outOf !== null)
           return yield* sightReply(store, lens, r, "give", "giveLine");

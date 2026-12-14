@@ -2,6 +2,7 @@ import {
   type CampaignConfig,
   type Claim,
   defaultConfig,
+  droppedProtections,
   ENTITY_FOLDERS,
   isRefusal,
   type Lens,
@@ -9,6 +10,8 @@ import {
   lensFor,
   lensViewers,
   retiredOf,
+  skippedProtections,
+  splitPartyFiles,
   tolerantEntities,
   type ViewSpec,
   viewClaims,
@@ -49,11 +52,14 @@ const readSource = (store: Store, spec: ViewSpec, options: LensOptions) =>
         claims: [],
         retired: [],
       } satisfies LensSource;
-    const { map } = yield* store.entities;
-    const retired =
-      reads === "entities"
+    const { map, skipped, copies } = yield* store.entities;
+    const retired = [
+      ...skippedProtections(skipped),
+      ...droppedProtections(copies, map),
+      ...(reads === "entities"
         ? []
-        : retiredOf((yield* store.peekLogs).events.lines);
+        : retiredOf((yield* store.peekLogs).events.lines)),
+    ];
     const known = new Map<string, readonly Claim[]>();
     for (const id of lensViewers(spec, config, map))
       known.set(id, (yield* store.knowledge(id)).claims);
@@ -107,12 +113,20 @@ const tolerantSource = (store: Store, spec: ViewSpec) =>
         const text = yield* Effect.orElseSucceed(store.read(path), () => null);
         if (text !== null) files.push({ path, text });
       }
-    const { entities, duplicates, recovered } = tolerantEntities(files);
+    // files that share an id are the party's one entity: the others are GM-only, and leave no
+    // trace but what they hide (splitPartyFiles)
+    const { kept, dropped } = splitPartyFiles(files, config.party);
+    const { entities, duplicates, recovered } = tolerantEntities(kept);
     const logged = yield* refusedAsEmpty(
       Effect.map(store.peekLogs, (l) => l.events.lines),
       [],
     );
-    const retired = [...retiredOf(logged), ...duplicates, ...recovered];
+    const retired = [
+      ...retiredOf(logged),
+      ...duplicates,
+      ...recovered,
+      ...droppedProtections(dropped, entities),
+    ];
     const known = new Map<string, readonly Claim[]>();
     for (const id of lensViewers(spec, config, entities)) {
       const k = yield* Effect.result(store.knowledge(id));
@@ -200,3 +214,18 @@ export function viewLens(
     ? Effect.orElseSucceed(strict, () => null)
     : strict;
 }
+
+/**
+ * The party's lens as check reads it: the strict one, or, when a file the store refuses or that
+ * does not read makes that fail, the tolerant one, which reads such a file as absent. check's
+ * party report must not depend on whether a file it cannot show is sound.
+ */
+export const checkPartyLens = (store: Store) =>
+  Effect.gen(function* () {
+    const strict = yield* viewLens(store, { kind: "party" }, "optional");
+    if (strict !== null) return strict;
+    return yield* Effect.orElseSucceed(
+      viewLens(store, { kind: "party" }, "tolerant"),
+      () => null,
+    );
+  });

@@ -64,7 +64,7 @@ export const learnSpec = kind({
   parse: any,
   // The learner's own view reads what they learned. A view of several characters that holds
   // the learner (the party's) sees only that they learned or forgot something: it is private
-  // learning, and still something happening to the party (review m10-fixes-5 P2-1).
+  // learning, and still something happening to the party.
   player: (s) =>
     !s.seen(s.data.who)
       ? null

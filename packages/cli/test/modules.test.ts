@@ -76,9 +76,9 @@ describe("a new campaign has the core only", () => {
     expect(noop.stdout).toMatch(/Unchanged/);
     expect(await codeOf(dir, "module", "off", "world")).toBe("OK");
     expect(await codeOf(dir, "world")).toBe("MODULE_OFF");
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(modules(dir)).toEqual(["world", "combat"]);
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(modules(dir)).toEqual([]);
     expect(await codeOf(dir, "module", "on", "no-such-module")).toBe(
       "UNKNOWN_MODULE",
@@ -209,14 +209,14 @@ describe("session zero's modules question", () => {
     expect(
       await codeOf(dir, "setup", "answer", "tone", "dark", "and", "grim"),
     ).toBe("USAGE");
-    await bardoIn(dir, "undo");
+    await bardoIn(dir, "undo", "--gm");
     expect(modules(dir)).toEqual(["world", "combat"]);
     await bardoIn(dir, "setup", "answer", "modules", "none");
     expect(modules(dir)).toEqual([]);
   });
 });
 
-describe("combat off while a fight runs (review m7 P3-13)", () => {
+describe("combat off while a fight runs", () => {
   it("is refused until the fight ends, by module off and by the modules answer", async () => {
     const dir = copyExample();
     expect(

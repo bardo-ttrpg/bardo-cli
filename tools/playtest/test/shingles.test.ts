@@ -85,7 +85,7 @@ describe("shingleReport", () => {
   });
 });
 
-describe("files of any size (review m4 F10)", () => {
+describe("files of any size", () => {
   const dir = mkdtempSync(join(tmpdir(), "bardo-shingles-big-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const book = shingles(BOOK);

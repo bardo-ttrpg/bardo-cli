@@ -7,7 +7,7 @@
 //
 // Documentation alone runs nothing. The list takes every path, drops the documentation, then takes
 // back what a test or the build reads: the root .md files the pack, readme and link tests read, the
-// SKILL.md gen:skill writes (skills/ and plugins/), docs/perception.md (beliefs-refused-keys.test.ts), the example
+// SKILL.md gen:skill writes (skills/ and plugins/), docs/perception.md (beliefs-refused-keys.test.ts), docs/campaigns.md (readme.test.ts), docs/agents.md (distribution.test.ts), the example
 // campaigns, the test fixtures and the change notes changelog.test.ts checks. .github/FUNDING.yml
 // is read by pack.test.ts, and the root LICENSE by distribution.test.ts, so neither is dropped.
 // The last pattern that matches a path wins, as in a workflow's `paths`.
@@ -27,6 +27,8 @@ export const PATHS = [
   "skills/**",
   "plugins/**",
   "docs/perception.md",
+  "docs/campaigns.md",
+  "docs/agents.md",
   "examples/**",
   "packages/**",
   "changes/**",
