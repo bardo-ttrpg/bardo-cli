@@ -1,0 +1,3 @@
+### Added
+
+- **`bardo check --gm` warns when a secret value blanks visible text.** A secret value equal to a visible entity's name, alias or shown-as, or to a word or phrase of another entity's visible prose or facts, turns that text into `[hidden]` in party views (a secret `at: "Tamsin"` hid the character Tamsin; `owes: "scout"` turned "a wiry scout" into "a wiry [hidden]"), and `check` said nothing. It now warns `SECRET_COLLIDES`, naming the file, the secret's key and value and what it blanks, with the hint to make the value more specific. It matches as the views do (case, accents and other variants), skips GM-only sections and an entity's own prose (`SECRET_IN_PROSE` covers that), and appears only with `--gm`: party `check` is unchanged.

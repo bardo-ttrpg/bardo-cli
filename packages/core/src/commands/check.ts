@@ -215,6 +215,47 @@ function proseLine(
   return i < 0 ? 0 : offset + i + 1;
 }
 
+/**
+ * For an entity and one of its secret tokens: what a party view would blank out because of it,
+ * worded for the GM ("the name of npcs/a.md and the text of npcs/b.md"), or "" when nothing.
+ * Matches as the views do (hasWord): a name, alias or shown-as the party sees, an entity's
+ * open facts, and the prose of another entity outside its GM-only lines (its own prose is
+ * SECRET_IN_PROSE's).
+ */
+export function secretCollisions(
+  entities: ReadonlyMap<string, Entity>,
+): (owner: Entity, token: string) => string {
+  const seen = [...entities.values()].map((e) => {
+    const h = e.header;
+    const lines = e.body.replace(/\r\n/g, "\n").split("\n");
+    const gm = gmOnlyLines(lines.join("\n"));
+    return {
+      e,
+      names: h.hidden
+        ? []
+        : h.shownAs !== undefined
+          ? [h.shownAs]
+          : [h.name, ...(h.aliases ?? [])],
+      facts: Object.values(h.facts).map(String),
+      prose: lines.filter((_, n) => !gm[n]).join("\n"),
+    };
+  });
+  return (owner, token) => {
+    const found: string[] = [];
+    for (const v of seen) {
+      const own = v.e === owner;
+      if (v.names.some((n) => hasWord(n, token)))
+        found.push(`the name of ${v.e.path}`);
+      if (v.facts.some((f) => hasWord(f, token)))
+        found.push(`a fact of ${v.e.path}`);
+      if (!own && hasWord(v.prose, token))
+        found.push(`the text of ${v.e.path}`);
+    }
+    const shown = found.slice(0, 3).join(", ");
+    return found.length > 3 ? `${shown} and ${found.length - 3} more` : shown;
+  };
+}
+
 /** Whether `path` is one of check's refused paths (CheckInput.refused), or lies in a refused folder. */
 export const isRefusedPath = (refused: readonly string[], path: string) =>
   refused.some((r) => r === path || (r.endsWith("/") && path.startsWith(r)));
@@ -454,6 +495,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       ...input.events.lines.map((l) => l.summary),
     ],
   );
+  const collidesWith = input.gm ? secretCollisions(entities) : null;
   for (const e of entities.values()) {
     const h = e.header;
     if (h.at !== null) {
@@ -530,7 +572,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
     let nowUnhideable = false;
     let inProse = 0;
     let shownInProse = 0;
-    for (const value of Object.values(h.secret)) {
+    for (const [key, value] of Object.entries(h.secret)) {
       const fit = secretFit(value);
       if (fit === "short") tooShort = true;
       if (fit === "unsearchable") {
@@ -540,6 +582,13 @@ export function checkCampaign(input: CheckInput): CheckReport {
       }
       const token = secretToken(value);
       if (token === null) continue;
+      const hit = collidesWith?.(e, token);
+      if (hit)
+        warn(
+          "SECRET_COLLIDES",
+          `Its secret: ${key} is "${token}", which player views hide wherever it appears, so they hide ${hit}. Make the value more specific ("the cellar key", not "key").`,
+          e.path,
+        );
       const n = proseLine({ ...e, text: text(e) }, (l) => hasWord(l, token));
       if (n && (inProse === 0 || n < inProse)) inProse = n;
       // a line where it is joined to text without spaces: views show it there
