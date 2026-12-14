@@ -142,7 +142,7 @@ describe("exact pins and pnpm only", () => {
       }).status;
     expect(run("npm/10.9.0 node/v22.0.0 linux x64")).toBe(1);
     expect(run("yarn/1.22.0 npm/? node/v22.0.0 linux x64")).toBe(1);
-    expect(run("pnpm/11.10.0 npm/? node/v22.0.0 linux x64")).toBe(0);
+    expect(run("pnpm/11.29.1 npm/? node/v22.0.0 linux x64")).toBe(0);
   });
 
   it("no lockfile of npm or yarn is tracked: use pnpm", () => {
