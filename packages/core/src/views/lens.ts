@@ -1512,18 +1512,26 @@ function partyNameOf(
   view: Pick<Lens, "knows" | "display">,
 ): Lens["partyName"] {
   const { partyClaims } = world;
-  if (viewLabel(spec) !== "gm" || partyClaims === undefined)
-    return () => undefined;
+  if (viewLabel(spec) !== "gm") return () => undefined;
   let party: Lens | undefined;
   return (id, header) => {
-    party ??= makeLens({ kind: "party" }, { ...world, claims: partyClaims });
-    // an entity that is gone (an undone add) keeps the name the party has of it
+    // an entity that is gone (an undone add) keeps the name the party has of it; knowledge the
+    // view was not given counts as none
     if (!world.entities.has(id)) {
+      party ??= makeLens(
+        { kind: "party" },
+        { ...world, claims: partyClaims ?? [] },
+      );
       const shown = party.display(id, header);
       return shown.id === undefined ? shown.name : undefined;
     }
-    if (world.entities.get(id)?.header.shownAs === undefined || !view.knows(id))
+    if (
+      partyClaims === undefined ||
+      world.entities.get(id)?.header.shownAs === undefined ||
+      !view.knows(id)
+    )
       return undefined;
+    party ??= makeLens({ kind: "party" }, { ...world, claims: partyClaims });
     if (party.knows(id)) return undefined;
     const name = party.display(id).name;
     return name === view.display(id).name ? undefined : name;
