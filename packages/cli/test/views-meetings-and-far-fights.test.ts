@@ -218,7 +218,7 @@ describe("a fight no party member is in or stands at reads as no fight", () => {
     expect(JSON.stringify(r.json)).toContain("NO_FIGHT");
     expect(await text(dir, "brief", "--long")).not.toContain("The fight");
     expect(await text(dir, "fight", "--gm")).toContain(
-      "Order: Orla, a scarred man (GM only, real name: Vask)",
+      "Order: Orla, a scarred man",
     );
     expect(await text(dir, "brief", "--gm", "--long")).toContain("The fight");
   });

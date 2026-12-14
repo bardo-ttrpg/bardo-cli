@@ -88,7 +88,12 @@ describe("the GM's lens shows the truth", () => {
   });
   it("displays an entity by its current name, else the header's, else its id", () => {
     expect(gm.display("figure")).toEqual({ id: "figure", name: "Kai" });
+    // one that hid behind a shown-as keeps hiding behind it
     expect(gm.display("gone", { name: "Old", shownAs: "x" })).toEqual({
+      id: "gone",
+      name: "x",
+    });
+    expect(gm.display("gone", { name: "Old" })).toEqual({
       id: "gone",
       name: "Old",
     });

@@ -228,6 +228,9 @@ const fightStart = Command.make(
                       entities,
                       calendar,
                       display: (id) => lens.display(id),
+                      ...(lens.view === "gm"
+                        ? { names: (id: string) => lens.display(id).name }
+                        : {}),
                     },
                     ctx,
                     cryptoRng,
@@ -364,6 +367,9 @@ const fightJoin = Command.make(
                       entities,
                       calendar,
                       display: (id) => lens.display(id),
+                      ...(lens.view === "gm"
+                        ? { names: (id: string) => lens.display(id).name }
+                        : {}),
                     },
                     ctx,
                   ),

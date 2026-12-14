@@ -219,7 +219,7 @@ describe("factions", () => {
       expect(await views(dir)).toEqual(before);
       expect(
         (await ok(dir, "faction", "show", "red-hand", "--gm")).stdout,
-      ).toContain("Members: Sister Ide, Wren (scout)");
+      ).toContain("Members: a hooded pilgrim, Wren (scout)");
       await ok(
         dir,
         "learn",

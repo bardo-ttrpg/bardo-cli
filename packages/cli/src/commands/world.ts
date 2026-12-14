@@ -136,11 +136,11 @@ const worldShow = (gm: boolean) =>
             ].join("\n"),
         } satisfies Shown<typeof data>);
       }
-      const report = gmReport(w.world, map, here, clock, engine.weather);
+      const report = gmReport(w.world, map, here, clock, engine.weather, lens);
       const nameOf = (id: string | null) =>
         id === null
           ? null
-          : (map.get(id)?.header.name ??
+          : ((map.has(id) ? lens.display(id).name : undefined) ??
             w.world.geography?.places.find((p) => p.id === id)?.name ??
             id);
       const data = {

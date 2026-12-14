@@ -1,0 +1,3 @@
+### Changed
+
+- `--gm` views name a person, place or thing the party has not learned by what the party calls it (`a hooded pilgrim [hooded-pilgrim]`), no longer with its real name beside it, so a small model has no real name to narrate. `scene --gm`, `brief --gm`, `fight --gm`, `world --gm`, `time --gm` and the other lists do this, in text and `--json` (`name` holds the shown-as, `shownAs` beside it); ids and the commands that take them work as before. The real name is on one sheet, `bardo scene --gm --as <id>` (and in `profile <id> --gm`), and shows everywhere once the party learns it. Text a person wrote (event lines, notes) is still shown as written. Player views are unchanged. The campaign guide and the bardo-gm skill say so.

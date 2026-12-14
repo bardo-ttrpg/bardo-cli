@@ -2108,10 +2108,12 @@ describe("M3: the world keeps every planted secret out of player views", () => {
     for (const re of [
       /GMLEAK-ERA/,
       /Sister Ide/,
-      new RegExp(hidden),
+      /World at a misty hamlet/,
       /cellar key/,
     ])
       expect(gm.stdout).toMatch(re);
+    // the GM's world names the hidden place by what the party calls it
+    expect(gm.stdout).not.toMatch(new RegExp(hidden));
     const gmJson = await bardoIn(dir, "world", "--gm", "--json");
     expect(gmJson.json?.data).toMatchObject({ view: "gm" });
   });

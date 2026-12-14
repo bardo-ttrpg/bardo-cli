@@ -144,7 +144,7 @@ function sceneText(
     shownAs?: string;
     stackSize?: number;
   }) =>
-    `${r.stackSize === undefined ? "" : `${r.stackSize} × `}${withShownAs(r.id && r.id !== r.name ? `${r.name} [${r.id}]` : r.name, r.shownAs)}`;
+    `${r.stackSize === undefined ? "" : `${r.stackSize} × `}${r.id && r.id !== r.name ? `${r.name} [${r.id}]` : r.name}`;
   const thingText = (r: SceneRef) => thingLine(r, base, ref);
   const out: string[] = [];
   if (v.gamePaused) out.push(PAUSED_LINE);
@@ -470,7 +470,9 @@ export const scene = Command.make(
               ? lowWarning(
                   rule,
                   stock.header.counters,
-                  stock.header.name,
+                  lens.view === "gm"
+                    ? lens.display(stock.header.id).name
+                    : stock.header.name,
                   partyHoldsStock(stock, standing, config.party),
                 )
               : present.supplies

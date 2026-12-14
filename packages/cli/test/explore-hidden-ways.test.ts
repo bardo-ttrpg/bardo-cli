@@ -1109,7 +1109,7 @@ describe("hidden ways and secret places", () => {
           ),
         ),
       ).toBe(
-        "error NO_EXIT: Sister Ide cannot go straight to The Old Mill from The Lantern Inn.\nhint: Exits: Millbrook Square [square] (4 min). Use bardo travel for a longer route, or move --force --reason for story fiat.\n",
+        "error NO_EXIT: a hooded pilgrim cannot go straight to The Old Mill from The Lantern Inn.\nhint: Exits: Millbrook Square [square] (4 min). Use bardo travel for a longer route, or move --force --reason for story fiat.\n",
       );
     },
     60_000 * SLOW,

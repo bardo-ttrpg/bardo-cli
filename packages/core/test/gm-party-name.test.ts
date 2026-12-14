@@ -90,6 +90,103 @@ describe("Lens.partyName (issue #52)", () => {
       ),
     );
   });
+  it("the GM lens names the entity by it, id kept, until the party learns the name (property)", () => {
+    fc.assert(
+      fc.property(
+        fc.boolean(),
+        fc.subarray(["wren", "tamsin"]),
+        (shownAs, knowers) => {
+          const world = {
+            config,
+            entities: entities(shownAs),
+            claims: knowers.map(learned),
+            partyClaims: knowers.map(learned),
+          };
+          const hidden = shownAs && knowers.length === 0;
+          const shown = makeLens({ kind: "gm" }, world).display("pilgrim");
+          expect(shown).toEqual({
+            id: "pilgrim",
+            name: hidden ? "a hooded pilgrim" : "Sister Ide",
+          });
+          // an entity that is no one's, and one with no shown-as, read as they always did
+          expect(makeLens({ kind: "gm" }, world).display("nobody")).toEqual({
+            id: "nobody",
+            name: "nobody",
+          });
+          expect(makeLens({ kind: "gm" }, world).display("wren").name).toBe(
+            "Wren",
+          );
+        },
+      ),
+    );
+  });
+  it("the GM lens names an entity that is gone by the shown-as it had", () => {
+    const world = {
+      config,
+      entities: entities(false),
+      claims: [],
+      partyClaims: [],
+    };
+    const gm = makeLens({ kind: "gm" }, world);
+    expect(
+      gm.display("undone", { name: "Marcus Vale", shownAs: "a veiled guest" }),
+    ).toEqual({ id: "undone", name: "a veiled guest" });
+    expect(gm.display("undone", { name: "Marcus Vale" }).name).toBe(
+      "Marcus Vale",
+    );
+    const retired = makeLens(
+      { kind: "gm" },
+      {
+        ...world,
+        retired: [
+          {
+            id: "undone",
+            names: ["Marcus Vale"],
+            secrets: [],
+            shownAs: "a veiled guest",
+          },
+        ],
+      },
+    );
+    expect(retired.display("undone").name).toBe("a veiled guest");
+  });
+  it("a gone entity reads as the shown-as it had unless the party learned its name before it went", () => {
+    const retired = [
+      {
+        id: "pilgrim",
+        names: ["Sister Ide"],
+        secrets: [],
+        shownAs: "a hooded pilgrim",
+      },
+    ];
+    const gone = new Map(
+      [...entities(true)].filter(([id]) => id !== "pilgrim"),
+    );
+    const view = (claims: readonly Claim[]) =>
+      makeLens(
+        { kind: "gm" },
+        { config, entities: gone, claims, partyClaims: claims, retired },
+      ).display("pilgrim", { name: "Sister Ide", shownAs: "a hooded pilgrim" });
+    expect(view([])).toEqual({ id: "pilgrim", name: "a hooded pilgrim" });
+    expect(view([learned("wren")])).toEqual({
+      id: "pilgrim",
+      name: "Sister Ide",
+    });
+  });
+  it("a --gm --as view names every other entity as the party does, and the one asked for by its name", () => {
+    const world = {
+      config,
+      entities: entities(true),
+      claims: [learned("pilgrim")],
+      partyClaims: [] as Claim[],
+    };
+    const lens = (id: string) =>
+      makeLens({ kind: "character", id, gm: true }, world);
+    expect(lens("hollis-not-here").display("pilgrim").name).toBe(
+      "a hooded pilgrim",
+    );
+    expect(lens("pilgrim").display("pilgrim").name).toBe("Sister Ide");
+  });
   it("writes it in one form beside the name", () => {
     expect(withShownAs("Sister Ide", "a hooded pilgrim")).toBe(
       "a hooded pilgrim (GM only, real name: Sister Ide)",

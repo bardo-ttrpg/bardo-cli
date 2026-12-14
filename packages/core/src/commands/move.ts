@@ -444,7 +444,7 @@ function hiddenDestination(
   if (world.gmView)
     return refuse(
       "HIDDEN_WAY",
-      `${place.header.name} is a secret place a party character on the move has not discovered.`,
+      `${(world.display ?? gmDisplay(world.entities))(place.header.id).name} is a secret place a party character on the move has not discovered.`,
       hint,
     );
   if (!partyMayName(place, world))
