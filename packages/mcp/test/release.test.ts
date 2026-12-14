@@ -11,6 +11,26 @@ const read = (p: string) =>
 const json = (p: string) => JSON.parse(read(p));
 const WORKFLOW = read(".github/workflows/publish-mcp.yml");
 const CI = read(".github/workflows/ci.yml");
+/** The text of every `run:` step in a workflow, one-line values and `|` blocks alike. */
+const runScripts = (yml: string) => {
+  const lines = yml.split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(\s*)(?:- )?run: ?(.*)$/.exec(lines[i] ?? "");
+    if (!m) continue;
+    const indent = (m[1] ?? "").length;
+    const body = [m[2] ?? ""];
+    while (i + 1 < lines.length) {
+      const next = lines[i + 1] ?? "";
+      if (next.trim() !== "" && next.length - next.trimStart().length <= indent)
+        break;
+      body.push(next);
+      i++;
+    }
+    out.push(body.join("\n"));
+  }
+  return out;
+};
 const pins = (yml: string) =>
   new Map(
     [...yml.matchAll(/uses: ([\w./-]+)@(\S+)/g)].map((m) => [m[1], m[2]]),
@@ -176,7 +196,8 @@ describe("the MCP server's release", () => {
     }
     // the tag input reaches a script only through env
     expect(WORKFLOW.match(/\$\{\{ *inputs\.tag/g)).toHaveLength(5);
-    expect(WORKFLOW).not.toMatch(/run: [^\n]*\$\{\{/);
+    // no expression in any script, one-line or a block
+    expect(runScripts(WORKFLOW).filter((r) => r.includes("${{"))).toEqual([]);
   });
   it("publishes to npm only a version npm lacks", () => {
     const npm = WORKFLOW.slice(0, WORKFLOW.indexOf("\n  mcpb:"));
