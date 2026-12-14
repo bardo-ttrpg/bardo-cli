@@ -229,7 +229,9 @@ describe("party views read past a GM-only file that cannot be read", () => {
         // the GM's commands name it
         expect((await bardoIn(dir, "quest", "--gm")).code).toBe(4);
       }
-    });
+      // about 40 commands: it ran past the 15 s default on Ubuntu in CI runs 49182473244 and
+      // 49190111856
+    }, 60_000 * SLOW);
 
     it("reads past a file with a broken line elsewhere in its header, with the output of the same file readable", async () => {
       const readable = named(GHOST());
