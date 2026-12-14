@@ -43,6 +43,7 @@ const CHANGES_WITHOUT_GM = [
   "clue found",
   "rules add",
   "rules approve",
+  "rules put",
   "world seed",
   "world pack use",
   "world routine",

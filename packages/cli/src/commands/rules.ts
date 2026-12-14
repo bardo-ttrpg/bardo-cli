@@ -1,11 +1,23 @@
 import {
+  CALENDAR_ID,
+  CALENDAR_PATH,
+  decideRuleFileApprove,
   decideRulesAdd,
   decideRulesApprove,
+  decideRulesPut,
+  isDraftRule,
   isRefusal,
   isValidId,
+  PUT_KINDS,
+  type PutKind,
+  putIdOf,
+  putPath,
+  type RuleFileApproveOutput,
   type RulesAddOutput,
   type RulesApproveOutput,
+  type RulesPutOutput,
   recordedApprovals,
+  ruleKindOf,
   rulePath,
   ruleShow,
   rulesList,
@@ -15,11 +27,13 @@ import { Argument, Command, Flag } from "effect/cli";
 import { fromRefusal } from "../errors.ts";
 import type { Store } from "../store.ts";
 import {
+  anyShown,
   gmFlag,
   guarded,
   lookupRule,
   many,
   opt,
+  requireModule,
   type Shown,
 } from "./shared.ts";
 
@@ -43,8 +57,24 @@ const effectsText = (o: {
 ];
 
 const ruleId = Argument.String("id").pipe(
-  Argument.withDescription("The check's id (rules/<id>.md)"),
+  Argument.withDescription(
+    "The check's id (rules/<id>.md), or the id of a rule put drafted (calendar for the calendar)",
+  ),
 );
+
+/** The advancement, creation, activity, supplies or calendar file an approve names, or null for a check. */
+const ruleFileOf = (store: Store, id: string) =>
+  Effect.gen(function* () {
+    const text = isValidId(id) ? yield* store.read(rulePath(id)) : null;
+    const kind = text === null ? null : ruleKindOf(text);
+    const found = PUT_KINDS.find((k) => k === kind && k !== "calendar");
+    if (text !== null && found !== undefined) return { kind: found, text };
+    if (text === null && id === CALENDAR_ID) {
+      const cal = yield* store.read(CALENDAR_PATH);
+      if (cal !== null) return { kind: "calendar" as const, text: cal };
+    }
+    return null;
+  });
 
 const rulesListBody = guarded(false, (view) =>
   Effect.gen(function* () {
@@ -159,10 +189,108 @@ const rulesAdd = Command.make(
     ),
 ).pipe(Command.withDescription("Draft a named check (status: draft)"));
 
+/** The module whose reader uses a kind of rule file: the rule is for nothing while it is off. */
+const MODULE_OF: Partial<Record<PutKind, string>> = {
+  activity: "downtime",
+  supplies: "exploration",
+  calendar: "calendar",
+};
+
+const rulesPut = Command.make(
+  "put",
+  {
+    kind: Argument.String("kind").pipe(
+      Argument.withDescription(PUT_KINDS.join(", ")),
+    ),
+    id: Argument.String("id").pipe(
+      Argument.withDescription(
+        "The rule's id (rules/<id>.md); defaults to the id: line of the text; the calendar has none",
+      ),
+      Argument.optional,
+    ),
+    text: Flag.String("text").pipe(
+      Flag.withDescription(
+        "The rule's whole file in its own format (front matter and your own words; for the calendar, its lines and sections). Write it --text=<the whole file>, with the equals sign: it starts with ---",
+      ),
+    ),
+  },
+  (input) =>
+    guarded(false, (view) =>
+      Effect.gen(function* () {
+        const { store } = yield* view;
+        const kind = input.kind;
+        const known = PUT_KINDS.find((k) => k === kind);
+        const module = known === undefined ? undefined : MODULE_OF[known];
+        if (module !== undefined) yield* requireModule(store, module);
+        const id =
+          known === undefined
+            ? null
+            : putIdOf(known, opt(input.id), input.text);
+        const others: string[] = [];
+        let draftOthers = true;
+        if (known !== undefined && known !== "calendar")
+          for (const name of yield* store.listMarkdown("rules")) {
+            const text = yield* store.read(`rules/${name}`);
+            if (text !== null && ruleKindOf(text) === known) {
+              others.push(name.slice(0, -".md".length));
+              draftOthers &&= isDraftRule(text);
+            }
+          }
+        const existing =
+          known === undefined || id === null || !isValidId(id)
+            ? null
+            : yield* store.read(putPath(known, id));
+        const r = yield* store.commit((ctx) =>
+          decideRulesPut(
+            { kind, id: opt(input.id), text: input.text },
+            { existing, others, draftOthers },
+            ctx,
+          ),
+        );
+        return {
+          command: r.plan.command,
+          revision: r.seq,
+          data: r.plan.output,
+          warnings: r.plan.warnings,
+          text: (o) =>
+            `Drafted the ${o.kind} rule ${o.id} (${o.path}): nothing uses it yet. Show the player this exact rule and ask "use this rule?"; run bardo rules approve ${o.id} only after a yes.`,
+        } satisfies Shown<RulesPutOutput>;
+      }),
+    ),
+).pipe(
+  Command.withDescription(
+    "Write a rule file (advancement, creation, activity, supplies, calendar) as a draft the player approves: bardo rules put <kind> --text=<the whole file>",
+  ),
+);
+
 const rulesApprove = Command.make("approve", { id: ruleId }, (input) =>
   guarded(false, (view) =>
     Effect.gen(function* () {
       const { store } = yield* view;
+      const file = yield* ruleFileOf(store, input.id);
+      if (file !== null) {
+        const r = yield* store.commitProbed((ctx) =>
+          Effect.succeed(
+            decideRuleFileApprove(file.kind, input.id, file.text, ctx),
+          ),
+        );
+        const text = (o: RuleFileApproveOutput) =>
+          `Approved the ${o.kind} rule ${o.id}: bardo now uses ${o.path}.`;
+        if ("noop" in r)
+          return anyShown({
+            command: "rules",
+            revision: r.seq,
+            data: r.output,
+            text: () => `${input.id} is already approved as it stands.`,
+          } satisfies Shown<RuleFileApproveOutput>);
+        return anyShown({
+          command: r.plan.command,
+          revision: r.seq,
+          data: r.plan.output,
+          warnings: r.plan.warnings,
+          text,
+        } satisfies Shown<RuleFileApproveOutput>);
+      }
       const r = yield* store.commitProbed((ctx) =>
         Effect.gen(function* () {
           return decideRulesApprove(
@@ -176,13 +304,13 @@ const rulesApprove = Command.make("approve", { id: ruleId }, (input) =>
         }),
       );
       if ("noop" in r)
-        return {
+        return anyShown({
           command: "rules",
           revision: r.seq,
           data: r.output,
           text: () => `${input.id} is already approved as it stands.`,
-        } satisfies Shown<RulesApproveOutput>;
-      return {
+        } satisfies Shown<RulesApproveOutput>);
+      return anyShown({
         command: r.plan.command,
         revision: r.seq,
         data: r.plan.output,
@@ -192,7 +320,7 @@ const rulesApprove = Command.make("approve", { id: ruleId }, (input) =>
             `Approved the check ${input.id}: roll ${o.roll}${o.bands.length ? `; ${o.bands.join(", ")}` : ""}${naturalsText(o)}.`,
             ...effectsText(o),
           ].join("\n"),
-      } satisfies Shown<RulesApproveOutput>;
+      } satisfies Shown<RulesApproveOutput>);
     }),
   ),
 ).pipe(
@@ -254,6 +382,7 @@ export const rules = Command.make("rules", {}, () => rulesListBody).pipe(
   ),
   Command.withSubcommands([
     rulesAdd,
+    rulesPut,
     rulesApprove,
     rulesListCommand,
     rulesShow,

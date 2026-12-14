@@ -110,6 +110,8 @@ const NO_FREE_TEXT: readonly string[] = [
   "rules add --tie",
   "rules add --modifiers",
   "rules add <id>",
+  "rules put <id>",
+  "rules put <kind>",
   "rules approve <id>",
   "rules show <id>",
   "table add --dice",
@@ -362,6 +364,8 @@ const PUBLIC: Readonly<Record<string, string>> = {
     "a public label the party sees with the roll, leak-checked (RECAP_LEAK)",
   "rules add --text":
     "the rule in the GM's words, for the player, who approves it",
+  "rules put --text":
+    "the rule file in the GM's words, for the player, who approves it; no party view shows it",
   "rules add --band": "the rule's bands, which the player approves",
   "rules add --effect": "the rule's effects, which the player approves",
   "table add --name": "a table without --gm is the table's; --gm is gm-sweep's",

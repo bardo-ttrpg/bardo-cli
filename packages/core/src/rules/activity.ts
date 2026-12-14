@@ -7,7 +7,7 @@ import {
   parseAction,
   parseEffect,
 } from "./effects.ts";
-import { type GrowthParse, headerOf } from "./growth.ts";
+import { badStatusLine, type GrowthParse, headerOf } from "./growth.ts";
 
 /** How often a downtime activity rolls: each day, or each week of seven days. */
 export type ActivityPeriod = "day" | "week";
@@ -60,7 +60,10 @@ export function parseActivity(text: string): GrowthParse<ActivityRule> {
   const h = headerOf(text, BLOCKS);
   if (!h.ok) return h;
   const { values, blocks } = h.header;
-  const known = new Set(["bardo", "id", "name", "check", "every"]);
+  const badStatus = badStatusLine(h.header);
+  if (badStatus !== null)
+    return { ok: false, issue: "BAD_STATUS", line: badStatus };
+  const known = new Set(["bardo", "id", "name", "check", "every", "status"]);
   for (const [k, v] of values)
     if (!known.has(k)) return { ok: false, issue: "UNKNOWN_KEY", line: v.line };
   if (values.get("bardo")?.value !== "activity")

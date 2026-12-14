@@ -289,6 +289,74 @@ setInterval(() => undefined, 1000);
     expect(failed.text).not.toContain(HAND_EDIT_HERE.trim());
     rmSync(join(root, "torn"), { recursive: true, force: true });
   });
+  // #240: a game master with no file tool sets each rule file up with bardo rules put
+  it("lets a game master set up each rule file through rules put, with no file edit, and waits for the player's approval", async () => {
+    const name = "rules-put";
+    const made = await call({ campaign: name, args: ["init", "--name", "R"] });
+    expect(made.isError, made.text).toBe(false);
+    for (const m of ["calendar", "downtime", "exploration"])
+      expect(
+        (await call({ campaign: name, args: ["module", "on", m] })).isError,
+      ).toBe(false);
+    const texts: [string, string, string][] = [
+      [
+        "advancement",
+        "advancement",
+        "---\nbardo: advancement\nid: advancement\nlevels:\n  - 2 at 10: counter hp +2\n---\nGrowth.\n",
+      ],
+      [
+        "creation",
+        "making",
+        "---\nbardo: creation\nid: making\nstats:\n  - grit: 2d6\n---\nMaking.\n",
+      ],
+      [
+        "activity",
+        "training",
+        "---\nbardo: activity\nid: training\ncheck: notice\nevery: week\nresults:\n  - success: self skill +1\n---\nTraining.\n",
+      ],
+      [
+        "supplies",
+        "supplies",
+        "---\nbardo: supplies\nid: supplies\nstock: packs\nspend:\n  - rations: 1\n---\nRations.\n",
+      ],
+      [
+        "calendar",
+        "calendar",
+        "# Calendar\n<!-- bardo:calendar v1 -->\nhours per day: 24\nstart: 1 | 1 | 1\nleap: none\n\n## Months\n- Thaw | 30\n\n## Weekdays\n- Moonday\n",
+      ],
+    ];
+    for (const [kind, id, text] of texts) {
+      const put = await call({
+        campaign: name,
+        args: ["rules", "put", kind, `--text=${text}`],
+      });
+      expect(put.isError, put.text).toBe(false);
+      expect(put.text).not.toContain(HAND_EDIT_HERE.trim());
+      expect(
+        readdirSync(join(root, name, "rules")).length,
+        kind,
+      ).toBeGreaterThan(0);
+      const approved = await call({
+        campaign: name,
+        args: ["rules", "approve", id],
+      });
+      expect(approved.isError, approved.text).toBe(false);
+    }
+    expect(
+      readFileSync(join(root, name, "rules/world/calendar.md"), "utf8"),
+    ).toContain("status: approved");
+    const bad = await call({
+      campaign: name,
+      args: ["rules", "put", "supplies", "--text=---\nbardo: supplies\n---\n"],
+    });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toContain("BAD_RULE");
+    expect((await call({ campaign: name, args: ["check"] })).isError).toBe(
+      false,
+    );
+    expect(GUIDE_HERE).not.toContain("calendar.md");
+    expect(GUIDE_HERE).toContain("bardo rules put");
+  });
   // #72: parallel calls on one campaign raced, and all but one got STALE
   it(
     "runs parallel calls on one campaign in turn, so each one is recorded",

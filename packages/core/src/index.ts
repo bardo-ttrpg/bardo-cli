@@ -32,6 +32,7 @@ export * from "./commands/recap.ts";
 export * from "./commands/record.ts";
 export * from "./commands/roll.ts";
 export * from "./commands/rules.ts";
+export * from "./commands/rulesPut.ts";
 export * from "./commands/scene.ts";
 export * from "./commands/set.ts";
 export * from "./commands/setup.ts";

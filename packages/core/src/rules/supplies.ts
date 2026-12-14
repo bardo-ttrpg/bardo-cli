@@ -1,7 +1,7 @@
 import { isIdShape } from "../campaign/path.ts";
 import { isManagedKey, validKey } from "../entity/entityFile.ts";
 import { groupAt } from "../guards.ts";
-import { type GrowthParse, headerOf } from "./growth.ts";
+import { badStatusLine, type GrowthParse, headerOf } from "./growth.ts";
 
 /**
  * The campaign's supplies rule (`rules/supplies.md`, `bardo: supplies`), written by the agent
@@ -34,8 +34,11 @@ export function parseSupplies(text: string): GrowthParse<SuppliesRule> {
   const h = headerOf(text);
   if (!h.ok) return h;
   const { values, blocks } = h.header;
+  const badStatus = badStatusLine(h.header);
+  if (badStatus !== null)
+    return { ok: false, issue: "BAD_STATUS", line: badStatus };
   for (const [k, v] of values)
-    if (!["bardo", "id", "stock", "low"].includes(k))
+    if (!["bardo", "id", "stock", "low", "status"].includes(k))
       return { ok: false, issue: "UNKNOWN_KEY", line: v.line };
   for (const [k, items] of blocks)
     if (k !== "spend")

@@ -92,12 +92,12 @@ export const pauseSpecs = actions<Data>(["pause", "resume"], {
 });
 
 export const rulesSpecs = actions(
-  ["add", "approve"],
+  ["add", "put", "approve"],
   {
     command: "rules",
     module: "core",
     gate: "build",
-    writes: ["rule"],
+    writes: ["rule", "calendar"],
     parse: any,
     player: hidden,
   },

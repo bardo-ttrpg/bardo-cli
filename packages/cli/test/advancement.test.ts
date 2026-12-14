@@ -86,7 +86,7 @@ describe("the advancement rule", () => {
     ]) {
       const r = await bardoIn(dir, ...args, "--json");
       expect(r.stdout, args.join(" ")).toContain("NO_ADVANCEMENT_RULE");
-      expect(r.stdout).toContain("bardo: advancement");
+      expect(r.stdout).toContain("rules put advancement");
     }
   });
 });
