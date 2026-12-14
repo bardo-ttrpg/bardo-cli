@@ -14,6 +14,31 @@ Every new campaign starts with Session Zero: your agent asks twelve questions, o
 
 Play starts once every question is answered and the story has a main quest. You can still build the world and make characters while you set up. For the modules question, give the ids of the modules your game needs (`bardo setup` lists them; `none` keeps just the core).
 
+## Try it by hand
+
+To try Bardo without an agent, or without answering every Session Zero question yourself, choose no modules, leave the rest to the Game Master and give the story a main quest:
+
+```sh
+bardo init the-lost-bell --name "The Lost Bell"
+cd the-lost-bell
+bardo setup answer modules none
+for q in game setting tone limits party characters danger dice goal narration opening; do
+  bardo setup answer "$q" --you-decide
+done
+bardo quest add "The lost bell" --kind main --goal "Find the chapel bell and ring it again." --step "Search the inn"
+bardo setup done
+```
+
+Then add a place and a character, and play. Your agent runs commands like these for you:
+
+```sh
+bardo add place "The Lantern Inn" --text "A low, smoky room." --gm-text "The cellar hides the bell."
+bardo add character "Wren" --at the-lantern-inn --fact wits=2 --counter hp=10
+bardo scene
+bardo roll 2d6+WITS --who wren --reason "Wren looks for the bell"
+bardo record "Wren searches the cellar and finds only dust."
+```
+
 ## Play
 
 `scene` shows what the party can see. `roll` makes a fair roll and writes down why. `record` writes down what happened, and everyone there learns it.

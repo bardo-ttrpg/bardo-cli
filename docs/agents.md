@@ -24,6 +24,8 @@ That's not the full list. Any agent that can run commands and follow `AGENTS.md`
 
 Install Bardo first. The `bardo` command and the `bardo-gm` skill are two separate things: the command runs the campaign, and the skill teaches your agent how to use it. The skill is in this repository and the npm package, in [`skills/bardo-gm`](https://github.com/bardo-ttrpg/bardo-cli/tree/main/skills/bardo-gm). It's short: it holds the hard rules and has your agent run `bardo guide` for the rest.
 
+For Claude Code, `/plugin install bardo --marketplace bardo-ttrpg/bardo-cli` needs Claude Code 2.1.275 or later. On earlier versions, run `/plugin marketplace add bardo-ttrpg/bardo-cli`, then `/plugin install bardo@bardo-ttrpg`.
+
 The README shows the agents that install through a plugin marketplace. Other agents can use the `skills` command: it supports Cursor, OpenCode, Gemini CLI, Antigravity, Amp, Goose, Cline, Windsurf, Kiro, Warp and many more.
 
 ```sh
