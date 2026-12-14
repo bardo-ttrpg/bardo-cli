@@ -51,15 +51,14 @@ You don't need the MCP server to use the `bardo` command.
 
 So that your agent does not ask "Allow bardo roll?" every turn, `bardo init` writes one rule into each agent's project settings: run commands that start with `bardo`, and nothing else. No other command, no file deletes, no network.
 
-| Agent       | File                       | What it holds                                                         |
-| ----------- | -------------------------- | --------------------------------------------------------------------- |
-| Claude Code | `.claude/settings.json`    | `permissions.allow`: `Bash(bardo *)`                                  |
-| Codex       | `.codex/rules/bardo.rules` | one `prefix_rule` with `pattern = ["bardo"]` and `decision = "allow"` |
-| Gemini CLI  | `.gemini/settings.json`    | `tools.allowed`: `run_shell_command(bardo)`                           |
+| Agent       | File                    | What it holds                               |
+| ----------- | ----------------------- | ------------------------------------------- |
+| Claude Code | `.claude/settings.json` | `permissions.allow`: `Bash(bardo *)`        |
+| Gemini CLI  | `.gemini/settings.json` | `tools.allowed`: `run_shell_command(bardo)` |
 
-OpenCode asks for no shell command by default, so Bardo writes nothing for it.
+Bardo writes nothing for Codex or OpenCode. OpenCode asks for no shell command by default. Codex's default sandbox already runs commands inside the campaign folder without asking; if Codex asks anyway (in read-only mode, say), approve `bardo` for the session. A Codex rule that allows a command runs it outside the sandbox, which Bardo does not ask for.
 
-If one of these files is already in the folder, Bardo adds its rule to the JSON files and keeps everything else, and leaves any file it cannot read as plain JSON (or a Codex rules file that exists) alone; `bardo init` says which. To take the permission away, delete the file, or the `bardo` line in it. Your agent may ask you to trust the folder before it applies the rule. Codex runs a command its rule allows outside its sandbox.
+If one of these files is already in the folder, Bardo adds its rule to the JSON files and keeps everything else, and leaves a file it cannot read as plain JSON alone; `bardo init` says which. To take the permission away, delete the file, or the `bardo` line in it. Claude Code applies the rule only after you trust the folder. Both agents check each part of a chained command (`&&`, `;`, `|`) separately, so `bardo roll && rm x` still asks about `rm`, and `bardofoo` does not match. Gemini CLI also asks again for a redirection (`>`) or a `$(...)`.
 
 Settings are the agent's own, and a shared campaign can hold a broader list than Bardo writes: read the next section.
 

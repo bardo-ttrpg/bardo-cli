@@ -1,8 +1,8 @@
 /**
  * The one rule `bardo init` gives each coding agent so that `bardo ...` commands run without a
  * permission prompt: a command prefix, nothing else. Each format is the agent's own, from its
- * documentation (docs/agents.md lists the links). OpenCode and Gemini's policy files are left
- * out: OpenCode asks for no shell command by default, and Gemini ignores project policy files.
+ * documentation (docs/agents.md lists the links). Codex and OpenCode get none: Codex runs a
+ * rule's command outside its sandbox, and OpenCode asks for no shell command by default.
  */
 export interface SettingsFile {
   readonly path: string;
@@ -43,23 +43,10 @@ const mergeRule = (
   return json({ ...parsed, [outer]: { ...group, [inner]: [...list, rule] } });
 };
 
-const CODEX_RULE = `prefix_rule(
-    pattern = ["bardo"],
-    decision = "allow",
-    justification = "Bardo commands only: the campaign's dice, memory and secrets.",
-    match = ["bardo roll 1d20"],
-    not_match = ["rm -rf ."],
-)
-`;
-
 export const SETTINGS_FILES: readonly SettingsFile[] = [
   {
     path: ".claude/settings.json",
     make: (e) => mergeRule(e, ["permissions", "allow"], "Bash(bardo *)"),
-  },
-  {
-    path: ".codex/rules/bardo.rules",
-    make: (e) => (e === null ? CODEX_RULE : "left"),
   },
   {
     path: ".gemini/settings.json",

@@ -31,10 +31,9 @@ const CLAUDE = file(".claude/settings.json");
 const GEMINI = file(".gemini/settings.json");
 
 describe("the agent settings bardo init writes", () => {
-  it("writes the three files, each holding only the bardo rule", () => {
+  it("writes the two files, each holding only the bardo rule", () => {
     expect(SETTINGS_FILES.map((f) => f.path)).toEqual([
       ".claude/settings.json",
-      ".codex/rules/bardo.rules",
       ".gemini/settings.json",
     ]);
     expect(CLAUDE.make(null)).toBe(
@@ -43,10 +42,6 @@ describe("the agent settings bardo init writes", () => {
     expect(GEMINI.make(null)).toBe(
       '{\n  "tools": {\n    "allowed": [\n      "run_shell_command(bardo)"\n    ]\n  }\n}\n',
     );
-    const codex = file(".codex/rules/bardo.rules").make(null);
-    expect(codex).toContain('pattern = ["bardo"]');
-    expect(codex).toContain('decision = "allow"');
-    expect(codex?.match(/prefix_rule\(/g)).toHaveLength(1);
   });
 
   it("allows nothing broader than bardo", () => {
@@ -55,9 +50,7 @@ describe("the agent settings bardo init writes", () => {
       expect(text).not.toBe("has");
       expect(text).not.toBe("left");
       const allows =
-        String(text).match(
-          /Bash\([^)]*\)|run_shell_command\([^)]*\)|pattern = \[[^\]]*\]/g,
-        ) ?? [];
+        String(text).match(/Bash\([^)]*\)|run_shell_command\([^)]*\)/g) ?? [];
       expect(allows.length).toBe(1);
       expect(allows[0]).toMatch(/bardo/);
       expect(String(text)).not.toMatch(
@@ -94,7 +87,6 @@ describe("the agent settings bardo init writes", () => {
     expect(CLAUDE.make('{"permissions":{"allow":["Bash(bardo *)"]}}')).toBe(
       "has",
     );
-    expect(file(".codex/rules/bardo.rules").make("# mine\n")).toBe("left");
   });
 });
 

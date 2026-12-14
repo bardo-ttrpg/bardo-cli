@@ -1,7 +1,0 @@
-prefix_rule(
-    pattern = ["bardo"],
-    decision = "allow",
-    justification = "Bardo commands only: the campaign's dice, memory and secrets.",
-    match = ["bardo roll 1d20"],
-    not_match = ["rm -rf ."],
-)

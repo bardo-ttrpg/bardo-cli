@@ -1,7 +1,7 @@
 $ bardo init <campaign> --name Pin Camp
 exit 0
 Created campaign “Pin Camp” in <campaign>. It starts in session zero: play waits until the player has answered the setup questions.
-Bardo commands (and nothing else) run without asking in .claude/settings.json, .codex/rules/bardo.rules, .gemini/settings.json; delete those files, or the bardo line in them, to be asked again.
+Bardo commands (and nothing else) run without asking in .claude/settings.json, .gemini/settings.json; delete those files, or the bardo line in them, to be asked again.
 Next: bardo setup, then ask the player its question.
 
 $ bardo init <campaign> --json
