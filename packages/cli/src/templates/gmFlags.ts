@@ -123,6 +123,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   add: SECRET,
   rules: NONE,
   "rules add": NONE,
+  "rules put": NONE,
   "rules approve": NONE,
   "fight settings": NONE,
   "world seed": NONE,

@@ -63,7 +63,7 @@ export function serializeCalendar(c: CalendarDef): string {
 }
 
 export type CalendarParse =
-  | { ok: true; calendar: CalendarDef }
+  | { ok: true; calendar: CalendarDef; draft: boolean }
   | { ok: false; issues: CalendarFileIssue[] };
 
 export function parseCalendar(text: string): CalendarParse {
@@ -95,7 +95,9 @@ export function parseCalendar(text: string): CalendarParse {
       section = "eras";
       eras = [];
     } else if (section === "head") {
-      const m = /^(hours per day|moon period|start|leap): (.*)$/.exec(line);
+      const m = /^(hours per day|moon period|start|leap|status): (.*)$/.exec(
+        line,
+      );
       const field = m ? groupAt(m, 1) : "";
       if (!m || Object.hasOwn(f, field)) issues.add("BAD_FIELD");
       else f[field] = groupAt(m, 2).trim();
@@ -126,6 +128,8 @@ export function parseCalendar(text: string): CalendarParse {
   if (fileVersion === null) issues.add("BAD_HEADER");
   else if (fileVersion !== CALENDAR_FILE_VERSION)
     issues.add("UNSUPPORTED_VERSION");
+  if (f.status !== undefined && f.status !== "draft" && f.status !== "approved")
+    issues.add("BAD_FIELD");
   const start = (f.start ?? "").split("|").map((s) => s.trim());
   const sy = parseNat(start[0]);
   const sm = parseNat(start[1]);
@@ -168,5 +172,5 @@ export function parseCalendar(text: string): CalendarParse {
   };
   return validateCalendar(calendar).length > 0
     ? { ok: false, issues: ["INVALID_CALENDAR"] }
-    : { ok: true, calendar };
+    : { ok: true, calendar, draft: f.status === "draft" };
 }

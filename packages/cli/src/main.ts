@@ -31,11 +31,12 @@ const presenter = CliOutput.layerPresenter({
       takesGmReply(command, event.commandPath),
       event.commandPath,
     );
-    const hint =
-      `Run bardo ${event.commandPath.slice(1).join(" ")} --help.`.replace(
-        "  ",
-        " ",
-      );
+    const path = event.commandPath.slice(1).join(" ");
+    const hint = `Run bardo ${path} --help.${
+      path === "rules put"
+        ? " Write the text as --text=<the whole file>, with the equals sign: the file starts with ---, which a separate word would read as a flag."
+        : ""
+    }`.replace("  ", " ");
     // the error alone, as every other refusal: the whole help on a typo buries it
     return Effect.sync(() => {
       if (wantsJson)
