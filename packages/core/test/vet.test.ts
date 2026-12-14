@@ -260,3 +260,84 @@ describe("vetNarration agrees with the party view (#168 review)", () => {
       agrees(t, draft);
   });
 });
+
+describe("vetNarration reads each entity and sentence as it stands (mutation)", () => {
+  const build = (texts: readonly string[], claims: readonly Claim[] = []) => {
+    const entities = new Map(
+      [ODA, INN, ...texts].map((t) => {
+        const e = entity(t);
+        return [e.header.id, e] as const;
+      }),
+    );
+    const lens = makeLens(
+      { kind: "party" },
+      {
+        config: { ...defaultConfig("T"), party: ["oda"] },
+        entities,
+        claims,
+      },
+    );
+    return (draft: string) => vetNarration(draft, lens, entities);
+  };
+  const card = (id: string, name: string, extra = "", body = "") =>
+    `---\nbardo: npc\nid: ${id}\nname: "${name}"\n${extra}---\n${body}`;
+
+  it("flags a hidden name as the entity that hides it, never one that shows nothing", () => {
+    const run = build([
+      card("a", "Marrow", 'shown_as: "a pilgrim"\n'),
+      card("b", "Marrow"),
+    ]);
+    expect(run("Marrow nods.").map((f) => f.id)).toEqual(["a"]);
+  });
+  it("skips an entity whose name the party has learned, though another hides the same name", () => {
+    const run = build(
+      [
+        card("a", "Marrow", 'shown_as: "a pilgrim"\n'),
+        card("c", "Marrow", 'shown_as: "a monk"\n'),
+      ],
+      [told("c", "Marrow")],
+    );
+    expect(run("Marrow nods.").map((f) => f.id)).toEqual(["a"]);
+  });
+  it("keeps a name word apart from words of nothing: an entity without aliases adds no term", () => {
+    const run = build([card("a", "Here", 'shown_as: "a pilgrim"\n')]);
+    expect(run("Stryker was here.").map((f) => f.found)).toEqual(["Here"]);
+    expect(run("Here he comes.").map((f) => f.found)).toEqual(["Here"]);
+  });
+  it("passes a learned secret value even beside a hidden name in the same clause", () => {
+    const learned: Claim = {
+      ...told("hooded-pilgrim", "x"),
+      about: { kind: "fact", id: "hooded-pilgrim#carries" },
+      secret: true,
+      valued: nameStamp("the cellar key"),
+    };
+    delete (learned as { named?: string }).named;
+    expect(codes("Sister Ide hides the cellar key.", [learned])).toEqual([
+      "HIDDEN_NAME:Sister Ide",
+    ]);
+  });
+  it("starts each entity with nothing reported", () => {
+    const run = build([
+      card("a", "Here", 'shown_as: "a pilgrim"\n'),
+      card("b", "Wasp", 'shown_as: "a hornet"\n'),
+    ]);
+    expect(run("Here comes Wasp.").map((f) => f.found)).toEqual([
+      "Here",
+      "Wasp",
+    ]);
+  });
+  it("reads a GM-only run through an accented word, and shows the sentence trimmed", () => {
+    expect(codes("she took thé bell's clapper so")).toHaveLength(1);
+    const run = build([
+      card(
+        "g",
+        "Gate",
+        "",
+        "\n## GM only\n\nFirst line here\n    Indented sentence goes here now.\n",
+      ),
+    ]);
+    expect(run("Indented sentence goes here now").map((f) => f.found)).toEqual([
+      "Indented sentence goes here now.",
+    ]);
+  });
+});
