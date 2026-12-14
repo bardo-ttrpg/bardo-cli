@@ -103,6 +103,10 @@ const play = (
     p.stdin.end(input);
   });
 
+/** A PATH holding the fake agents and Node, and no real agent. */
+const only = (g: Game, withBin = true) =>
+  [...(withBin ? [g.binDir] : []), dirname(process.execPath)].join(":");
+
 const HIDDEN = "Sister Ide";
 const LEAK = `${HIDDEN} nods at you.`;
 const CLEAN = "A hooded pilgrim nods at you.";
@@ -321,9 +325,47 @@ e({ type: "turn.completed" });
     expect(g.calls()).toHaveLength(0);
   });
 
-  it("needs --agent, and refuses --json", async () => {
+  it("uses the one agent that is installed when --agent is not given, and says which", async () => {
+    const g = game([CLEAN], "codex");
+    writeFileSync(
+      join(g.binDir, "codex"),
+      `#!/usr/bin/env node
+const e = (o) => console.log(JSON.stringify(o));
+e({ type: "thread.started", thread_id: "th_1" });
+e({ type: "item.completed", item: { type: "agent_message", text: ${JSON.stringify(CLEAN)} } });
+e({ type: "turn.completed" });
+`,
+    );
+    const r = await play(g, "Hello.\n", [], only(g));
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("Playing with codex.");
+    expect(r.stdout).toContain(CLEAN);
+  });
+
+  it("refuses with the list and the flag when several agents are installed", async () => {
     const g = game([CLEAN]);
-    expect((await play(g, "", [])).code).not.toBe(0);
+    for (const other of ["opencode", "codex"])
+      writeFileSync(join(g.binDir, other), "#!/bin/sh\n", { mode: 0o755 });
+    const r = await play(g, "Hello.\n", [], only(g));
+    expect(r.code).not.toBe(0);
+    expect(r.stderr).toContain("opencode, claude, codex");
+    expect(r.stderr).toContain("--agent");
+    expect(r.stdout).toBe("");
+    expect(g.calls()).toHaveLength(0);
+  });
+
+  it("refuses naming the three agents when none is installed", async () => {
+    const g = game([CLEAN]);
+    const r = await play(g, "Hello.\n", [], only(g, false));
+    expect(r.code).not.toBe(0);
+    for (const name of ["OpenCode", "Claude Code", "Codex"])
+      expect(r.stderr).toContain(name);
+    expect(r.stderr).toContain("Install");
+    expect(r.stdout).toBe("");
+  });
+
+  it("refuses --json", async () => {
+    const g = game([CLEAN]);
     const j = await play(g, "", ["--agent", "claude", "--json"]);
     expect(j.code).not.toBe(0);
   });

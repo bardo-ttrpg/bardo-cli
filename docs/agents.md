@@ -50,7 +50,7 @@ cd my-campaign
 bardo play --agent claude
 ```
 
-- **Agents.** `--agent opencode`, `--agent claude` (Claude Code) or `--agent codex`. Each runs through its non-interactive mode and keeps one session for the whole game. `--model <name>` is passed to the agent as it is. The agent must be installed and on your `PATH`.
+- **Agents.** `--agent opencode`, `--agent claude` (Claude Code) or `--agent codex`. Without `--agent`, Bardo uses the one of the three that is installed and says which; if more than one is installed it lists them and asks you to choose, and if none is it tells you to install one. Each runs through its non-interactive mode and keeps one session for the whole game. `--model <name>` is passed to the agent as it is. The agent must be installed and on your `PATH`.
 - **A flagged reply never reaches you.** Bardo reads the agent's whole reply first, then checks it. If it names a hidden NPC, states a secret you have not learned or repeats GM-only text, Bardo sends it back with a fixed request to rewrite it. The request names the kind of problem and never the hidden words. The rewrite is checked again.
 - **A limit.** After 3 rewrites that are still flagged, Bardo prints a short notice instead of the reply, and the game goes on with your next line. `--max-rewrites <n>` changes the number.
 - **When the agent fails.** If the agent is missing, stops with an error, or takes longer than `--timeout` seconds (600 by default), Bardo says so on stderr and waits for your next line. It never prints what the agent wrote in that case. Press Ctrl-C or end the input (Ctrl-D) to stop; Ctrl-C also stops the agent.

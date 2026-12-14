@@ -22,6 +22,34 @@ const FAILED = {
   empty: "sent no reply",
 } as const;
 
+const chooseAgent = (given: PlayAgent | null) =>
+  Effect.gen(function* () {
+    const installed = PLAY_AGENTS.filter((a) => onPath(a, process.env.PATH));
+    if (given !== null) {
+      if (installed.includes(given)) return given;
+      return yield* bardoError(
+        "USAGE",
+        `${given} is not installed or not on PATH.`,
+        "Install it, or pick another with --agent opencode|claude|codex.",
+      );
+    }
+    const [only, ...others] = installed;
+    if (only === undefined)
+      return yield* bardoError(
+        "USAGE",
+        "No coding agent found. Bardo plays through OpenCode, Claude Code (claude) or Codex (codex).",
+        "Install one of them, then run bardo play again.",
+      );
+    if (others.length > 0)
+      return yield* bardoError(
+        "USAGE",
+        `More than one coding agent is installed: ${installed.join(", ")}.`,
+        `Choose one: bardo play --agent ${installed.join("|")}.`,
+      );
+    emitPlay(`Playing with ${only}.`);
+    return only;
+  });
+
 const problemsOf = (codes: readonly Problem[]) => [...new Set(codes)];
 
 export const play = Command.make(
@@ -29,8 +57,9 @@ export const play = Command.make(
   {
     agent: Flag.Literals("agent", PLAY_AGENTS).pipe(
       Flag.withDescription(
-        "The coding agent that runs the game: opencode, claude (Claude Code) or codex",
+        "The coding agent that runs the game: opencode, claude (Claude Code) or codex (default: the one installed, if only one is)",
       ),
+      Flag.optional,
     ),
     model: Flag.String("model").pipe(
       Flag.withDescription(
@@ -65,12 +94,7 @@ export const play = Command.make(
             "USAGE",
             "--max-rewrites is 0 or more, and --timeout is 1 second or more.",
           );
-        if (!onPath(input.agent, process.env.PATH))
-          return yield* bardoError(
-            "USAGE",
-            `${input.agent} is not installed or not on PATH.`,
-            "Install it, or pick another with --agent opencode|claude|codex.",
-          );
+        const agent = yield* chooseAgent(opt(input.agent));
         const store = yield* open;
         const verdictOf = (text: string) =>
           checkDraft(text).pipe(
@@ -96,7 +120,7 @@ export const play = Command.make(
         let sessionId: string | null = null;
         const ask = async (line: string) => {
           const r = await playTurn({
-            agent: input.agent as PlayAgent,
+            agent,
             line,
             sessionId,
             model,
@@ -141,7 +165,7 @@ export const play = Command.make(
               );
             } else
               emitPlayNotice(
-                `The ${input.agent} agent did not answer: it ${FAILED[out.why]}.`,
+                `The ${agent} agent did not answer: it ${FAILED[out.why]}.`,
               );
           }
         }).pipe(
