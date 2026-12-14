@@ -8,6 +8,8 @@
     "url": "https://bardo.gg"
   },
   "homepage": "https://bardo.gg",
+  "privacyPolicyUrl": "https://bardo.gg/privacy",
+  "supportUrl": "https://github.com/bardo-ttrpg/bardo-cli/issues",
   "repository": "https://github.com/bardo-ttrpg/bardo-cli",
   "license": "MIT",
   "keywords": ["ttrpg", "tabletop-rpg", "game-master", "dice"]
