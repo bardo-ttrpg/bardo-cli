@@ -1,6 +1,6 @@
 // The manifests that let each agent install the bardo-gm skill from this repository
 // (docs/distribution.md): they agree with each other and with the CLI's version.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   INSTALL_COMMAND,
@@ -34,6 +34,29 @@ describe("the Claude directory plugin folder", () => {
     ]);
     for (const f of files(dir).filter((f) => /\.(md|json)$|^LICENSE$/.test(f)))
       expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(/^#!/);
+  });
+  it("meets the directory's limits: file types and count and size, no links, no .. paths, a README and a licence", () => {
+    const all = files(dir);
+    expect(all.length).toBeLessThanOrEqual(512);
+    for (const f of all) {
+      const info = lstatSync(new URL(f, dir));
+      expect(info.isSymbolicLink(), f).toBe(false);
+      expect(info.size, f).toBeLessThan(256 * 1024);
+      expect(f.split("/"), f).not.toContain("..");
+      expect(f, f).toMatch(
+        /\.(md|json|png|jpe?g|gif|webp|svg|txt|woff2?|ttf|otf)$|^LICENSE$/,
+      );
+      if (/\.(md|json)$|^LICENSE$/.test(f))
+        expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(
+          /\.\.\/|^version https:\/\/git-lfs/m,
+        );
+    }
+    expect(existsSync(new URL(".gitmodules", ROOT))).toBe(false);
+    const readme = readFileSync(new URL("README.md", dir), "utf8");
+    expect(readme.split(/\s+/).filter(Boolean).length).toBeGreaterThanOrEqual(
+      40,
+    );
+    expect(readFileSync(new URL("LICENSE", dir), "utf8")).toMatch(/MIT/);
   });
   it("has the generated skill, the root's but for the install command", () => {
     const own = readFileSync(new URL("skills/bardo-gm/SKILL.md", dir), "utf8");
