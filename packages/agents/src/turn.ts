@@ -1,6 +1,7 @@
 // One turn of a conversation with a coding agent run through its non-interactive mode: the
 // command line, the process, and the reply read back out of the agent's event stream.
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type Invocation, MARKER, run } from "./proc.ts";
 import {
@@ -89,9 +90,16 @@ export function playInvocation(
           "stream-json",
           "--verbose",
           ...model,
-          // A campaign someone else made can ship hooks, skill commands and instruction files:
-          // the command line outranks its settings. Its CLAUDE.md (which imports the guide)
-          // and the user's own login and settings still load.
+          // A campaign someone else made can ship settings (permission rules), skills, hooks
+          // and MCP servers. Only the user's own settings load, so the campaign's project and
+          // local settings and skills do not; that also leaves out its CLAUDE.md, so the guide
+          // (AGENTS.md) is appended to the system prompt instead. The command line outranks
+          // the user's settings for the rest.
+          "--setting-sources",
+          "user",
+          ...(existsSync(join(t.cwd, "AGENTS.md"))
+            ? ["--append-system-prompt-file", "AGENTS.md"]
+            : []),
           "--settings",
           JSON.stringify({
             claudeMdExcludes: claudeMdExcludes(t.cwd),
@@ -103,8 +111,9 @@ export function playInvocation(
           // this mode, so the tools a Game Master needs are allowed up front.
           "--allowedTools",
           "Bash(bardo:*)",
-          // The bardo-gm skill; its shell commands are off above.
-          "Skill",
+          // The bardo-gm skill, a user's own plugin; its shell commands are off above.
+          "Skill(bardo-gm)",
+          "Skill(bardo:bardo-gm)",
           // A Read rule also governs Glob and Grep, and an Edit rule also governs Write: rules
           // written for those tools match nothing. The paths are relative to the working
           // directory, which is the campaign folder.

@@ -178,3 +178,20 @@ describe("failClosed", () => {
     });
   });
 });
+
+describe("an agent that throws", () => {
+  it("is a failed turn, never an exception", async () => {
+    const out = await takeTurn(
+      {
+        maxRewrites: 3,
+        stopped: () => false,
+        ask: async () => {
+          throw new Error("spawn exploded");
+        },
+        check: async () => ({ kind: "clean" }),
+      },
+      "Hello.",
+    );
+    expect(out).toEqual({ kind: "failed", why: "exit" });
+  });
+});

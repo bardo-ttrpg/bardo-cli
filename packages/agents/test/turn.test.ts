@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   claudeMdExcludes,
@@ -31,7 +34,10 @@ describe("playInvocation", () => {
       "11111111-1111-4111-8111-111111111111",
     ]);
     expect(first.args).toContain("stream-json");
-    expect(first.args.slice(first.args.indexOf("--settings"))).toEqual([
+    // no AGENTS.md in /camp: nothing to append
+    expect(first.args.slice(first.args.indexOf("--setting-sources"))).toEqual([
+      "--setting-sources",
+      "user",
       "--settings",
       JSON.stringify({
         claudeMdExcludes: claudeMdExcludes("/camp"),
@@ -41,7 +47,8 @@ describe("playInvocation", () => {
       "--strict-mcp-config",
       "--allowedTools",
       "Bash(bardo:*)",
-      "Skill",
+      "Skill(bardo-gm)",
+      "Skill(bardo:bardo-gm)",
       "Read(./**)",
       "Edit(./**)",
     ]);
@@ -89,6 +96,24 @@ describe("playInvocation", () => {
       const inv = playInvocation(turn({ agent, line: "--help me" }));
       expect(inv.args).not.toContain("--help me");
       expect(inv.args).toContain(" --help me");
+    }
+  });
+});
+
+describe("playInvocation with a campaign guide", () => {
+  it("appends the campaign's AGENTS.md, as the project CLAUDE.md is not loaded", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bardo-agents-"));
+    try {
+      writeFileSync(join(dir, "AGENTS.md"), "# Guide\n");
+      const inv = playInvocation(turn({ cwd: dir }));
+      const at = inv.args.indexOf("--append-system-prompt-file");
+      expect(inv.args.slice(at, at + 2)).toEqual([
+        "--append-system-prompt-file",
+        "AGENTS.md",
+      ]);
+      expect(inv.args.indexOf("--setting-sources")).toBeLessThan(at);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

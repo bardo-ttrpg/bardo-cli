@@ -64,7 +64,9 @@ export async function takeTurn(turn: Turn, line: string): Promise<Outcome> {
   let message = line;
   for (let rewrites = 0; ; rewrites++) {
     if (turn.stopped()) return { kind: "stopped" };
-    const reply = await turn.ask(message);
+    const reply = await turn
+      .ask(message)
+      .catch((): TurnResult => ({ ok: false, sessionId: null, why: "exit" }));
     if (turn.stopped()) return { kind: "stopped" };
     if (!reply.ok) return { kind: "failed", why: reply.why };
     const verdict = await turn.check(reply.text);
