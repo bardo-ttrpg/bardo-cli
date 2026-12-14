@@ -3,9 +3,17 @@ name: Publish MCP
 # The MCP server, @bardo-ttrpg/mcp, released with the CLI on the same version tag: to npm, to the
 # official MCP Registry, and as the desktop extension bardo.mcpb on the tag's GitHub release.
 # A workflow of its own, so a fault here never holds back the CLI's Publish.
+# Run by hand for a tag whose run failed part way (gh workflow run publish-mcp.yml --ref main -f tag=v1.2.0):
+# every job then works on that tag, publishes to npm only what npm lacks, and runs every check as for a push.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The existing version tag to release, for example v1.2.0
+        required: true
+        type: string
 
 permissions: {}
 
@@ -17,15 +25,20 @@ jobs:
   npm:
     name: publish to npm and the MCP Registry
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 110
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
           fetch-depth: 0
+      - name: Name the tag's commit
+        run: echo "TAG_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -33,10 +46,10 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - name: The tagged commit is on main
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+        run: git merge-base --is-ancestor "$TAG_SHA" origin/main
       - run: pnpm install --frozen-lockfile
       - name: The tag names the server's version
-        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./packages/mcp/package.json").version')"
+        run: test "$TAG" = "v$(node -p 'require("./packages/mcp/package.json").version')"
       - run: pnpm build
       - run: pnpm exec vitest run packages/mcp
       - name: The CLI of this version is on npm (the server depends on exactly it)
@@ -51,7 +64,14 @@ jobs:
           exit 1
       - name: Publish (npm trusted publishing; provenance is added automatically)
         working-directory: packages/mcp
-        run: pnpm publish --access public --no-git-checks
+        run: |
+          # a rerun for a tag whose npm publish went through must not publish again
+          v="$(node -p 'require("./package.json").version')"
+          if test "$(pnpm view "@bardo-ttrpg/mcp@$v" version 2>/dev/null)" = "$v"; then
+            echo "@bardo-ttrpg/mcp@$v is already on npm"
+          else
+            pnpm publish --access public --no-git-checks
+          fi
       - name: Publish to the MCP Registry (GitHub OIDC, no secret)
         working-directory: packages/mcp
         env:
@@ -61,32 +81,46 @@ jobs:
           curl -fsSL --retry 5 -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER/mcp-publisher_linux_amd64.tar.gz"
           echo "$MCP_PUBLISHER_SHA256  mcp-publisher.tar.gz" | sha256sum -c -
           tar xzf mcp-publisher.tar.gz mcp-publisher
-          ./mcp-publisher login github-oidc
-          # the registry checks the npm package it names: give npm a minute to serve it
-          for i in 1 2 3 4 5; do ./mcp-publisher publish && exit 0; sleep 30; done
+          # the registry checks the npm package it names: wait until npm serves this exact version
+          v="$(node -p 'require("./package.json").version')"
+          for i in $(seq 1 30); do
+            test "$(pnpm view "@bardo-ttrpg/mcp@$v" version 2>/dev/null)" = "$v" && break
+            test "$i" -lt 30 || { echo "@bardo-ttrpg/mcp@$v is not served by npm after 15 minutes" >&2; exit 1; }
+            sleep 30
+          done
+          # the registry may still not see it: try again, signing in afresh each time
+          for i in $(seq 1 10); do
+            ./mcp-publisher login github-oidc && ./mcp-publisher publish && exit 0
+            sleep 60
+          done
           exit 1
 
   mcpb:
     name: attach bardo.mcpb to the release
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: write
       checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
           fetch-depth: 0
+      - name: Name the tag's commit
+        run: echo "TAG_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
       - name: The tagged commit is on main
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+        run: git merge-base --is-ancestor "$TAG_SHA" origin/main
       - name: The tag names the server's version
-        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./packages/mcp/package.json").version')"
+        run: test "$TAG" = "v$(node -p 'require("./packages/mcp/package.json").version')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm --filter @bardo-ttrpg/mcp run pack:mcpb
@@ -99,10 +133,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # standalone.yml may make it at the same moment: whichever loses finds it made
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "Bardo ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md." \
-            || gh release view "$GITHUB_REF_NAME" >/dev/null
-          gh release upload "$GITHUB_REF_NAME" packages/mcp/build/bardo.mcpb --clobber
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --verify-tag --latest=false --title "Bardo ${TAG#v}" --notes "See CHANGELOG.md." \
+            || gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" packages/mcp/build/bardo.mcpb --clobber
 
   latest:
     name: make the release the latest
@@ -112,6 +146,8 @@ jobs:
     needs: [npm, mcpb]
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: write
     steps:
@@ -121,10 +157,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           for i in $(seq 1 50); do
-            names="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')"
+            names="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
             if test "$(echo "$names" | grep -cE '^bardo-(linux-x64|linux-arm64|darwin-arm64|darwin-x64|win32-x64)\.')" -eq 5 \
               && echo "$names" | grep -qx SHA256SUMS && echo "$names" | grep -qx bardo.mcpb; then
-              gh release edit "$GITHUB_REF_NAME" --latest
+              gh release edit "$TAG" --latest
               exit 0
             fi
             sleep 60

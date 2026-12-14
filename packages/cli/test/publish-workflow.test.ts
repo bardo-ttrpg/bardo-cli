@@ -76,8 +76,11 @@ describe("the npm publish workflow", () => {
     expect(WORKFLOW).not.toMatch(/pnpm check|vitest|pnpm test/);
     const script = read("../scripts/ci-passed.sh");
     expect(script).toContain(
-      "commits/$GITHUB_SHA/check-runs?check_name=ci-ok&filter=latest",
+      "commits/$sha/check-runs?check_name=ci-ok&filter=latest",
     );
+    // a tag run by hand names its own commit; otherwise the pushed one
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell parameter expansion in the script, not a template
+    expect(script).toContain('sha="${TAG_SHA:-$GITHUB_SHA}"');
     expect(script).toMatch(/"completed success"\) exit 0/);
     // anything else that has completed, failed or cancelled or skipped, stops the job
     expect(script).toMatch(/"completed "\*\).*exit 1/);

@@ -42,9 +42,11 @@ describe("the MCP server's release", () => {
     // pnpm publish writes the exact version for workspace:*
     expect(pkg.dependencies).toEqual({ "@bardo-ttrpg/cli": "workspace:*" });
   });
-  it("runs only on a pushed version tag, holds no secret, and gives each job only what it needs", () => {
-    expect(WORKFLOW).toMatch(/on:\n {2}push:\n {4}tags: \["v\*"\]\n/);
-    expect(WORKFLOW).not.toMatch(/pull_request|workflow_dispatch|branches:/);
+  it("runs on a pushed version tag or by hand for an existing one, holds no secret, and gives each job only what it needs", () => {
+    expect(WORKFLOW).toMatch(
+      /on:\n {2}push:\n {4}tags: \["v\*"\]\n {2}workflow_dispatch:\n {4}inputs:\n {6}tag:\n(?: {8}.+\n)*? {8}required: true\n/,
+    );
+    expect(WORKFLOW).not.toMatch(/pull_request|branches:/);
     expect(WORKFLOW).toMatch(/^permissions: \{\}\n/m);
     expect(WORKFLOW).not.toMatch(/secrets\.|NPM_TOKEN|NODE_AUTH_TOKEN/);
     const jobs = WORKFLOW.split(/\n {2}(?=\w+:\n {4}name:)/).slice(1);
@@ -69,7 +71,7 @@ describe("the MCP server's release", () => {
     expect(latest).toContain(
       "linux-x64|linux-arm64|darwin-arm64|darwin-x64|win32-x64",
     );
-    expect(latest).toContain('gh release edit "$GITHUB_REF_NAME" --latest');
+    expect(latest).toContain('gh release edit "$TAG" --latest');
     expect(latest.indexOf("grep -cE")).toBeLessThan(latest.indexOf("--latest"));
     expect(latest).toMatch(/\n {10}exit 1\n$/);
     // a release made before then is never the latest, in either workflow that makes one
@@ -84,8 +86,8 @@ describe("the MCP server's release", () => {
   });
   it("checks the tag and the server before it publishes, and verifies the publisher it downloads", () => {
     const order = [
-      'git merge-base --is-ancestor "$GITHUB_SHA" origin/main',
-      'test "$GITHUB_REF_NAME" = "v$(node -p \'require("./packages/mcp/package.json").version\')"',
+      'git merge-base --is-ancestor "$TAG_SHA" origin/main',
+      'test "$TAG" = "v$(node -p \'require("./packages/mcp/package.json").version\')"',
       "pnpm exec vitest run packages/mcp",
       'pnpm view "@bardo-ttrpg/cli@$v" version',
       "pnpm publish --access public --no-git-checks",
@@ -109,8 +111,8 @@ describe("the MCP server's release", () => {
     const mcpb = WORKFLOW.slice(WORKFLOW.indexOf("\n  mcpb:"));
     const order = [
       "fetch-depth: 0",
-      'git merge-base --is-ancestor "$GITHUB_SHA" origin/main',
-      'test "$GITHUB_REF_NAME" = "v$(node -p \'require("./packages/mcp/package.json").version\')"',
+      'git merge-base --is-ancestor "$TAG_SHA" origin/main',
+      'test "$TAG" = "v$(node -p \'require("./packages/mcp/package.json").version\')"',
       "pnpm --filter @bardo-ttrpg/mcp run pack:mcpb",
       "gh release upload",
     ].map((s) => mcpb.indexOf(s));
@@ -150,5 +152,64 @@ describe("the MCP server's release", () => {
       expect(ref, action).toMatch(/^[0-9a-f]{40}$/);
       expect(ref, action).toBe(pins(CI).get(action));
     }
+  });
+  it("works on the tag it was given, by push or by hand: its commit is checked out and named, never GITHUB_SHA or GITHUB_REF_NAME", () => {
+    const code = WORKFLOW.replace(/#.*$/gm, "");
+    expect(code).not.toMatch(/GITHUB_SHA|GITHUB_REF_NAME/);
+    expect(code).not.toMatch(/\$\{\{ *github\.(sha|ref) *\}\}/);
+    const jobs = WORKFLOW.split(/\n {2}(?=\w+:\n {4}name:)/).slice(1);
+    for (const job of jobs)
+      expect(job).toMatch(
+        /\n {4}env:\n {6}TAG: \$\{\{ inputs\.tag \|\| github\.ref_name \}\}\n/,
+      );
+    for (const job of jobs.slice(0, 2)) {
+      // only a tag is checked out, never a branch of the same name
+      expect(job).toMatch(
+        /ref: refs\/tags\/\$\{\{ inputs\.tag \|\| github\.ref_name \}\}\n/,
+      );
+      expect(job.indexOf("ref: refs/tags/")).toBeLessThan(
+        job.indexOf('TAG_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"'),
+      );
+      expect(job.indexOf('TAG_SHA=$(git rev-parse HEAD)"')).toBeLessThan(
+        job.indexOf('git merge-base --is-ancestor "$TAG_SHA"'),
+      );
+    }
+    // the tag input reaches a script only through env
+    expect(WORKFLOW.match(/\$\{\{ *inputs\.tag/g)).toHaveLength(5);
+    expect(WORKFLOW).not.toMatch(/run: [^\n]*\$\{\{/);
+  });
+  it("publishes to npm only a version npm lacks", () => {
+    const npm = WORKFLOW.slice(0, WORKFLOW.indexOf("\n  mcpb:"));
+    const step = npm.slice(npm.indexOf("      - name: Publish (npm"));
+    const script = step.slice(
+      0,
+      step.indexOf("\n      - name: Publish to the MCP"),
+    );
+    expect(script).toContain('pnpm view "@bardo-ttrpg/mcp@$v" version');
+    expect(script).toMatch(
+      /; then\n\s+echo [^\n]*already on npm"\n\s+else\n\s+pnpm publish --access public --no-git-checks\n\s+fi/,
+    );
+  });
+  it("waits for npm to serve the exact version before the MCP Registry is asked, fails if it never does, then retries the publish", () => {
+    const npm = WORKFLOW.slice(0, WORKFLOW.indexOf("\n  mcpb:"));
+    const step = npm.slice(
+      npm.indexOf("      - name: Publish to the MCP Registry"),
+    );
+    const wait = step.indexOf('pnpm view "@bardo-ttrpg/mcp@$v" version');
+    expect(wait).toBeGreaterThan(step.indexOf("sha256sum -c -"));
+    expect(wait).toBeLessThan(step.indexOf("./mcp-publisher login"));
+    const polls = Number(/seq 1 (\d+)/.exec(step)?.[1]);
+    const pause = Number(/sleep (\d+)/.exec(step)?.[1]);
+    expect(polls * pause).toBeGreaterThanOrEqual(15 * 60);
+    expect(step).toMatch(/test "\$i" -lt 30 \|\| \{[^\n]*exit 1/);
+    const tries =
+      /for i in \$\(seq 1 (\d+)\); do\n\s+\.\/mcp-publisher login github-oidc && \.\/mcp-publisher publish && exit 0\n\s+sleep (\d+)\n\s+done\n\s+exit 1/.exec(
+        step,
+      );
+    expect(Number(tries?.[1])).toBeGreaterThanOrEqual(10);
+    expect(Number(tries?.[2])).toBeGreaterThanOrEqual(60);
+    // the job's time holds the CLI wait, the server wait and every retry, with room for the build
+    const minutes = Number(/timeout-minutes: (\d+)/.exec(npm)?.[1]);
+    expect(minutes).toBeGreaterThanOrEqual(60 + 15 + Number(tries?.[1]) + 10);
   });
 });

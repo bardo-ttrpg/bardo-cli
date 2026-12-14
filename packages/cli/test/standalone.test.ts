@@ -64,8 +64,10 @@ describe("the standalone bardo", () => {
   });
 
   it("is released for five systems, only on a version tag off main, attached by the one job that may write", () => {
-    expect(WORKFLOW).toMatch(/on:\n {2}push:\n {4}tags: \["v\*"\]\n/);
-    expect(WORKFLOW).not.toMatch(/pull_request|workflow_dispatch|branches:/);
+    expect(WORKFLOW).toMatch(
+      /on:\n {2}push:\n {4}tags: \["v\*"\]\n {2}workflow_dispatch:\n {4}inputs:\n {6}tag:\n(?: {8}.+\n)*? {8}required: true\n/,
+    );
+    expect(WORKFLOW).not.toMatch(/pull_request|branches:/);
     expect(WORKFLOW).toMatch(/^permissions: \{\}\n/m);
     expect(WORKFLOW).not.toMatch(
       /secrets\.|id-token|\|\| *true|continue-on-error/,
@@ -86,8 +88,8 @@ describe("the standalone bardo", () => {
     expect(release).toMatch(/needs: build\n/);
     expect(release).toMatch(/permissions:\n {6}contents: write\n/);
     const order = [
-      'git merge-base --is-ancestor "$GITHUB_SHA" origin/main',
-      'test "$GITHUB_REF_NAME" = "v$(node -p',
+      'git merge-base --is-ancestor "$TAG_SHA" origin/main',
+      'test "$TAG" = "v$(node -p',
       "node packages/cli/scripts/smoke.ts",
       "sha256sum bardo-* > SHA256SUMS",
       "gh release upload",
@@ -104,12 +106,52 @@ describe("the standalone bardo", () => {
       '|| gh release view "$GITHUB_REF_NAME" >/dev/null',
     ];
     const MCP = read("../../../.github/workflows/publish-mcp.yml");
-    for (const yml of [WORKFLOW, MCP]) {
-      const at = make.map((s) => yml.indexOf(s));
+    // publish-mcp.yml can run for a tag by hand, so it names the tag as $TAG
+    const named = make.map((s) => s.replaceAll("GITHUB_REF_NAME", "TAG"));
+    for (const [yml, lines] of [
+      [WORKFLOW, named],
+      [MCP, named],
+    ] as const) {
+      const at = lines.map((s) => yml.indexOf(s));
       expect(at.every((i) => i >= 0)).toBe(true);
       expect(at).toEqual([...at].sort((a, b) => a - b));
       expect(yml.indexOf("gh release upload")).toBeGreaterThan(at[2] ?? -1);
     }
+  });
+
+  it("works on the tag it was given, by push or by hand: its commit is checked out and named", () => {
+    const code = WORKFLOW.replace(/#.*$/gm, "");
+    expect(code).not.toMatch(/GITHUB_SHA|GITHUB_REF_NAME/);
+    expect(
+      code.match(
+        /ref: refs\/tags\/\$\{\{ inputs\.tag \|\| github\.ref_name \}\}/g,
+      ),
+    ).toHaveLength(2);
+    expect(
+      code.match(/TAG_SHA=\$\(git rev-parse HEAD\)" >> "\$GITHUB_ENV"/g),
+    ).toHaveLength(2);
+    expect(
+      code.match(/TAG: \$\{\{ inputs\.tag \|\| github\.ref_name \}\}/g),
+    ).toHaveLength(2);
+    expect(code).not.toMatch(/run: [^\n]*\$\{\{ *inputs/);
+  });
+
+  it("downloads the built programs into a folder no tracked file is in, so the attach step sees only them", () => {
+    const path =
+      /download-artifact@[^\n]*\n\s+with:\n(?:\s+#[^\n]*\n)?\s+path: (\S+)/.exec(
+        WORKFLOW,
+      )?.[1];
+    expect(path).toBeDefined();
+    // the runner's temp folder is outside the checkout; any other path must hold nothing the repository tracks
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression in the workflow, not a template
+    if (!path?.startsWith("${{ runner.temp }}/")) {
+      const tracked = execFileSync("git", ["ls-files", "--", path ?? ""], {
+        cwd: fileURLToPath(new URL("../../..", import.meta.url)),
+        encoding: "utf8",
+      });
+      expect(tracked).toBe("");
+    }
+    expect(WORKFLOW).not.toMatch(/working-directory: assets/);
   });
 
   it("pins every action to a commit SHA, the one CI uses where CI uses it", () => {
