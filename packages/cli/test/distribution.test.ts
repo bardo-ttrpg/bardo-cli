@@ -167,16 +167,21 @@ describe("the agent plugin manifests", () => {
       ),
     );
   });
-  it("the README gives the install line for each agent", () => {
+  it("the README gives the install line for each marketplace agent, and docs/agents.md the rest", () => {
     const readme = readFileSync(new URL("README.md", ROOT), "utf8");
     for (const line of [
       "/plugin install bardo --marketplace bardo-ttrpg/bardo-cli",
       "codex plugin marketplace add bardo-ttrpg/bardo-cli",
       "copilot plugin marketplace add bardo-ttrpg/bardo-cli",
+      "npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm",
+    ])
+      expect(readme).toContain(line);
+    const agents = readFileSync(new URL("docs/agents.md", ROOT), "utf8");
+    for (const line of [
       "gemini extensions install https://github.com/bardo-ttrpg/bardo-cli",
       "agy plugin install https://github.com/bardo-ttrpg/bardo-cli",
       "npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm",
     ])
-      expect(readme).toContain(line);
+      expect(agents).toContain(line);
   });
 });
