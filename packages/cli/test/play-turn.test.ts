@@ -3,7 +3,9 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -258,4 +260,16 @@ describe.skipIf(process.platform === "win32")("campaignGuide", () => {
     expect(campaignGuide(dir)).toEqual({ kind: "refused" });
   });
   it("cleans up", () => rmSync(made, { recursive: true, force: true }));
+});
+
+describe("the guides Bardo makes", () => {
+  it("each example campaign's AGENTS.md is well under the cap bardo play sends", () => {
+    const examples = join(import.meta.dirname, "../../../examples");
+    const guides = readdirSync(examples).map((d) =>
+      join(examples, d, "AGENTS.md"),
+    );
+    expect(guides.length).toBeGreaterThan(1);
+    for (const file of guides)
+      expect(statSync(file).size, file).toBeLessThan(GUIDE_CAP * 0.8);
+  });
 });

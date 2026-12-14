@@ -91,8 +91,8 @@ export const onPath = (name: string, path: string | undefined) =>
     }
   });
 
-/** The most of a guide that is sent to the agent: Codex's own cap on an instruction file is 32 KiB. */
-export const GUIDE_CAP = 64 * 1024;
+/** The most of a guide that is sent to the agent, on every platform: it rides on the command line, which Windows caps at 32,767 characters. */
+export const GUIDE_CAP = 24 * 1024;
 
 export type Guide =
   | { readonly kind: "none" }

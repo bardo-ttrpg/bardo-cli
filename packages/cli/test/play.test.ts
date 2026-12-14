@@ -333,7 +333,7 @@ e({ type: "turn.completed" });
 
   it("refuses to start with an AGENTS.md over the cap", async () => {
     const g = game([CLEAN]);
-    writeFileSync(join(g.dir, "AGENTS.md"), "a".repeat(70 * 1024));
+    writeFileSync(join(g.dir, "AGENTS.md"), "a".repeat(25 * 1024));
     const r = await play(g, "Hello.\n");
     expect(r.code).not.toBe(0);
     expect(r.stderr).toContain("AGENTS.md");

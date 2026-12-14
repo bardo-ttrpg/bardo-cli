@@ -109,7 +109,7 @@ export const play = Command.make(
         if (found?.kind === "refused")
           return yield* bardoError(
             "USAGE",
-            "AGENTS.md must be a regular file inside the campaign folder, not a link, and under 64 KiB. Bardo will not send anything else to the agent.",
+            "AGENTS.md must be a regular file inside the campaign folder, not a link, and under 24 KiB. Bardo will not send anything else to the agent.",
             "Fix or remove AGENTS.md (bardo guide --write makes it again), then run bardo play again.",
           );
         const guide = found?.kind === "text" ? found.text : null;
