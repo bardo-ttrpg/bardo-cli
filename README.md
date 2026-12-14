@@ -30,7 +30,13 @@ Or use npm (Node.js 22 or newer): `npm i -g @bardo-ttrpg/cli`, or pnpm: `pnpm ad
 ## Quick start
 
 1. Install Bardo (above).
-2. Make a campaign and go into its folder:
+2. Make a campaign. In a terminal, `bardo init` asks what your campaign is called and makes the folder:
+
+```sh
+bardo init
+```
+
+Scripts and agents can name it instead, and then go into its folder:
 
 ```sh
 bardo init the-lost-bell --name "The Lost Bell"
@@ -43,7 +49,7 @@ Want to see the commands work without an agent? See [Try it by hand](https://git
 
 ## Using Bardo with your agent
 
-Open your agent in the campaign folder and ask it to run the game. Bardo writes a Game Master guide into each campaign (`AGENTS.md`, with `CLAUDE.md` and `GEMINI.md` pointing to it), so your agent knows to use `bardo` for rolls, moves, facts, records and secrets. Your agent needs your permission to run `bardo` commands. See [Bardo and your agent](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/agents.md) for the agents it works with and the instruction files.
+Open your agent in the campaign folder and ask it to run the game. Bardo writes a Game Master guide into each campaign (`AGENTS.md`, with `CLAUDE.md` and `GEMINI.md` pointing to it), so your agent knows to use `bardo` for rolls, moves, facts, records and secrets. `bardo init` lets your agent run `bardo` commands (and nothing else) without asking each time; the docs say how to turn that off. See [Bardo and your agent](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/agents.md) for the agents it works with and the instruction files.
 
 ### Add the `bardo-gm` skill
 

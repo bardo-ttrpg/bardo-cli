@@ -1,3 +1,4 @@
+import { createInterface } from "node:readline";
 import {
   type ErrorCode,
   exitCodeFor,
@@ -95,3 +96,32 @@ export function emitFailure(e: BardoError, json: boolean) {
   }
   writeErr(errorLine(e));
 }
+
+/** True when a person is at a terminal: both stdin and stdout are TTYs. */
+export const atTerminal = () =>
+  process.stdin.isTTY === true && process.stdout.isTTY === true;
+
+/**
+ * Asks one question at the terminal and gives the typed line, or null when the person ends the
+ * input (Ctrl-C, Ctrl-D). The question holds no campaign text.
+ */
+export const askLine = (question: string): Promise<string | null> =>
+  new Promise((resolve) => {
+    const rl = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    let answered = false;
+    rl.on("close", () => {
+      if (!answered) {
+        process.stdout.write("\n");
+        resolve(null);
+      }
+    });
+    rl.on("SIGINT", () => rl.close());
+    rl.question(question, (line) => {
+      answered = true;
+      rl.close();
+      resolve(line);
+    });
+  });

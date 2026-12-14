@@ -47,6 +47,22 @@ Bardo also comes as an MCP server, `@bardo-ttrpg/mcp`: a small add-on that lets 
 
 You don't need the MCP server to use the `bardo` command.
 
+## Commands Bardo lets your agent run
+
+So that your agent does not ask "Allow bardo roll?" every turn, `bardo init` writes one rule into each agent's project settings: run commands that start with `bardo`, and nothing else. No other command, no file deletes, no network.
+
+| Agent       | File                       | What it holds                                                         |
+| ----------- | -------------------------- | --------------------------------------------------------------------- |
+| Claude Code | `.claude/settings.json`    | `permissions.allow`: `Bash(bardo *)`                                  |
+| Codex       | `.codex/rules/bardo.rules` | one `prefix_rule` with `pattern = ["bardo"]` and `decision = "allow"` |
+| Gemini CLI  | `.gemini/settings.json`    | `tools.allowed`: `run_shell_command(bardo)`                           |
+
+OpenCode asks for no shell command by default, so Bardo writes nothing for it.
+
+If one of these files is already in the folder, Bardo adds its rule to the JSON files and keeps everything else, and leaves any file it cannot read as plain JSON (or a Codex rules file that exists) alone; `bardo init` says which. To take the permission away, delete the file, or the `bardo` line in it. Your agent may ask you to trust the folder before it applies the rule. Codex runs a command its rule allows outside its sandbox.
+
+Settings are the agent's own, and a shared campaign can hold a broader list than Bardo writes: read the next section.
+
 ## Only open campaigns you trust
 
 **A campaign from someone else can change how your agent behaves.** Your agent, not Bardo, loads its own files from the folder you open it in: instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), settings that can run commands (`.claude/settings.json`), MCP servers (`.mcp.json`) and other agent settings (`.codex/`, `.gemini/`, `opencode.json`). Bardo writes its own `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, but a shared campaign can hold anything. Only open a shared campaign from someone you trust, or check those files first.

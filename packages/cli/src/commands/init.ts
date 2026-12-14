@@ -17,9 +17,11 @@ import {
 } from "@bardo/core";
 import { Effect, FileSystem, Path } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+import { SETTINGS_FILES } from "../agentSettings.ts";
 import { emission } from "../boundary.ts";
+import { chooseName } from "../campaignName.ts";
 import { bardoError, errorText, fromRefusal } from "../errors.ts";
-import type { Success } from "../output.ts";
+import { askLine, atTerminal, type Success } from "../output.ts";
 import { locateCampaign, openStore } from "../store.ts";
 import {
   agentsGuide,
@@ -82,14 +84,42 @@ export const init = Command.make(
         const root = yield* bardo;
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+        const asking =
+          opt(input.dir) === null &&
+          opt(input.name) === null &&
+          !input.here &&
+          explicitCampaign(root.campaign) === null &&
+          !root.json &&
+          atTerminal();
+        const asked = asking
+          ? yield* Effect.promise(() => chooseName(askLine))
+          : null;
+        if (asking && asked === null)
+          return yield* bardoError(
+            "USAGE",
+            "No campaign name was given. Nothing was created.",
+            'Run bardo init again, or name the folder yourself: bardo init the-lost-bell --name "The Lost Bell".',
+          );
         const dir = path.resolve(
           process.cwd(),
-          opt(input.dir) ?? explicitCampaign(root.campaign) ?? ".",
+          asked?.slug ??
+            opt(input.dir) ??
+            explicitCampaign(root.campaign) ??
+            ".",
         );
         const holds = (rel: string) =>
           fs
             .exists(path.join(dir, ...rel.split("/")))
             .pipe(Effect.orElseSucceed(() => false));
+        if (
+          asked !== null &&
+          (yield* fs.exists(dir).pipe(Effect.orElseSucceed(() => false)))
+        )
+          return yield* bardoError(
+            "CAMPAIGN_EXISTS",
+            `A folder called ${asked.slug} already exists here. Nothing was created.`,
+            "Run bardo init again with a different name.",
+          );
         const made = bardoError(
           "CAMPAIGN_EXISTS",
           `${dir} already holds bardo.json.`,
@@ -140,7 +170,7 @@ export const init = Command.make(
         // before anything is made, and again under the lock, where another init may have written them
         const plantedNow = yield* planted;
         if (plantedNow) return yield* fromRefusal(plantedNow);
-        const given = opt(input.name);
+        const given = asked?.name ?? opt(input.name);
         if (given !== null && !validCampaignName(given.trim()))
           return yield* bardoError(
             "BAD_TEXT",
@@ -209,6 +239,7 @@ export const init = Command.make(
             } satisfies Success;
           }
           const config = defaultConfig(name);
+          const allowed: string[] = [];
           const r = yield* store.commit(() =>
             Effect.gen(function* () {
               if (yield* holds("bardo.json"))
@@ -240,6 +271,20 @@ export const init = Command.make(
                   });
                 else yield* store.writeAtomic(file, text);
               }
+              for (const f of SETTINGS_FILES) {
+                const change = f.make(yield* store.readRaw(f.path));
+                if (change === "has") allowed.push(f.path);
+                else if (change === "left")
+                  warnings.push({
+                    code: "KEPT_EXISTING",
+                    message: `${f.path} already exists and was kept: bardo commands are not pre-approved there.`,
+                    path: f.path,
+                  });
+                else {
+                  yield* store.writeAtomic(f.path, change);
+                  allowed.push(f.path);
+                }
+              }
               return {
                 command: "init",
                 summary: `Created campaign ${name}`,
@@ -257,14 +302,22 @@ export const init = Command.make(
                 voids: [],
                 undoes: null,
                 undoable: false,
-                output: { dir, name, files: FILES, folders: FOLDERS },
+                output: { dir, name, files: FILES, folders: FOLDERS, allowed },
                 warnings,
               } satisfies Plan;
             }),
           );
+          const pre =
+            allowed.length > 0
+              ? `\nBardo commands (and nothing else) run without asking in ${allowed.join(", ")}; delete those files, or the bardo line in them, to be asked again.`
+              : "";
           return committed(
             r,
-            `Created campaign “${name}” in ${dir}. It starts in session zero: play waits until the player has answered the setup questions.\nNext: bardo setup, then ask the player its question.`,
+            `Created campaign “${name}” in ${dir}. It starts in session zero: play waits until the player has answered the setup questions.${pre}\n${
+              asked === null
+                ? "Next: bardo setup, then ask the player its question."
+                : `Next: open the folder ${path.basename(dir)} with your agent and ask it to be your Game Master.`
+            }`,
           );
         }).pipe(
           Effect.tap(() => Effect.sync(() => emission.opened(store))),
