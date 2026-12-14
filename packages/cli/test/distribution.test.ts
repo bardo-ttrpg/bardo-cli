@@ -86,6 +86,12 @@ describe("the Claude directory plugin folder", () => {
       readFileSync(new URL("LICENSE", ROOT), "utf8"),
     );
   });
+  it("lists the privacy policy and support URLs the directory form asks for", () => {
+    expect(json(`${PLUGIN}/.claude-plugin/plugin.json`)).toMatchObject({
+      privacyPolicyUrl: "https://bardo.gg/privacy",
+      supportUrl: "https://github.com/bardo-ttrpg/bardo-cli/issues",
+    });
+  });
   it("has a plugin.json of Claude Code's fields only, at the CLI's version", () => {
     const plugin = json(`${PLUGIN}/.claude-plugin/plugin.json`);
     for (const k of Object.keys(plugin))
@@ -95,6 +101,8 @@ describe("the Claude directory plugin folder", () => {
         "version",
         "author",
         "homepage",
+        "privacyPolicyUrl",
+        "supportUrl",
         "repository",
         "license",
         "keywords",
