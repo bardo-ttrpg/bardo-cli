@@ -100,6 +100,7 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   tell: REPLY,
   distrust: REPLY,
   undo: GM_ONLY,
+  vet: GM_ONLY,
   // the GM's authoring and the campaign's setup: replies echo only what the GM typed
   init: NONE,
   setup: NONE,

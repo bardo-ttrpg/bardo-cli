@@ -1,0 +1,3 @@
+### Added
+
+- `bardo vet --gm --text=<your narration>` checks a draft narration before it goes to the player. It flags a name or alias the party has not learned (with the shown-as to say instead), a secret value the party has not learned and a sentence of GM-only text, reading names and values as the player views do (whole words, accents and case folded). A clean draft prints one line and exits 0; otherwise it exits 2 with `NARRATION_LEAK` and lists each problem. It refuses without `--gm`, as `bardo name` does, so a player-side call learns nothing from it. The guide's game loop now says to run it after `bardo record` and before narrating.

@@ -357,6 +357,33 @@ setInterval(() => undefined, 1000);
     expect(GUIDE_HERE).not.toContain("calendar.md");
     expect(GUIDE_HERE).toContain("bardo rules put");
   });
+  it("runs bardo vet with the inline --text= form: a hidden name is flagged, a shown-as passes (#168)", async () => {
+    const name = "vet-168";
+    expect(
+      (await call({ campaign: name, args: ["init", "--name", "V"] })).isError,
+    ).toBe(false);
+    const added = await call({
+      campaign: name,
+      args: ["add", "npc", "Sister Ide", "--shown-as", "a hooded pilgrim"],
+    });
+    expect(added.isError, added.text).toBe(false);
+    const vet = (text: string) =>
+      call({ campaign: name, args: ["vet", "--gm", `--text=${text}`] });
+    const leak = await vet('Sister Ide, "quote" and a --flag, nods.');
+    expect(leak.isError).toBe(true);
+    expect(leak.text).toContain("NARRATION_LEAK");
+    expect(leak.text).toContain("HIDDEN_NAME");
+    expect(leak.text).toContain("a hooded pilgrim");
+    const clean = await vet("A hooded pilgrim nods.");
+    expect(clean.isError, clean.text).toBe(false);
+    expect(clean.text).toContain("Clean");
+    const party = await call({
+      campaign: name,
+      args: ["vet", "--text=Sister Ide nods."],
+    });
+    expect(party.isError).toBe(true);
+    expect(party.text).not.toContain("Ide");
+  });
   // #72: parallel calls on one campaign raced, and all but one got STALE
   it(
     "runs parallel calls on one campaign in turn, so each one is recorded",

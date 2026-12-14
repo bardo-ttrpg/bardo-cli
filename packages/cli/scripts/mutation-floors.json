@@ -1,6 +1,7 @@
 {
   "packages/core/src/views/lens.ts": { "reached": 73.72, "floor": 73 },
   "packages/core/src/secrets.ts": { "reached": 89.47, "floor": 89 },
+  "packages/core/src/views/vet.ts": { "reached": 85.39, "floor": 85 },
   "packages/cli/src/boundary.ts": { "reached": 95.59, "floor": 95 },
   "packages/cli/src/store.ts:1-715": { "reached": 88.4, "floor": 88 },
   "packages/cli/src/store.ts:716-1351": { "reached": 90.53, "floor": 90 },

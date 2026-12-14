@@ -10,6 +10,11 @@
     "mutate": "packages/core/src/secrets.ts"
   },
   {
+    "name": "vet",
+    "file": "packages/core/src/views/vet.ts",
+    "mutate": "packages/core/src/views/vet.ts"
+  },
+  {
     "name": "boundary",
     "file": "packages/cli/src/boundary.ts",
     "mutate": "packages/cli/src/boundary.ts"
