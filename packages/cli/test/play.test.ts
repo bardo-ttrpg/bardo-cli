@@ -4,6 +4,7 @@
 import { spawn } from "node:child_process";
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   rmSync,
@@ -31,6 +32,18 @@ const calls = fs.existsSync(dir + "/calls.jsonl")
   ? fs.readFileSync(dir + "/calls.jsonl", "utf8").split("\\n").filter(Boolean).length
   : 0;
 fs.appendFileSync(dir + "/calls.jsonl", JSON.stringify(process.argv.slice(2)) + "\\n");
+{
+  const i = process.argv.indexOf("--append-system-prompt-file");
+  if (i > 0) {
+    const f = process.argv[i + 1];
+    fs.appendFileSync(dir + "/guides.jsonl", JSON.stringify({
+      file: f,
+      text: fs.readFileSync(f, "utf8"),
+      mode: fs.statSync(f).mode & 0o777,
+      dirMode: fs.statSync(require("node:path").dirname(f)).mode & 0o777,
+    }) + "\\n");
+  }
+}
 const script = JSON.parse(fs.readFileSync(dir + "/script.json", "utf8"));
 const turn = script[Math.min(calls, script.length - 1)];
 if (typeof turn === "object" && turn.hang) setTimeout(() => {}, Number(process.env.FAKE_HANG_MS || 6e4));
@@ -50,6 +63,12 @@ interface Game {
   readonly fakeDir: string;
   readonly binDir: string;
   readonly calls: () => string[][];
+  readonly guides: () => {
+    file: string;
+    text: string;
+    mode: number;
+    dirMode: number;
+  }[];
 }
 
 const game = (script: Canned[], agentName = "claude"): Game => {
@@ -67,6 +86,16 @@ const game = (script: Canned[], agentName = "claude"): Game => {
     dir,
     fakeDir,
     binDir,
+    guides: () => {
+      try {
+        return readFileSync(join(fakeDir, "guides.jsonl"), "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => JSON.parse(l));
+      } catch {
+        return [];
+      }
+    },
     calls: () => {
       try {
         return readFileSync(join(fakeDir, "calls.jsonl"), "utf8")
@@ -340,18 +369,62 @@ e({ type: "turn.completed" });
     expect(g.calls()).toHaveLength(0);
   });
 
-  it("hands Claude Code the guide text, and plays on without one", async () => {
+  it("hands Claude Code the guide in a private temp file, removed afterwards", async () => {
     const g = game([CLEAN]);
     await play(g, "Hello.\n");
     const [call] = g.calls();
-    expect(call?.[call.indexOf("--append-system-prompt") + 1]).toBe(
-      readFileSync(join(g.dir, "AGENTS.md"), "utf8"),
-    );
+    const [seen] = g.guides();
+    const text = readFileSync(join(g.dir, "AGENTS.md"), "utf8");
+    expect(call).not.toContain("--append-system-prompt");
+    expect(seen?.text).toBe(text);
+    expect(seen?.file).not.toBe(join(g.dir, "AGENTS.md"));
+    expect(seen?.mode).toBe(0o600);
+    expect(seen?.dirMode).toBe(0o700);
+    expect(existsSync(dirname(seen?.file ?? "/"))).toBe(false);
     const bare = game([CLEAN]);
     rmSync(join(bare.dir, "AGENTS.md"));
     const r = await play(bare, "Hello.\n");
     expect(r.stdout).toContain(CLEAN);
-    expect(bare.calls()[0]).not.toContain("--append-system-prompt");
+    expect(bare.calls()[0]).not.toContain("--append-system-prompt-file");
+  });
+
+  it(
+    "removes the guide file when Ctrl-C ends the session",
+    async () => {
+      const g = game([{ hang: true }]);
+      const p = spawn(
+        process.execPath,
+        [ENTRY, "--campaign", g.dir, "play", "--agent", "claude"],
+        {
+          env: {
+            ...process.env,
+            PATH: `${g.binDir}:${process.env.PATH}`,
+            FAKE_DIR: g.fakeDir,
+          },
+        },
+      );
+      p.stdin.write("Hello.\n");
+      for (let i = 0; i < 100 && g.guides().length === 0; i++)
+        await new Promise((r) => setTimeout(r, 100));
+      const [seen] = g.guides();
+      expect(seen).toBeDefined();
+      const done = new Promise((r) => p.on("close", r));
+      p.kill("SIGINT");
+      await done;
+      expect(existsSync(dirname(seen?.file ?? "/"))).toBe(false);
+    },
+    30_000 * SLOW,
+  );
+
+  it("turns away a line over 8 KiB, sends nothing, and plays on", async () => {
+    const g = game([CLEAN]);
+    const r = await play(g, `${"a".repeat(8 * 1024 + 1)}\nHello.\n`);
+    expect(r.stdout).toContain(
+      "That message is too long; keep it under 8 KiB.",
+    );
+    expect(r.stdout).toContain(CLEAN);
+    expect(g.calls()).toHaveLength(1);
+    expect(g.calls()[0]?.join(" ")).not.toContain("aaaaaaaaaa");
   });
 
   it("says in its help what it does and takes", async () => {

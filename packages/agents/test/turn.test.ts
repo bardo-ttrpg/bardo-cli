@@ -98,15 +98,17 @@ describe("playInvocation", () => {
 });
 
 describe("playInvocation with a campaign guide", () => {
-  it("appends the guide text to Claude Code's instructions, after the setting sources", () => {
-    const inv = playInvocation(turn({ guide: "# Guide\n" }));
-    const at = inv.args.indexOf("--append-system-prompt");
+  it("points Claude Code at the guide file, after the setting sources, never at the text", () => {
+    const inv = playInvocation(
+      turn({ guideFile: "/tmp/bardo-play-x/guide.md" }),
+    );
+    const at = inv.args.indexOf("--append-system-prompt-file");
     expect(inv.args.slice(at, at + 2)).toEqual([
-      "--append-system-prompt",
-      "# Guide\n",
+      "--append-system-prompt-file",
+      "/tmp/bardo-play-x/guide.md",
     ]);
     expect(inv.args.indexOf("--setting-sources")).toBeLessThan(at);
-    expect(inv.args).not.toContain("--append-system-prompt-file");
+    expect(inv.args).not.toContain("--append-system-prompt");
   });
 });
 

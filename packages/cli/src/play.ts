@@ -1,7 +1,14 @@
 // The turn loop of `bardo play`: one player line goes to the agent, and its reply is shown only
 // once the narration check passes. A flagged reply is never shown: the agent is asked to rewrite
 // it, naming only the kind of problem, and after the allowed rewrites a notice stands in.
-import { accessSync, constants } from "node:fs";
+import {
+  accessSync,
+  constants,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import type { TurnResult } from "@bardo/agents";
 import type { VetFinding } from "@bardo/core";
@@ -91,7 +98,7 @@ export const onPath = (name: string, path: string | undefined) =>
     }
   });
 
-/** The most of a guide that is sent to the agent, on every platform: it rides on the command line, which Windows caps at 32,767 characters. */
+/** The most of a campaign guide that is sent to the agent. */
 export const GUIDE_CAP = 24 * 1024;
 
 export type Guide =
@@ -105,7 +112,18 @@ export type Guide =
  * the campaign and that is within the cap. A link to a file outside would otherwise send that
  * file to the model's provider.
  */
-export function campaignGuide(root: string): Guide {
+export function campaignGuide(
+  root: string,
+  read: typeof readBounded = readBounded,
+): Guide {
+  try {
+    return guideAt(root, read);
+  } catch {
+    return { kind: "refused" };
+  }
+}
+
+function guideAt(root: string, read: typeof readBounded): Guide {
   const file = join(root, "AGENTS.md");
   const stamp = stampOf(file);
   if (stamp === null) return { kind: "none" };
@@ -120,8 +138,38 @@ export function campaignGuide(root: string): Guide {
     !isUnder(top, real)
   )
     return { kind: "refused" };
-  const r = readBounded(file, GUIDE_CAP, false);
+  const r = read(file, GUIDE_CAP, false);
   if (r.kind === "absent") return { kind: "none" };
   if (r.kind !== "file" || r.over) return { kind: "refused" };
   return { kind: "text", text: r.bytes.toString("utf8") };
 }
+
+/** The most of a player's line that is sent to the agent. */
+export const LINE_CAP = 8 * 1024;
+
+export const LINE_TOO_LONG = "That message is too long; keep it under 8 KiB.";
+
+export interface GuideFile {
+  readonly dir: string;
+  readonly file: string;
+}
+
+/**
+ * The checked guide text in a file of its own: a new private folder (0700) in the temp folder
+ * and an exclusive 0600 file, never the campaign's path.
+ */
+export function writeGuideFile(text: string): GuideFile {
+  const dir = mkdtempSync(join(tmpdir(), "bardo-play-"));
+  try {
+    const file = join(dir, "guide.md");
+    writeFileSync(file, text, { flag: "wx", mode: 0o600 });
+    return { dir, file };
+  } catch (e) {
+    rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
+}
+
+export const removeGuideFile = (g: GuideFile | null) => {
+  if (g !== null) rmSync(g.dir, { recursive: true, force: true });
+};

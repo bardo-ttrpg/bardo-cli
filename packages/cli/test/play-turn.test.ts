@@ -259,6 +259,17 @@ describe.skipIf(process.platform === "win32")("campaignGuide", () => {
     mkdirSync(join(dir, "AGENTS.md"));
     expect(campaignGuide(dir)).toEqual({ kind: "refused" });
   });
+  it("refuses when the read fails after the check, and for a dangling link", () => {
+    const dir = camp("swap");
+    writeFileSync(join(dir, "AGENTS.md"), "x");
+    const eloop = () => {
+      throw Object.assign(new Error("ELOOP"), { code: "ELOOP" });
+    };
+    expect(campaignGuide(dir, eloop)).toEqual({ kind: "refused" });
+    const dang = camp("dangling");
+    symlinkSync(join(made, "nowhere"), join(dang, "AGENTS.md"));
+    expect(campaignGuide(dang)).toEqual({ kind: "refused" });
+  });
   it("cleans up", () => rmSync(made, { recursive: true, force: true }));
 });
 

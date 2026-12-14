@@ -23,8 +23,11 @@ export interface PlayTurn {
   readonly cwd: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly timeoutMs: number;
-  /** The campaign's guide, for Claude Code, which does not load the campaign's CLAUDE.md here. */
-  readonly guide?: string | null;
+  /**
+   * A file holding the campaign's guide, for Claude Code, which does not load the campaign's
+   * CLAUDE.md here. The caller checks and owns it.
+   */
+  readonly guideFile?: string | null;
 }
 
 export type TurnResult =
@@ -98,7 +101,9 @@ export function playInvocation(
           // the user's settings for the rest.
           "--setting-sources",
           "user",
-          ...(t.guide == null ? [] : ["--append-system-prompt", t.guide]),
+          ...(t.guideFile == null
+            ? []
+            : ["--append-system-prompt-file", t.guideFile]),
           "--settings",
           JSON.stringify({
             claudeMdExcludes: claudeMdExcludes(t.cwd),

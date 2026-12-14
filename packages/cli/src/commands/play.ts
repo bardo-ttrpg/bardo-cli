@@ -12,10 +12,15 @@ import { emitPlay, emitPlayNotice, emitPrompt } from "../output.ts";
 import {
   campaignGuide,
   failClosed,
+  type GuideFile,
+  LINE_CAP,
+  LINE_TOO_LONG,
   onPath,
   type Problem,
+  removeGuideFile,
   takeTurn,
   type Verdict,
+  writeGuideFile,
 } from "../play.ts";
 import { checkDraft } from "./narration.ts";
 import { bardo, open, opt, run } from "./shared.ts";
@@ -112,7 +117,8 @@ export const play = Command.make(
             "AGENTS.md must be a regular file inside the campaign folder, not a link, and under 24 KiB. Bardo will not send anything else to the agent.",
             "Fix or remove AGENTS.md (bardo guide --write makes it again), then run bardo play again.",
           );
-        const guide = found?.kind === "text" ? found.text : null;
+        const guideText = found?.kind === "text" ? found.text : null;
+        let guideFile: GuideFile | null = null;
         const verdictOf = (text: string) =>
           checkDraft(text).pipe(
             Effect.map((c): Verdict => {
@@ -145,7 +151,7 @@ export const play = Command.make(
             model,
             cwd: store.root,
             env: process.env,
-            guide,
+            guideFile: guideFile?.file ?? null,
             timeoutMs: input.timeout * 1000,
           });
           sessionId = r.sessionId;
@@ -161,13 +167,18 @@ export const play = Command.make(
         };
         for (const signal of SIGNALS) process.once(signal, onInterrupt);
         const lines = rl[Symbol.asyncIterator]();
-        yield* Effect.promise(async () => {
+        const session = async () => {
+          if (guideText !== null) guideFile = writeGuideFile(guideText);
           while (!stopped) {
             if (process.stdin.isTTY) emitPrompt("> ");
             const next = await lines.next();
             if (next.done) break;
             const line = next.value.trim();
             if (line === "") continue;
+            if (Buffer.byteLength(line) > LINE_CAP) {
+              emitPlay(LINE_TOO_LONG);
+              continue;
+            }
             const out = await takeTurn(
               {
                 ask,
@@ -192,9 +203,11 @@ export const play = Command.make(
                 `The ${agent} agent did not answer: it ${FAILED[out.why]}.`,
               );
           }
-        }).pipe(
+        };
+        yield* Effect.promise(session).pipe(
           Effect.ensuring(
             Effect.sync(() => {
+              removeGuideFile(guideFile);
               for (const signal of SIGNALS) process.off(signal, onInterrupt);
               rl.close();
               killActive();
