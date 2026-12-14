@@ -42,16 +42,15 @@ describe("GM views of a generated world", () => {
         "--shown-as",
         "a veiled ruler",
       );
-      const views = () =>
-        [
-          bardoBin(dir, ["world", "--gm"]).stdout,
-          bardoBin(dir, ["world", "--gm", "--json"]).stdout,
-        ].join("\n");
-      const hidden = views();
-      expect(hidden).toContain("a veiled ruler [veiled-ruler]");
-      expect(hidden).not.toContain(pol.ruler);
+      const text = () => bardoBin(dir, ["world", "--gm"]).stdout;
+      const json = () => bardoBin(dir, ["world", "--gm", "--json"]).stdout;
+      expect(text()).toContain("a veiled ruler [veiled-ruler]");
+      expect(text()).not.toContain(pol.ruler);
+      expect(json()).toContain('"name":"a veiled ruler"');
+      expect(json()).not.toContain(pol.ruler);
       ok(dir, "learn", "wren", "She gives her name", "--name", "veiled-ruler");
-      expect(views()).toContain(`${pol.ruler} [veiled-ruler]`);
+      expect(text()).toContain(`${pol.ruler} [veiled-ruler]`);
+      expect(json()).toContain(pol.ruler);
     },
     90_000 * SLOW,
   );
@@ -122,5 +121,37 @@ describe("GM views of a generated world", () => {
       "a mossy hollow is a secret place",
     );
     expect(move.stderr + move.stdout).not.toContain("Corvin");
+  });
+
+  it("--gm --as names every entity but the one asked for by the shown-as, even one that character knows", () => {
+    const dir = copyExample();
+    dirs.push(dir);
+    ok(
+      dir,
+      "add",
+      "npc",
+      "Marcus Vale",
+      "--id",
+      "veiled-guest",
+      "--shown-as",
+      "a veiled guest",
+      "--at",
+      "lantern-inn",
+    );
+    ok(dir, "learn", "hollis", "He gives his name", "--name", "veiled-guest");
+    for (const args of [
+      ["scene", "--gm", "--as", "hollis"],
+      ["brief", "--gm", "--for", "hollis"],
+    ]) {
+      const t = bardoBin(dir, args).stdout;
+      expect(t, args.join(" ")).toContain("a veiled guest");
+      expect(t, args.join(" ")).not.toContain("Marcus");
+      const j = bardoBin(dir, [...args, "--json"]).stdout;
+      expect(j, args.join(" ")).not.toContain("Marcus");
+    }
+    // the sheet asked for by id keeps the real name
+    expect(
+      bardoBin(dir, ["scene", "--gm", "--as", "veiled-guest"]).stdout,
+    ).toContain("real name: Marcus Vale");
   });
 });

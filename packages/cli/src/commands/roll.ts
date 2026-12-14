@@ -320,7 +320,7 @@ export const roll = Command.make(
         ];
         // whom it is about, as the view's line names them
         const about =
-          lens.kind === "gm"
+          lens.view === "gm"
             ? target == null
               ? null
               : lens.display(target.header.id).name

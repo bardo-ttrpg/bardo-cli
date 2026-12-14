@@ -470,7 +470,7 @@ export const scene = Command.make(
               ? lowWarning(
                   rule,
                   stock.header.counters,
-                  lens.kind === "gm"
+                  lens.view === "gm"
                     ? lens.display(stock.header.id).name
                     : stock.header.name,
                   partyHoldsStock(stock, standing, config.party),

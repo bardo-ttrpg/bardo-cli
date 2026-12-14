@@ -107,7 +107,10 @@ export interface Lens {
    * names it so already (a --gm --as view that does not know the name), and in every player view.
    * withShownAs writes it.
    */
-  readonly partyName: (entityId: string) => string | undefined;
+  readonly partyName: (
+    entityId: string,
+    header?: Pick<EntityHeader, "name" | "shownAs">,
+  ) => string | undefined;
 }
 
 /**
@@ -1047,14 +1050,6 @@ export function makeLens(
       id,
       name: world.entities.get(id)?.header.name ?? header?.name ?? id,
     });
-    // an entity that is gone (an undone add) keeps hiding behind the shown-as it had
-    const goneShownAs = (id: string, header?: Pick<EntityHeader, "shownAs">) =>
-      world.entities.has(id)
-        ? undefined
-        : (header?.shownAs ??
-          (world.retired ?? []).findLast(
-            (p) => p.id === id && p.shownAs !== undefined,
-          )?.shownAs);
     const partyName = partyNameOf(spec, world, {
       knows: () => true,
       display: real,
@@ -1067,7 +1062,7 @@ export function makeLens(
       knows: () => true,
       display: (id, header) => ({
         id,
-        name: partyName(id) ?? goneShownAs(id, header) ?? real(id, header).name,
+        name: partyName(id, header) ?? real(id, header).name,
       }),
       redact: (t) => t,
       mainRedact: (t) => t,
@@ -1492,7 +1487,19 @@ export function makeLens(
     tokenize,
     textName,
   };
-  return { ...lens, partyName: partyNameOf(spec, world, lens) };
+  const partyName = partyNameOf(spec, world, lens);
+  if (viewLabel(spec) !== "gm") return { ...lens, partyName };
+  // a --gm --as view names every entity but the one asked for as the party does until it learns
+  // the name, as --gm does
+  return {
+    ...lens,
+    partyName,
+    display: (id, header) => {
+      const shown = display(id, header);
+      const party = viewers.includes(id) ? undefined : partyName(id, header);
+      return party === undefined ? shown : { ...shown, name: party };
+    },
+  };
 }
 
 /**
@@ -1508,10 +1515,15 @@ function partyNameOf(
   if (viewLabel(spec) !== "gm" || partyClaims === undefined)
     return () => undefined;
   let party: Lens | undefined;
-  return (id) => {
+  return (id, header) => {
+    party ??= makeLens({ kind: "party" }, { ...world, claims: partyClaims });
+    // an entity that is gone (an undone add) keeps the name the party has of it
+    if (!world.entities.has(id)) {
+      const shown = party.display(id, header);
+      return shown.id === undefined ? shown.name : undefined;
+    }
     if (world.entities.get(id)?.header.shownAs === undefined || !view.knows(id))
       return undefined;
-    party ??= makeLens({ kind: "party" }, { ...world, claims: partyClaims });
     if (party.knows(id)) return undefined;
     const name = party.display(id).name;
     return name === view.display(id).name ? undefined : name;
