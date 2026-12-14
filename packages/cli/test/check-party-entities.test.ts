@@ -217,6 +217,16 @@ SCENARIOS.hiddenNameClash = {
       );
   },
 };
+SCENARIOS.secretCollides = {
+  codes: ["SECRET_COLLIDES"],
+  variants: NPC_ONLY,
+  build: (dir, v) =>
+    put(
+      dir,
+      `npcs/${v.id}.md`,
+      file(v.kind, v.id, v.name, 'secret:\n  at: "Wren"\n'),
+    ),
+};
 SCENARIOS.stoppedCommand = {
   codes: ["PENDING_RECOVERY"],
   events: true,
