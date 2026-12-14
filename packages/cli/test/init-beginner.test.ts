@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -15,9 +16,11 @@ import {
   bardoIn,
   cleanup,
   ENTRY,
+  snapshot,
   spawnBounded,
   tempDir,
 } from "./helpers.ts";
+import { SLOW } from "./slow.ts";
 
 const dirs: string[] = [];
 const fresh = () => {
@@ -131,11 +134,34 @@ describe("bardo init writes them", () => {
     expect(existsSync(join(dir, "bardo.json"))).toBe(true);
     expect(readFileSync(join(outside, "elsewhere.json"), "utf8")).toBe("{}");
     expect(JSON.stringify(r.json)).toContain(
-      ".claude/settings.json could not be",
+      ".claude/settings.json was kept: it links outside the campaign folder.",
     );
     expect(readFileSync(join(dir, ".gemini", "settings.json"), "utf8")).toBe(
       GEMINI.make(null),
     );
+  });
+
+  it("names a fixed reason for each file it keeps", () => {
+    const big = fresh();
+    mkdirSync(join(big, ".claude"));
+    writeFileSync(
+      join(big, ".claude", "settings.json"),
+      "x".repeat(17 * 1024 * 1024),
+    );
+    const bigRun = bardoBin(big, ["init", "--here", "--json"]);
+    expect(bigRun.code).toBe(0);
+    expect(JSON.stringify(bigRun.json)).toContain(
+      ".claude/settings.json was kept: it is too large.",
+    );
+    const folder = fresh();
+    mkdirSync(join(folder, ".claude", "settings.json"), { recursive: true });
+    const folderRun = bardoBin(folder, ["init", "--here", "--json"]);
+    expect(folderRun.code).toBe(0);
+    expect(JSON.stringify(folderRun.json)).toContain(
+      ".claude/settings.json was kept: it is not a regular file.",
+    );
+    for (const run of [bigRun, folderRun])
+      expect(JSON.stringify(run.json)).not.toMatch(/ENOENT|EISDIR|errno/);
   });
 
   it("merges into a settings file already in the folder (--here)", async () => {
@@ -159,7 +185,7 @@ describe("bardo init writes them", () => {
     );
     const warned = JSON.stringify(r.json);
     expect(warned).toContain(
-      ".gemini/settings.json already exists and was kept",
+      ".gemini/settings.json was kept: it is not plain JSON that Bardo can add a rule to.",
     );
     expect(
       (r.json as unknown as { data: { allowed: string[] } }).data.allowed,
@@ -243,7 +269,7 @@ describe("bardo init with no arguments", () => {
   const ask = (cwd: string, input: string) =>
     spawnBounded(
       "script",
-      ["-qec", `${process.execPath} ${ENTRY} init`, "/dev/null"],
+      ["-eqc", `${process.execPath} ${ENTRY} init`, "/dev/null"],
       { cwd, input },
     );
 
@@ -270,24 +296,67 @@ describe("bardo init with no arguments", () => {
       expect(r.stdout).toContain("INIT_STOPPED");
       const done = fresh();
       expect(bardoBin(join(done, "the-lost-bell"), ["init"]).code).toBe(0);
-      expect(ask(done, "The Lost Bell\n").stdout).toContain("already");
+      const before = snapshot(join(done, "the-lost-bell"), false);
+      const again = ask(done, "The Lost Bell\n");
+      expect(again.status).toBe(
+        bardoBin(join(done, "the-lost-bell"), ["init"]).code,
+      );
+      expect(again.status).not.toBe(0);
+      expect(again.stdout).toContain("already holds bardo.json");
+      expect(snapshot(join(done, "the-lost-bell"), false)).toEqual(before);
     },
   );
 
-  it.skipIf(!hasScript)("ends as an interrupt at Ctrl-C", () => {
-    const cwd = fresh();
-    const c = spawnBounded(
-      "sh",
-      [
-        "-c",
-        `(sleep 1; printf '\\003') | script -eqc "${process.execPath} ${ENTRY} init" /dev/null`,
-      ],
-      { cwd },
-    );
-    expect(c.status).toBe(130);
-    expect(c.stdout).not.toContain("No campaign name was given");
-    expect(readdirSync(cwd)).toEqual([]);
-  });
+  /** Runs init at a pty, sends `key` once the prompt is on screen, and gives the exit status and output. */
+  const keyAtPrompt = (cwd: string, key: string) =>
+    new Promise<{ status: number | null; out: string }>((resolve, reject) => {
+      const p = spawn(
+        "script",
+        ["-eqc", `${process.execPath} ${ENTRY} init`, "/dev/null"],
+        { cwd },
+      );
+      let out = "";
+      let sent = false;
+      const timer = setTimeout(() => {
+        p.kill();
+        reject(new Error(`no prompt: ${out}`));
+      }, 20_000 * SLOW);
+      p.stdout.on("data", (d) => {
+        out += d;
+        if (!sent && out.includes("What's your campaign called?")) {
+          sent = true;
+          p.stdin.write(key);
+        }
+      });
+      p.on("close", (status) => {
+        clearTimeout(timer);
+        resolve({ status, out });
+      });
+    });
+
+  it.skipIf(!hasScript)(
+    "ends as an interrupt at Ctrl-C, once the prompt is up",
+    async () => {
+      const cwd = fresh();
+      const r = await keyAtPrompt(cwd, "\x03");
+      expect(r.status).toBe(130);
+      expect(r.out).not.toContain("No campaign name was given");
+      expect(readdirSync(cwd)).toEqual([]);
+    },
+  );
+
+  it.skipIf(!hasScript)(
+    "stops cleanly at the end of input, making nothing",
+    async () => {
+      const cwd = fresh();
+      const r = await keyAtPrompt(cwd, "\x04");
+      expect(r.status).toBe(1);
+      expect(r.out).toContain(
+        "USAGE: No campaign name was given. Nothing was created.",
+      );
+      expect(readdirSync(cwd)).toEqual([]);
+    },
+  );
 
   it("keeps a given folder name and --name unchanged", () => {
     const cwd = fresh();

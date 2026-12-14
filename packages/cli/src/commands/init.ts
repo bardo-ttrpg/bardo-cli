@@ -17,7 +17,7 @@ import {
 } from "@bardo/core";
 import { Effect, FileSystem, Path } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
-import { SETTINGS_FILES } from "../agentSettings.ts";
+import { NOT_PLAIN_JSON, SETTINGS_FILES, whyKept } from "../agentSettings.ts";
 import { emission } from "../boundary.ts";
 import { chooseName } from "../campaignName.ts";
 import { bardoError, errorText, fromRefusal } from "../errors.ts";
@@ -279,23 +279,23 @@ export const init = Command.make(
                 const kept = (why: string) =>
                   warnings.push({
                     code: "KEPT_EXISTING",
-                    message: `${f.path} ${why}: bardo commands are not pre-approved there.`,
+                    message: `${f.path} was kept: ${why}. Bardo commands are not pre-approved there.`,
                     path: f.path,
                   });
                 const read = yield* Effect.result(store.readRaw(f.path));
                 if (read._tag === "Failure") {
-                  kept("could not be read and was kept");
+                  kept(whyKept(read.failure, "read"));
                   continue;
                 }
                 const change = f.make(read.success);
                 if (change === "has") allowed.push(f.path);
-                else if (change === "left") kept("already exists and was kept");
+                else if (change === "left") kept(NOT_PLAIN_JSON);
                 else {
                   const wrote = yield* Effect.result(
                     store.writeAtomic(f.path, change),
                   );
                   if (wrote._tag === "Failure")
-                    kept("could not be written and was kept");
+                    kept(whyKept(wrote.failure, "write"));
                   else allowed.push(f.path);
                 }
               }

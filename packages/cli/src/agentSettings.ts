@@ -53,3 +53,19 @@ export const SETTINGS_FILES: readonly SettingsFile[] = [
     make: (e) => mergeRule(e, ["tools", "allowed"], "run_shell_command(bardo)"),
   },
 ];
+
+/** Why a settings file was kept, in a fixed phrase: never the raw error text. */
+export const whyKept = (
+  e: { readonly message: string },
+  access: "read" | "write",
+) =>
+  /leads outside/.test(e.message)
+    ? "it links outside the campaign folder"
+    : /is larger than/.test(e.message)
+      ? "it is too large"
+      : /not a regular file/.test(e.message)
+        ? "it is not a regular file"
+        : `it could not be ${access === "read" ? "read" : "written"}`;
+
+export const NOT_PLAIN_JSON =
+  "it is not plain JSON that Bardo can add a rule to";
