@@ -186,3 +186,77 @@ describe("vetNarration", () => {
     );
   });
 });
+
+describe("vetNarration agrees with the party view (#168 review)", () => {
+  const kept = (kind: string, id: string, name: string, shownAs: string) =>
+    `---\nbardo: ${kind}\nid: ${id}\nname: "${name}"\nshown_as: "${shownAs}"\n---\n`;
+  const lensOf = (texts: readonly string[]) => {
+    const entities = new Map(
+      [ODA, INN, ...texts].map((t) => {
+        const e = entity(t);
+        return [e.header.id, e] as const;
+      }),
+    );
+    const lens = makeLens(
+      { kind: "party" },
+      {
+        config: { ...defaultConfig("T"), party: ["oda"] },
+        entities,
+        claims: [],
+      },
+    );
+    return { entities, lens };
+  };
+  /** vet flags the draft exactly when the party view would change it. */
+  const agrees = (texts: readonly string[], draft: string) => {
+    const { entities, lens } = lensOf(texts);
+    const flagged = vetNarration(draft, lens, entities);
+    expect(flagged.length > 0, draft).toBe(lens.redact(draft) !== draft);
+    return flagged.map((f) => f.found);
+  };
+  const pilgrim = (shownAs: string) =>
+    kept("npc", "hooded-pilgrim", "Sister Ide", shownAs);
+
+  it("keeps a word of the name that the shown-as holds", () => {
+    const t = [pilgrim("a sister of the grey order")];
+    expect(agrees(t, "A sister of the grey order nods.")).toEqual([]);
+    expect(agrees(t, "Sister Ide nods.")).toEqual(["Sister Ide"]);
+    expect(agrees(t, "Ide, a sister of the grey order, nods.")).toEqual([
+      "Ide",
+    ]);
+  });
+  it("keeps the word of a hidden place and a hidden faction its shown-as holds", () => {
+    const place = [
+      kept("place", "ruin", "Saint Orrin's Chapel", "a ruined chapel"),
+    ];
+    expect(agrees(place, "The ruined chapel lies north.")).toEqual([]);
+    expect(agrees(place, "Saint Orrin's Chapel lies north.")).toEqual([
+      "Saint Orrin's Chapel",
+    ]);
+    const faction = [
+      kept(
+        "faction",
+        "ash-hand",
+        "Order of the Ash Hand",
+        "a grey brotherhood",
+      ),
+    ];
+    expect(agrees(faction, "A grey brotherhood watches.")).toEqual([]);
+    expect(agrees(faction, "The Ash Hand watches.")).toEqual(["Ash", "Hand"]);
+    expect(agrees(faction, "The Order of the Ash Hand watches.")).toEqual([
+      "Order of the Ash Hand",
+    ]);
+  });
+  it("reads a possessive and a plural as the view does", () => {
+    const t = [pilgrim("a hooded pilgrim")];
+    for (const draft of [
+      "Ide's staff leans there.",
+      "Ide’s staff leans there.",
+      "Sister Ide’s staff leans there.",
+      "The Ides gather.",
+      "Two Sisters wait.",
+      "A hooded pilgrim's staff leans there.",
+    ])
+      agrees(t, draft);
+  });
+});

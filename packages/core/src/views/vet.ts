@@ -60,7 +60,13 @@ export function vetNarration(
 ): VetFinding[] {
   const out: VetFinding[] = [];
   const hidden = (term: string) => lens.redact(term) !== term;
-  const said = (term: string) => hasWord(draft, term) && hidden(term);
+  // a word of a name the shown-as holds ("sister" of "a sister of the grey order") is kept by the
+  // views, so a term counts only in a clause of the draft that the lens itself changes
+  const clauses = draft.split(/[.,;:!?\n]+/u);
+  const said = (term: string) =>
+    hasWord(draft, term) &&
+    hidden(term) &&
+    clauses.some((c) => hasWord(c, term) && lens.redact(c) !== c);
   const drafted = wordsOf(draft);
   for (const [id, e] of entities) {
     const h = e.header;
