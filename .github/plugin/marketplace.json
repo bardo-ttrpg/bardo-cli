@@ -4,12 +4,12 @@
     "name": "Bardo",
     "email": "hello@bardo.gg"
   },
-  "description": "Bardo, a free CLI that turns your coding agent into a tabletop RPG Game Master.",
+  "description": "Bardo, a free tool that turns your AI coding agent into a tabletop RPG Game Master.",
   "plugins": [
     {
       "name": "bardo",
       "source": "./plugins/bardo",
-      "description": "Be a tabletop RPG Game Master with the Bardo CLI.",
+      "description": "Run a tabletop RPG as Game Master with Bardo: fair dice, your rules, kept secrets and a world that can move on its own.",
       "category": "games"
     }
   ]
