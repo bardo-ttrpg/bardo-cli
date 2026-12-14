@@ -69,12 +69,12 @@ Open your agent in the campaign folder and ask it to run the game. Bardo writes 
 
 Install Bardo first. The `bardo` command runs the campaign, and the `bardo-gm` skill teaches your agent how to use it. The skill is in [`skills/bardo-gm`](https://github.com/bardo-ttrpg/bardo-cli/tree/main/skills/bardo-gm).
 
-| Agent | Add the `bardo-gm` skill |
-| --- | --- |
-| **Claude Code** | `/plugin install bardo --marketplace bardo-ttrpg/bardo-cli` (Claude Code 2.1.275 or later). On earlier versions: `/plugin marketplace add bardo-ttrpg/bardo-cli`, then `/plugin install bardo@bardo-ttrpg`. |
-| **Codex** | `codex plugin marketplace add bardo-ttrpg/bardo-cli`, then install Bardo from the plugin list. |
-| **GitHub Copilot CLI** | `copilot plugin marketplace add bardo-ttrpg/bardo-cli`, then `copilot plugin install bardo@bardo-ttrpg`. |
-| **Other agents that read skills** (Cursor, OpenCode, Gemini CLI, Antigravity CLI, Amp, Goose, Cline, Windsurf, Kiro, Warp and more) | `npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm` |
+| Agent                                                                                                                               | Add the `bardo-gm` skill                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Claude Code**                                                                                                                     | `/plugin install bardo --marketplace bardo-ttrpg/bardo-cli` (Claude Code 2.1.275 or later). On earlier versions: `/plugin marketplace add bardo-ttrpg/bardo-cli`, then `/plugin install bardo@bardo-ttrpg`. |
+| **Codex**                                                                                                                           | `codex plugin marketplace add bardo-ttrpg/bardo-cli`, then install Bardo from the plugin list.                                                                                                              |
+| **GitHub Copilot CLI**                                                                                                              | `copilot plugin marketplace add bardo-ttrpg/bardo-cli`, then `copilot plugin install bardo@bardo-ttrpg`.                                                                                                    |
+| **Other agents that read skills** (Cursor, OpenCode, Gemini CLI, Antigravity CLI, Amp, Goose, Cline, Windsurf, Kiro, Warp and more) | `npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm`                                                                                                                                                     |
 
 More ways to add the skill, and how to use Bardo in a chat app, are in [Bardo and your agent](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/agents.md). Only open a campaign someone else made if you trust them: see [Only open campaigns you trust](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/agents.md#only-open-campaigns-you-trust).
 

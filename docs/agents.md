@@ -32,10 +32,10 @@ npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm
 
 Gemini CLI and Antigravity CLI can also install the skill straight from the repository:
 
-| Agent | Add the `bardo-gm` skill |
-| --- | --- |
-| **Gemini CLI** | `gemini extensions install https://github.com/bardo-ttrpg/bardo-cli` |
-| **Antigravity CLI** | `agy plugin install https://github.com/bardo-ttrpg/bardo-cli` |
+| Agent               | Add the `bardo-gm` skill                                             |
+| ------------------- | -------------------------------------------------------------------- |
+| **Gemini CLI**      | `gemini extensions install https://github.com/bardo-ttrpg/bardo-cli` |
+| **Antigravity CLI** | `agy plugin install https://github.com/bardo-ttrpg/bardo-cli`        |
 
 You can also copy the `skills/bardo-gm` folder into your agent's skills folder. For Claude Code, that's `~/.claude/skills/`. The skill can then offer to run `bardo init` when you start in a folder with no campaign yet.
 
