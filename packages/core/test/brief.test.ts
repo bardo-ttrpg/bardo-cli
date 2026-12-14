@@ -170,3 +170,73 @@ describe("composeBrief (property)", () => {
     );
   });
 });
+
+describe("search ignores the hash tail of a made id, unless it is looked for", () => {
+  const h = "e1b2c3d4e5f6";
+  const doc = (text: string, title = "event"): SearchDoc => ({
+    kind: "history",
+    id: "ev-3",
+    title,
+    text,
+  });
+  const read = (docs: SearchDoc[], q: string) =>
+    search(docs, q).map((x) => [x.id, x.hitMatched]);
+
+  // the same event in two campaigns: the made ids differ, one hash beginning like the word `the`
+  const docs = (hash: string): SearchDoc[] => [
+    doc(
+      `New thread th${hash}: Mira owes the miller a favour. See torch-e${hash}.`,
+    ),
+    { ...doc("The the weather."), id: "ev-4" },
+  ];
+  it("ranks and counts alike, whatever the hash is", () => {
+    for (const word of ["the", "e", "ee", "torch"])
+      expect(read(docs(h), word), word).toEqual(
+        read(docs("0a1b2c3d4e5f"), word),
+      );
+  });
+  it("counts the words around an id, never the id", () => {
+    expect(read(docs(h), "the")).toEqual([
+      ["ev-4", "text ×2"],
+      ["ev-3", "text ×1"],
+    ]);
+  });
+  it.each(["q", "th", "cl"])("leaves out a %s id's hash", (kind) => {
+    expect(read([doc(`Seen ${kind}${h}.`)], kind)).toEqual([]);
+  });
+  it("leaves out the hash of an id in a title too", () => {
+    expect(read([doc("Seen.", `Thread th${h}`)], "the")).toEqual([]);
+    expect(read([doc("Seen.", `Thread th${h}`)], "thread")).toEqual([
+      ["ev-3", "name ×1"],
+    ]);
+  });
+  it("leaves a word that only ends or begins like an id alone", () => {
+    // not an id: a letter before it, or a thirteenth hex digit after it
+    expect(read([doc(`booq${h}`)], "booq")).toEqual([["ev-3", "text ×1"]]);
+    expect(read([doc(`th${h}a`)], `th${h}a`)).toEqual([["ev-3", "text ×1"]]);
+    expect(read([doc(`torch-e${h}a`)], `e${h}a`)).toEqual([
+      ["ev-3", "text ×1"],
+    ]);
+  });
+  it.each([
+    ["a thread", "th"],
+    ["a quest", "q"],
+    ["a clue", "cl"],
+  ])("finds %s by its id and by the start of it, as it did before", (_, p) => {
+    const id = `${p}${h}`;
+    const docs = [
+      doc(`New ${p} ${id}: Side errand`),
+      { ...doc("No."), id: "ev-4" },
+    ];
+    for (const q of [id, id.slice(0, 7), id.toUpperCase(), `${id} errand`])
+      expect(read(docs, q), q).toEqual([
+        ["ev-3", `text ×${q.includes("errand") ? "2" : "1"}`],
+      ]);
+  });
+  it("finds a stem's made id by its tail", () => {
+    const docs = [doc(`See torch-e${h}.`)];
+    expect(read(docs, `torch-e${h}`)).toEqual([["ev-3", "text ×2"]]);
+    expect(read(docs, `e${h.slice(1, 6)}`)).toEqual([]);
+    expect(read(docs, `e${h.slice(0, 5)}`)).toEqual([["ev-3", "text ×1"]]);
+  });
+});
