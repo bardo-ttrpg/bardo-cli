@@ -1,9 +1,31 @@
-import { utf8Length } from "../text.ts";
+import { headerText, utf8Length } from "../text.ts";
 import { normalProtected, type Protected } from "./lens.ts";
 
 const MAX_SCAN = 64 * 1024;
 const MAX_LINES = 400;
 const BARE_ID = /^[a-z][a-z0-9_.-]{0,79}$/;
+
+const KEYS: ReadonlySet<string> = new Set([
+  "bardo",
+  "id",
+  "name",
+  "shown_as",
+  "aliases",
+  "at",
+  "exits",
+  "routine",
+  "profile",
+  "quantity",
+  "capacity",
+  "equipped",
+  "pinned",
+  "hidden",
+  "conditions",
+  "facts",
+  "counters",
+  "managed",
+  "secret",
+]);
 
 const isBlank = (c: string) => c === " " || c === "\t";
 const isKeyChar = (c: string) =>
@@ -77,6 +99,7 @@ export function recoverProtected(text: string): Protected | null {
   let shownAs: string | undefined;
   let id = "unreadable";
   let inSecret = false;
+  let bareSecret = false;
   let base = -1;
   for (const line of lines.slice(first + 1)) {
     const rest = line.trimStart();
@@ -85,16 +108,27 @@ export function recoverProtected(text: string): Protected | null {
     const indent = line.length - rest.length;
     if (base < 0) base = indent;
     if (indent > base) {
+      bareSecret = false;
       const colon = rest.indexOf(":");
-      if (inSecret && colon > 0) secrets.push(looseText(rest.slice(colon + 1)));
+      if (inSecret && rest.startsWith("- "))
+        secrets.push(looseText(rest.slice(2)));
+      else if (inSecret && colon > 0)
+        secrets.push(looseText(rest.slice(colon + 1)));
       continue;
     }
     inSecret = false;
     const field = keyed(rest);
+    const afterSecret = bareSecret;
+    bareSecret = false;
     if (field === null) continue;
+    if (afterSecret && !KEYS.has(field.key)) {
+      secrets.push(looseText(field.value));
+      inSecret = field.value.trim() === "";
+    }
     switch (field.key) {
       case "secret":
         inSecret = field.value.trim() === "";
+        bareSecret = inSecret;
         break;
       case "name":
         names.push(looseText(field.value));
@@ -146,7 +180,7 @@ export function skippedProtection(
   text: string,
 ): { readonly protection: Protected | null } | null {
   if (utf8Length(text) > MAX_FILE_BYTES) return null;
-  const normalized = text.replace(/\r\n/g, "\n");
+  const normalized = headerText(text);
   if (!normalized.startsWith("---\n")) return null;
   const end = normalized.indexOf("\n---\n", 3);
   const closed =
@@ -160,11 +194,13 @@ export function skippedProtection(
   let namesBroken = false;
   let id = "unreadable";
   let inSecret = false;
+  let bareSecret = false;
   for (const raw of headLines) {
     if (raw.trim() === "" || raw.trimStart().startsWith("#")) continue;
     const top = /^([A-Za-z_][A-Za-z0-9_-]*):(?: (.*))?$/.exec(raw);
     if (top === null) {
       if (/^\s/.test(raw)) {
+        bareSecret = false;
         if (!inSecret) continue;
         const m = /^ {2}([^:\s][^:]*): ?(.*)$/.exec(raw);
         const value = m === null ? null : exactScalar(m[2] ?? "");
@@ -177,10 +213,13 @@ export function skippedProtection(
     inSecret = false;
     const key = top[1] ?? "";
     const value = (top[2] ?? "").trim();
+    if (bareSecret && !KEYS.has(key)) return null;
+    bareSecret = false;
     switch (key) {
       case "secret":
         if (value !== "") return null;
         inSecret = true;
+        bareSecret = true;
         break;
       case "name": {
         const v = exactScalar(value);
@@ -229,7 +268,7 @@ export function skippedProtection(
  * opens the file, holding a bare id or one in plain quotes. Null for any other file.
  */
 export function strictHeaderId(text: string): string | null {
-  const normalized = text.replace(/\r\n/g, "\n");
+  const normalized = headerText(text);
   if (!normalized.startsWith("---\n")) return null;
   const lines: string[] = [];
   for (const raw of normalized.slice(4).split("\n")) {
