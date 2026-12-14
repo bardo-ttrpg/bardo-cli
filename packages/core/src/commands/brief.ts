@@ -139,12 +139,16 @@ export const searchTerms = (text: string): string[] => [
 ];
 
 /**
- * What a search reads of a text: the hash tails of the ids Bardo makes (`th` and twelve hex digits,
- * `torch-e` and twelve) are left out. They hold no words, and their letters vary with the event
- * that made them, so a tail that began with `the` would count for that word in one campaign only.
+ * What a search reads of a text as words: the hash tails of the ids Bardo makes (`th` and twelve
+ * hex digits, `torch-e` and twelve) are left out. They hold no words, and their letters vary with
+ * the event that made them, so a tail that began with `the` would count for that word in one
+ * campaign only.
  */
 const readable = (s: string) =>
-  fold(s).replace(/\b(?:q|th|cl)[0-9a-f]{12}\b|-e[0-9a-f]{12}\b/g, "");
+  s.replace(/\b(?:q|th|cl)[0-9a-f]{12}\b|-e[0-9a-f]{12}\b/g, "");
+
+/** A term that is an id, or the start of one (`qc4fdb6`, `e3fa9c1`): it looks for the id itself. */
+const IDLIKE = /^(?:(?:q|th|cl)[0-9a-f]{4,12}|e[0-9a-f]{4,12})$/;
 
 const occurrences = (hay: string, term: string) => {
   let n = 0;
@@ -180,14 +184,16 @@ export function search(
   }[] = [];
   for (const [at, doc] of docs.entries()) {
     if (opts.kind && doc.kind !== opts.kind) continue;
-    const title = readable(doc.title);
-    const body = readable(doc.text);
+    const title = fold(doc.title);
+    const body = fold(doc.text);
+    const words = [readable(title), readable(body)] as const;
     let inTitle = 0;
     let inText = 0;
     let all = true;
     for (const t of terms) {
-      const a = occurrences(title, t);
-      const b = occurrences(body, t);
+      const [wt, wb] = IDLIKE.test(t) ? [title, body] : words;
+      const a = occurrences(wt, t);
+      const b = occurrences(wb, t);
       if (a + b === 0) {
         all = false;
         break;
