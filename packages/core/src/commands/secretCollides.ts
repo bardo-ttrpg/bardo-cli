@@ -37,7 +37,7 @@ interface Shown {
 /**
  * Every string a party view shows today (the lens's own reading of it, before any secret hides
  * a word of it): the names the party knows an entity by (a learned name once learned, else its
- * shown-as), the prose, facts, counters and conditions of the entities it has met (not a
+ * shown-as; no view prints an alias), the claims it holds, the prose, facts, counters and conditions of the entities it has met (not a
  * faction's, not a name it only knows of), the quests it sees, the threads and clocks that are
  * not the GM's, and each line of the history it saw. What the party has not met is left out:
  * a secret that would hide its name once it does is not reported until then.
@@ -91,8 +91,6 @@ function shownToParty(w: PartyWorld) {
     if (!e) continue;
     const h = e.header;
     add(`the name of ${e.path}`, nameOf(id));
-    if (lens.knows(id))
-      for (const a of h.aliases ?? []) add(`the name of ${e.path}`, a);
     if (nameOnly.has(id) || h.kind === "faction") continue;
     const lines = e.body.replace(/\r\n/g, "\n").split("\n");
     const gm = gmOnlyLines(lines.join("\n"));
@@ -102,6 +100,10 @@ function shownToParty(w: PartyWorld) {
     for (const k of [...Object.keys(h.counters), ...h.conditions])
       add(`a counter or condition of ${e.path}`, k);
   }
+  // what the party knows (its "Knows" lines): the claims it holds and has not forgotten
+  for (const c of claims)
+    if (c.aware && c.state !== "forgotten" && !c.gmOnly)
+      add("a claim the party holds", c.asserts);
   for (const q of w.quests)
     if (questVisible(q, lens, claims))
       for (const t of [

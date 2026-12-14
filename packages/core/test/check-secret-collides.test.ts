@@ -84,11 +84,22 @@ describe("SECRET_COLLIDES", () => {
     expect(run([veiled, npc("a", secret("Bob"))])).toEqual([]);
   });
 
-  it("matches an alias of a name the party knows, and an NPC flagged hidden", () => {
+  it("matches an NPC flagged hidden, never an alias (no view prints one)", () => {
     const plain = npc("c", 'aliases: ["Veiled Crow"]\n');
-    expect(run([plain, npc("a", secret("véiled crow"))])).toHaveLength(1);
+    expect(run([plain, npc("a", secret("véiled crow"))])).toEqual([]);
     const ghost = npc("ghost", "hidden: true\n");
     expect(run([ghost, npc("a", secret("Ghost"))])).toHaveLength(1);
+  });
+
+  it("matches the text of a claim the party holds, until it is forgotten", () => {
+    const knows = (state: string) =>
+      file(
+        "knowledge/wren.md",
+        `# What wren knows\n<!-- bardo:knowledge v1 holder:wren -->\n\n- The cellar door is barred from the inside. <!-- k:k_e792365a01485f176a49f0df observed ev:2 t:0${state} -->\n`,
+      );
+    const [w] = run([knows(""), npc("a", secret("barred"))]);
+    expect(w?.message).toContain("a claim the party holds");
+    expect(run([knows(" forgotten"), npc("a", secret("barred"))])).toEqual([]);
   });
 
   it("matches the name of a clock that is not the GM's, and a clock's own flag", () => {

@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -65,10 +65,36 @@ describe("check --gm: a secret value that blanks what the party sees today", () 
       campaign("a hooded pilgrim"),
       "the name of npcs/hooded-pilgrim.md",
     );
+    // no party view prints an alias, so one a secret matches blanks nothing
     const dir = campaign("Veiled Crow", {
       "npcs/crow.md": `---\nbardo: npc\nid: crow\nname: "Corvin"\naliases: ["Veiled Crow"]\nat: lantern-inn\n---\nA man.\n`,
     });
-    await hits(dir, "the name of npcs/crow.md");
+    expect(await collides(dir)).toEqual([]);
+  });
+
+  it("warns of the text of a claim the party learned, as the Knows lines show it", async () => {
+    const dir = campaign("barred");
+    expect(await collides(dir)).toEqual([]);
+    await run(
+      dir,
+      "learn",
+      "wren",
+      "The cellar door is barred from the inside.",
+    );
+    await hits(dir, "a claim the party holds");
+    expect((await bardoIn(dir, "scene", "--as", "wren")).stdout).toContain(
+      "is [hidden] from",
+    );
+  });
+
+  it("does not hide a failed state.json read: check --gm reports it", async () => {
+    const dir = campaign("the cellar key under the third stair");
+    const outside = join(dirname(dir), "outside.json");
+    writeFileSync(outside, "{}");
+    rmSync(join(dir, ".bardo/state.json"));
+    symlinkSync(outside, join(dir, ".bardo/state.json"));
+    const r = await bardoIn(dir, "check", "--gm", "--json");
+    expect(JSON.stringify(r.json)).toContain("BAD_FILE");
   });
 
   it("stays silent for a specific multi-word secret that appears nowhere", async () => {
