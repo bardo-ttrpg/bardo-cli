@@ -113,7 +113,11 @@ export const init = Command.make(
             .pipe(Effect.orElseSucceed(() => false));
         if (
           asked !== null &&
-          (yield* fs.exists(dir).pipe(Effect.orElseSucceed(() => false)))
+          (yield* fs.exists(dir).pipe(Effect.orElseSucceed(() => false))) &&
+          !(yield* fs.readDirectory(dir).pipe(
+            Effect.map((names) => names.includes(".bardo")),
+            Effect.orElseSucceed(() => false),
+          ))
         )
           return yield* bardoError(
             "CAMPAIGN_EXISTS",
@@ -272,17 +276,27 @@ export const init = Command.make(
                 else yield* store.writeAtomic(file, text);
               }
               for (const f of SETTINGS_FILES) {
-                const change = f.make(yield* store.readRaw(f.path));
-                if (change === "has") allowed.push(f.path);
-                else if (change === "left")
+                const kept = (why: string) =>
                   warnings.push({
                     code: "KEPT_EXISTING",
-                    message: `${f.path} already exists and was kept: bardo commands are not pre-approved there.`,
+                    message: `${f.path} ${why}: bardo commands are not pre-approved there.`,
                     path: f.path,
                   });
+                const read = yield* Effect.result(store.readRaw(f.path));
+                if (read._tag === "Failure") {
+                  kept("could not be read and was kept");
+                  continue;
+                }
+                const change = f.make(read.success);
+                if (change === "has") allowed.push(f.path);
+                else if (change === "left") kept("already exists and was kept");
                 else {
-                  yield* store.writeAtomic(f.path, change);
-                  allowed.push(f.path);
+                  const wrote = yield* Effect.result(
+                    store.writeAtomic(f.path, change),
+                  );
+                  if (wrote._tag === "Failure")
+                    kept("could not be written and was kept");
+                  else allowed.push(f.path);
                 }
               }
               return {

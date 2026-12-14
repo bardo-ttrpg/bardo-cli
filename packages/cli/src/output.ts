@@ -103,7 +103,7 @@ export const atTerminal = () =>
 
 /**
  * Asks one question at the terminal and gives the typed line, or null when the person ends the
- * input (Ctrl-C, Ctrl-D). The question holds no campaign text.
+ * input (Ctrl-D). Ctrl-C ends the process as an interrupt, as it does in every other command. The question holds no campaign text.
  */
 export const askLine = (question: string): Promise<string | null> =>
   new Promise((resolve) => {
@@ -118,7 +118,10 @@ export const askLine = (question: string): Promise<string | null> =>
         resolve(null);
       }
     });
-    rl.on("SIGINT", () => rl.close());
+    rl.on("SIGINT", () => {
+      rl.close();
+      process.kill(process.pid, "SIGINT");
+    });
     rl.question(question, (line) => {
       answered = true;
       rl.close();

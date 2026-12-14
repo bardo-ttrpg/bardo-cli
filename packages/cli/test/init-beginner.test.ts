@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { SETTINGS_FILES } from "../src/agentSettings.ts";
@@ -72,6 +79,8 @@ describe("the agent settings bardo init writes", () => {
         deny: ["Bash(rm *)"],
       },
     });
+    expect(String(CLAUDE.make(before))).toMatch(/^\{\n {2}"model"/);
+    expect(String(CLAUDE.make(before)).endsWith("}\n")).toBe(true);
     const gem = JSON.parse(String(GEMINI.make('{"theme":"dark"}')));
     expect(gem).toEqual({
       theme: "dark",
@@ -106,6 +115,27 @@ describe("bardo init writes them", () => {
         .split("\n")
         .filter((l) => l.startsWith("Bardo commands (and nothing else)")),
     ).toHaveLength(1);
+  });
+
+  it("keeps a settings file it cannot read and still makes the campaign", () => {
+    const dir = fresh();
+    const outside = fresh();
+    writeFileSync(join(outside, "elsewhere.json"), "{}");
+    mkdirSync(join(dir, ".claude"));
+    symlinkSync(
+      join(outside, "elsewhere.json"),
+      join(dir, ".claude", "settings.json"),
+    );
+    const r = bardoBin(dir, ["init", "--here", "--json"]);
+    expect(r.code).toBe(0);
+    expect(existsSync(join(dir, "bardo.json"))).toBe(true);
+    expect(readFileSync(join(outside, "elsewhere.json"), "utf8")).toBe("{}");
+    expect(JSON.stringify(r.json)).toContain(
+      ".claude/settings.json could not be",
+    );
+    expect(readFileSync(join(dir, ".gemini", "settings.json"), "utf8")).toBe(
+      GEMINI.make(null),
+    );
   });
 
   it("merges into a settings file already in the folder (--here)", async () => {
@@ -206,11 +236,58 @@ describe("bardo init with no arguments", () => {
         ["-qec", `${process.execPath} ${ENTRY} init`, "/dev/null"],
         { cwd, input: "The Lost Bell\n" },
       );
-      expect(again.stdout).toContain(
-        "A folder called the-lost-bell already exists here",
-      );
+      expect(again.stdout).toContain("already holds bardo.json");
     },
   );
+
+  const ask = (cwd: string, input: string) =>
+    spawnBounded(
+      "script",
+      ["-qec", `${process.execPath} ${ENTRY} init`, "/dev/null"],
+      { cwd, input },
+    );
+
+  it.skipIf(!hasScript)(
+    "finishes an init that stopped before any file, as a named init does",
+    () => {
+      const cwd = fresh();
+      mkdirSync(join(cwd, "the-lost-bell", ".bardo"), { recursive: true });
+      const r = ask(cwd, "The Lost Bell\n");
+      expect(r.stdout).toContain("Created campaign");
+      expect(existsSync(join(cwd, "the-lost-bell", "bardo.json"))).toBe(true);
+    },
+  );
+
+  it.skipIf(!hasScript)(
+    "answers a part-way init as a named init does, and refuses a finished one",
+    () => {
+      const cwd = fresh();
+      mkdirSync(join(cwd, "the-lost-bell", ".bardo"), { recursive: true });
+      mkdirSync(join(cwd, "the-lost-bell", "npcs"));
+      const named = bardoBin(join(cwd, "the-lost-bell"), ["init"]);
+      const r = ask(cwd, "The Lost Bell\n");
+      expect(named.stderr).toContain("INIT_STOPPED");
+      expect(r.stdout).toContain("INIT_STOPPED");
+      const done = fresh();
+      expect(bardoBin(join(done, "the-lost-bell"), ["init"]).code).toBe(0);
+      expect(ask(done, "The Lost Bell\n").stdout).toContain("already");
+    },
+  );
+
+  it.skipIf(!hasScript)("ends as an interrupt at Ctrl-C", () => {
+    const cwd = fresh();
+    const c = spawnBounded(
+      "sh",
+      [
+        "-c",
+        `(sleep 1; printf '\\003') | script -eqc "${process.execPath} ${ENTRY} init" /dev/null`,
+      ],
+      { cwd },
+    );
+    expect(c.status).toBe(130);
+    expect(c.stdout).not.toContain("No campaign name was given");
+    expect(readdirSync(cwd)).toEqual([]);
+  });
 
   it("keeps a given folder name and --name unchanged", () => {
     const cwd = fresh();
