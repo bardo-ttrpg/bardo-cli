@@ -1,6 +1,6 @@
 # Bardo MCP server
 
-Play a tabletop RPG in a chat app, with the AI as your Game Master and no terminal needed. [Bardo](https://bardo.gg) keeps the game fair and remembers everything: it keeps the rules you choose, rolls fair dice, keeps each character's secrets until they learn them and remembers the world, in plain files in a folder of your own. It works with any rulebook. Free and open source (MIT).
+Play a tabletop RPG in a chat app, with the AI as your Game Master and no terminal needed. [Bardo](https://bardo.gg) keeps the game fair and keeps a record of every roll and event: it keeps the rules you choose, rolls fair dice, keeps each character's secrets until they learn them and remembers the world, in plain files in a folder of your own. It works with any rulebook. Free and open source (MIT).
 
 An MCP server is a small add-on that lets a chat app use a tool on your computer. This one is the same Bardo as the [`bardo` command](https://github.com/bardo-ttrpg/bardo-cli): it runs that command for every move, so a campaign you start here plays the same in a coding agent, and the other way round.
 

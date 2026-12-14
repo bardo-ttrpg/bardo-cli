@@ -2,7 +2,7 @@
 
 Play a tabletop RPG with the AI coding agent you already use as your Game Master.
 
-A coding agent is an AI assistant that works on your computer and can run commands, such as Claude Code, Codex, OpenCode, Gemini CLI, Cursor or Copilot. Bardo gives it what a Game Master needs. Your agent tells the story. Bardo keeps the game fair and remembers everything: it rolls the dice, keeps the rules you agreed on, knows what each character has learned, hides the Game Master's secrets, keeps track of time and lets you undo.
+A coding agent is an AI assistant that works on your computer and can run commands, such as Claude Code, Codex, OpenCode, Gemini CLI, Cursor or Copilot. Bardo gives it what a Game Master needs. Your agent tells the story. Bardo keeps the game fair and keeps a record of every roll and event: it rolls the dice, keeps the rules you agreed on, knows what each character has learned, hides the Game Master's secrets, keeps track of time and lets you undo.
 
 Bardo has no AI of its own, so it needs no API key and no account. Your whole game lives in plain files in a folder on your computer.
 
@@ -17,8 +17,8 @@ AI agents are good storytellers. A long game also needs fair dice, rules that do
 
 - **Fair dice:** Bardo rolls the dice, not your agent. Every roll is written down with who rolled, why and what came up. Re-rolls are flagged, and undone rolls stay in the log marked `void`.
 - **Your rules:** Bardo uses the rules you give it. It won't roll a check until you approve the exact rule, and it applies the results itself instead of trusting your agent to remember them.
-- **Secrets stay secret:** Each character knows only what they saw or were told. What you see is what your party knows, never the Game Master's private notes.
-- **A living world:** Time passes, events happen on schedule, and factions, characters, weather and markets keep moving while your party is elsewhere.
+- **Secrets stay secret:** Each character knows only what they saw or were told. Player views show only what your party knows, never the Game Master's private notes.
+- **A living world:** Time passes and events happen on schedule. With the world modules on, factions, characters, weather and markets move on their own while your party is elsewhere.
 - **A memory that lasts:** Your campaign is a folder of text files. Read it, edit it, back it up or keep it in Git.
 - **Only what you need:** Every campaign starts small. Turn extra parts (modules) on or off as your game needs them.
 
@@ -83,7 +83,7 @@ cd the-lost-bell
 
 This makes a folder for your campaign. Inside are `bardo.json`, a short `README.md`, the Game Master guide for your agent (`AGENTS.md`, with `CLAUDE.md` and `GEMINI.md` pointing to it), `story/session-zero.md`, `story/limits.md`, and empty folders for your characters, places and rules.
 
-`bardo init` won't use a folder that already has files in it, so a campaign doesn't end up in a code project or your home folder by mistake. Add `--here` when you do want the campaign in the folder you're in. With no folder name, `bardo init` uses the folder that `BARDO_CAMPAIGN` points to, if you've set it.
+`bardo init` won't fill a folder that already has files in it, so run it outside your code project: in a code project it would make a campaign folder inside it. Add `--here` when you do want the campaign in the folder you're in. With no folder name, `bardo init` uses the folder that `BARDO_CAMPAIGN` points to, if you've set it.
 
 ### 2. Play Session Zero
 
@@ -171,7 +171,7 @@ You don't need the MCP server to use the `bardo` command.
 
 ## What Bardo does
 
-Your agent tells the story. Bardo takes care of the rules, the records and the world around it: Session Zero, safety tools, fair dice and the oracle, your own rules, secrets, a world that moves on its own, gear and markets, quests, fights and a memory of everything that happened.
+Your agent tells the story. Bardo takes care of the rules, the records and the world around it: Session Zero, safety tools, fair dice and the oracle, your own rules, secrets, a world that can move on its own, gear and markets, quests, fights and a record of what happened.
 
 [See every feature](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/features.md), one section each.
 

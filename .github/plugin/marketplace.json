@@ -9,7 +9,7 @@
     {
       "name": "bardo",
       "source": "./plugins/bardo",
-      "description": "Run a tabletop RPG as Game Master with Bardo: fair dice, your rules, kept secrets and a living world.",
+      "description": "Run a tabletop RPG as Game Master with Bardo: fair dice, your rules, kept secrets and a world that can move on its own.",
       "category": "games"
     }
   ]

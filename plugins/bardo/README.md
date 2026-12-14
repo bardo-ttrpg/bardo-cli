@@ -1,6 +1,6 @@
 # Bardo for Claude
 
-Run a tabletop RPG as Game Master with Bardo: fair dice, your rules, kept secrets, what each character knows and a living world, all in plain files in a campaign folder. This plugin adds the `bardo-gm` skill, which teaches Claude to run the game with the `bardo` command.
+Run a tabletop RPG as Game Master with Bardo: fair dice, your rules, kept secrets, what each character knows and a world that can move on its own, all in plain files in a campaign folder. This plugin adds the `bardo-gm` skill, which teaches Claude to run the game with the `bardo` command.
 
 Install the plugin in Claude Code:
 

@@ -28,7 +28,7 @@ Your agent tells the story. Bardo takes care of the rules, the records and the w
 
 ## Characters that grow
 
-- **Making characters:** Bardo follows your rulebook's character rules. It can roll in the open or check a point buy, and lets you place rolls where the rules allow.
+- **Making characters:** Bardo follows your rulebook's character rules. It can roll in the open or check a point buy (spending a fixed budget of points on stats), and lets you place rolls where the rules allow.
 - **Experience and levels:** Bardo adds experience, tells you when a character can level up and applies what the new level gives. Your agent writes the rules in its own words; Bardo doesn't store rulebook text.
 
 ## Only the parts you need
@@ -44,6 +44,7 @@ The guide for your agent stays short. It holds what's needed on every turn and a
 - Bardo works with any tabletop RPG. Give it the rules in your own words, or let your agent write them up from your rulebook.
 - Rules can set named checks, dice, outcome bands (such as `10+` success and `7–9` with a cost), ties and opposed rolls.
 - A check is rolled only after you approve the exact rule. If the rule changes, you approve it again.
+- Your agent writes a rule as a draft with `bardo rules put <kind>`, and you approve it with `bardo rules approve <id>`.
 - When your game has no rule for something, your agent asks you for one, or at least which dice to use. If nobody has decided how fights work, it asks before the first fight.
 - Rules can say what each result does: damage, a condition, ammunition used or something else. For example, a hit takes 1d8 hit points from the target, a miss leaves you off balance for a round, and each shot uses an arrow. Bardo rolls and applies those results together with the check, so they're never forgotten or softened. If a roll is repeated, a second roll is flagged, and undo takes back the whole exchange. You approve the results together with the rule.
 - Bonuses for the situation (such as +2 for high ground) apply only within the range the rule allows, and their reasons are logged. Conditions can last for a stretch of world time or a number of fight rounds, then end by themselves.
@@ -51,7 +52,7 @@ The guide for your agent stays short. It holds what's needed on every turn and a
 ## Fair dice
 
 - Bardo rolls every die, never your agent, and writes down who rolled, why and every face.
-- It handles sums, keeping the highest or lowest dice, counting successes, exploding on the highest face, Fudge dice and re-rolling low faces once.
+- It handles sums, keeping the highest or lowest dice, counting successes, exploding on the highest face (rolling again), Fudge dice (dice marked plus, minus or blank) and re-rolling low faces once.
 - It adds the roller's stats and tells you the outcome band. A rule can make a natural roll, such as a 20 on a d20, count as the best or worst band.
 - Game Master rolls can be secret and don't show in player views.
 - Re-rolls are flagged. Undone rolls stay in the log marked `void`, so undo is never a way to fish for a better result.
@@ -59,7 +60,7 @@ The guide for your agent stays short. It holds what's needed on every turn and a
 ## Tables and the oracle
 
 - Keep random tables in the campaign for encounters, rumours, loot, weather and anything else your game needs. Your agent writes them from your setting or rulebook in its own words.
-- Bardo checks that a table covers its dice, and can roll by range, by weight or on a d66. An entry can roll its own dice or call another table (`{1d4} wolves from {table:pack}`); every die is logged.
+- Bardo checks that a table covers its dice, and can roll by range, by weight or on a d66 (two dice read as tens and units, 11 to 66). An entry can roll its own dice or call another table (`{1d4} wolves from {table:pack}`); every die is logged.
 - Starter tables for inspiration words, character traits, complications and place details are included for you to copy and change.
 - Game Master tables keep their results from the party until the story reveals them.
 - **The solo oracle (module):** Ask a yes-or-no question at the odds the story suggests. The answer is yes, no or either way, sometimes with an "and" or a "but", and now and then a twist. Asking the same question again is flagged, like a re-roll.
@@ -95,16 +96,16 @@ There are limits to what can be hidden. The campaign files hold the Game Master'
 
 ## A living world
 
-- **Clock and calendar:** Track days, hours, dates and deadlines, with an optional calendar of your own months, weekdays and hours in a day.
+- **Clock and calendar:** The world clock tracks days, hours, dates and deadlines, with an optional calendar of your own months, weekdays and hours in a day.
 - **Travel and planned events:** Places have exits and travel times. Moving and taking the shortest route move the clock forward, on foot, on horseback or however your world travels. Planned events happen when their time comes, once or again and again, and whoever is there sees them.
 - **Skipping time:** Jump days or years ahead in one step with `bardo time advance 400d`, or `--until` a date. Every planned event on the way happens in order, and one undo takes back the whole jump.
 - **The world moves on its own (module):** Each day that passes, Bardo moves the world forward by its rules and dice. Factions chase their goals and set rivals back, characters follow their own goals and travel, markets change what they sell and for how much as people make, buy and trade, exchange rates drift, and rumours travel the roads one place a day.
-- **A chronicle:** Notable world events are written to `rules/world/chronicle.md`. All of it belongs to the Game Master until the party is there or hears about it. When time passes, the reply ends with a short summary. `bardo world log --gm` lists what the world did, day by day. `bardo tick --days 30 --dry-run --gm` previews the next days without changing anything. `bardo overrule <id> --reason "…"` takes one result back, and logs it. The same campaign and history always give the same world.
+- **A chronicle:** Notable world events are written to `rules/world/chronicle.md`. All of it belongs to the Game Master until the party is there or hears about it. When time passes, the reply ends with a short summary. `bardo world log --gm` lists what the world did, day by day. `bardo tick --days 30 --dry-run --gm` (a tick is one day of the world moving) previews the next days without changing anything. `bardo overrule <id> --reason "…"` takes one result back, and logs it. The same campaign and history always give the same world.
 - **Weather and routines:** With the world module, Bardo tracks weather, festivals, market prices and news in places the party has been. Characters can have daily routines and be where they should be at any hour.
 - **A world that fits your setting:** World packs set the names, terrain, goods, weather, festivals, eras and calendar words. The built-in packs give you a start for different genres: `bardo world pack use default`, `neutral` or `starfaring`. Bardo can also generate a world, with regions, towns, routes, sites and history, including continents, seas, kingdoms, borders, rulers, faiths and peoples, without replacing anything you've already written. A kingdom's ruler or a faith's priest can be made when the story needs one (`bardo world npc`), with a name from the people of their region.
 - **World reports:** The Game Master can look at regions, towns, routes, markets, history, weather forecasts and where every character is right now. The world moves along real exits, and a story jump that breaks the map needs a stated reason.
 
-A world can hold up to 10,000 characters, places and things and stay quick.
+A world can hold up to 10,000 characters, places and things.
 
 ## Gear, money and markets
 
@@ -121,7 +122,7 @@ A world can hold up to 10,000 characters, places and things and stay quick.
 - **Character profiles:** A non-player character can have a profile only the Game Master sees, with personality, motive, goal, fear and voice. A player can read their own character's profile.
 - **Bonds:** Track how one person feels about another, from hostile to devoted, with a short note. You see a bond change if you witness it; otherwise you learn about it like anything else.
 - **Factions (module):** Track guilds, cults, noble houses, who belongs, spies, what each faction thinks of the party and what it's working toward. A spy looks like anyone else until you find them out.
-- **Countdowns:** Count segments toward a goal, such as a ritual or a rival's plan. A countdown can run on world time ("the ritual completes in 6 days"), and the Game Master's countdowns stay hidden.
+- **Countdowns (`bardo clock`):** These are separate from the world clock. Count segments toward a goal, such as a ritual or a rival's plan. A countdown can run on world time ("the ritual completes in 6 days"), and the Game Master's countdowns stay hidden.
 
 ## Exploration (module)
 
