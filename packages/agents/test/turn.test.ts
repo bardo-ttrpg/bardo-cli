@@ -26,14 +26,20 @@ describe("playInvocation", () => {
       "11111111-1111-4111-8111-111111111111",
     ]);
     expect(first.args).toContain("stream-json");
+    expect(first.args.slice(first.args.indexOf("--allowedTools"))).toEqual([
+      "--allowedTools",
+      "Bash(bardo:*)",
+      "Read",
+      "Edit(./**)",
+      "Glob",
+      "Grep",
+    ]);
     expect(first.args).not.toContain("--model");
     expect(first.cwd).toBe("/camp");
     expect(first.env).toEqual({ PATH: "/bin" });
     const next = playInvocation(turn({ sessionId: "abc", model: "sonnet" }));
     expect(next.args.slice(2, 4)).toEqual(["--resume", "abc"]);
-    expect(next.args.slice(next.args.indexOf("--model"), -7)).toContain(
-      "sonnet",
-    );
+    expect(next.args[next.args.indexOf("--model") + 1]).toBe("sonnet");
   });
 
   it("runs OpenCode with its json format and -s on later turns", () => {

@@ -69,8 +69,9 @@ export function playInvocation(
           "--allowedTools",
           "Bash(bardo:*)",
           "Read",
-          "Edit",
-          "Write",
+          // An Edit rule also governs Write; a Write(path) rule would match nothing. The path
+          // is relative to the working directory, which is the campaign folder.
+          "Edit(./**)",
           "Glob",
           "Grep",
         ],

@@ -54,7 +54,7 @@ bardo play --agent claude
 - **A flagged reply never reaches you.** Bardo reads the agent's whole reply first, then checks it. If it names a hidden NPC, states a secret you have not learned or repeats GM-only text, Bardo sends it back with a fixed request to rewrite it. The request names the kind of problem and never the hidden words. The rewrite is checked again.
 - **A limit.** After 3 rewrites that are still flagged, Bardo prints a short notice instead of the reply, and the game goes on with your next line. `--max-rewrites <n>` changes the number.
 - **When the agent fails.** If the agent is missing, stops with an error, or takes longer than `--timeout` seconds (600 by default), Bardo says so on stderr and waits for your next line. It never prints what the agent wrote in that case. Press Ctrl-C or end the input (Ctrl-D) to stop; Ctrl-C also stops the agent.
-- **What it needs.** The agent runs in the campaign folder with your own login and settings. Claude Code is allowed `bardo`, file reads and file edits in it, because it cannot ask you in this mode. Codex runs with its workspace-write sandbox.
+- **What it needs.** The agent runs in the campaign folder with your own login and settings. Claude Code is allowed `bardo`, file reads and file edits inside the campaign folder, because it cannot ask you in this mode. Codex runs with its workspace-write sandbox.
 - **What it does not do.** It checks the reply's text for the names, secrets and GM-only sentences Bardo knows about, as `bardo vet` does; a hidden thing described in other words passes. It shows the agent's final message of each turn, not its tool output.
 
 ## Play in a chat app (MCP)
