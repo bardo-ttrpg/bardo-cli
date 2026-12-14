@@ -48,6 +48,9 @@ const NOT_TRACKED = [
   /^private\//,
   /^coverage\//,
   /^\.bardo\//,
+  // empty between releases: `pnpm release` folds every note in and removes it, and git keeps no
+  // empty folder (release.ts refuses any file there that is not a note, so it cannot hold one)
+  /^changes\/$/,
 ];
 
 describe("the instruction files", () => {

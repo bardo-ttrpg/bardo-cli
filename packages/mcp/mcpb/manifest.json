@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "bardo",
   "display_name": "Bardo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Play a tabletop RPG with Claude as your Game Master. Bardo keeps the rules, fair dice, secrets and the world.",
   "long_description": "Play a tabletop RPG with Claude as your Game Master, and keep it fair. Bardo keeps the rules you choose, rolls the dice, keeps each character's secrets until they learn them, and remembers the world, in plain files in a folder of your own. It works with any rulebook. Free and open source (MIT).",
   "author": {

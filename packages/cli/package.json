@@ -1,6 +1,6 @@
 {
   "name": "@bardo-ttrpg/cli",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Free and Open Source (MIT) local tool that turns your AI coding agent into a fair tabletop RPG Game Master.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@bardo-ttrpg/mcp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Free and Open Source (MIT) local MCP server that lets your AI chat app run a fair tabletop RPG.",
   "type": "module",
   "license": "MIT",
