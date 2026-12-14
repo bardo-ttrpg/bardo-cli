@@ -36,9 +36,9 @@ it("every path loads the hard rules once", () => {
 });
 
 const LOADED: Record<keyof typeof paths, number> = {
-  "AGENTS.md alone": 14431,
-  "skill, then bardo guide --without-hard-rules": 16614,
-  "MCP instructions, then the guide without the hard rules": 15526,
+  "AGENTS.md alone": 14595,
+  "skill, then bardo guide --without-hard-rules": 16778,
+  "MCP instructions, then the guide without the hard rules": 15690,
 };
 
 it("loads no more bytes than recorded: growth is a decision, so raise a number only on purpose", () => {

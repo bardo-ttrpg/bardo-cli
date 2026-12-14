@@ -38,14 +38,15 @@ interface Node {
 
 /**
  * The command paths that take a --gm flag, from the registry itself. `undo` is left out: it is a
- * GM command that refuses without --gm, with no party reply to compare (undo-gm-only.test.ts).
+ * GM command that refuses without --gm, with no party reply to compare (undo-gm-only.test.ts);
+ * so is `vet` (vet.test.ts compares its refusals).
  */
 const gmCommands = (): string[] => {
   const out: string[] = [];
   const walk = (c: Node, path: string[]) => {
     const flags = c.buildHelpDoc(path).flags.map((f) => f.name);
     for (const flag of ["gm", "gm-reply"])
-      if (path.join(" ") !== "undo" && flags.includes(flag))
+      if (!["undo", "vet"].includes(path.join(" ")) && flags.includes(flag))
         out.push(`${path.join(" ")} --${flag}`);
     for (const g of c.subcommands)
       for (const s of g.commands) walk(s, [...path, s.name]);

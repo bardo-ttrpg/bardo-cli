@@ -550,6 +550,10 @@ export const ERROR_CODES = {
     "refusal",
     "The recap (or a session's title) is player-facing, and it gives away what only the GM knows: a secret, a name the party has not learned or of someone or somewhere it has not met, a GM fact value, or a run of words copied from the GM's prose. The refusal names them and is for the GM alone, never the player: rewrite them, or keep them in --gm-recap.",
   ],
+  NARRATION_LEAK: [
+    "refusal",
+    "The draft narration says what the party may not hear: a hidden name or alias, a secret value, or a sentence of GM-only text. The refusal names each one and what to say instead, and is for the GM alone, never the player: rewrite the draft and run bardo vet again.",
+  ],
   INTERNAL: ["internal", "Bardo hit an unexpected error. Please report it."],
   INTERNAL_STATE: [
     "internal",
