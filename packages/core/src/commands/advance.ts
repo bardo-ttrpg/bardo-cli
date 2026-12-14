@@ -38,7 +38,7 @@ const noRule = () =>
   refuse(
     "NO_ADVANCEMENT_RULE",
     "This campaign has no advancement rule, so Bardo cannot tell experience or levels.",
-    "Write one from the player's rulebook, in your own words: rules/<id>.md with bardo: advancement (the guide's \"Advancement\" shows the format), then bardo check --accept.",
+    "Write one from the player's rulebook, in your own words, with bardo rules put advancement (the guide's \"Advancement\" shows the format), and have the player approve it.",
   );
 
 /** Experience added: a counter change of the rule's experience counter. */

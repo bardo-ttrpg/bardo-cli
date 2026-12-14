@@ -113,7 +113,7 @@ export const ERROR_CODES = {
   UNKNOWN_LIMIT: ["refusal", "No limit has this id (bardo limits lists them)."],
   NO_ADVANCEMENT_RULE: [
     "refusal",
-    "The campaign has no advancement rule. Write one from the player's rulebook, in your own words (rules/<id>.md, bardo: advancement), then run bardo check --accept.",
+    "The campaign has no advancement rule. Write one from the player's rulebook, in your own words, with bardo rules put advancement, and have the player approve it.",
   ],
   NOT_ENOUGH_XP: [
     "refusal",
@@ -125,7 +125,7 @@ export const ERROR_CODES = {
   ],
   NO_CREATION_RULE: [
     "refusal",
-    "The campaign has no creation rule (or not the one named). Write one from the player's rulebook, in your own words (rules/<id>.md, bardo: creation), or make the character with bardo add character.",
+    "The campaign has no creation rule (or not the one named). Write one from the player's rulebook, in your own words, with bardo rules put creation (and have the player approve it), or make the character with bardo add character.",
   ],
   BAD_POINT_BUY: [
     "refusal",
@@ -248,6 +248,10 @@ export const ERROR_CODES = {
     "refusal",
     "No table file tables/<id>.md, or a {table:<id>} an entry names, reads.",
   ],
+  BAD_RULE: [
+    "usage",
+    "The rule text would not read as the file bardo check reads for its kind: bardo rules put writes nothing until it does.",
+  ],
   BAD_TABLE: [
     "usage",
     "The table would not read, or a roll on it could fail: its ranges must cover the dice exactly, its weights be positive, the tables it names exist, without a loop, at most 4 deep, and one event make at most 200 rolls, with --count or an oracle twist.",
@@ -262,7 +266,7 @@ export const ERROR_CODES = {
   ],
   UNKNOWN_ACTIVITY: [
     "refusal",
-    "No downtime activity rules/<id>.md (bardo: activity) has that id.",
+    "No approved downtime activity rules/<id>.md (bardo: activity) has that id.",
   ],
   UNKNOWN_PUZZLE: ["refusal", "No puzzle has that id (bardo puzzle list)."],
   UNKNOWN_RESULT: [

@@ -41,11 +41,15 @@ export interface CreateOutput {
   readonly placeable: boolean;
 }
 
+/** What to do when there is no creation rule to make a character by. */
+export const NO_CREATION_RULE_HINT =
+  "Write one from the player's rulebook, in your own words, with bardo rules put creation (the guide's \"Character creation by rule\" shows the format), and have the player approve it. Or make the character with bardo add character.";
+
 const noRule = () =>
   refuse(
     "NO_CREATION_RULE",
     "This campaign has no creation rule to make a character by.",
-    "Write one from the player's rulebook, in your own words (rules/<id>.md with bardo: creation; the guide's \"Character creation by rule\" shows the format), then bardo check --accept. Or make the character with bardo add character.",
+    NO_CREATION_RULE_HINT,
   );
 
 /** `stat=value` pairs, each a number, each stat once. */

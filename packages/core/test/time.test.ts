@@ -102,7 +102,7 @@ describe("calendar file", () => {
   it("round-trips exactly", () => {
     const text = serializeCalendar(cal);
     const r = parseCalendar(text);
-    expect(r).toEqual({ ok: true, calendar: cal });
+    expect(r).toEqual({ ok: true, calendar: cal, draft: false });
     expect(serializeCalendar((r as { calendar: CalendarDef }).calendar)).toBe(
       text,
     );
@@ -115,6 +115,7 @@ describe("calendar file", () => {
     expect(parseCalendar(serializeCalendar(plain))).toEqual({
       ok: true,
       calendar: plain,
+      draft: false,
     });
   });
   it("reports each kind of damage and repairs nothing", () => {
