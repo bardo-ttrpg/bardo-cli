@@ -240,7 +240,7 @@ describe("init", () => {
       g.indexOf("## Hard rules"),
       g.indexOf("## Session zero"),
     );
-    expect(rules).toMatch(/plain commands are spoiler-safe/);
+    expect(rules).toMatch(/plain commands are spoiler-safe/i);
     expect(rules).toMatch(
       /`--gm` only when you need hidden material to adjudicate/,
     );

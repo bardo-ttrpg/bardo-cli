@@ -82,12 +82,14 @@ describe("the Bardo MCP server", () => {
     const instructions = client.getInstructions() ?? "";
     // every rule word for word, but the shell advice (#72, #203): here there is no shell, no
     // file tools, and the server runs one call at a time
-    const [before, middle] = coreHardRules.split(" Run each `bardo` command");
-    const after = middle?.slice(middle.indexOf("refuses.") + "refuses.".length);
+    const [before, rest] = coreHardRules.split(
+      "\n   - Run each `bardo` command",
+    );
+    const after = rest?.slice(rest.indexOf("refuses.") + "refuses.".length);
     expect(instructions).toContain(before);
     expect(instructions).toContain(after);
     expect(instructions).not.toMatch(
-      /use your own tools|reading and listing files|shell loops|two at once|plain `bardo` commands/,
+      /your own file tools|shell loops|two at once|plain `bardo` commands/,
     );
     expect(instructions).toContain('`args: ["guide", "--without-hard-rules"]`');
   });

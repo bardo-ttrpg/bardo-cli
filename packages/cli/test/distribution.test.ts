@@ -3,6 +3,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  agentsGuide,
   INSTALL_COMMAND,
   INSTALL_POINTER,
   skillGuide,
@@ -103,11 +104,24 @@ describe("the Claude directory plugin folder", () => {
     expect(body).toMatch(/Wait for their yes/);
     expect(body).not.toMatch(/\|\s*(?:sh|iex)\b/);
   });
-  it("keeps the plugin skill's install step to lines under 300 characters", () => {
-    const own = readFileSync(new URL("skills/bardo-gm/SKILL.md", dir), "utf8");
-    const step = own.slice(own.indexOf("5. **No `bardo` command**"));
-    for (const line of step.split("\n").slice(0, 4))
-      expect(line.length).toBeLessThan(300);
+  it("keeps every line of both skills under 300 characters", () => {
+    for (const f of [
+      new URL("skills/bardo-gm/SKILL.md", dir),
+      new URL("skills/new-game/SKILL.md", dir),
+      new URL("skills/bardo-gm/SKILL.md", ROOT),
+    ])
+      for (const line of readFileSync(f, "utf8").split("\n"))
+        expect(line.length, line.slice(0, 60)).toBeLessThan(300);
+  });
+  it('shows an agent no `bardo init --name "` to fill in: the name goes in single quotes', () => {
+    for (const text of [
+      agentsGuide("X", []),
+      skillGuide(),
+      skillGuide(INSTALL_POINTER),
+      readFileSync(new URL("skills/new-game/SKILL.md", dir), "utf8"),
+      readFileSync(new URL("examples/test-campaign/AGENTS.md", ROOT), "utf8"),
+    ])
+      expect(text).not.toMatch(/bardo init [^\n]*--name "/);
   });
   it("shows the icon and the licence unchanged", () => {
     expect(
