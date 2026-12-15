@@ -31,7 +31,7 @@ describe("skills/bardo-gm/SKILL.md", () => {
   });
   it("says how to install Bardo for a beginner: tell the player, wait, run the official installer, never pnpm add first", () => {
     const stepOf = (text: string) =>
-      /5\. \*\*No `bardo` command\*\*: (.*(?:\n   - .*)*)/.exec(text)?.[1] ??
+      /5\. \*\*No `bardo` command\*\*: (.*(?:\n {3}- .*)*)/.exec(text)?.[1] ??
       "";
     for (const text of [skill, skillGuide(INSTALL_POINTER)]) {
       const step = stepOf(text);
