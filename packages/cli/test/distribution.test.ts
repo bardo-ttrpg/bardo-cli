@@ -31,6 +31,7 @@ describe("the Claude directory plugin folder", () => {
       "LICENSE",
       "README.md",
       "skills/bardo-gm/SKILL.md",
+      "skills/new-game/SKILL.md",
     ]);
     for (const f of files(dir).filter((f) => /\.(md|json)$|^LICENSE$/.test(f)))
       expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(/^#!/);
@@ -69,12 +70,31 @@ describe("the Claude directory plugin folder", () => {
     expect(own.replace(INSTALL_POINTER, INSTALL_COMMAND)).toBe(root);
     for (const f of [
       "skills/bardo-gm/SKILL.md",
+      "skills/new-game/SKILL.md",
       ".claude-plugin/plugin.json",
       "README.md",
     ])
       expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(
         /(?:npm i|pnpm add|npm install|npx|pnpx)\b.*@bardo-ttrpg|curl .*\|/,
       );
+  });
+  it("ships /bardo:new-game: a skill the player runs, that installs Bardo after asking and starts the campaign", () => {
+    const text = readFileSync(new URL("skills/new-game/SKILL.md", dir), "utf8");
+    const [, front = "", body = ""] =
+      /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
+    expect(front).toMatch(/^name: new-game$/m);
+    expect(front).toMatch(/^description: .{20,}$/m);
+    expect(front).toMatch(/^disable-model-invocation: true$/m);
+    // narrow: the bardo command alone, no shell, no installer pipe
+    expect(front).toMatch(/^allowed-tools: Bash\(bardo \*\)$/m);
+    expect(body).toContain("bardo --version");
+    expect(body).toContain("https://bardo.gg/install.sh");
+    expect(body).toContain("https://bardo.gg/install.ps1");
+    expect(body).toMatch(/bardo init <slug> --name "<name>"/);
+    expect(body).toContain("$ARGUMENTS");
+    expect(body).toContain("bardo setup");
+    expect(body).toMatch(/Wait for their yes/);
+    expect(body).not.toMatch(/\|\s*(?:sh|iex)\b/);
   });
   it("shows the icon and the licence unchanged", () => {
     expect(
