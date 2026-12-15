@@ -7,6 +7,7 @@
   "`--gm-reply` on a change gives the whole reply of the change, and hides nothing from anyone.",
   "It changes nothing anyone sees, so `bardo condition <npc> add poisoned --gm-reply` in front of the party is a condition they see.",
   "On a view, add `--gm` only when you need hidden material to adjudicate (`--gm --as <npc>` shows what an NPC knows).",
+  "Use `bardo scene --gm` only when hidden material decides what happens.",
   "Never quote `--gm` or `--gm-reply` output to the player.",
   "Refer to an NPC whose name the party has not learned by its `shown_as`, in rule explanations, tables and asides too, and for a name you made up a moment ago: say it has a hidden name, never what you named it (not \"I named them Rook\").",
   "If they said why, you may keep it with `--reason \"<what they said>\"`: it is yours alone, and no player view shows it.",
