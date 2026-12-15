@@ -91,13 +91,62 @@ export interface ShownEvent {
   readonly known?: readonly string[];
 }
 
+interface GmSwap {
+  readonly re: RegExp;
+  readonly to: ReadonlyMap<string, string>;
+}
+const swapCache = new WeakMap<
+  Lens,
+  WeakMap<object, Map<string, GmSwap | null>>
+>();
+
+/**
+ * The names of a line's referenced entities, each to what a --gm view writes in its place: its
+ * shown-as while unlearned, itself while its name shows. Two entities with one real name lean to
+ * the shown-as. The names of other entities that hold a swapped name (a place "The Bell" holding
+ * a hidden "Bell") are in the set too, written as they are, so a longer name always wins.
+ */
+const swapOf = (
+  lens: Lens,
+  ids: readonly string[],
+  entities: NonNullable<EventContext["entities"]>,
+): GmSwap | null => {
+  const to = new Map<string, string>();
+  for (const id of ids) {
+    const real = entities.get(id)?.header.name;
+    if (real === undefined || real === "") continue;
+    const shown = lens.display(id).name;
+    if (shown !== real) to.set(real, shown);
+    else if (!to.has(real)) to.set(real, real);
+  }
+  const swapped = [...to].filter(([real, shown]) => real !== shown);
+  if (swapped.length === 0) return null;
+  for (const { header } of entities.values())
+    if (
+      !to.has(header.name) &&
+      swapped.some(([real]) => header.name.includes(real))
+    )
+      to.set(header.name, header.name);
+  const names = [...to.keys()].sort((a, b) => b.length - a.length);
+  const edge = "[\\p{L}\\p{N}\\p{M}_]";
+  const before = "[\\p{L}\\p{N}\\p{M}_'\u2019-]";
+  return {
+    re: new RegExp(
+      `(?<!${before})(?:${names.map(escapeRe).join("|")})(?!${edge})`,
+      "gu",
+    ),
+    to,
+  };
+};
+
 /**
  * A stored line as a --gm view reads it: each entity the event names (namedIn) that the view
  * calls by another name than its real one (the shown-as of one the party has not learned,
  * Lens.display) is written by that name wherever the line holds its real name. Read time only:
- * the stored line keeps the real names. A name the line holds but the event does not reference
- * (an event written before it stored the id), an entity that is gone or renamed since, and a
- * view without entities stay as written. Any other view's line is returned as it is.
+ * the stored line keeps the real names. The match is whole-name and case-sensitive. A name the
+ * line holds but the event does not reference (an event written before it stored the id), an
+ * entity that is gone or renamed since, and a view without entities stay as written. Any other
+ * view's line is returned as it is.
  */
 export function gmLine(
   lens: Lens,
@@ -106,23 +155,18 @@ export function gmLine(
   entities: EventContext["entities"],
 ): string {
   if (lens.view !== "gm" || entities === undefined) return line;
-  const swaps = new Map<string, string>();
-  for (const id of namedIn(e)) {
-    const real = entities.get(id)?.header.name;
-    if (real === undefined || real === "") continue;
-    const shown = lens.display(id).name;
-    if (shown !== real) swaps.set(real, shown);
-  }
-  if (swaps.size === 0) return line;
-  const names = [...swaps.keys()].sort((a, b) => b.length - a.length);
-  const edge = "[\\p{L}\\p{N}_]";
-  return line.replace(
-    new RegExp(
-      `(?<!${edge})(?:${names.map(escapeRe).join("|")})(?!${edge})`,
-      "gu",
-    ),
-    (m) => swaps.get(m) ?? m,
-  );
+  const ids = [...new Set(namedIn(e))].sort();
+  const perLens = swapCache.get(lens) ?? new WeakMap();
+  swapCache.set(lens, perLens);
+  const perEntities: Map<string, GmSwap | null> =
+    perLens.get(entities) ?? new Map();
+  perLens.set(entities, perEntities);
+  const key = ids.join("\u0000");
+  if (!perEntities.has(key)) perEntities.set(key, swapOf(lens, ids, entities));
+  const swap = perEntities.get(key);
+  return swap === null || swap === undefined
+    ? line
+    : line.replace(swap.re, (m) => swap.to.get(m) ?? m);
 }
 
 /** Whether `lens` may see event `e`, and the summary it sees. Null: hidden. */
