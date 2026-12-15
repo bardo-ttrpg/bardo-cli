@@ -3,6 +3,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  agentsGuide,
   INSTALL_COMMAND,
   INSTALL_POINTER,
   skillGuide,
@@ -31,6 +32,7 @@ describe("the Claude directory plugin folder", () => {
       "LICENSE",
       "README.md",
       "skills/bardo-gm/SKILL.md",
+      "skills/new-game/SKILL.md",
     ]);
     for (const f of files(dir).filter((f) => /\.(md|json)$|^LICENSE$/.test(f)))
       expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(/^#!/);
@@ -69,12 +71,69 @@ describe("the Claude directory plugin folder", () => {
     expect(own.replace(INSTALL_POINTER, INSTALL_COMMAND)).toBe(root);
     for (const f of [
       "skills/bardo-gm/SKILL.md",
+      "skills/new-game/SKILL.md",
       ".claude-plugin/plugin.json",
       "README.md",
     ])
       expect(readFileSync(new URL(f, dir), "utf8"), f).not.toMatch(
         /(?:npm i|pnpm add|npm install|npx|pnpx)\b.*@bardo-ttrpg|curl .*\|/,
       );
+  });
+  it("ships /bardo:new-game: a skill the player runs, that installs Bardo after asking and starts the campaign", () => {
+    const text = readFileSync(new URL("skills/new-game/SKILL.md", dir), "utf8");
+    const [, front = "", body = ""] =
+      /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
+    expect(front).toMatch(/^name: new-game$/m);
+    expect(front).toMatch(/^description: .{20,}$/m);
+    expect(front).toMatch(/^disable-model-invocation: true$/m);
+    // narrow: the bardo command alone, no shell, no installer pipe
+    expect(front).toMatch(/^allowed-tools: Bash\(bardo \*\)$/m);
+    expect(body).toContain("bardo --version");
+    expect(body).toContain("https://bardo.gg/install.sh");
+    expect(body).toContain("https://bardo.gg/install.ps1");
+    // the name goes in single quotes, so $(...), backticks and " in it run nothing
+    expect(body).toContain("bardo init <slug> --name '<name>'");
+    expect(body).toContain("’");
+    expect(body).not.toContain('--name "');
+    // an installed Bardo skips the install, to the question about the name
+    const skip = /If it prints a version, go to step (\d+)\./.exec(body)?.[1];
+    expect(body).toMatch(
+      new RegExp(
+        `^${skip}\\. Ask the player one question: what is the campaign called`,
+        "m",
+      ),
+    );
+    expect(body).toMatch(/^2\. Install Bardo/m);
+    // this session never loaded the campaign's own guide: read it whole, with the hard rules
+    expect(body).toMatch(/`bardo guide`/);
+    expect(body).not.toContain("--without-hard-rules");
+    expect(body).toMatch(/cd into the new folder/);
+    expect(body).toMatch(/Next time, open Claude Code in <full path>/);
+    expect(body).toMatch(/choose Allow/);
+    for (const line of text.split("\n")) expect(line.length).toBeLessThan(300);
+    expect(body).toContain("$ARGUMENTS");
+    expect(body).toContain("bardo setup");
+    expect(body).toMatch(/Wait for their yes/);
+    expect(body).not.toMatch(/\|\s*(?:sh|iex)\b/);
+  });
+  it("keeps every line of both skills under 300 characters", () => {
+    for (const f of [
+      new URL("skills/bardo-gm/SKILL.md", dir),
+      new URL("skills/new-game/SKILL.md", dir),
+      new URL("skills/bardo-gm/SKILL.md", ROOT),
+    ])
+      for (const line of readFileSync(f, "utf8").split("\n"))
+        expect(line.length, line.slice(0, 60)).toBeLessThan(300);
+  });
+  it('shows an agent no `bardo init --name "` to fill in: the name goes in single quotes', () => {
+    for (const text of [
+      agentsGuide("X", []),
+      skillGuide(),
+      skillGuide(INSTALL_POINTER),
+      readFileSync(new URL("skills/new-game/SKILL.md", dir), "utf8"),
+      readFileSync(new URL("examples/test-campaign/AGENTS.md", ROOT), "utf8"),
+    ])
+      expect(text).not.toMatch(/bardo init [^\n]*--name "/);
   });
   it("shows the icon and the licence unchanged", () => {
     expect(

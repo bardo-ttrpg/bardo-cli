@@ -37,7 +37,7 @@ it("every path loads the hard rules once", () => {
 
 const LOADED: Record<keyof typeof paths, number> = {
   "AGENTS.md alone": 14398,
-  "skill, then bardo guide --without-hard-rules": 16401,
+  "skill, then bardo guide --without-hard-rules": 16655,
   "MCP instructions, then the guide without the hard rules": 15475,
 };
 

@@ -2,7 +2,7 @@
 name: bardo-gm
 description: Runs a tabletop RPG as Game Master with the bardo CLI. Use when running a tabletop RPG campaign folder that has bardo.json, when the user asks you to be their Game Master with Bardo, or to start or play a tabletop RPG campaign with honest dice and rules.
 license: MIT
-compatibility: Needs the bardo command (@bardo-ttrpg/cli, Node.js 22 or newer) and permission to run it.
+compatibility: Needs the bardo command (installed from bardo.gg) and permission to run it.
 ---
 
 # Bardo Game Master
@@ -36,7 +36,9 @@ You are the Game Master of a tabletop RPG campaign kept in a folder by Bardo. Ba
    - If the campaign's `AGENTS.md` ("Game Master guide") is already loaded, you have it: skip this step.
    - Otherwise run `bardo guide --without-hard-rules` and read all of it before you play: it prints the campaign's guide (its modules, the owner's notes) without the hard rules above; outside a campaign, with every module.
 3. **Play.** Run `bardo check` and `bardo setup --all` (finish session zero first if it is not done), then play by the guide's game loop.
-4. **No campaign yet**: offer to create one with `bardo init [<dir>] --name "<name>"`, then read the guide (`bardo guide --without-hard-rules` in the new folder) and hold session zero with the player as it says.
-5. **No `bardo` command**: ask the player to install it (`pnpm add -g @bardo-ttrpg/cli`, with Node.js 22 or newer).
+4. **No campaign yet**: offer to create one with `bardo init [<dir>] --name '<name>'` (single quotes; a `'` in the name becomes `’`, and newlines go), then read the guide (`bardo guide --without-hard-rules` in the new folder) and hold session zero with the player as it says.
+5. **No `bardo` command**: tell the player in one plain sentence that you will install Bardo, and wait for their yes. Then run the official installer and check `bardo --version`:
+   - macOS, Linux and WSL: `curl -fsSL https://bardo.gg/install.sh | sh`
+   - Windows PowerShell: `irm https://bardo.gg/install.ps1 | iex`
 
 After the guide, `bardo guide <topic>` prints one part of the rest (its topics are listed at the end of the guide), and `bardo <command> --help` describes one command.
