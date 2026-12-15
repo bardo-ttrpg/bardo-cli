@@ -3,10 +3,10 @@
 Paste this sentence into your coding agent (Claude Code, Codex, OpenCode or any other):
 
 ```text
-Install Bardo from bardo.gg and start a new game with me.
+Install Bardo from bardo.gg/start.md and start a new game with me.
 ```
 
-Your agent asks before it installs anything, then installs Bardo, makes your campaign and starts Session Zero. In Claude Code, you can also install the plugin and run `/bardo:new-game`.
+Your agent reads the steps there, installs Bardo, makes your campaign and starts Session Zero. If it asks to allow a command, choose Allow if you agree. In Claude Code, you can also install the plugin and run `/bardo:new-game`.
 
 ## Do it yourself
 
