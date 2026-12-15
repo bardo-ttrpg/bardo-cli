@@ -42,5 +42,21 @@
     "fast-check": "4.11.0",
     "tsdown": "0.23.10",
     "zod": "4.6.7"
-  }
+  },
+  "keywords": [
+    "ttrpg",
+    "tabletop-rpg",
+    "rpg",
+    "game-master",
+    "ai-game-master",
+    "dungeon-master",
+    "dnd",
+    "solo-rpg",
+    "dice",
+    "local-first",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "bardo"
+  ]
 }

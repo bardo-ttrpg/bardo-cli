@@ -8,7 +8,7 @@
     "url": "git+https://github.com/bardo-ttrpg/bardo-cli.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/bardo-ttrpg/bardo-cli#readme",
+  "homepage": "https://bardo.gg",
   "bugs": {
     "url": "https://github.com/bardo-ttrpg/bardo-cli/issues"
   },
@@ -17,15 +17,24 @@
     "url": "https://buymeacoffee.com/bardo_ttrpg"
   },
   "keywords": [
+    "ttrpg",
+    "tabletop-rpg",
     "rpg",
     "tabletop",
     "game-master",
-    "ttrpg",
+    "ai-game-master",
+    "dungeon-master",
+    "dnd",
+    "solo-rpg",
+    "dice",
+    "local-first",
     "cli",
     "ai-agent",
+    "coding-agent",
     "claude-code",
     "codex",
-    "opencode"
+    "opencode",
+    "bardo"
   ],
   "type": "module",
   "bin": {

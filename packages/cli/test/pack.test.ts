@@ -118,9 +118,7 @@ describe("the published package", () => {
       url: "git+https://github.com/bardo-ttrpg/bardo-cli.git",
       directory: "packages/cli",
     });
-    expect(MANIFEST.homepage).toBe(
-      "https://github.com/bardo-ttrpg/bardo-cli#readme",
-    );
+    expect(MANIFEST.homepage).toBe("https://bardo.gg");
     expect(MANIFEST.bugs).toEqual({
       url: "https://github.com/bardo-ttrpg/bardo-cli/issues",
     });
