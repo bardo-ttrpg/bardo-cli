@@ -11,6 +11,18 @@ Bardo has no AI of its own, so it needs no API key and no account. Your whole ga
 
 ## Installation
 
+Paste this sentence into your coding agent (Claude Code, Codex, OpenCode or any other):
+
+```text
+Install Bardo from bardo.gg and start a new game with me.
+```
+
+Your agent asks before it installs anything, asks what your campaign is called, makes the campaign and starts Session Zero with you. You do not need to know any terminal commands.
+
+In Claude Code, you can also install the plugin and run `/bardo:new-game`: see [Add the `bardo-gm` skill](#add-the-bardo-gm-skill).
+
+## Do it yourself
+
 You need a coding agent that can run commands in a folder. Paste one of these into your terminal.
 
 **macOS and Linux:**
@@ -25,12 +37,9 @@ curl -fsSL https://bardo.gg/install.sh | sh
 irm https://bardo.gg/install.ps1 | iex
 ```
 
-Or use npm (Node.js 22 or newer): `npm i -g @bardo-ttrpg/cli`, or pnpm: `pnpm add -g @bardo-ttrpg/cli`. There is also Homebrew, Bun and a single download. See [every way to install](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/install.md). However you install it, the command is `bardo`.
+Or use npm (Node.js 22 or newer): `npm i -g @bardo-ttrpg/cli`, or pnpm: `pnpm add -g @bardo-ttrpg/cli`. Also: Homebrew `brew install bardo-ttrpg/tap/bardo`, Bun `bun add -g @bardo-ttrpg/cli`, or try it without installing with `npx @bardo-ttrpg/cli --help`. There is also a single download. See [every way to install](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/install.md). However you install it, the command is `bardo`.
 
-## Quick start
-
-1. Install Bardo (above).
-2. Make a campaign. In a terminal, `bardo init` asks what your campaign is called and makes the folder:
+Then make a campaign. In a terminal, `bardo init` asks what your campaign is called and makes the folder:
 
 ```sh
 bardo init
@@ -43,7 +52,7 @@ bardo init the-lost-bell --name "The Lost Bell"
 cd the-lost-bell
 ```
 
-3. Open the folder with your agent and ask it to be your Game Master. It runs Session Zero with you.
+Open the folder with your agent and ask it to be your Game Master. It runs Session Zero with you.
 
 Want to see the commands work without an agent? See [Try it by hand](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/campaigns.md#try-it-by-hand).
 
