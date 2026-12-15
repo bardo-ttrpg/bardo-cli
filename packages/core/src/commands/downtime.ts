@@ -391,11 +391,18 @@ export function decideDowntime(
     : [];
   return plan({
     command: "downtime",
-    ...summaries(
-      world.entities,
-      world.names,
-      (nm) =>
-        `${doers.map(nm).join(", ")} spent ${span} on ${a.name ?? a.id} (${check.id}, every ${a.every}): ${outcome}${changed.length ? `; ${[...new Set(changed)].join("; ")}` : ""}. ${time.summary}`,
+    ...(({ summary, gmSummary }) => ({
+      summary: `${summary}. ${time.summary}`,
+      ...(gmSummary === undefined
+        ? {}
+        : { gmSummary: `${gmSummary}. ${time.gmSummary ?? time.summary}` }),
+    }))(
+      summaries(
+        world.entities,
+        world.names,
+        (nm) =>
+          `${doers.map(nm).join(", ")} spent ${span} on ${a.name ?? a.id} (${check.id}, every ${a.every}): ${outcome}${changed.length ? `; ${[...new Set(changed)].join("; ")}` : ""}`,
+      ),
     ),
     data: {
       action: "spend",
