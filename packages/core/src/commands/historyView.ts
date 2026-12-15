@@ -10,7 +10,12 @@ import {
   voidedRolls,
 } from "../log/events.ts";
 import { playerHistory } from "../playerView/history.ts";
-import { aboutOf, eventContext, shownEvent } from "../sight/history.ts";
+import {
+  aboutOf,
+  type EventContext,
+  eventContext,
+  shownEvent,
+} from "../sight/history.ts";
 import { sightLogOf } from "../sight/perceive.ts";
 import type { Lens } from "../views/lens.ts";
 
@@ -23,6 +28,8 @@ export function historyView(
     readonly lens: Lens;
     /** The viewers' knowledge claims, for what they believed of a changed fact (none when absent). */
     readonly claims?: readonly Claim[];
+    /** The entities, for a --gm line to name an unlearned one by its shown-as. */
+    readonly entities?: EventContext["entities"];
   },
 ) {
   const { lens } = opts;
@@ -48,12 +55,14 @@ function gmHistoryView(
     readonly lens: Lens;
     /** The viewers' knowledge claims, for what they believed of a changed fact (none when absent). */
     readonly claims?: readonly Claim[];
+    /** The entities, for a --gm line to name an unlearned one by its shown-as. */
+    readonly entities?: EventContext["entities"];
   },
 ) {
   const { lens } = opts;
   const undone = undoneSeqs(events);
   const voided = voidedRolls(dice);
-  const context = eventContext(events, opts.claims ?? []);
+  const context = eventContext(events, opts.claims ?? [], opts.entities);
   const found = rerollsOf(dice, events);
   const rerolls = new Map([...found].map(([id, r]) => [id, r.of]));
   const warnings: Warning[] = [];
