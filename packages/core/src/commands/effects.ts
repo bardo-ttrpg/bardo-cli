@@ -84,6 +84,8 @@ export interface EffectWorld {
   readonly gm?: boolean;
   /** The items module is on: a thing's durability stays within its maximum, and at 0 it is broken. */
   readonly items?: boolean;
+  /** A --gm reply's names (Lens.display): a refusal names its holder by them. */
+  readonly names?: (id: string) => string;
 }
 
 /** One effect as it was applied. */
@@ -177,6 +179,7 @@ function bandRefusal(
           )
         : refuse("TARGET_REQUIRED");
     const id = holder.header.id;
+    const holderName = world.names?.(id) ?? holder.header.name;
     if (a.kind === "condition") {
       if (world.gm && ++masks > MAX_MASKS)
         return refuse(
@@ -194,7 +197,7 @@ function bandRefusal(
       if (held.size > MAX_CONDITIONS)
         return refuse(
           "TOO_LARGE",
-          `${holder.header.name} would hold more than ${MAX_CONDITIONS} conditions.`,
+          `${holderName} would hold more than ${MAX_CONDITIONS} conditions.`,
         );
       if (a.duration?.kind === "rounds") {
         if (!world.combatOn)
@@ -250,11 +253,11 @@ function bandRefusal(
         return e.band === COST
           ? refuse(
               "COST_UNPAID",
-              `${holder.header.name} has no counter “${a.counter}” to pay the check's cost (${effectText(e)}).`,
+              `${holderName} has no counter “${a.counter}” to pay the check's cost (${effectText(e)}).`,
             )
           : refuse(
               "UNKNOWN_COUNTER",
-              `${holder.header.name} has no counter “${a.counter}”, which the check's effect “${effectText(e)}” changes.`,
+              `${holderName} has no counter “${a.counter}”, which the check's effect “${effectText(e)}” changes.`,
               `Set it first: bardo counter ${id} ${a.counter} =<value>.`,
             );
       let lo: number;
@@ -275,7 +278,7 @@ function bandRefusal(
       if (e.band === COST && next.lo < 0)
         return refuse(
           "COST_UNPAID",
-          `${holder.header.name} has ${start.lo} ${a.counter}, and the check costs ${c.kind === "by" ? c.amount : "more"}.`,
+          `${holderName} has ${start.lo} ${a.counter}, and the check costs ${c.kind === "by" ? c.amount : "more"}.`,
         );
     }
     if (Math.abs(next.lo) > MAX_COUNTER || Math.abs(next.hi) > MAX_COUNTER)

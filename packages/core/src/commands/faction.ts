@@ -14,7 +14,7 @@ import {
 } from "../knowledge/beliefs.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import { isModuleOn, moduleOffRefusal } from "../modules/enabled.ts";
-import { type Noop, type Plan, plan } from "../plan.ts";
+import { type Noop, type Plan, plan, summaries } from "../plan.ts";
 import { bondKey, MAX_BOND_NOTE, memberLine } from "../playerView/bonds.ts";
 import { hasControl, utf8Length } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
@@ -67,6 +67,8 @@ export function decideMembership(
     readonly calendar?: CalendarDef | null;
     readonly knowledge?: (holder: string) => Knowledge;
     readonly facts?: ReadonlyMap<string, readonly Seen[]>;
+    /** A --gm reply's names (Lens.display), for the GM's line of it. */
+    readonly names?: (id: string) => string;
   },
   ctx: CommitContext,
 ): Plan<MembershipOutput> | Noop<MembershipOutput> | Refusal {
@@ -142,9 +144,13 @@ export function decideMembership(
     return refuse("TOO_LARGE", `${e.path} would be larger than 64 KB.`);
   return plan({
     command: "faction",
-    summary:
-      memberLine(h.name, f.header.name, truth, after) ??
-      `${h.name} is still a member of ${f.header.name}`,
+    ...summaries(
+      world.entities,
+      world.names,
+      (nm) =>
+        memberLine(nm(e), nm(f), truth, after) ??
+        `${nm(e)} is still a member of ${nm(f)}`,
+    ),
     data: {
       action: input.leave ? "leave" : "join",
       id: h.id,

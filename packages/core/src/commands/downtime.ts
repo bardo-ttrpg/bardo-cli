@@ -9,6 +9,7 @@ import {
   plan,
   type RollDraft,
   rollIdFor,
+  summaries,
 } from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import {
@@ -99,6 +100,8 @@ export interface DowntimeWorld extends TimeWorld {
   readonly rule: RollWorld["rule"];
   readonly recorded: RollWorld["recorded"];
   readonly combatOn: boolean;
+  /** A --gm reply's names (Lens.display), for the GM's line of it. */
+  readonly names?: (id: string) => string;
 }
 
 /** The activity `id`, or why it cannot be done. */
@@ -292,6 +295,7 @@ export function decideDowntime(
     calendar: world.calendar,
     // an NPC's downtime is the GM's: its dice, its counters and its conditions
     gm: !party,
+    ...(world.names === undefined ? {} : { names: world.names }),
   };
   const names = statNames(check.expr);
   for (const d0 of doers) {
@@ -363,7 +367,6 @@ export function decideDowntime(
       });
     }
   const span = formatDuration(d.minutes, perDay);
-  const name = doers.map((x) => x.header.name).join(", ");
   const outcome = done
     .map(
       (p) =>
@@ -388,7 +391,12 @@ export function decideDowntime(
     : [];
   return plan({
     command: "downtime",
-    summary: `${name} spent ${span} on ${a.name ?? a.id} (${check.id}, every ${a.every}): ${outcome}${changed.length ? `; ${[...new Set(changed)].join("; ")}` : ""}. ${time.summary}`,
+    ...summaries(
+      world.entities,
+      world.names,
+      (nm) =>
+        `${doers.map(nm).join(", ")} spent ${span} on ${a.name ?? a.id} (${check.id}, every ${a.every}): ${outcome}${changed.length ? `; ${[...new Set(changed)].join("; ")}` : ""}. ${time.summary}`,
+    ),
     data: {
       action: "spend",
       who: input.who,

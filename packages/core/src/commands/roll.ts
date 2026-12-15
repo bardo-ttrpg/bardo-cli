@@ -355,6 +355,8 @@ export interface RollWorld {
   readonly recorded: ReadonlySet<string>;
   /** What a public text gives away that only the GM knows (recapChecker), for --label. */
   readonly leaks?: (text: string) => RecapLeak | null;
+  /** A --gm reply's names (Lens.display), for a refusal. */
+  readonly names?: (id: string) => string;
 }
 
 /** The longest public label a roll takes. */
@@ -522,6 +524,7 @@ export function decideRoll(
 ): Plan<RollOutput> | Refusal {
   const asked = askedOf(input);
   if (isRefusal(asked)) return asked;
+  const called = (e: Entity) => world.names?.(e.header.id) ?? e.header.name;
   if (input.reason !== null && !validLine(input.reason, 200))
     return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const targetId = input.target ?? null;
@@ -613,7 +616,7 @@ export function decideRoll(
     if (far && !force)
       return refuse(
         "NOT_TOGETHER",
-        `${target.header.name} is not where ${world.roller.header.name} is, so a roll about them cannot be made from there.`,
+        `${called(target)} is not where ${called(world.roller)} is, so a roll about them cannot be made from there.`,
         'Move them together first, or use --force --reason "<why>" for story fiat.',
       );
   }
@@ -656,7 +659,7 @@ export function decideRoll(
       if (first)
         return refuse(
           "NOT_TOGETHER",
-          `${first.header.name} is not where ${world.roller.header.name} is, so the check's effects cannot reach them.`,
+          `${called(first)} is not where ${called(world.roller)} is, so the check's effects cannot reach them.`,
           'Move them together first, or use --force --reason "<why>" for story fiat.',
         );
     }

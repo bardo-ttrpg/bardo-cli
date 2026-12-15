@@ -42,6 +42,7 @@ import {
   calendarOf,
   gmFlag,
   gmMark,
+  gmNames,
   gmReplyFlag,
   guarded,
   open,
@@ -270,6 +271,7 @@ export const pay = Command.make(
                       pack,
                       gm: lens.kind === "gm",
                       display: (id) => lens.display(id),
+                      ...gmNames(lens),
                     },
                     ctx,
                   ),
@@ -376,6 +378,7 @@ const trading = (op: "buy" | "sell") =>
                           engine,
                           gm: lens.kind === "gm",
                           display: (id) => lens.display(id),
+                          ...gmNames(lens),
                           knowsPlace: viewKnowsPlace(
                             entities,
                             lens.kind === "gm" ? null : lens.viewers,
