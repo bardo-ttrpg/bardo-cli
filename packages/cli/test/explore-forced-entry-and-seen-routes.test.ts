@@ -38,6 +38,8 @@ describe("forced entry and seen routes", () => {
           "add",
           "place",
           "The Cellar",
+          "--id",
+          "the-cellar",
           "--gm",
           "--exit",
           "lantern-inn:2",

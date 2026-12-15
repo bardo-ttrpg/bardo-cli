@@ -419,8 +419,8 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
       ["limits", "add", "line", "spiders"],
       ["thread", "add", "Who keeps the spiders in the mill?"],
       ["module", "on", "exploration"],
-      ["add", "place", "Hidden Crypt", "--id", "crypt"],
-      ["hide", "crypt"],
+      ["add", "place", "Hidden Crypt", "--id", "place-1"],
+      ["hide", "place-1"],
       ["module", "off", "exploration"],
     ])
       expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
@@ -489,7 +489,7 @@ describe("check --json has one shape, and ok mirrors the exit code (issue #75)",
     const dir = campaign();
     for (const args of [
       ["module", "on", "factions"],
-      ["add", "faction", "Black Hand", "--gm"],
+      ["add", "faction", "Black Hand", "--id", "black-hand", "--gm"],
     ])
       expect((await bardoIn(dir, ...args)).code, args.join(" ")).toBe(0);
     linkOut(dir, out, "factions/black-hand.md");
@@ -1178,9 +1178,19 @@ describe("files Bardo cannot read or write, GM side (issue #125 review)", () => 
       const dir = campaign();
       expect((await bardoIn(dir, "module", "on", "factions")).code).toBe(0);
       for (const name of ["Black Hand", "Grey Veil", "Red Oath"])
-        expect((await bardoIn(dir, "add", "faction", name, "--gm")).code).toBe(
-          0,
-        );
+        expect(
+          (
+            await bardoIn(
+              dir,
+              "add",
+              "faction",
+              name,
+              "--id",
+              name.toLowerCase().replace(" ", "-"),
+              "--gm",
+            )
+          ).code,
+        ).toBe(0);
       await withMode(dir, "factions", 0o644, async () => {
         const party = await bardoIn(dir, "check", "--json");
         // unreadable faction files leave no trace in the party's view

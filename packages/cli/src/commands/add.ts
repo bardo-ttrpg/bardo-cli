@@ -15,7 +15,9 @@ export const add = Command.make(
       Argument.withDescription("Its name, in quotes"),
     ),
     id: Flag.String("id").pipe(
-      Flag.withDescription("Its id (default: made from the name)"),
+      Flag.withDescription(
+        "Its id (default: made from the name; a secret place or faction gets place-<n> or faction-<n>)",
+      ),
       Flag.optional,
     ),
     at: Flag.String("at").pipe(
@@ -106,7 +108,7 @@ export const add = Command.make(
           o.kind === "character" ? yield* unseatedLines(store, o.id) : [];
         return committed(
           r,
-          `Added ${o.kind} ${o.id} (${o.path})${o.at ? ` at ${o.at}` : ""}${o.shownAs ? `, shown as “${o.shownAs}”` : ""}.${kept.length ? ` Stored ${kept.join(" and ")} for the GM.` : ""}${unseated.map((l) => `\n${l}`).join("")}`,
+          `Added ${o.kind} ${o.id} (${o.path})${o.at ? ` at ${o.at}` : ""}${o.shownAs ? `, shown as “${o.shownAs}”` : ""}.${o.neutralId ? ` The id is neutral because the ${o.kind} is secret; give --id to choose one.` : ""}${kept.length ? ` Stored ${kept.join(" and ")} for the GM.` : ""}${unseated.map((l) => `\n${l}`).join("")}`,
         );
       }),
     ),

@@ -236,6 +236,24 @@ export function neutralId(
   }
 }
 
+/** The next free `<kind>-<n>` for a secret entity made with neither --shown-as nor --id. */
+export function numberedId(
+  kind: EntityKind,
+  world: Pick<AddWorld, "entities" | "paths">,
+  clocks: readonly { readonly id: string }[],
+): string {
+  for (let n = 1; ; n++) {
+    const id = `${kind}-${n}`;
+    if (
+      !world.entities.has(id) &&
+      !world.paths.has(`${folderFor(kind)}/${id}.md`) &&
+      !clocks.some((c) => c.id === id) &&
+      exitInto(id, world.entities) === undefined
+    )
+      return id;
+  }
+}
+
 /**
  * What add confirms: what was stored, without the GM-only text, the secret values or a name
  * hidden behind shown_as (only their count, and whether there is GM-only text).
@@ -251,6 +269,8 @@ export interface AddOutput {
   readonly secrets: number;
   readonly gmText: boolean;
   readonly seq: number;
+  /** The id is `<kind>-<n>`, made because the entity is secret and has no shown-as. */
+  readonly neutralId?: true;
 }
 
 export function decideAdd(
@@ -313,13 +333,20 @@ export function decideAdd(
   // a name that slugs to the shape of a made id keeps clear of it
   const slug = slugify(input.name);
   const named = slug !== null && MADE_ID.test(slug) ? `${slug}-x` : slug;
+  const numbered =
+    input.id === undefined &&
+    input.shownAs === undefined &&
+    input.gm === true &&
+    (input.kind === "place" || input.kind === "faction");
   const id =
     input.id ??
     (input.shownAs !== undefined
       ? neutralId(input.shownAs, input.kind, world)
-      : named !== null && isAgentFileName(named)
-        ? `${named}-2`
-        : named);
+      : numbered
+        ? numberedId(input.kind, world, engineOf(ctx).clocks ?? [])
+        : named !== null && isAgentFileName(named)
+          ? `${named}-2`
+          : named);
   if (id !== null && isAgentFileName(id))
     return refuse(
       "BAD_ID",
@@ -587,6 +614,7 @@ export function decideAdd(
       secrets: Object.keys(header.secret).length,
       gmText: input.gmText !== undefined,
       seq: ctx.seq,
+      ...(numbered ? { neutralId: true as const } : {}),
     },
     warnings,
   });

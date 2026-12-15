@@ -627,6 +627,18 @@ export function checkCampaign(input: CheckInput): CheckReport {
         "Its id holds a word of the name hidden behind shown_as. Player views hide that id, but prefer a neutral one (bardo add makes it from shown_as).",
         e.path,
       );
+    // a party check never says that a place is secret
+    else if (
+      input.gm &&
+      h.kind === "place" &&
+      h.hidden === true &&
+      idRevealsName({ ...h, shownAs: h.shownAs ?? "" })
+    )
+      warn(
+        "ID_REVEALS_NAME",
+        "This secret place's id holds a word of its name, so a command line such as bardo exit <place> <id> gives the name away. Player views hide that id, but prefer a neutral one: bardo add makes place-<n> for a secret place.",
+        e.path,
+      );
     if (h.shownAs !== undefined && h.name.length >= 3) {
       const name = h.name.toLowerCase();
       const n = proseLine({ ...e, text: text(e) }, (l) =>

@@ -70,7 +70,7 @@ describe("world messages (issue #77)", () => {
   it("discover teaches each thing once: the way, and the secret place", async () => {
     const dir = salt();
     await ok(dir, "module", "on", "exploration");
-    await ok(dir, "add", "place", "Cave", "--gm");
+    await ok(dir, "add", "place", "Cave", "--gm", "--id", "cave");
     await ok(dir, "exit", AT, "cave", "--minutes", "30", "--gm");
     await ok(dir, "discover", "cave");
     const asserts = readFileSync(join(dir, "knowledge/oda.md"), "utf8")

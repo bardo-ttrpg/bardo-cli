@@ -73,7 +73,7 @@ export const ERROR_CODES = {
   ],
   ID_REVEALS_NAME: [
     "usage",
-    "The --id holds a word of the name hidden behind --shown-as. Leave --id out (Bardo makes a neutral one from the shown-as) or pick a neutral id.",
+    "The --id holds a word of the name hidden behind --shown-as. Leave --id out (Bardo makes a neutral one from the shown-as) or pick a neutral id. check --gm also warns of a secret place whose id holds a word of its name: Bardo makes place-<n> for one made with --gm and no --shown-as or --id.",
   ],
   UNKNOWN_ENTITY: ["refusal", "No character, NPC, place or thing has this id."],
   NOT_A_PLACE: ["refusal", "That id is not a place."],
