@@ -508,7 +508,15 @@ describe("#288: the game answer saves dice, tone and narration fill style", () =
     expect(a.code).toBe(0);
     expect(a.stdout).toContain("d20+STR");
     expect(config(dir).dice).toBe("d20+STR");
-    await bardoIn(dir, "setup", "answer", "game", "Dungeons", "--dice", "2d6");
+    await bardoIn(
+      dir,
+      "setup",
+      "answer",
+      "game",
+      "Dungeons",
+      "--dice",
+      " 2d6 ",
+    );
     expect(config(dir).dice).toBe("2d6");
     await bardoIn(dir, "setup", "answer", "game", "Dungeons again");
     expect(config(dir).dice).toBe("2d6");

@@ -237,7 +237,7 @@ export function decideSetupAnswer(
     (!Number.isSafeInteger(players) || players < 1 || players > 12)
   )
     return refuse("USAGE", "--players is how many people play: 1 to 12.");
-  const dice = input.dice ?? null;
+  const dice = input.dice?.replace(/\s+/g, "") ?? null;
   if (dice !== null && input.id !== GAME_QUESTION)
     return refuse(
       "USAGE",
