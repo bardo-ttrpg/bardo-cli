@@ -1,5 +1,5 @@
 # Game Master guide: The Salt Road
-<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:56bbae73d050d30fb76399060ecb209f24785fbf0cdec837fe091b8be48210a4 -->
+<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:b8db978364c2337475aa021509d417ef5119dcd71597d0d626ce98ed2af82449 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -7,7 +7,7 @@ This is the core of the guide. For the rest, run `bardo guide <topic>` (topics a
 
 ## Hard rules
 
-1. Change state only with `bardo` commands: they make every roll, move and piece of knowledge, and the campaign files stay as they are when a command exists for it.
+1. Change state only with `bardo` commands: they make every roll, move and piece of knowledge. Never edit the campaign files to change state when a command exists for it.
    - Run each `bardo` command as its own command, one at a time, waiting for each to finish (two at once can be refused `STALE`).
    - Keep each command plain, with no shell loops, chains or variables: many setups allow only plain `bardo` commands.
    - Read and list campaign files with your own file tools, not shell commands such as `ls`, `find` or `cat`, which such a setup refuses.
