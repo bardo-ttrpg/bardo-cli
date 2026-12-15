@@ -64,6 +64,7 @@ const NO_FREE_TEXT: readonly string[] = [
   "search --kind",
   "search <text>",
   "setup answer <question>",
+  "setup answer --dice",
   "module on <ids>",
   "module off <ids>",
   "guide <topic>",

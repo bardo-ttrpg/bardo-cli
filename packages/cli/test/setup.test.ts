@@ -481,3 +481,95 @@ describe("the answers in every session", () => {
     );
   });
 });
+
+describe("#288: the game answer saves dice, tone and narration fill style", () => {
+  const config = (dir: string) =>
+    JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8"));
+  it("setup prints --dice on the game question, in the help and in --all", async () => {
+    const dir = await fresh();
+    const r = await bardoIn(dir, "setup");
+    expect(r.stdout).toContain("Next question: game");
+    expect(r.stdout).toContain("--dice <dice>");
+    expect((await bardoIn(dir, "setup", "--all")).stdout).toContain(
+      "--dice <dice>",
+    );
+  });
+  it("--dice saves dice in bardo.json; again replaces; without it they stay; undo restores", async () => {
+    const dir = await fresh();
+    const a = await bardoIn(
+      dir,
+      "setup",
+      "answer",
+      "game",
+      "Dungeons",
+      "--dice",
+      "d20+STR",
+    );
+    expect(a.code).toBe(0);
+    expect(a.stdout).toContain("d20+STR");
+    expect(config(dir).dice).toBe("d20+STR");
+    await bardoIn(dir, "setup", "answer", "game", "Dungeons", "--dice", "2d6");
+    expect(config(dir).dice).toBe("2d6");
+    await bardoIn(dir, "setup", "answer", "game", "Dungeons again");
+    expect(config(dir).dice).toBe("2d6");
+    await bardoIn(
+      dir,
+      "setup",
+      "answer",
+      "game",
+      "--you-decide",
+      "--dice",
+      "3d6",
+    );
+    expect(config(dir).dice).toBe("3d6");
+    await bardoIn(dir, "undo", "--gm");
+    expect(config(dir).dice).toBe("2d6");
+    await bardoIn(dir, "undo", "--gm");
+    await bardoIn(dir, "undo", "--gm");
+    expect(config(dir).dice).toBe("d20+STR");
+    await bardoIn(dir, "undo", "--gm");
+    expect(config(dir).dice).toBeNull();
+    expect((await bardoIn(dir, "check", "--json")).json).toMatchObject({
+      data: { errors: [] },
+    });
+  });
+  it("bad dice and --dice on another question refuse and change nothing", async () => {
+    const dir = await fresh();
+    const before = readFileSync(join(dir, "bardo.json"), "utf8");
+    const bad = await bardoIn(
+      dir,
+      "setup",
+      "answer",
+      "game",
+      "x",
+      "--dice",
+      "banana",
+      "--json",
+    );
+    expect(bad.code).not.toBe(0);
+    expect(bad.json).toMatchObject({ ok: false, error: { code: "BAD_DICE" } });
+    const other = await bardoIn(
+      dir,
+      "setup",
+      "answer",
+      "setting",
+      "x",
+      "--dice",
+      "2d6",
+      "--json",
+    );
+    expect(other.json).toMatchObject({ ok: false, error: { code: "USAGE" } });
+    expect(readFileSync(join(dir, "bardo.json"), "utf8")).toBe(before);
+  });
+  it("tone and narration answers fill style; undo restores it", async () => {
+    const dir = await fresh();
+    await bardoIn(dir, "setup", "answer", "tone", "Gritty");
+    await bardoIn(dir, "setup", "answer", "narration", "Short");
+    expect(config(dir).style).toEqual({ tone: "Gritty", narration: "Short" });
+    await bardoIn(dir, "setup", "answer", "tone", "--you-decide");
+    expect(config(dir).style.tone).toBe("Gritty");
+    await bardoIn(dir, "undo", "--gm");
+    await bardoIn(dir, "undo", "--gm");
+    expect(config(dir).style).toEqual({ tone: "Gritty", narration: null });
+  });
+});
