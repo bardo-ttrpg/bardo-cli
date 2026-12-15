@@ -75,6 +75,23 @@ Install Bardo first. The `bardo` command runs the campaign, and the `bardo-gm` s
 
 More ways to add the skill, and how to use Bardo in a chat app, are in [Bardo and your agent](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/agents.md). Only open a campaign someone else made if you trust them: see [Only open campaigns you trust](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/agents.md#only-open-campaigns-you-trust).
 
+### Play in a chat app: the MCP server
+
+Bardo is also an MCP server (Model Context Protocol), [`@bardo-ttrpg/mcp`](https://github.com/bardo-ttrpg/bardo-cli/tree/main/packages/mcp), for chat apps that run local MCP servers, such as Claude Desktop, Cline, Cursor, VS Code, Windsurf, Zed, Goose and LM Studio. It gives the AI two tools: `campaigns` lists your campaigns, and `bardo` runs one Bardo command in one of them. Add it to the app's MCP settings (Node.js 22 or newer):
+
+```json
+{
+  "mcpServers": {
+    "bardo": {
+      "command": "npx",
+      "args": ["-y", "@bardo-ttrpg/mcp"]
+    }
+  }
+}
+```
+
+Claude Desktop can also install it in one click from [`bardo.mcpb`](https://github.com/bardo-ttrpg/bardo-cli/releases/latest/download/bardo.mcpb). The [MCP server's README](https://github.com/bardo-ttrpg/bardo-cli/tree/main/packages/mcp#readme) says where your campaigns are kept and how your secrets stay safe.
+
 ## More
 
 - [What Bardo does](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/features.md): every feature, one section each.
