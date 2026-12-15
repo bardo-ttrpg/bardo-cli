@@ -441,7 +441,7 @@ export function decideAdd(
     if (!target)
       warnings.push({
         code: "DANGLING_EXIT",
-        message: `The exit to “${e.to}” leads nowhere yet. Add that place too.`,
+        message: `The exit to “${e.to}” leads nowhere yet. Add a place with that exact id (bardo add place "<name>" --id ${e.to}) or remove the exit (bardo exit ${id} ${e.to} --remove).`,
       });
     else if (target.header.kind !== "place")
       return refuse("NOT_A_PLACE", `“${e.to}” is not a place.`);

@@ -123,39 +123,44 @@ export const exit = Command.make(
           ).routes,
         );
         const minutes = opt(input.minutes);
-        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
-          store.commit((ctx) =>
-            veil(
-              (entities) =>
-                decideExit(
-                  {
-                    from: input.from,
-                    to: input.to,
-                    ...(minutes === null ? {} : { minutes }),
-                    ...(opt(input.kind) === null
-                      ? {}
-                      : { kind: opt(input.kind) ?? "none" }),
-                    ...(opt(input.crossing) === null
-                      ? {}
-                      : { crossing: opt(input.crossing) ?? "none" }),
-                    both: input.both,
-                    gm: input.gm,
-                    remove: input.remove,
-                    reason: opt(input.reason),
-                  },
-                  {
-                    config,
-                    entities,
-                    calendar,
-                    partySaw: party.saw,
-                    routes,
-                  },
-                  ctx,
-                ),
-              map,
-              unmet,
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commit((ctx) =>
+              veil(
+                (entities) =>
+                  decideExit(
+                    {
+                      from: input.from,
+                      to: input.to,
+                      ...(minutes === null ? {} : { minutes }),
+                      ...(opt(input.kind) === null
+                        ? {}
+                        : { kind: opt(input.kind) ?? "none" }),
+                      ...(opt(input.crossing) === null
+                        ? {}
+                        : { crossing: opt(input.crossing) ?? "none" }),
+                      both: input.both,
+                      gm: input.gm,
+                      remove: input.remove,
+                      reason: opt(input.reason),
+                    },
+                    {
+                      config,
+                      entities,
+                      calendar,
+                      partySaw: party.saw,
+                      routes,
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+                ["NO_EXIT"],
+              ),
             ),
-          ),
+          ["NO_EXIT"],
         );
         const seen =
           lens.kind === "gm"

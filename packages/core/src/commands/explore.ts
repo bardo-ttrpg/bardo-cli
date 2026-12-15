@@ -135,10 +135,11 @@ export function decideExit(
     );
   const from = placeOrRefuse(world.entities, input.from);
   if (isRefusal(from)) return from;
-  const to = placeOrRefuse(world.entities, input.to);
-  if (isRefusal(to)) return to;
-  const pairs: [Entity, string][] = [[from, to.header.id]];
-  if (input.both) pairs.push([to, from.header.id]);
+  const gone = input.remove && !world.entities.has(input.to);
+  const to = gone ? null : placeOrRefuse(world.entities, input.to);
+  if (to && isRefusal(to)) return to;
+  const pairs: [Entity, string][] = [[from, input.to]];
+  if (input.both && to) pairs.push([to, from.header.id]);
   const changes: FileWrite[] = [];
   const made: ExitOutput["exits"][number][] = [];
   let action: ExitOutput["action"] | null = null;
@@ -149,7 +150,7 @@ export function decideExit(
       if (!was)
         return refuse(
           "NO_EXIT",
-          `There is no exit from ${place.header.name} to ${world.entities.get(target)?.header.name ?? target}.`,
+          `There is no exit from ${place.header.name} to ${world.entities.get(target)?.header.name ?? `“${target}”`}.`,
         );
       hidden ||= hiddenWrite(world.entities, was, undefined);
       action = "remove";
@@ -225,11 +226,11 @@ export function decideExit(
   const what = first && action !== "remove" ? exitWords(first) : "";
   return plan({
     command: "exit",
-    summary: `The way from ${from.header.name} ${verb} to ${to.header.name}${input.both ? " and back" : ""}${what ? ` (${what})` : ""}${hidden ? " [hidden]" : ""}${input.reason ? ` (${input.reason})` : ""}`,
+    summary: `The way from ${from.header.name} ${verb} to ${to?.header.name ?? input.to}${input.both ? " and back" : ""}${what ? ` (${what})` : ""}${hidden ? " [hidden]" : ""}${input.reason ? ` (${input.reason})` : ""}`,
     data: {
       action,
       from: from.header.id,
-      to: to.header.id,
+      to: input.to,
       both: input.both,
       exits: made,
       gm: hidden,
@@ -239,7 +240,7 @@ export function decideExit(
     changes,
     output: {
       from: from.header.id,
-      to: to.header.id,
+      to: input.to,
       action: action ?? "change",
       exits: made,
       hidden,
