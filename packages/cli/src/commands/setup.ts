@@ -47,10 +47,14 @@ const stateLabel = {
   "you-decide": "you decide",
 };
 
+// Building comes before setup done: an agent that reads only this line still builds the character
+// and the rules, and shows them to the player, before it closes session zero.
+const BUILD =
+  "Build the world and the characters from the answers (bardo add, bardo create, bardo rules add), and get the player's yes on their character and on each rule";
 const finishLine = (main: boolean) =>
   main
-    ? "Every question has an answer and the main quest is open: run bardo setup done."
-    : 'Every question has an answer. Make the main quest from the length-and-goal answer (bardo quest add "<title>" --kind main --goal "<goal>"), then run bardo setup done.';
+    ? `Every question has an answer and the main quest is open. ${BUILD}, then run bardo setup done.`
+    : `Every question has an answer. ${BUILD}. Make the main quest from the length-and-goal answer (bardo quest add "<title>" --kind main --goal "<goal>"), then run bardo setup done.`;
 
 const PARTY_FORM =
   'Record it: bardo setup answer party "<the player\'s answer>" --players <n> (or --you-decide). --players counts the people who play, not their characters; with more than one, the players module switches on.';
