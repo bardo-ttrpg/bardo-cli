@@ -272,6 +272,51 @@ describe("a --gm-reply names an entity the party has not learned by its shown-as
     );
   });
 
+  it("a condition that ends during the period is named by its shown-as, in downtime and time advance", async () => {
+    const dir = await campaign();
+    await ok(dir, "module", "on", "downtime");
+    writeFileSync(
+      join(dir, "rules/training.md"),
+      '---\nbardo: activity\nid: training\nname: "Sword training"\ncheck: notice\nevery: week\nresults:\n  - nothing: self gains sore for 1d\n---\n\nA week.\n',
+    );
+    await ok(dir, "check", "--accept");
+    await ok(dir, "rules", "approve", "notice");
+    await ok(dir, "counter", "hooded-pilgrim", "wits", "=1");
+    const cmds = [
+      [
+        "a hooded pilgrim is no longer sore",
+        "downtime",
+        "hooded-pilgrim",
+        "training",
+        "--for",
+        "7d",
+      ],
+      [
+        '"name":"a hooded pilgrim"},"condition":"sore"',
+        "time",
+        "advance",
+        "1d",
+      ],
+    ];
+    for (const [tail = "", ...args] of cmds) {
+      for (const form of [[], ["--json"]]) {
+        await ok(
+          dir,
+          "condition",
+          "hooded-pilgrim",
+          "add",
+          "sore",
+          "--for",
+          "1h",
+        );
+        const r = await ok(dir, ...args, "--gm-reply", ...form);
+        for (const real of REAL)
+          expect(r.stdout, args.join(" ")).not.toContain(real);
+        if (form.length) expect(r.stdout, args.join(" ")).toContain(tail);
+      }
+    }
+  });
+
   it("a roll refused for a target who is not there, and a check's effect refused", async () => {
     const dir = await campaign();
     await ok(dir, "move", "hooded-pilgrim", "--to", "square");
