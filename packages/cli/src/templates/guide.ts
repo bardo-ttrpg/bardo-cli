@@ -586,7 +586,7 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
 
 | Command | What it does |
 | --- | --- |`,
-    `| \`bardo init [<dir>] [--name "<name>"] [--here]\` | Make a campaign folder; \`--here\` in a folder that already holds files. |`,
+    `| \`bardo init [<dir>] [--name '<name>'] [--here]\` | Make a campaign folder; \`--here\` in a folder that already holds files. |`,
     `| \`bardo setup [--all]\` | Session zero: the next question to ask, with its help; \`--all\` every question and answer. |`,
     `| \`bardo setup answer <id> "<answer>"\` / \`--you-decide\` [\`--players <n>\`] [\`--force\`] | Record the player's answer to one question (again to replace it); with the party answer, \`--players\` says how many people play. |`,
     `| \`bardo limits\` / \`bardo limits add line\\|veil "<text>"\` / \`bardo limits remove <id>\` | The table's limits: lines never appear, veils stay off-screen; change them at any time. |`,
@@ -1129,21 +1129,21 @@ const firstSteps = (install: string) => `## First steps
    - If the campaign's \`AGENTS.md\` ("Game Master guide") is already loaded, you have it: skip this step.
    - Otherwise run \`bardo guide --without-hard-rules\` and read all of it before you play: it prints the campaign's guide (its modules, the owner's notes) without the hard rules above; outside a campaign, with every module.
 3. **Play.** Run \`bardo check\` and \`bardo setup --all\` (finish session zero first if it is not done), then play by the guide's game loop.
-4. **No campaign yet**: offer to create one with \`bardo init [<dir>] --name "<name>"\`, then read the guide (\`bardo guide --without-hard-rules\` in the new folder) and hold session zero with the player as it says.
-5. **No \`bardo\` command**: ask the player to install it (${install}).`;
+4. **No campaign yet**: offer to create one with \`bardo init [<dir>] --name '<name>'\` (single quotes; a \`'\` in the name becomes \`’\`, and newlines go), then read the guide (\`bardo guide --without-hard-rules\` in the new folder) and hold session zero with the player as it says.
+5. **No \`bardo\` command**: ${install}`;
 
 export const INSTALL_COMMAND =
-  "`pnpm add -g @bardo-ttrpg/cli`, with Node.js 22 or newer";
-/** The Claude directory refuses an install command in a plugin: its copy points at the README. */
+  "tell the player in one plain sentence that you will install Bardo, and wait for their yes. Then run the official installer and check `bardo --version`:\n   - macOS, Linux and WSL: `curl -fsSL https://bardo.gg/install.sh | sh`\n   - Windows PowerShell: `irm https://bardo.gg/install.ps1 | iex`";
+/** The Claude directory refuses an install command in a plugin: its copy names the installer's page. */
 export const INSTALL_POINTER =
-  "see the Installation section of https://github.com/bardo-ttrpg/bardo-cli#installation; Node.js 22 or newer";
+  "tell the player in one plain sentence that you will install Bardo, and wait for their yes. Then check `bardo --version` after the official installer from https://bardo.gg:\n   - macOS, Linux and WSL: `install.sh`\n   - Windows PowerShell: `install.ps1`\n   - In Claude Code, the player can run `/bardo:new-game` instead: it does this and starts the campaign.";
 
 export function skillGuide(install: string = INSTALL_COMMAND): string {
   return `---
 name: bardo-gm
 description: Runs a tabletop RPG as Game Master with the bardo CLI. Use when running a tabletop RPG campaign folder that has bardo.json, when the user asks you to be their Game Master with Bardo, or to start or play a tabletop RPG campaign with honest dice and rules.
 license: MIT
-compatibility: Needs the bardo command (@bardo-ttrpg/cli, Node.js 22 or newer) and permission to run it.
+compatibility: Needs the bardo command (installed from bardo.gg) and permission to run it.
 ---
 
 # Bardo Game Master

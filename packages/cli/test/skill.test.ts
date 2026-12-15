@@ -29,6 +29,27 @@ describe("skills/bardo-gm/SKILL.md", () => {
       skillGuide(INSTALL_POINTER),
     );
   });
+  it("says how to install Bardo for a beginner: tell the player, wait, run the official installer, never pnpm add first", () => {
+    const stepOf = (text: string) =>
+      /5\. \*\*No `bardo` command\*\*: (.*(?:\n {3}- .*)*)/.exec(text)?.[1] ??
+      "";
+    for (const text of [skill, skillGuide(INSTALL_POINTER)]) {
+      const step = stepOf(text);
+      expect(step).toContain("https://bardo.gg");
+      expect(step).toMatch(/^tell the player/);
+      expect(step).not.toMatch(/pnpm add|npm i|npm install/);
+      for (const line of step.split("\n"))
+        expect(line.length).toBeLessThan(300);
+    }
+    const step = stepOf(skill);
+    expect(step).toContain("curl -fsSL https://bardo.gg/install.sh | sh");
+    expect(step).toContain("irm https://bardo.gg/install.ps1 | iex");
+    // the command is Claude Code's plugin only: other agents get the installer
+    expect(step).not.toContain("/bardo:new-game");
+    expect(stepOf(skillGuide(INSTALL_POINTER))).toMatch(
+      /In Claude Code, .*\/bardo:new-game/,
+    );
+  });
   it("has Agent Skills front matter: name bardo-gm and a description that says when to use it", () => {
     expect(frontMatter).toMatch(/^name: bardo-gm$/m);
     const description = /^description: (.+)$/m.exec(frontMatter)?.[1] ?? "";

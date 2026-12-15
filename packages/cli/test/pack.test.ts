@@ -24,15 +24,13 @@ describe("the published package", () => {
     expect(MANIFEST.name).toBe("@bardo-ttrpg/cli");
     const read = (p: string) =>
       readFileSync(new URL(p, import.meta.url), "utf8");
-    const installDocs = [
-      "../../../README.md",
-      "../../../skills/bardo-gm/SKILL.md",
-      "../src/templates/guide.ts",
-    ];
+    const installDocs = ["../../../README.md"];
     for (const p of installDocs)
       expect(read(p)).toMatch(/(?:pnpm add -g|pnpx) @bardo-ttrpg\/cli\b/);
     const allDocs = [
       ...installDocs,
+      "../src/templates/guide.ts",
+      "../../../skills/bardo-gm/SKILL.md",
       "../../../AGENTS.md",
       "../../../CONTRIBUTING.md",
       "../../../SECURITY.md",

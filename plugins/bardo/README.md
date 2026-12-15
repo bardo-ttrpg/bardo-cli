@@ -8,6 +8,8 @@ Install the plugin in Claude Code:
 /plugin install bardo --marketplace bardo-ttrpg/bardo-cli
 ```
 
-The plugin needs the `bardo` command (Node.js 22 or newer). Install it from the [Installation section of the Bardo README](https://github.com/bardo-ttrpg/bardo-cli#installation) or from [bardo.gg](https://bardo.gg). Then make a campaign folder and ask Claude to be your Game Master.
+Then type `/bardo:new-game`. It installs the `bardo` program if your computer does not have it yet (after telling you what it will run and waiting for your yes), asks what your campaign is called, makes the campaign folder and starts Session Zero, where you and Claude decide what the game is. You do not need to know any terminal commands.
+
+Using Codex or Copilot CLI? They load the same skill, but not this command: ask the agent to "start a new Bardo game", and the `bardo-gm` skill walks it through the same steps.
 
 This folder is generated from the [Bardo repository](https://github.com/bardo-ttrpg/bardo-cli); its `skills/bardo-gm/SKILL.md` is written by `pnpm gen:skill`. Licence: MIT.
