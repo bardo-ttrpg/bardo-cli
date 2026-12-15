@@ -22,7 +22,7 @@ Until `bardo setup done`, Bardo refuses the commands that play (`SETUP_PENDING`)
 
 1. Run `bardo setup`. Done when it prints a question, or none is left.
 2. Ask the player that ONE question, in plain words, with its suggestion, then end your reply and wait. Never answer for the player, even when you cannot ask through a tool: ask in your reply.
-3. Record the answer in the player's words: `bardo setup answer <id> "<answer>"`. Only when the player's own message leaves it to you, add `--you-decide`, decide as the help says and say what you chose. Back to step 1.
+3. Record the answer in the player's words: `bardo setup answer <id> "<answer>"`. Only when the player's own message leaves it to you, add `--you-decide`, decide as the help says and say what you chose. When the game answer names dice, add `--dice <dice>` (`--dice 2d6`). Back to step 1.
 4. Record each limit once: the limits answer already lists it. Run `bardo limits` before `bardo limits add line|veil "<a few words>"`.
 5. Build from the answers, reading only the topic the step needs:
    - `bardo guide building` before `bardo add`
