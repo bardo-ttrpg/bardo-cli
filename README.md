@@ -14,10 +14,12 @@ Bardo has no AI of its own, so it needs no API key and no account. Your whole ga
 Paste this sentence into your coding agent (Claude Code, Codex, OpenCode or any other):
 
 ```text
-Install Bardo from bardo.gg and start a new game with me.
+Install Bardo from bardo.gg/start.md and start a new game with me.
 ```
 
-Your agent asks before it installs anything, asks what your campaign is called, makes the campaign and starts Session Zero with you. You do not need to know any terminal commands.
+Your agent reads the steps there, installs Bardo, asks what your campaign is called, makes the campaign and starts Session Zero with you. If it asks to allow a command, choose Allow if you agree. You do not need to know any terminal commands.
+
+New to this? See [your first game in 3 minutes](https://bardo.gg/first-game).
 
 In Claude Code, you can also install the plugin and run `/bardo:new-game`: see [Add the `bardo-gm` skill](#add-the-bardo-gm-skill).
 
