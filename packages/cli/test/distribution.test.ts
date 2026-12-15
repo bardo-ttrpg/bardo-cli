@@ -86,8 +86,13 @@ describe("the Claude directory plugin folder", () => {
     expect(front).toMatch(/^name: new-game$/m);
     expect(front).toMatch(/^description: .{20,}$/m);
     expect(front).toMatch(/^disable-model-invocation: true$/m);
-    // narrow: the bardo command alone, no shell, no installer pipe
-    expect(front).toMatch(/^allowed-tools: Bash\(bardo \*\)$/m);
+    // the directory takes no pre-approved tools from an unverified organization:
+    // the player allows each command, and the skill tells them how
+    expect(front).not.toMatch(/allowed-tools/i);
+    expect(body).toMatch(/choose Allow if they agree/);
+    // the installers by URL, with start.md for how to run them: no fetch-and-run words
+    expect(body).toContain("https://bardo.gg/start.md");
+    expect(body).not.toMatch(/\b(?:curl|irm|iex|wget)\b|\| *sh\b/);
     expect(body).toContain("bardo --version");
     expect(body).toContain("https://bardo.gg/install.sh");
     expect(body).toContain("https://bardo.gg/install.ps1");
