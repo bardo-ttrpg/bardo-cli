@@ -863,3 +863,65 @@ describe("M16: the setup gate for the world's ticks", () => {
     }
   });
 });
+
+describe("#288: the game answer's dice and the tone and narration answers fill bardo.json", () => {
+  const sz = newSessionZero();
+  const cfg = defaultConfig("X");
+  const configOf = (p: Plan) => {
+    const c = p.changes.find((x) => x.path === "bardo.json");
+    return c === undefined ? null : JSON.parse(written(c));
+  };
+  const answer = (
+    id: string,
+    answer: string | null,
+    extra: { dice?: string | null } = {},
+    from: SessionZero = sz,
+    config = cfg,
+  ) =>
+    decideSetupAnswer(
+      { id, answer, youDecide: answer === null, ...extra },
+      from,
+      config,
+    );
+
+  it("--dice on the game answer saves dice in bardo.json", () => {
+    const p = ok(answer("game", "Dungeon rules", { dice: "d20+STR" }));
+    expect(configOf(p)).toMatchObject({ dice: "d20+STR" });
+  });
+  it("--you-decide with --dice saves the dice too", () => {
+    const p = ok(answer("game", null, { dice: "2d6" }));
+    expect(configOf(p)).toMatchObject({ dice: "2d6" });
+  });
+  it("bad dice refuse with BAD_DICE and a hint; other questions refuse --dice", () => {
+    const bad = answer("game", "x", { dice: "banana" });
+    expect(code(bad)).toBe("BAD_DICE");
+    expect(isRefusal(bad) && bad.hint).toBeTruthy();
+    expect(code(answer("setting", "x", { dice: "2d6" }))).toBe("USAGE");
+    expect(code(answer("dice", "x", { dice: "2d6" }))).toBe("USAGE");
+  });
+  it("without --dice the dice stay as they were; another --dice replaces them", () => {
+    const had = { ...cfg, dice: "2d6" };
+    const p = ok(answer("game", "New words", {}, sz, had));
+    expect(configOf(p)).toBeNull();
+    const q = ok(answer("game", "New words", { dice: "d20" }, sz, had));
+    expect(configOf(q)).toMatchObject({ dice: "d20" });
+  });
+  it("the same answer and dice again is a no-op", () => {
+    const first = ok(answer("game", "Words", { dice: "d20" }));
+    const now = after(first);
+    const had = { ...cfg, dice: "d20" };
+    expect(code(answer("game", "Words", { dice: "d20" }, now, had))).toBe(
+      "NOOP",
+    );
+  });
+  it("tone and narration answers fill style; you-decide leaves style as it is", () => {
+    expect(configOf(ok(answer("tone", "Grim and gritty")))).toMatchObject({
+      style: { tone: "Grim and gritty", narration: null },
+    });
+    expect(configOf(ok(answer("narration", "Short, punchy")))).toMatchObject({
+      style: { tone: null, narration: "Short, punchy" },
+    });
+    expect(configOf(ok(answer("tone", null)))).toBeNull();
+    expect(configOf(ok(answer("setting", "A city")))).toBeNull();
+  });
+});

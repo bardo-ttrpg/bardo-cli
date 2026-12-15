@@ -58,10 +58,14 @@ const finishLine = (main: boolean) =>
 
 const PARTY_FORM =
   'Record it: bardo setup answer party "<the player\'s answer>" --players <n> (or --you-decide). --players counts the people who play, not their characters; with more than one, the players module switches on.';
+const GAME_FORM =
+  'Record it: bardo setup answer game "<the player\'s answer>" (or --you-decide). When the player names dice (2d6, d20, 3d6), add --dice <dice>: bardo saves them in bardo.json, and answering again with another --dice replaces them.';
 const recordLine = (id: string) =>
   id === "party"
     ? PARTY_FORM
-    : `Record it: bardo setup answer ${id} "<the player's answer>" (or --you-decide).`;
+    : id === "game"
+      ? GAME_FORM
+      : `Record it: bardo setup answer ${id} "<the player's answer>" (or --you-decide).`;
 
 function setupText(v: SetupView): string {
   const out: string[] = [];
@@ -100,7 +104,8 @@ function setupText(v: SetupView): string {
       `## ${a.questionText} [${a.questionId}${a.gmOwn ? ", your own" : ""}] ${stateLabel[a.answerState]}`,
     );
     if (a.answerText !== null) out.push(a.answerText);
-    if (a.questionId === "party") out.push(recordLine("party"));
+    if (a.questionId === "party" || a.questionId === "game")
+      out.push(recordLine(a.questionId));
   }
   return out.join("\n");
 }
@@ -156,6 +161,12 @@ const setupAnswer = Command.make(
       ),
       Flag.optional,
     ),
+    dice: Flag.String("dice").pipe(
+      Flag.withDescription(
+        "With the game answer: the dice the player named, saved in bardo.json (2d6, d20)",
+      ),
+      Flag.optional,
+    ),
     force: guideForce,
   },
   (input) =>
@@ -193,6 +204,7 @@ const setupAnswer = Command.make(
                     answer: input.answer[0] ?? null,
                     youDecide: input.youDecide,
                     players: Option.getOrNull(input.players),
+                    dice: Option.getOrNull(input.dice),
                   },
                   sz,
                   yield* store.config,
@@ -211,6 +223,9 @@ const setupAnswer = Command.make(
             "noop" in r
               ? `Unchanged: ${d.questionId} already holds this answer.`
               : `Recorded ${d.questionId} (${d.questionText}): ${d.answerState === "you-decide" ? `left to the GM${d.answerText === null ? "" : `, who chose: ${d.answerText}`}` : d.answerText}`,
+            ...("dice" in d && typeof d.dice === "string"
+              ? [`The game's dice are ${d.dice}, saved in bardo.json.`]
+              : []),
             ...("tablesCopied" in d && Array.isArray(d.tablesCopied)
               ? tablesCopiedLine(d.tablesCopied)
               : []),
