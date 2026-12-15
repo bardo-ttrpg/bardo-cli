@@ -123,6 +123,15 @@ describe("history --gm reads no entity file", () => {
     const gm = await json(dir, "history", "--gm");
     expect(gm.json.ok).toBe(true);
     expect((gm.json.data as { view: string }).view).toBe("gm");
+    // the log prints, and says its hidden names show as written (#275)
+    expect(
+      (gm.json.data as { events: { command: string }[] }).events.map(
+        (e) => e.command,
+      ),
+    ).toContain("roll");
+    expect(
+      (gm.json.warnings as { code: string }[]).map((w) => w.code),
+    ).toContain("ENTITY_UNREADABLE");
     const party = await json(dir, "history");
     expect(errorOf(party.json).code).toBe("BAD_FILE");
     const gmAs = await json(dir, "history", "--gm", "--as", "hollis");

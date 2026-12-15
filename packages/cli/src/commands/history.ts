@@ -35,13 +35,20 @@ export const history = Command.make(
         const { events, dice } = yield* store.logs;
         const st = yield* store.state;
         const limit = Math.min(input.limit, 1000);
-        const { lens, claims } = yield* viewLens(store, spec, "fail-closed", {
-          gm: "config",
-        });
+        // the GM's log reads with no entity file when one is broken: it then names no one by a
+        // shown-as, as before (lens-modes.test.ts)
+        let entityFileUnreadable = false;
+        const { lens, claims, entities } = yield* Effect.catch(
+          viewLens(store, spec, "fail-closed", { gm: "entities" }),
+          () => {
+            entityFileUnreadable = true;
+            return viewLens(store, spec, "fail-closed", { gm: "config" });
+          },
+        );
         const { data: v, warnings: flagged } = historyView(
           events.lines,
           dice.lines,
-          { limit, rolls: input.rolls, lens, claims },
+          { limit, rolls: input.rolls, lens, claims, entities },
         );
         type HistoryData = typeof v;
         const bodyOf = (v: HistoryData) =>
@@ -73,6 +80,16 @@ export const history = Command.make(
               ]
             : [];
         const warnings = [
+          ...(entityFileUnreadable
+            ? [
+                {
+                  code: "ENTITY_UNREADABLE",
+                  message:
+                    "An entity file could not be read, so a person or thing the party has not learned shows by its real name in these lines. Run bardo check.",
+                  view: "gm" as const,
+                },
+              ]
+            : []),
           ...flagged,
           ...badLines(events.bad, ".bardo/events.jsonl", "event"),
           ...badLines(dice.bad, ".bardo/dice.jsonl", "dice"),

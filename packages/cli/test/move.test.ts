@@ -127,9 +127,9 @@ describe("move", () => {
       const out = await bardoIn(dir, ...args);
       expect(leaks(out.stdout + out.stderr), args.join(" ")).toBe(false);
     }
-    // the GM view still names them
+    // the GM log names the NPC by its shown-as too (#275), the places as they are
     expect((await bardoIn(dir, "history", "--gm")).stdout).toMatch(
-      /Sister Ide moved from The Lantern Inn to The Smugglers' Cellar/,
+      /a hooded pilgrim moved from The Lantern Inn to The Smugglers' Cellar/,
     );
   });
 });
