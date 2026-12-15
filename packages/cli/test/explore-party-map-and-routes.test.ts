@@ -90,6 +90,8 @@ describe("the party's map and routes", () => {
           "add",
           "place",
           "The Cellar",
+          "--id",
+          "the-cellar",
           "--gm",
           "--exit",
           "lantern-inn:2",

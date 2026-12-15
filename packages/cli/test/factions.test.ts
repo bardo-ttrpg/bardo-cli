@@ -468,6 +468,8 @@ describe("factions", () => {
               "add",
               kind,
               name,
+              "--id",
+              name.toLowerCase().replace(" ", "-"),
               ...(kind === "npc" ? ["--at", "old-mill"] : ["--gm"]),
             );
             const id = name.toLowerCase().replace(" ", "-");

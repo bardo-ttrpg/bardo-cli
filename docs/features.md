@@ -139,7 +139,7 @@ A world can hold up to 10,000 characters, places and things.
 
 ## Exploration (module)
 
-- **Hidden paths and places:** Secret doors and undiscovered places stay out of every player view, route and map until a character finds them, usually with a check. Whoever finds a place can tell the others.
+- **Hidden paths and places:** Secret doors and undiscovered places stay out of every player view, route and map until a character finds them, usually with a check. Whoever finds a place can tell the others. A secret place gets a neutral id (`place-1`, `place-2`) unless you give `--shown-as` or `--id`, so the commands you run name nothing.
 - **Travel that follows the land:** Trails are slower than roads, rivers can be faster, and fords or ferries take time. Rain and storms slow travel down. `bardo route` plans a journey with the weather the party can see.
 - **Supplies:** Track food, water or whatever your rules need. Supplies are used up for each day on the road, with a warning when they run low. Your rules decide what happens when the party goes hungry.
 - **Maps:** A map shows the places the party knows, the routes it has seen and how long they take. Show it as text or open it as a picture.

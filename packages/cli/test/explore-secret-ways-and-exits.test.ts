@@ -63,7 +63,15 @@ describe("secret ways and exits: removing, hiding and undoing them", () => {
       const twin = async (secret: boolean) => {
         const dir = await campaign();
         if (secret) {
-          await ok(dir, "add", "place", "The Cellar", "--gm");
+          await ok(
+            dir,
+            "add",
+            "place",
+            "The Cellar",
+            "--gm",
+            "--id",
+            "the-cellar",
+          );
           await ok(dir, "exit", "lantern-inn", "the-cellar", "--minutes", "2");
           await ok(dir, "exit", "lantern-inn", "the-cellar", "--remove");
           await ok(

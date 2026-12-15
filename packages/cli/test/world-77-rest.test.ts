@@ -42,7 +42,7 @@ describe("world simulation, the rest (issue #77)", () => {
   it("says which party member has not found a hidden way another one knows", async () => {
     const dir = salt();
     await ok(dir, "module", "on", "exploration");
-    await ok(dir, "add", "place", "Cave", "--gm");
+    await ok(dir, "add", "place", "Cave", "--gm", "--id", "cave");
     await ok(dir, "exit", AT, "cave", "--minutes", "30", "--gm");
     await ok(dir, "add", "place", "Shed");
     await ok(dir, "exit", AT, "shed", "--minutes", "10", "--gm");
@@ -136,7 +136,15 @@ describe("world simulation, the rest (issue #77)", () => {
   it("no trade or give refusal names a secret place the party has not discovered", async () => {
     const dir = salt();
     await ok(dir, "module", "on", "exploration");
-    await ok(dir, "add", "place", "The Drowned Chapel", "--gm");
+    await ok(
+      dir,
+      "add",
+      "place",
+      "The Drowned Chapel",
+      "--gm",
+      "--id",
+      "the-drowned-chapel",
+    );
     await ok(dir, "add", "npc", "Brin", "--at", "the-drowned-chapel");
     const chapel = "the-drowned-chapel";
     const cases = [
