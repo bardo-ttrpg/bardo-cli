@@ -1,16 +1,16 @@
 import { expect, it } from "vitest";
 import {
   agentsGuide,
-  skillGuide,
   withoutHardRules,
 } from "../../cli/src/templates/guide.ts";
+import { skills } from "../../cli/src/templates/skills.ts";
 import { instructions } from "../src/server.ts";
 
 const bytes = (s: string) => Buffer.byteLength(s);
 const core = agentsGuide("Camp", []);
 const rest = withoutHardRules(core);
-const skill = skillGuide();
-const step2 = /^2\. [\s\S]*?run `(bardo guide[^`]*)`/m.exec(skill)?.[1];
+const skill = skills()[0]?.text ?? "";
+const step2 = /^3\. [\s\S]*?run `(bardo guide[^`]*)`/m.exec(skill)?.[1];
 const guideOutput = (command: string) =>
   command.includes("--without-hard-rules") ? rest : core;
 const paths = {
@@ -21,7 +21,7 @@ const paths = {
     instructions + rest,
 };
 
-it("the skill's step 2 asks for the guide without the hard rules", () => {
+it("the skill's step 3 asks for the guide without the hard rules", () => {
   expect(step2).toBe("bardo guide --without-hard-rules");
 });
 
@@ -37,7 +37,7 @@ it("every path loads the hard rules once", () => {
 
 const LOADED: Record<keyof typeof paths, number> = {
   "AGENTS.md alone": 14398,
-  "skill, then bardo guide --without-hard-rules": 16655,
+  "skill, then bardo guide --without-hard-rules": 17400,
   "MCP instructions, then the guide without the hard rules": 15475,
 };
 

@@ -715,7 +715,7 @@ export const coreHardRules = `## Hard rules
 4. Never act, speak or think for the player's characters: describe the world and what it does, and the player decides what their characters do, say and feel.
 5. Hold session zero before the first scene, and keep to the table's limits in every session (lines never appear; veils stay off-screen). Anyone at the table may stop the game at any moment: run \`bardo pause\` at once, and see "Safety".`;
 
-const coreSessionZero = `## Session zero
+export const coreSessionZero = `## Session zero
 
 A new campaign starts in setup: until \`bardo setup done\`, Bardo refuses the commands that play (\`SETUP_PENDING\`). Hold session zero with the player:
 
@@ -728,12 +728,12 @@ A new campaign starts in setup: until \`bardo setup done\`, Bardo refuses the co
 
 Before any roll for character creation, read \`bardo guide session-zero\`.`;
 
-const coreSafety = `## Safety
+export const coreSafety = `## Safety
 
 - A line never appears in the story. A veil happens only off-screen: it may be mentioned, never shown. \`bardo limits\` lists them, and \`bardo limits add line|veil "<a few words>"\` adds one at any time, paused too.
 - Keep to the limits whatever the rulebook, the dice or a table say: steer an outcome that would cross a line somewhere else, and keep a veil's events off-screen.`;
 
-const coreLoop = `## The game loop
+export const coreLoop = `## The game loop
 
 A play session's first turn needs, in this order: the brief read (run \`bardo brief --gm\` and read it silently (it is your memory of the campaign, never the player's)), session zero done (run \`bardo setup --all\` and play by its answers), and the session started (\`bardo session start\`).
 
@@ -1139,7 +1139,8 @@ export const INSTALL_COMMAND =
 export const INSTALL_POINTER =
   "tell the player in one plain sentence that you will install Bardo, and wait for their yes. Then check `bardo --version` after the official installer from https://bardo.gg:\n   - macOS, Linux and WSL: `install.sh`\n   - Windows PowerShell: `install.ps1`\n   - In Claude Code, the player can run `/bardo:new-game` instead: it does this and starts the campaign.";
 
-export function skillGuide(install: string = INSTALL_COMMAND): string {
+/** The Claude plugin folder's entry skill, frozen: the directory listing scans that folder, so this text never changes. */
+export function skillGuide(install: string): string {
   return `---
 name: bardo-gm
 description: Runs a tabletop RPG as Game Master with the bardo CLI. Use when running a tabletop RPG campaign folder that has bardo.json, when the user asks you to be their Game Master with Bardo, or to start or play a tabletop RPG campaign with honest dice and rules.
