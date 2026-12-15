@@ -15,6 +15,7 @@ import {
   skills as generated,
   hardRulesDigest,
   ROUTES,
+  skillHardRules,
 } from "../src/templates/skills.ts";
 import { walked } from "./command-tree.ts";
 
@@ -31,6 +32,43 @@ const headings = (s: string) => s.split("\n").filter((l) => /^## /.test(l));
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 const sha = (path: string) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
+
+const spansOf = (text: string) => [
+  ...[...text.matchAll(/`(bardo [^`]+)`/g)].map((m) => m[1] ?? ""),
+  ...[...text.matchAll(/^bardo .+$/gm)].map((m) => m[0]),
+];
+const GLOBAL_FLAGS = ["json", "campaign", "help"];
+/** Why a `bardo ...` span names something the CLI lacks, or undefined. */
+const problem = (span: string, tree: ReturnType<typeof walked>) => {
+  const words = span.split(/\s+/).slice(1);
+  let path = "";
+  let i = 0;
+  for (; i < words.length; i++) {
+    const w = words[i] ?? "";
+    const next = path ? `${path} ${w}` : w;
+    if (!tree.has(next)) break;
+    path = next;
+  }
+  const rest = words[i];
+  const hasSubs = [...tree.keys()].some((k) =>
+    path ? k.startsWith(`${path} `) : k !== "",
+  );
+  if (path === "") {
+    return rest !== undefined && /^[a-z]/.test(rest)
+      ? `no command ${rest}`
+      : undefined;
+  }
+  if (path === "guide") {
+    if (rest && /^[a-z]/.test(rest) && !TOPICS.includes(rest))
+      return `no topic ${rest}`;
+  } else if (hasSubs && rest && /^[a-z]/.test(rest))
+    return `no subcommand ${rest} of ${path}`;
+  const known = new Set(tree.get(path)?.keys() ?? []);
+  for (const f of span.matchAll(/--([a-z][a-z-]*)/g))
+    if (!known.has(f[1] ?? "") && !GLOBAL_FLAGS.includes(f[1] ?? ""))
+      return `--${f[1]} is not a flag of ${path}`;
+  return undefined;
+};
 
 describe("the skills as a set", () => {
   it("are the committed files, byte for byte (run `pnpm gen:skill` after editing the guide)", () => {
@@ -97,8 +135,13 @@ describe("the skills as a set", () => {
     expect(rules?.length).toBe(5);
     expect(lines.length).toBe(5);
     const anchors = [
-      ["`bardo` commands"],
-      ["`bardo roll`", "ask the player"],
+      [
+        "`bardo` commands",
+        "no shell loops, chains or variables",
+        "your own file tools",
+        "`ls`",
+      ],
+      ["`bardo roll`", "ask the player", "named check", "exact rule"],
       ["`--gm`", "`--gm-reply`", "`shown_as`"],
       ["Never act, speak or think for the player's characters"],
       ["session zero", "`bardo pause`"],
@@ -121,39 +164,56 @@ describe("the skills as a set", () => {
   });
   it("name only commands, flags and guide topics the CLI has", () => {
     const tree = walked();
-    for (const { name, text } of all) {
-      const spans = [
-        ...[...text.matchAll(/`(bardo [^`]+)`/g)].map((m) => m[1] ?? ""),
-        ...[...text.matchAll(/^bardo .+$/gm)].map((m) => m[0]),
-      ];
-      for (const span of spans) {
-        const words = span.split(/\s+/).slice(1);
-        let path = "";
-        for (const w of words) {
-          const next = path ? `${path} ${w}` : w;
-          if (!tree.has(next)) break;
-          path = next;
-        }
-        if (/^<|^\[|^-/.test(words[0] ?? "")) continue;
-        expect(tree.has(path) && path !== "", `${name}: ${span}`).toBe(true);
-        if (path === "guide") {
-          const t = words[1];
-          if (t && /^[a-z]/.test(t) && !t.startsWith("--"))
-            expect(TOPICS, `${name}: ${span}`).toContain(t);
-        }
-        const known = new Set<string>();
-        const parts = path.split(" ");
-        for (let i = 1; i <= parts.length; i++)
-          for (const f of tree.get(parts.slice(0, i).join(" ")) ?? [])
-            known.add(f[0]);
-        for (const f of span.matchAll(/--([a-z][a-z-]*)/g))
-          expect(
-            known.has(f[1] ?? "") ||
-              ["json", "campaign", "help"].includes(f[1] ?? ""),
-            `${name}: ${span} --${f[1]}`,
-          ).toBe(true);
-      }
-    }
+    for (const { name, text } of all)
+      for (const span of spansOf(text))
+        expect(problem(span, tree), `${name}: ${span}`).toBeUndefined();
+  });
+  it("catches a made-up subcommand or flag: the whole path must exist, flags belong to that command", () => {
+    const tree = walked();
+    expect(problem("bardo session start", tree)).toBeUndefined();
+    expect(problem("bardo session finish", tree)).toMatch(/finish/);
+    expect(problem("bardo setup answer <id> --nope", tree)).toMatch(/--nope/);
+    expect(problem("bardo guide nope", tree)).toMatch(/nope/);
+    expect(problem("bardo nope", tree)).toMatch(/nope/);
+  });
+  it('every see "<section>" names a heading in the same skill', () => {
+    for (const { name, text } of all)
+      for (const m of text.matchAll(/see "([^"]+)"/g))
+        expect(
+          headings(text).map((h) => h.slice(3)),
+          `${name}: see "${m[1]}"`,
+        ).toContain(m[1]);
+    expect(skill).toContain("`bardo guide rolls`");
+    expect(skill).toContain("`bardo guide safety`");
+  });
+  it("tell session zero to read one guide topic per step, name the commands that make rules and tables, and put `setup done` last", () => {
+    const text = all.find((s) => s.name === "bardo-session-zero")?.text ?? "";
+    expect(text).toMatch(/only the topic the step needs/);
+    for (const c of [
+      "bardo rules add",
+      "bardo rules approve",
+      "bardo table add",
+      "bardo create",
+      "bardo limits`",
+    ])
+      expect(text, c).toContain(c);
+    expect(text).toMatch(/Never edit `rules\/`, `tables\/`/);
+    expect(text).toMatch(/Record each limit once/);
+    const at = (x: string) => text.indexOf(x);
+    expect(at("wait for their yes")).toBeLessThan(at("bardo setup done`."));
+    expect(at("bardo rules approve")).toBeLessThan(
+      at("Only then run `bardo setup done`"),
+    );
+  });
+  it("new-campaign says init makes a subfolder to cd into, and secrets calls SECRET_STILL_HIDDEN a warning", () => {
+    const t = (n: string) => all.find((s) => s.name === n)?.text ?? "";
+    expect(t("bardo-new-campaign")).toMatch(/new subfolder/);
+    expect(t("bardo-new-campaign")).toMatch(/`cd` into that folder/);
+    expect(t("bardo-new-campaign")).toMatch(
+      /next time they open their agent in that folder/,
+    );
+    expect(t("bardo-secrets")).toMatch(/warns `SECRET_STILL_HIDDEN`/);
+    expect(t("bardo-secrets")).not.toMatch(/refus[^.]*SECRET_STILL_HIDDEN/);
   });
 });
 
@@ -229,7 +289,9 @@ describe("skills/bardo-gm/SKILL.md", () => {
     const guide = agentsGuide("X");
     const i = guide.indexOf("## Hard rules");
     const rules = guide.slice(i, guide.indexOf("\n## ", i + 3)).trimEnd();
-    expect(body).toContain(rules);
+    expect(body).toContain(skillHardRules);
+    expect(skillHardRules).not.toContain(`see "`);
+    expect(rules).toContain(`see "Safety"`);
     // the rest of the core comes from bardo guide, unless AGENTS.md (the same text) is loaded:
     // the core is never read twice
     expect(body).toMatch(

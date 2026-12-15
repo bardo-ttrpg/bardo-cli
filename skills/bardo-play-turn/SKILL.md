@@ -8,8 +8,8 @@ license: MIT
 
 ## Hard rules, short form
 
-1. Change state only with plain `bardo` commands, one at a time.
-2. Narrate dice only from `bardo roll`; where the game has no rule, ask the player.
+1. Change state only with plain `bardo` commands, one at a time: no shell loops, chains or variables. Read campaign files with your own file tools, not `ls`, `find` or `cat`.
+2. Narrate dice only from `bardo roll`; where the game has no rule, ask the player. Use a named check only after the player said yes to its exact rule.
 3. Keep hidden what the party has not learned. Never quote `--gm` or `--gm-reply` output, and name an unlearned NPC only by its `shown_as`.
 4. Never act, speak or think for the player's characters.
 5. Hold session zero first and keep to the limits. If anyone asks to stop, run `bardo pause` at once.
@@ -18,7 +18,7 @@ Full text: skill `bardo-gm`, or run `bardo guide`.
 
 ## Start of a session
 
-Do these once, in order. Each ends with a check.
+Do these once, in order.
 
 1. Run `bardo setup --all`. Done when every question is answered and `bardo setup done` has run; if not, use skill `bardo-session-zero`.
 2. Run `bardo brief --gm` and read it silently: it is your memory, never the player's. Done when you know where the party is and what is open.
@@ -26,7 +26,7 @@ Do these once, in order. Each ends with a check.
 
 ## Every turn
 
-1. **Look.** Run `bardo scene` (`--as <character>` for what one character knows). Use `--gm` only when hidden material decides what happens. If what the player wants is unclear, ask one short question first. Done when you know what the party can see.
+1. **Look.** Run `bardo scene` (`--as <character>` for what one character knows). Use `--gm` only when hidden material decides what happens. If the player's aim is unclear, ask one short question first. Done when you know what the party sees.
 2. **Roll** when the outcome is uncertain and the rules call for it: skill `bardo-rolls-and-rules`. Done when you hold a printed total, or no roll was needed.
 3. **Record** each outcome before you narrate it: `bardo record "<what happened>"`, with `--who a,b` for those who saw it. When one character alone learns something, run `bardo learn <who> "<fact>"`. Done when every outcome has been recorded.
 4. **Vet** your narration: `bardo vet --gm --text="<your narration>"`. Fix what it flags until it reads Clean. Its reply is for you alone. Done when it reads Clean.

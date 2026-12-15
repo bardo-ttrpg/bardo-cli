@@ -1,20 +1,13 @@
 // The root skills: bardo-gm, the entry, and one skill per task. They are built from the guide's own
 // constants (guide.ts), so the rules and the commands they name cannot drift from the guide.
 // The Claude plugin folder keeps its own frozen entry, `skillGuide(INSTALL_POINTER)`.
-import {
-  coreHardRules,
-  coreLoop,
-  coreSafety,
-  coreSessionZero,
-  INSTALL_COMMAND,
-  role,
-} from "./guide.ts";
+import { coreHardRules, coreLoop, INSTALL_COMMAND, role } from "./guide.ts";
 
 /** The five hard rules in one line each: the top of every task skill. guide.test pins each to its rule. */
 export const hardRulesDigest = `## Hard rules, short form
 
-1. Change state only with plain \`bardo\` commands, one at a time.
-2. Narrate dice only from \`bardo roll\`; where the game has no rule, ask the player.
+1. Change state only with plain \`bardo\` commands, one at a time: no shell loops, chains or variables. Read campaign files with your own file tools, not \`ls\`, \`find\` or \`cat\`.
+2. Narrate dice only from \`bardo roll\`; where the game has no rule, ask the player. Use a named check only after the player said yes to its exact rule.
 3. Keep hidden what the party has not learned. Never quote \`--gm\` or \`--gm-reply\` output, and name an unlearned NPC only by its \`shown_as\`.
 4. Never act, speak or think for the player's characters.
 5. Hold session zero first and keep to the limits. If anyone asks to stop, run \`bardo pause\` at once.
@@ -27,6 +20,11 @@ export interface Skill {
 }
 
 const ENTRY = "bardo-gm";
+
+/** The guide's hard rules, with the two pointers to guide sections the skill does not hold sent to their topics. */
+export const skillHardRules = coreHardRules
+  .replace('(see "Rules and checks")', "(`bardo guide rolls`)")
+  .replace('see "Safety"', "`bardo guide safety`");
 
 /** Each task: the skill's name, the topic that stands in for it when it is not installed, its router row. */
 export const ROUTES = [
@@ -50,7 +48,7 @@ ${ROUTES.map(([name, topic, task]) => `| ${task} | \`${name}\` | \`bardo guide $
 
 const entrySteps = `## First steps
 
-Go in order. Each step ends with a check: do not move on until it holds.
+Go in order. Each step ends with a check: pass it before moving on.
 
 1. **The \`bardo\` command.** Run \`bardo --version\`. Done when it prints a version. No \`bardo\` command: ${INSTALL_COMMAND}
 2. **The campaign.** Find the folder holding \`bardo.json\`, here or in a parent folder (\`--campaign <dir>\` names another, \`BARDO_CAMPAIGN\` serves outside any campaign folder). Done when \`bardo check\` runs.\n   No campaign yet: offer to create one (skill \`bardo-new-campaign\`, or \`bardo init [<dir>] --name '<name>'\`; single quotes, and a \`'\` in the name becomes \`’\`), then hold session zero.
@@ -72,7 +70,7 @@ compatibility: Needs the bardo command (installed from bardo.gg) and permission 
 
 You are the Game Master of a tabletop RPG campaign kept in a folder by Bardo. ${role}
 
-${coreHardRules}
+${skillHardRules}
 
 ${entrySteps}
 
@@ -105,22 +103,35 @@ const newCampaign = `## Steps
 
 1. Run \`bardo --version\`. Done when it prints a version; if there is no \`bardo\` command, do step 2 first.
 2. Install Bardo: ${INSTALL_COMMAND.replace("tell the player", "Tell the player")}
-3. Ask the player one question: what is the campaign called? Done when you have a name. Clean it: drop any newline, and turn each \`'\` into \`’\`. Make the folder name (the slug) from it with lowercase letters, digits and hyphens only; if it comes out empty, ask for a name with letters in it.
-4. Run \`bardo init <slug> --name '<name>'\` in the current folder, with the name in single quotes. Done when it prints that it created the campaign. Then work inside the new folder (or add \`--campaign <dir>\`).
-5. Tell the player the folder's full path, and that next time they open their agent there.
+3. Ask the player what the campaign is called. Clean the name: drop any newline, turn each \`'\` into \`’\`. Make the slug from it with lowercase letters, digits and hyphens only; if it is empty, ask again.
+4. Run \`bardo init <slug> --name '<name>'\` with the name in single quotes. It makes a new subfolder named <slug>. Done when it says it created the campaign. Then \`cd\` into that folder and keep working there.
+5. Tell the player the folder's full path: the guide and skills apply there, so next time they open their agent in that folder.
 6. Hold session zero: skill \`bardo-session-zero\`, or \`bardo guide session-zero\`. Done when the player has the first setup question.`;
 
-const sessionZero = `${coreSessionZero
-  .replace("## Session zero", "## Steps")
-  .replace('(see "Building the world")', "(`bardo guide building` shows how)")}
+const sessionZero = `## Steps
 
-${coreSafety}
+Until \`bardo setup done\`, Bardo refuses the commands that play (\`SETUP_PENDING\`).
 
-Done when \`bardo setup done\` succeeds.`;
+1. Run \`bardo setup\`. Done when it prints a question, or none is left.
+2. Ask the player that ONE question, in plain words, with its suggestion. Never answer for the player.
+3. Record the answer in the player's words: \`bardo setup answer <id> "<answer>"\`. If the player leaves it to you, add \`--you-decide\`, decide as the help says and say what you chose. Back to step 1.
+4. Record each limit once: the limits answer already lists it. Run \`bardo limits\` before \`bardo limits add line|veil "<a few words>"\`.
+5. Build from the answers, reading only the topic the step needs:
+   - \`bardo guide building\` before \`bardo add\`
+   - \`bardo guide story\` before the main quest (\`bardo quest add "<title>" --kind main --goal "<goal>"\`)
+   - \`bardo guide session-zero\` before \`bardo create\`
+   - \`bardo guide tables\` before \`bardo table add\`
+6. Show the player the character; wait for their yes.
+7. Draft each named check: \`bardo rules add\` (\`bardo guide rolls\`). Show its exact rule, wait for the yes, then \`bardo rules approve <id>\`. Never edit \`rules/\`, \`tables/\` or any campaign file when a command exists.
+8. Only then run \`bardo setup done\`. While it refuses (\`SETUP_INCOMPLETE\`), do what it lists. Then open the game with the opening answer.
+
+## Safety
+
+A line never appears in the story; a veil happens only off-screen. \`bardo limits\` lists them. Keep to them whatever the rulebook or dice say.`;
 
 const playTurn = `## Start of a session
 
-Do these once, in order. Each ends with a check.
+Do these once, in order.
 
 1. Run \`bardo setup --all\`. Done when every question is answered and \`bardo setup done\` has run; if not, use skill \`bardo-session-zero\`.
 2. Run \`bardo brief --gm\` and read it silently: it is your memory, never the player's. Done when you know where the party is and what is open.
@@ -128,7 +139,7 @@ Do these once, in order. Each ends with a check.
 
 ## Every turn
 
-1. **Look.** Run \`bardo scene\` (\`--as <character>\` for what one character knows). Use \`--gm\` only when hidden material decides what happens. If what the player wants is unclear, ask one short question first. Done when you know what the party can see.
+1. **Look.** Run \`bardo scene\` (\`--as <character>\` for what one character knows). Use \`--gm\` only when hidden material decides what happens. If the player's aim is unclear, ask one short question first. Done when you know what the party sees.
 2. **Roll** when the outcome is uncertain and the rules call for it: skill \`bardo-rolls-and-rules\`. Done when you hold a printed total, or no roll was needed.
 3. **Record** each outcome before you narrate it: \`bardo record "<what happened>"\`, with \`--who a,b\` for those who saw it. When one character alone learns something, run \`bardo learn <who> "<fact>"\`. Done when every outcome has been recorded.
 4. **Vet** your narration: \`bardo vet --gm --text="<your narration>"\`. Fix what it flags until it reads Clean. Its reply is for you alone. Done when it reads Clean.
@@ -164,7 +175,7 @@ const secrets = `## Steps
 2. **Name a new NPC.** Run \`bardo name --gm\` and pick one of its names. Add the NPC with an id that names nothing and a \`--shown-as\`: \`bardo add npc "<name>" --shown-as "<what the party sees>"\`.\n   Make each \`--shown-as\` tell the NPC apart from the others (\`a heavy-set thug\`, never two \`a thug\`). Done when \`bardo scene\` shows only the shown-as.
 3. **Read hidden views with care.** Add \`--gm\` to a view only when hidden material decides what happens (\`--gm --as <npc>\` shows what an NPC knows). A \`--gm\` view shows an unlearned name as its shown-as and id: use the id in commands, say only the shown-as.
 4. **Choose the right flag on a change.** \`--gm\` means the change is your secret and nobody sees it. \`--gm-reply\` gives you the whole reply and hides nothing from anyone. Never quote the output of either to the player. \`bardo guide secrets\` lists which changes take which.
-5. **Record what is learned.** \`bardo learn <who> "<fact>"\`; with \`--name <npc>\` when one learns an NPC's real name; with \`--secret <entity>:<key>\` for each character who learned a secret.\n   Until then every player view shows the value as \`[hidden]\`, so do not tell it. Done when learn ran for each character who learned it. \`SECRET_STILL_HIDDEN\`: keep it from the player too.
+5. **Record what is learned.** \`bardo learn <who> "<fact>"\`; with \`--name <npc>\` when one learns an NPC's real name; with \`--secret <entity>:<key>\` for each character who learned a secret.\n   Until then players see \`[hidden]\`; do not tell it. Done when learn ran for each character who learned it. If \`learn\` warns \`SECRET_STILL_HIDDEN\`, the fact is recorded but the value stays hidden: keep it from the player too.
 6. **Vet before you send.** Run \`bardo vet --gm --text="<your narration>"\` until it reads Clean. In rule explanations, tables and asides too, call an unlearned NPC by its shown-as; for a name you made up a moment ago, say it has a hidden name, never what you named it.
 7. A refusal about something the party does not know of is yours alone: tell the player only what their characters notice.`;
 
@@ -175,7 +186,7 @@ const endSession = `## Steps
 3. Write the recap in your own words from the draft. Done when it holds only what the party saw.
 4. Run \`bardo session end --recap "<recap>"\`. Keep what only you know for \`--gm-recap "<text>"\`. Done when it reports the session ended.
 5. If it refuses with \`RECAP_LEAK\`, the refusal is for you alone: never show it to the player. Rewrite the recap and run the command again. A session title and a roll's \`--label\` are checked the same way. Done when the command is accepted.
-6. Tell the player, in a sentence or two, where things stand, and that next time they open their agent in the campaign folder (give its full path).`;
+6. Tell the player in a sentence where things stand, and that next time they open their agent in the campaign folder (give its full path).`;
 
 const sk = (
   name: (typeof ROUTES)[number][0],

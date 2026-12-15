@@ -8,8 +8,8 @@ license: MIT
 
 ## Hard rules, short form
 
-1. Change state only with plain `bardo` commands, one at a time.
-2. Narrate dice only from `bardo roll`; where the game has no rule, ask the player.
+1. Change state only with plain `bardo` commands, one at a time: no shell loops, chains or variables. Read campaign files with your own file tools, not `ls`, `find` or `cat`.
+2. Narrate dice only from `bardo roll`; where the game has no rule, ask the player. Use a named check only after the player said yes to its exact rule.
 3. Keep hidden what the party has not learned. Never quote `--gm` or `--gm-reply` output, and name an unlearned NPC only by its `shown_as`.
 4. Never act, speak or think for the player's characters.
 5. Hold session zero first and keep to the limits. If anyone asks to stop, run `bardo pause` at once.
@@ -18,20 +18,21 @@ Full text: skill `bardo-gm`, or run `bardo guide`.
 
 ## Steps
 
-A new campaign starts in setup: until `bardo setup done`, Bardo refuses the commands that play (`SETUP_PENDING`). Hold session zero with the player:
+Until `bardo setup done`, Bardo refuses the commands that play (`SETUP_PENDING`).
 
-1. Run `bardo setup`. It prints the next question, why it matters and a suggested way to ask it.
-2. Ask the player that ONE question, in plain words, with the suggestion. Never ask two at once, and never answer for the player.
-3. Wait for the answer, then record it in the player's words: `bardo setup answer <id> "<answer>"`. When the player leaves it to you, run `bardo setup answer <id> --you-decide`, then decide as the help says and tell the player what you chose.
-4. Run `bardo setup` again, until no question is left.
-5. Build the world and the characters from the answers (`bardo guide building` shows how), and add the main quest from the length-and-goal answer: `bardo quest add "<title>" --kind main --goal "<goal>"`.
-6. Run `bardo setup done`. While it refuses (`SETUP_INCOMPLETE`), do what it lists. Then open the game with the opening answer.
-
-Before any roll for character creation, read `bardo guide session-zero`.
+1. Run `bardo setup`. Done when it prints a question, or none is left.
+2. Ask the player that ONE question, in plain words, with its suggestion. Never answer for the player.
+3. Record the answer in the player's words: `bardo setup answer <id> "<answer>"`. If the player leaves it to you, add `--you-decide`, decide as the help says and say what you chose. Back to step 1.
+4. Record each limit once: the limits answer already lists it. Run `bardo limits` before `bardo limits add line|veil "<a few words>"`.
+5. Build from the answers, reading only the topic the step needs:
+   - `bardo guide building` before `bardo add`
+   - `bardo guide story` before the main quest (`bardo quest add "<title>" --kind main --goal "<goal>"`)
+   - `bardo guide session-zero` before `bardo create`
+   - `bardo guide tables` before `bardo table add`
+6. Show the player the character; wait for their yes.
+7. Draft each named check: `bardo rules add` (`bardo guide rolls`). Show its exact rule, wait for the yes, then `bardo rules approve <id>`. Never edit `rules/`, `tables/` or any campaign file when a command exists.
+8. Only then run `bardo setup done`. While it refuses (`SETUP_INCOMPLETE`), do what it lists. Then open the game with the opening answer.
 
 ## Safety
 
-- A line never appears in the story. A veil happens only off-screen: it may be mentioned, never shown. `bardo limits` lists them, and `bardo limits add line|veil "<a few words>"` adds one at any time, paused too.
-- Keep to the limits whatever the rulebook, the dice or a table say: steer an outcome that would cross a line somewhere else, and keep a veil's events off-screen.
-
-Done when `bardo setup done` succeeds.
+A line never appears in the story; a veil happens only off-screen. `bardo limits` lists them. Keep to them whatever the rulebook or dice say.
