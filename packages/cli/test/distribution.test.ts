@@ -95,6 +95,18 @@ describe("the Claude directory plugin folder", () => {
     expect(body).toContain("bardo init <slug> --name '<name>'");
     expect(body).toContain("’");
     expect(body).not.toContain('--name "');
+    // an installed Bardo skips the install, to the question about the name
+    const skip = /If it prints a version, go to step (\d+)\./.exec(body)?.[1];
+    expect(body).toMatch(
+      new RegExp(
+        `^${skip}\\. Ask the player one question: what is the campaign called`,
+        "m",
+      ),
+    );
+    expect(body).toMatch(/^2\. Install Bardo/m);
+    // this session never loaded the campaign's own guide: read it whole, with the hard rules
+    expect(body).toMatch(/`bardo guide`/);
+    expect(body).not.toContain("--without-hard-rules");
     expect(body).toMatch(/cd into the new folder/);
     expect(body).toMatch(/Next time, open Claude Code in <full path>/);
     expect(body).toMatch(/choose Allow/);
