@@ -11,7 +11,7 @@ exit 2
 $ bardo add place The Yard --exit gate:3
 exit 0
 Added place the-yard (places/the-yard.md).
-warning DANGLING_EXIT: The exit to “gate” leads nowhere yet. Add that place too.
+warning DANGLING_EXIT: The exit to “gate” leads nowhere yet. Add a place with that exact id (bardo add place "<name>" --id gate) or remove the exit (bardo exit the-yard gate --remove).
 
 $ bardo undo --gm
 exit 0
@@ -20,7 +20,7 @@ Undid event 2 (add: Added place the-yard). Restored: The Yard.
 
 $ bardo add place The Yard --exit gate:3 --json
 exit 0
-{"ok":true,"command":"add","revision":1,"data":{"kind":"place","id":"the-yard","name":"The Yard","path":"places/the-yard.md","at":null,"party":[],"secrets":0,"gmText":false,"seq":4},"warnings":[{"code":"DANGLING_EXIT","message":"The exit to “gate” leads nowhere yet. Add that place too."}]}
+{"ok":true,"command":"add","revision":1,"data":{"kind":"place","id":"the-yard","name":"The Yard","path":"places/the-yard.md","at":null,"party":[],"secrets":0,"gmText":false,"seq":4},"warnings":[{"code":"DANGLING_EXIT","message":"The exit to “gate” leads nowhere yet. Add a place with that exact id (bardo add place \"<name>\" --id gate) or remove the exit (bardo exit the-yard gate --remove)."}]}
 
 $ bardo add place The Gate --id gate
 exit 0

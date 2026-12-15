@@ -2,7 +2,10 @@
 // refused exactly as one that names an id nothing has: the same exit code, text and --json, and
 // nothing in the campaign changes. The commands here read the id after another check (a counter,
 // a kind, a place, a purse) or succeeded where a miss is refused; `hidden-id-refusals-137` has
-// the ones that were already read first. The GM's reply (--gm-reply, --gm) is not veiled.
+// the ones that were already read first. Only refusals are made alike: a command that succeeds on
+// a hidden id (an exit from or to a secret place, a thing put there) succeeds, and shows the party
+// nothing; `exit-remove-dangling-281` has the exits' twins. The GM's reply (--gm-reply, --gm) is not
+// veiled.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -129,6 +132,7 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "create ana Ana --at @ --by-rule making",
     "add npc Zed --at @",
     "exit square @ --minutes 5",
+    "exit square @ --remove",
     "weather set rain --at @",
     "discover @",
     "discover square --by @",
@@ -148,11 +152,19 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "create @ --assign grit=3",
     "clue found CLUE --by @",
     "discover lantern-inn:@",
+    "exit lantern-inn @ --remove",
+    "exit lantern-inn @ --remove --both",
+    "exit @ lantern-inn --remove",
     "discover @ --by nonesuch2",
     "record x --at @ --who nonesuch2",
     "record x --who nonesuch2 --at @",
   ],
-  "old-mill": ["discover @", "move wren --to nonesuch2"],
+  "old-mill": [
+    "discover @",
+    "move wren --to nonesuch2",
+    "exit lantern-inn @ --remove",
+    "exit lantern-inn @ --remove --both",
+  ],
   cabal: [
     "faction join @ wren",
     "faction leave @ wren",
