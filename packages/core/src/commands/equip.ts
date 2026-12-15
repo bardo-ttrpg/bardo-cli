@@ -4,7 +4,7 @@ import {
   serializeEntityFile,
 } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
-import { type Plan, plan } from "../plan.ts";
+import { type NameOf, type Plan, plan, summaries } from "../plan.ts";
 import type { CalendarDef } from "../time/calendar.ts";
 import type { Shown } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
@@ -41,6 +41,8 @@ export function decideEquip(
     readonly gm?: boolean;
     /** How the reply's view names an entity (Lens.display), for a refusal. */
     readonly display: (id: string) => Shown;
+    /** A --gm reply's names (Lens.display), for the GM's line of it. */
+    readonly names?: (id: string) => string;
   },
   ctx: CommitContext,
 ): Plan<EquipOutput> | Refusal {
@@ -104,13 +106,13 @@ export function decideEquip(
     ctx.minute,
     world.party ?? [],
   );
-  const summary =
+  const line = (nm: NameOf) =>
     input.op === "equip"
-      ? `${who.header.name} equipped ${t.header.name}${slot === null ? "" : ` (${slot})`}`
-      : `${who.header.name} unequipped ${t.header.name}`;
+      ? `${nm(who)} equipped ${nm(t)}${slot === null ? "" : ` (${slot})`}`
+      : `${nm(who)} unequipped ${nm(t)}`;
   return plan({
     command: "equip",
-    summary,
+    ...summaries(world.entities, world.names, line),
     data: {
       action: input.op,
       who: who.header.id,

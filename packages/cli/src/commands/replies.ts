@@ -115,7 +115,7 @@ export const sightReply = <O>(
         : (yield* viewLens(store, { kind: "party" }, "fail-closed")).lens;
     const line =
       lens.kind === "gm"
-        ? (e?.summary ?? null)
+        ? (r.plan.gmSummary ?? e?.summary ?? null)
         : seenBondReply(
             e === undefined
               ? null

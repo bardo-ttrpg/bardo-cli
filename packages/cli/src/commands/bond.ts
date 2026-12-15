@@ -22,6 +22,7 @@ import {
   calendarOf,
   clockNow,
   gmMark,
+  gmNames,
   gmReplyFlag,
   guarded,
   isUnseen,
@@ -173,6 +174,7 @@ export const bond = Command.make(
                       facts: factHistory(events),
                       party,
                       factions: isModuleOn(config, FACTIONS),
+                      ...gmNames(lens),
                     },
                     ctx,
                   ),
@@ -192,7 +194,9 @@ export const bond = Command.make(
         const partySaw = o.present.some((w) => lens.viewers.includes(w));
         const line =
           lens.kind === "gm"
-            ? (e?.summary ?? null)
+            ? noop
+              ? null
+              : (r.plan.gmSummary ?? e?.summary ?? null)
             : seenBondReply(
                 e === undefined
                   ? null

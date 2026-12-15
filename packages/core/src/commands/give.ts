@@ -34,8 +34,11 @@ import {
   badLine,
   engineOf,
   type FileWrite,
+  type NameOf,
+  type NameOfId,
   type Plan,
   plan,
+  summaries,
   validLine,
 } from "../plan.ts";
 import type { CalendarDef } from "../time/calendar.ts";
@@ -251,6 +254,8 @@ export function decideGive(
     readonly party?: readonly string[];
     /** How the reply's view names an entity (Lens.display), for a refusal. */
     readonly display: (id: string) => Shown;
+    /** A --gm reply's names (Lens.display), for the GM's line of it. */
+    readonly names?: (id: string) => string;
     /** Whether the reply's view knows of a place: a secret one only once discovered (world/ways.ts). */
     readonly knowsPlace: (id: string) => boolean;
   },
@@ -481,12 +486,9 @@ export function decideGive(
       }
     }
   }
-  const what =
-    count === have && have === 1
-      ? t.header.name
-      : `${count} × ${t.header.name}`;
+  const what = (nm: NameOf) =>
+    count === have && have === 1 ? nm(t) : `${count} × ${nm(t)}`;
   const why = input.reason ? ` (${input.reason})` : "";
-  const toName = to.header.name;
   // given away from the fight, a thing's durations in rounds end in the give (outOfFight)
   const engine = engineOf(ctx);
   const part = {
@@ -508,7 +510,12 @@ export function decideGive(
     ctx.minute,
     world.party ?? [],
   );
-  const shown = `${what} went ${into !== null ? "into" : "to"} ${toName}${outOf !== null ? ` out of ${standing.get(outOf)?.header.name ?? outOf}` : ""}${input.force ? " [forced]" : ""}${why}`;
+  const base = (nm: NameOf, byId: NameOfId) =>
+    `${what(nm)} went ${into !== null ? "into" : "to"} ${nm(to)}${outOf !== null ? ` out of ${byId(outOf)}` : ""}${input.force ? " [forced]" : ""}${why}`;
+  const shown = base(
+    (e) => e.header.name,
+    (id) => world.entities.get(id)?.header.name ?? id,
+  );
   const stops =
     JSON.stringify([timed.timers, timed.masks, timed.told]) !==
     JSON.stringify([
@@ -518,7 +525,11 @@ export function decideGive(
     ]);
   return plan({
     command: "give",
-    summary: `${shown}${endedSummary(ended, (id) => world.entities.get(id)?.header.name ?? id)}`,
+    ...summaries(
+      world.entities,
+      world.names,
+      (nm, byId) => `${base(nm, byId)}${endedSummary(ended, byId)}`,
+    ),
     data: {
       thing: t.header.id,
       id,

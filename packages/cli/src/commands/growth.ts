@@ -32,6 +32,7 @@ import {
   clockNow,
   committed,
   cryptoRng,
+  gmNames,
   gmReplyFlag,
   guarded,
   many,
@@ -167,12 +168,18 @@ export const xp = Command.make(
  * An event's reply: the party's stored sight of it, as every player view reads it (the GM's whole
  * line with --gm-reply); null when no party member perceived it.
  */
-const sightLine = (store: Store, lens: Lens, seq: number, command: string) =>
+const sightLine = (
+  store: Store,
+  lens: Lens,
+  seq: number,
+  command: string,
+  gmLine?: string,
+) =>
   Effect.gen(function* () {
     const config = yield* store.config;
     const { events } = yield* store.logs;
     const e = events.lines.find((x) => x.seq === seq);
-    if (lens.kind === "gm") return e?.summary ?? null;
+    if (lens.kind === "gm") return gmLine ?? e?.summary ?? null;
     return seenBondReply(
       e === undefined
         ? null
@@ -223,12 +230,19 @@ export const advance = Command.make(
                   facts: factHistory(events),
                   claims: config.party.flatMap((p) => knowledge(p).claims),
                 },
+                ...gmNames(lens),
               },
               ctx,
             ),
           { events: true },
         );
-        const line = yield* sightLine(store, lens, r.seq, "advance");
+        const line = yield* sightLine(
+          store,
+          lens,
+          r.seq,
+          "advance",
+          r.plan.gmSummary,
+        );
         if (line === null) return yield* unseenShown(store, "advance", r.seq);
         const o = r.plan.output;
         return anyShown({

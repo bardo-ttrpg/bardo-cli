@@ -34,6 +34,7 @@ import {
   clockNow,
   gmFlag,
   gmMark,
+  gmNames,
   gmReplyFlag,
   guarded,
   isUnseen,
@@ -272,6 +273,7 @@ const membership = (leave: boolean) =>
                         calendar,
                         knowledge,
                         facts: factHistory(events),
+                        ...gmNames(lens),
                       },
                       ctx,
                     ),
@@ -293,7 +295,9 @@ const membership = (leave: boolean) =>
               : (storedSight(e, PARTY_VIEWER, config.party) ?? null);
           const line =
             lens.kind === "gm"
-              ? (e?.summary ?? null)
+              ? noop
+                ? null
+                : (r.plan.gmSummary ?? e?.summary ?? null)
               : seenBondReply(sight, lens, "faction");
           const partySaw = o.present.some((w) => lens.viewers.includes(w));
           const data:

@@ -110,6 +110,8 @@ export interface AdvanceWorld {
   readonly entities: ReadonlyMap<string, Entity>;
   readonly calendar?: CalendarDef | null;
   readonly beliefs: Beliefs;
+  /** A --gm reply's names (Lens.display): a refusal and the GM's line name by them. */
+  readonly names?: (id: string) => string;
 }
 
 const valueText = (v: Scalar) =>
@@ -159,6 +161,7 @@ export function decideAdvance(
   if (input.reason !== null && !validLine(input.reason, 200))
     return refuse("BAD_TEXT", badLine("--reason", input.reason, 200));
   const h = e.header;
+  const who = world.names?.(h.id) ?? h.name;
   const party = world.party.includes(h.id);
   // a counter's value is the party's when it is a party character's and not secret (counterSeen)
   const shows = (name: string) =>
@@ -173,8 +176,8 @@ export function decideAdvance(
     return refuse(
       "TOP_LEVEL",
       shows(rule.level)
-        ? `${h.name} is at level ${level}, the highest the rule ${rule.id} gives.`
-        : `${h.name} is at the highest level the rule ${rule.id} gives.`,
+        ? `${who} is at level ${level}, the highest the rule ${rule.id} gives.`
+        : `${who} is at the highest level the rule ${rule.id} gives.`,
     );
   const xp = own(h.counters, rule.experience) ?? 0;
   const hint = `Add experience as the rules give it: bardo xp ${h.id} <n> --reason "<why>".`;
@@ -182,12 +185,12 @@ export function decideAdvance(
     return shows(rule.experience) && shows(rule.level)
       ? refuse(
           "NOT_ENOUGH_XP",
-          `${h.name} has ${xp} ${rule.experience} of the ${next.at} level ${next.level} needs: ${next.at - xp} to go.`,
+          `${who} has ${xp} ${rule.experience} of the ${next.at} level ${next.level} needs: ${next.at - xp} to go.`,
           hint,
         )
       : refuse(
           "NOT_ENOUGH_XP",
-          `${h.name} cannot advance yet: the next level needs more ${rule.experience}.`,
+          `${who} cannot advance yet: the next level needs more ${rule.experience}.`,
           `${hint}${gmGap}`,
         );
   const counters: Record<string, number> = { ...h.counters };
@@ -277,6 +280,11 @@ export function decideAdvance(
   ];
   return plan({
     command: "advance",
+    ...(world.names === undefined
+      ? {}
+      : {
+          gmSummary: `${who} ${secretLevel ? "advanced" : `reached level ${next.level}`} (${rule.id}): ${parts.join("; ")}${why}`,
+        }),
     summary: `${h.name} ${secretLevel ? "advanced" : `reached level ${next.level}`} (${rule.id}): ${parts.join("; ")}${why}`,
     data: {
       id: h.id,
@@ -295,7 +303,7 @@ export function decideAdvance(
     changes: [{ path: e.path, content }],
     output: {
       id: h.id,
-      name: h.name,
+      name: who,
       rule: rule.id,
       levelBefore: Object.hasOwn(h.counters, rule.level) ? level : null,
       levelAfter: next.level,

@@ -260,6 +260,13 @@ export const viewSpec = (input: { as: Option.Option<string>; gm: boolean }) =>
 export const gmMark = (view: string, text: string) =>
   view === "gm" ? `GM VIEW (spoilers)\n${text}` : text;
 
+/**
+ * What a decider takes to name an entity as a --gm reply does (Plan.gmSummary): its shown-as until
+ * the party learns the name. Nothing in a player view, which reads the real names the log holds.
+ */
+export const gmNames = (lens: Lens) =>
+  lens.kind === "gm" ? { names: (id: string) => lens.display(id).name } : {};
+
 export interface Shown<D> {
   readonly command: string;
   readonly revision: number;

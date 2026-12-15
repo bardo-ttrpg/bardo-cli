@@ -27,6 +27,7 @@ import {
   beliefsBefore,
   calendarOf,
   cryptoRng,
+  gmNames,
   gmReplyFlag,
   guarded,
   lookupRule,
@@ -227,6 +228,7 @@ export const roll = Command.make(
                       rule: () => rule,
                       recorded: recordedApprovals(events.lines),
                       ...(leaks ? { leaks } : {}),
+                      ...gmNames(lens),
                       effects: {
                         engine: engineOf(ctx),
                         combatOn: isModuleOn(config, "combat"),
@@ -238,6 +240,7 @@ export const roll = Command.make(
                         entities: map,
                         calendar,
                         party: config.party,
+                        ...gmNames(lens),
                       },
                     },
                     ctx,

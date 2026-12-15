@@ -13,7 +13,14 @@ import {
 } from "../knowledge/beliefs.ts";
 import type { FactChange } from "../log/factChanges.ts";
 import { moduleOffRefusal } from "../modules/enabled.ts";
-import { badLine, type Noop, type Plan, plan, validLine } from "../plan.ts";
+import {
+  badLine,
+  type Noop,
+  type Plan,
+  plan,
+  summaries,
+  validLine,
+} from "../plan.ts";
 import {
   ATTITUDES,
   type Attitude,
@@ -80,6 +87,8 @@ export function decideBond(
     readonly party: readonly string[];
     /** Whether a faction may hold or be the toward of a bond (the factions module is on). */
     readonly factions?: boolean;
+    /** A --gm reply's names (Lens.display), for the GM's line of it. */
+    readonly names?: (id: string) => string;
   },
   ctx: CommitContext,
 ): Plan<BondOutput> | Noop<BondOutput> | Refusal {
@@ -221,9 +230,13 @@ export function decideBond(
   const towardName = party ? "the party" : (towardEntity?.header.name ?? t);
   return plan({
     command: "bond",
-    summary:
-      bondLine(h.name, towardName, changes, input.reason) ??
-      `${h.name}'s bond with ${towardName} is as it was`,
+    ...summaries(world.entities, world.names, (nm) => {
+      const toward = party || !towardEntity ? towardName : nm(towardEntity);
+      return (
+        bondLine(nm(e), toward, changes, input.reason) ??
+        `${nm(e)}'s bond with ${toward} is as it was`
+      );
+    }),
     data: {
       id: h.id,
       name: h.name,
