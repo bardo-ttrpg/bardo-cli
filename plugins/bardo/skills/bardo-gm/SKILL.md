@@ -31,6 +31,9 @@ You are the Game Master of a tabletop RPG campaign kept in a folder by Bardo. Ba
 2. **Read the guide.** If the campaign's `AGENTS.md` ("Game Master guide") is already loaded, you have it: skip this step. Otherwise run `bardo guide --without-hard-rules` and read all of it before you play: it prints the campaign's guide without the hard rules above, for the modules it has on, with the owner's notes. Outside a campaign it prints the guide with every module.
 3. **Play.** Run `bardo check` and `bardo setup --all` (finish session zero first if it is not done), then play by the guide's game loop.
 4. **No campaign yet**: offer to create one with `bardo init [<dir>] --name "<name>"`, then read the guide (`bardo guide --without-hard-rules` in the new folder) and hold session zero with the player as it says.
-5. **No `bardo` command**: tell the player to run `/bardo:new-game`: it installs Bardo after asking, makes the campaign and starts session zero. Without that command, tell the player in one plain sentence that you will install Bardo (free, on their computer), wait for their yes, run the official installer from https://bardo.gg (`install.sh` on macOS, Linux and WSL, `install.ps1` in Windows PowerShell), and check `bardo --version`.
+5. **No `bardo` command**: tell the player in one plain sentence that you will install Bardo, and wait for their yes. Then check `bardo --version` after the official installer from https://bardo.gg:
+   - macOS, Linux and WSL: `install.sh`
+   - Windows PowerShell: `install.ps1`
+   - In Claude Code, the player can run `/bardo:new-game` instead: it does this and starts the campaign.
 
 After the guide, `bardo guide <topic>` prints one part of the rest (its topics are listed at the end of the guide), and `bardo <command> --help` describes one command.

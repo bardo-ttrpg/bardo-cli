@@ -1104,10 +1104,10 @@ const firstSteps = (install: string) => `## First steps
 5. **No \`bardo\` command**: ${install}`;
 
 export const INSTALL_COMMAND =
-  "tell the player in one plain sentence that you will install Bardo, and wait for their yes. Then run the official installer: `curl -fsSL https://bardo.gg/install.sh | sh` on macOS, Linux and WSL, or `irm https://bardo.gg/install.ps1 | iex` in Windows PowerShell, and check `bardo --version`. The plugin's `/bardo:new-game` does all this.";
-/** The Claude directory refuses an install command in a plugin: its copy names the command and the installer's page. */
+  "tell the player in one plain sentence that you will install Bardo, and wait for their yes. Then run the official installer and check `bardo --version`:\n   - macOS, Linux and WSL: `curl -fsSL https://bardo.gg/install.sh | sh`\n   - Windows PowerShell: `irm https://bardo.gg/install.ps1 | iex`";
+/** The Claude directory refuses an install command in a plugin: its copy names the installer's page. */
 export const INSTALL_POINTER =
-  "tell the player to run `/bardo:new-game`: it installs Bardo after asking, makes the campaign and starts session zero. Without that command, tell the player in one plain sentence that you will install Bardo (free, on their computer), wait for their yes, run the official installer from https://bardo.gg (`install.sh` on macOS, Linux and WSL, `install.ps1` in Windows PowerShell), and check `bardo --version`.";
+  "tell the player in one plain sentence that you will install Bardo, and wait for their yes. Then check `bardo --version` after the official installer from https://bardo.gg:\n   - macOS, Linux and WSL: `install.sh`\n   - Windows PowerShell: `install.ps1`\n   - In Claude Code, the player can run `/bardo:new-game` instead: it does this and starts the campaign.";
 
 export function skillGuide(install: string = INSTALL_COMMAND): string {
   return `---

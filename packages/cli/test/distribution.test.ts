@@ -90,11 +90,24 @@ describe("the Claude directory plugin folder", () => {
     expect(body).toContain("bardo --version");
     expect(body).toContain("https://bardo.gg/install.sh");
     expect(body).toContain("https://bardo.gg/install.ps1");
-    expect(body).toMatch(/bardo init <slug> --name "<name>"/);
+    // the name goes in single quotes, so $(...), backticks and " in it run nothing
+    expect(body).toContain("bardo init <slug> --name '<name>'");
+    expect(body).toContain("’");
+    expect(body).not.toContain('--name "');
+    expect(body).toMatch(/cd into the new folder/);
+    expect(body).toMatch(/Next time, open Claude Code in <full path>/);
+    expect(body).toMatch(/choose Allow/);
+    for (const line of text.split("\n")) expect(line.length).toBeLessThan(300);
     expect(body).toContain("$ARGUMENTS");
     expect(body).toContain("bardo setup");
     expect(body).toMatch(/Wait for their yes/);
     expect(body).not.toMatch(/\|\s*(?:sh|iex)\b/);
+  });
+  it("keeps the plugin skill's install step to lines under 300 characters", () => {
+    const own = readFileSync(new URL("skills/bardo-gm/SKILL.md", dir), "utf8");
+    const step = own.slice(own.indexOf("5. **No `bardo` command**"));
+    for (const line of step.split("\n").slice(0, 4))
+      expect(line.length).toBeLessThan(300);
   });
   it("shows the icon and the licence unchanged", () => {
     expect(
