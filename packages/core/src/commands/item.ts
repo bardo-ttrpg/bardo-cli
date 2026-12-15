@@ -14,7 +14,15 @@ import {
 } from "../entity/inventory.ts";
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import type { FactChange } from "../log/factChanges.ts";
-import { badLine, type Plan, plan, rollIdFor, validLine } from "../plan.ts";
+import {
+  badLine,
+  type NameOf,
+  type Plan,
+  plan,
+  rollIdFor,
+  summaries,
+  validLine,
+} from "../plan.ts";
 import type { Rng } from "../rng.ts";
 import { rollTable } from "../tables/roll.ts";
 import {
@@ -150,6 +158,8 @@ export function decideItemRoll(
     readonly calendar?: CalendarDef | null;
     readonly party?: readonly string[];
     readonly base: Currency;
+    /** A --gm reply's names (Lens.display), for the GM's line of it. */
+    readonly names?: (id: string) => string;
   },
   ctx: CommitContext,
   rng: Rng,
@@ -263,7 +273,8 @@ export function decideItemRoll(
       secret: false,
     }),
   );
-  const shown = `${input.gm ? "GM-only: " : ""}${item.name} was rolled on ${t.name} (${diceNotation(t)}): ${pick.total}: ${itemText(item, world.base)}; ${input.to !== null ? `it went to ${where.header.name}` : `it lies at ${where.header.name}`}${input.reason ? ` (${input.reason})` : ""}`;
+  const line = (nm: NameOf) =>
+    `${input.gm ? "GM-only: " : ""}${item.name} was rolled on ${t.name} (${diceNotation(t)}): ${pick.total}: ${itemText(item, world.base)}; ${input.to !== null ? `it went to ${nm(where)}` : `it lies at ${nm(where)}`}${input.reason ? ` (${input.reason})` : ""}`;
   const warnings: Warning[] =
     input.reason === null
       ? [
@@ -275,7 +286,7 @@ export function decideItemRoll(
       : [];
   return plan({
     command: "item",
-    summary: shown,
+    ...summaries(world.entities, world.names, line),
     data: {
       action: "roll",
       id,

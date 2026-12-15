@@ -28,6 +28,7 @@ import {
   beliefsBefore,
   calendarOf,
   clockNow,
+  gmNames,
   gmReplyFlag,
   guarded,
   isUnseen,
@@ -309,6 +310,7 @@ export const give = Command.make(
                         facts: factHistory(events),
                         party,
                         display: (id) => lens.display(id),
+                        ...gmNames(lens),
                         knowsPlace: viewKnowsPlace(
                           map,
                           lens.kind === "gm" ? null : lens.viewers,

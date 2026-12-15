@@ -62,6 +62,11 @@ export const contentOf = (w: FileWrite): string | null =>
 export interface Plan<Output = unknown> {
   readonly command: string;
   readonly summary: string;
+  /**
+   * The same line for a --gm reply, naming what the party has not learned by its shown-as
+   * (Lens.display). Never stored: the log and every player view read `summary`.
+   */
+  readonly gmSummary?: string;
   readonly data: Readonly<Record<string, unknown>>;
   readonly changes: readonly FileWrite[];
   readonly adopt: readonly {
@@ -97,6 +102,37 @@ export const plan = <Output>(
   undoable: true,
   warnings: [],
   ...p,
+});
+
+/** How a summary names an entity: by its real name, or by what a --gm reply calls it. */
+export type NameOf = (e: {
+  readonly header: { readonly id: string; readonly name: string };
+}) => string;
+
+/** The same, for an id: the entity's name, or the id itself when nothing has it. */
+export type NameOfId = (id: string) => string;
+
+/**
+ * `summary` and, when the reply is the GM's (`names` is the GM lens's display), `gmSummary`: one
+ * builder, written once, run with the real names and with the GM's.
+ */
+export const summaries = (
+  entities: ReadonlyMap<string, { readonly header: { readonly name: string } }>,
+  names: ((id: string) => string) | undefined,
+  build: (name: NameOf, byId: NameOfId) => string,
+): { readonly summary: string; readonly gmSummary?: string } => ({
+  summary: build(
+    (e) => e.header.name,
+    (id) => entities.get(id)?.header.name ?? id,
+  ),
+  ...(names === undefined
+    ? {}
+    : {
+        gmSummary: build(
+          (e) => names(e.header.id),
+          (id) => (entities.has(id) ? names(id) : id),
+        ),
+      }),
 });
 
 export const engineOf = (ctx: CommitContext): EngineState =>

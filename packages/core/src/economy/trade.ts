@@ -11,7 +11,15 @@ import {
   serializeEntityFile,
 } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
-import { badLine, engineOf, type Plan, plan, validLine } from "../plan.ts";
+import {
+  badLine,
+  engineOf,
+  type NameOf,
+  type Plan,
+  plan,
+  summaries,
+  validLine,
+} from "../plan.ts";
 import { simState } from "../sim/state.ts";
 import { offOf, setStock, tradeLot } from "../sim/stock.ts";
 import { simTuning } from "../sim/tuning.ts";
@@ -214,6 +222,8 @@ export function decidePay(
     readonly pack: WorldPack;
     /** How the reply's view names an entity (Lens.display), for a refusal. */
     readonly display: (id: string) => Shown;
+    /** A --gm reply's names (Lens.display), for the GM's line of it. */
+    readonly names?: (id: string) => string;
   },
   ctx: CommitContext,
 ): Plan<PayOutput> | Refusal {
@@ -313,7 +323,12 @@ export function decidePay(
   );
   return plan({
     command: "pay",
-    summary: `${from.header.name} paid ${to.header.name} ${moneyText(amount, c)}${input.force ? " [forced]" : ""}${input.reason ? ` (${input.reason})` : ""}`,
+    ...summaries(
+      world.entities,
+      world.names,
+      (nm) =>
+        `${nm(from)} paid ${nm(to)} ${moneyText(amount, c)}${input.force ? " [forced]" : ""}${input.reason ? ` (${input.reason})` : ""}`,
+    ),
     data: {
       from: from.header.id,
       to: to.header.id,
@@ -477,6 +492,8 @@ export function decideTrade(
     ) => Scalar | undefined;
     /** How the reply's view names an entity (Lens.display), for a refusal. */
     readonly display: (id: string) => Shown;
+    /** A --gm reply's names (Lens.display), for the GM's line of it. */
+    readonly names?: (id: string) => string;
     /** Whether the reply's view knows of a place: a secret one only once discovered (world/ways.ts). */
     readonly knowsPlace: (id: string) => boolean;
   },
@@ -752,12 +769,14 @@ export function decideTrade(
     world.party ?? [],
   );
   const what = `${input.qty} × ${good}`;
-  const atText = place && market !== null ? ` at ${place.header.name}` : "";
+  const atText = (nm: NameOf) =>
+    place && market !== null ? ` at ${nm(place)}` : "";
   const conv =
     priceC.id === paidC.id
       ? ""
       : `, ${input.op === "buy" ? "paid" : "paid in"} ${moneyText(paid, paidC)}`;
-  const summary = `${who.header.name} ${input.op === "buy" ? "bought" : "sold"} ${what} for ${moneyText(total, priceC)}${atText}${conv}`;
+  const line = (nm: NameOf) =>
+    `${nm(who)} ${input.op === "buy" ? "bought" : "sold"} ${what} for ${moneyText(total, priceC)}${atText(nm)}${conv}`;
   // while the world simulates, a trade at a market moves its stock: its prices follow
   const traded =
     world.world?.stock !== undefined &&
@@ -772,7 +791,7 @@ export function decideTrade(
       : null;
   return plan({
     command: input.op,
-    summary,
+    ...summaries(world.entities, world.names, line),
     data: {
       who: who.header.id,
       id: thingId,
