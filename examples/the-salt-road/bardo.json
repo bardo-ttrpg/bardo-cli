@@ -14,8 +14,8 @@
   "dice": null,
   "combat": null,
   "style": {
-    "tone": null,
-    "narration": null
+    "tone": "Warm and wry, with real danger on the road.",
+    "narration": "Second person, present tense, a few sentences at a time."
   },
   "world": {
     "seed": "5a170ad1",

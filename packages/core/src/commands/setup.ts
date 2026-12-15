@@ -46,6 +46,7 @@ import {
   type SwitchWorld,
   switchedOnFiles,
 } from "./module.ts";
+import { parseGiven } from "./roll.ts";
 
 /**
  * The commands (as an event names them) that may run while a campaign is in setup: those with a
@@ -189,6 +190,8 @@ export interface SetupAnswerOutput {
   readonly limitAdded?: Limit;
   /** The line the earlier limits answer had put in the list, which this one replaced or took out. */
   readonly limitReplaced?: Limit;
+  /** The dice the game answer saved in bardo.json. */
+  readonly dice?: string;
 }
 
 const nextOf = (sz: SessionZero) => {
@@ -202,6 +205,12 @@ export const LIMITS_QUESTION = "limits";
 /** The question whose answer may say how many people play (`--players`). */
 export const PARTY_QUESTION = "party";
 
+/** The question whose answer may name the game's dice (`--dice`). */
+export const GAME_QUESTION = "game";
+
+/** The answers that fill bardo.json's style: the question and the style key it sets. */
+const STYLE_QUESTIONS = { tone: "tone", narration: "narration" } as const;
+
 export function decideSetupAnswer(
   input: {
     readonly id: string;
@@ -209,6 +218,8 @@ export function decideSetupAnswer(
     readonly youDecide: boolean;
     /** How many people play, said with the party answer: more than one switches the players module on. */
     readonly players?: number | null;
+    /** The dice the player named with the game answer, saved in bardo.json. */
+    readonly dice?: string | null;
   },
   sz: SessionZero,
   config: CampaignConfig | null = null,
@@ -226,6 +237,21 @@ export function decideSetupAnswer(
     (!Number.isSafeInteger(players) || players < 1 || players > 12)
   )
     return refuse("USAGE", "--players is how many people play: 1 to 12.");
+  const dice = input.dice?.replace(/\s+/g, "") ?? null;
+  if (dice !== null && input.id !== GAME_QUESTION)
+    return refuse(
+      "USAGE",
+      `--dice goes with the ${GAME_QUESTION} answer: the dice the game rolls.`,
+    );
+  if (dice !== null) {
+    const parsed = parseGiven(dice);
+    if (isRefusal(parsed))
+      return refuse(
+        "BAD_DICE",
+        parsed.message,
+        "Give the dice as the player names them, for example 2d6, d20 or 4dF: bardo roll takes the same.",
+      );
+  }
   // more than one person plays: the players module comes on with the answer (ADR 0004)
   const seated =
     players !== null &&
@@ -274,7 +300,24 @@ export function decideSetupAnswer(
     nextQuestion: nextOf(after),
     status: sz.status,
   };
-  if (q.state === answer.state && q.text === answer.text && seated === null)
+  const base = seated ?? config;
+  const styled =
+    base !== null && text !== null && q.id in STYLE_QUESTIONS
+      ? {
+          ...base,
+          style: {
+            ...base.style,
+            [STYLE_QUESTIONS[q.id as keyof typeof STYLE_QUESTIONS]]: text,
+          },
+        }
+      : base;
+  const nextConfig =
+    styled !== null && dice !== null ? { ...styled, dice } : styled;
+  const configChanged =
+    nextConfig !== null &&
+    (config === null ||
+      serializeConfig(nextConfig) !== serializeConfig(config));
+  if (q.state === answer.state && q.text === answer.text && !configChanged)
     return { noop: true, output };
   // the limits answer joins the list, which every view shows first
   const joined =
@@ -312,15 +355,16 @@ export function decideSetupAnswer(
       state: answer.state,
       replaced: q.state !== "open",
       ...(players === null ? {} : { players }),
+      ...(dice === null ? {} : { dice }),
       ...(seated === null ? {} : { modules: modulesOn(seated) }),
       ...(limitAdded === null ? {} : { limit: limitAdded }),
       ...(limitReplaced === null ? {} : { limitReplaced }),
     },
     changes: [
       { path: SESSION_ZERO_PATH, content: serializeSessionZero(after) },
-      ...(seated === null
+      ...(!configChanged || nextConfig === null
         ? []
-        : [{ path: "bardo.json", content: serializeConfig(seated) }]),
+        : [{ path: "bardo.json", content: serializeConfig(nextConfig) }]),
       ...(!listChanged || joined === null
         ? []
         : [{ path: LIMITS_PATH, content: serializeLimits(joined.list) }]),
@@ -330,6 +374,7 @@ export function decideSetupAnswer(
       ...output,
       ...(limitAdded === null ? {} : { limitAdded }),
       ...(limitReplaced === null ? {} : { limitReplaced }),
+      ...(dice === null ? {} : { dice }),
     },
   });
 }

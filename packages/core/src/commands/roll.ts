@@ -453,7 +453,7 @@ interface Opposition {
   readonly stats: Record<string, number>;
 }
 
-function parseGiven(text: string): Expr | Refusal {
+export function parseGiven(text: string): Expr | Refusal {
   const r = parseExpr(text);
   return r.ok ? r.expr : refuse("BAD_DICE", ISSUE_TEXT[r.code] ?? "Bad dice.");
 }
