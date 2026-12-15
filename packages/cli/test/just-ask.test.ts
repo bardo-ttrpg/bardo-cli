@@ -1,5 +1,5 @@
-// The one sentence the player pastes into their agent is the same, word for word, in the README, docs/install.md
-// and the site (bardo-site's site.config.ts, llms.txt and start.md).
+// The README and docs/install.md give the sentence the player pastes into their agent word for word, as their one
+// text block, before any install command.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -7,7 +7,7 @@ const SENTENCE = "Install Bardo from bardo.gg and start a new game with me.";
 const read = (path: string) =>
   readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 
-/** The text block right under the first heading that holds the sentence. */
+/** The contents of every text block. */
 const block = (text: string) =>
   [...text.matchAll(/```text\n([\s\S]*?)```/g)].map((m) => m[1]?.trim());
 

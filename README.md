@@ -37,7 +37,7 @@ curl -fsSL https://bardo.gg/install.sh | sh
 irm https://bardo.gg/install.ps1 | iex
 ```
 
-Or use npm (Node.js 22 or newer): `npm i -g @bardo-ttrpg/cli`, or pnpm: `pnpm add -g @bardo-ttrpg/cli`. There is also Homebrew, Bun and a single download. See [every way to install](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/install.md). However you install it, the command is `bardo`.
+Or use npm (Node.js 22 or newer): `npm i -g @bardo-ttrpg/cli`, or pnpm: `pnpm add -g @bardo-ttrpg/cli`. Also: Homebrew `brew install bardo-ttrpg/tap/bardo`, Bun `bun add -g @bardo-ttrpg/cli`, or try it without installing with `npx @bardo-ttrpg/cli --help`. There is also a single download. See [every way to install](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/install.md). However you install it, the command is `bardo`.
 
 Then make a campaign. In a terminal, `bardo init` asks what your campaign is called and makes the folder:
 
