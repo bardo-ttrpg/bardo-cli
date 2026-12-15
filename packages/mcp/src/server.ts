@@ -48,8 +48,9 @@ export const campaignDir = (root: string, name: string) =>
 // the guide's rules for a terminal: here the model reads the world through bardo alone (#72), and
 // the server runs one call at a time (#203)
 const SHELL_ONLY = [
-  " Run each `bardo` command as its own command, one at a time, waiting for each to finish (two at once can be refused `STALE`), without shell loops, chains or variables: many setups allow only plain `bardo` commands.",
-  " To look at campaign files, use your own tools for reading and listing files, not shell commands such as `ls`, `find` or `cat`, which such a setup refuses.",
+  "\n   - Run each `bardo` command as its own command, one at a time, waiting for each to finish (two at once can be refused `STALE`).",
+  "\n   - Keep each command plain, with no shell loops, chains or variables: many setups allow only plain `bardo` commands.",
+  "\n   - Read and list campaign files with your own file tools, not shell commands such as `ls`, `find` or `cat`, which such a setup refuses.",
 ];
 for (const sentence of SHELL_ONLY)
   if (!coreHardRules.includes(sentence))
