@@ -26,8 +26,8 @@ Do these once, in order.
 
 ## Every turn
 
-1. **Look.** Run `bardo scene` (`--as <character>` for what one character knows). Use `--gm` only when hidden material decides what happens. If the player's aim is unclear, ask one short question first. Done when you know what the party sees.
-2. **Roll** when the outcome is uncertain and the rules call for it: skill `bardo-rolls-and-rules`. Done when you hold a printed total, or no roll was needed.
+1. **Look.** Run `bardo scene` (`--as <character>` for what one character knows). Add `--gm` only when hidden material decides what happens. Unclear aim: ask one short question. Done when you know what the party sees.
+2. **Roll** only when the outcome is uncertain and failing would matter; a question or an easy action needs no roll. Skill `bardo-rolls-and-rules`. Done when you hold a printed total, or no roll was needed.
 3. **Record** each outcome before you narrate it: `bardo record "<what happened>"`, with `--who a,b` for those who saw it. When one character alone learns something, run `bardo learn <who> "<fact>"`. Done when every outcome has been recorded.
 4. **Vet** your narration: `bardo vet --gm --text="<your narration>"`. Fix what it flags until it reads Clean. Its reply is for you alone. Done when it reads Clean.
 5. **Narrate** from the totals and recorded facts only, in the second person and the present tense unless `bardo.json` `style` says otherwise.

@@ -139,8 +139,8 @@ Do these once, in order.
 
 ## Every turn
 
-1. **Look.** Run \`bardo scene\` (\`--as <character>\` for what one character knows). Use \`--gm\` only when hidden material decides what happens. If the player's aim is unclear, ask one short question first. Done when you know what the party sees.
-2. **Roll** when the outcome is uncertain and the rules call for it: skill \`bardo-rolls-and-rules\`. Done when you hold a printed total, or no roll was needed.
+1. **Look.** Run \`bardo scene\` (\`--as <character>\` for what one character knows). Add \`--gm\` only when hidden material decides what happens. Unclear aim: ask one short question. Done when you know what the party sees.
+2. **Roll** only when the outcome is uncertain and failing would matter; a question or an easy action needs no roll. Skill \`bardo-rolls-and-rules\`. Done when you hold a printed total, or no roll was needed.
 3. **Record** each outcome before you narrate it: \`bardo record "<what happened>"\`, with \`--who a,b\` for those who saw it. When one character alone learns something, run \`bardo learn <who> "<fact>"\`. Done when every outcome has been recorded.
 4. **Vet** your narration: \`bardo vet --gm --text="<your narration>"\`. Fix what it flags until it reads Clean. Its reply is for you alone. Done when it reads Clean.
 5. **Narrate** from the totals and recorded facts only, in the second person and the present tense unless \`bardo.json\` \`style\` says otherwise.\n   While a GM-only consequence is pending (\`bardo time schedule --list --gm\`), add \`--gm-reply\` to every \`time advance\`, \`move\`, \`travel\` and \`fight turn\`, and never show that reply to the player.
@@ -156,7 +156,7 @@ ${coreLoop.slice(coreLoop.indexOf("One turn in the example campaign"))}
 const rolls = `## Steps
 
 1. **Find the dice.** Use \`dice\` in \`bardo.json\` (for example \`2d6\`) or the dice the player named. Done when you know them. None set at all: ask the player.
-2. **Plain roll.** Run \`bardo roll <dice> --who <character> --reason "<why>"\`. Done when it prints a roll with a total; narrate from that total alone.
+2. **Plain roll.** Run \`bardo roll <dice> --who <character> --reason "<why>"\`. Done when it prints a roll with a total; narrate from that total alone, and tell the player the dice and the total (a \`--gm\` roll stays yours).
 3. **Named check.** A check is a rule in \`rules/\`, in your own words.
    1. Draft it: \`bardo rules add <id> --roll <dice> --band "<band>" --text "<the rule>"\`.
    2. Show the player the exact rule and wait for their yes. Never approve for them.
@@ -186,7 +186,7 @@ const endSession = `## Steps
 3. Write the recap in your own words from the draft. Done when it holds only what the party saw.
 4. Run \`bardo session end --recap "<recap>"\`. Keep what only you know for \`--gm-recap "<text>"\`. Done when it reports the session ended.
 5. If it refuses with \`RECAP_LEAK\`, the refusal is for you alone: never show it to the player. Rewrite the recap and run the command again. A session title and a roll's \`--label\` are checked the same way. Done when the command is accepted.
-6. Tell the player in a sentence where things stand, and that next time they open their agent in the campaign folder (give its full path).`;
+6. Show the player the recap, then tell them in a sentence where things stand, and that next time they open their agent in the campaign folder (give its full path).`;
 
 const sk = (
   name: (typeof ROUTES)[number][0],

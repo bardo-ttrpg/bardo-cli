@@ -23,4 +23,4 @@ Full text: skill `bardo-gm`, or run `bardo guide`.
 3. Write the recap in your own words from the draft. Done when it holds only what the party saw.
 4. Run `bardo session end --recap "<recap>"`. Keep what only you know for `--gm-recap "<text>"`. Done when it reports the session ended.
 5. If it refuses with `RECAP_LEAK`, the refusal is for you alone: never show it to the player. Rewrite the recap and run the command again. A session title and a roll's `--label` are checked the same way. Done when the command is accepted.
-6. Tell the player in a sentence where things stand, and that next time they open their agent in the campaign folder (give its full path).
+6. Show the player the recap, then tell them in a sentence where things stand, and that next time they open their agent in the campaign folder (give its full path).
