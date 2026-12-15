@@ -27,6 +27,7 @@ import {
 import type { CalendarDef } from "../time/calendar.ts";
 import { minutesPerDay } from "../time/calendar.ts";
 import { formatDuration, parseDuration } from "../time/duration.ts";
+import { idRevealsName } from "../views/lens.ts";
 import {
   type CommitContext,
   type Entity,
@@ -194,7 +195,12 @@ export function decideClockAdd(
     id = input.id;
   } else {
     // from the event alone, never stepping past ids in use
-    id = madeId(slugify(input.name) ?? "clock", ctx.seq, saltOf(ctx));
+    // a GM clock's id holds none of its name: a command line shows it to the player
+    id = madeId(
+      input.gm ? "clock" : (slugify(input.name) ?? "clock"),
+      ctx.seq,
+      saltOf(ctx),
+    );
     if (held(id))
       return refuse(
         "ID_TAKEN",
@@ -379,6 +385,15 @@ export function clockWarnings(
       out.push({
         code: "CLOCK_ID_CLASH",
         message: `Clock ${c.id} (${c.name}) shares its id with an entity: learn --secret ${c.id}:progress reaches the clock, and tell --about ${c.id} the entity. Give the entity another id in its file (and every reference to it), then run bardo check --accept.`,
+      });
+    if (
+      c.gm === true &&
+      !c.id.startsWith("clock-e") &&
+      idRevealsName({ id: c.id, name: c.name, shownAs: "" })
+    )
+      out.push({
+        code: "ID_REVEALS_NAME",
+        message: `GM clock ${c.id} has an id that holds a word of its name, so a command line such as bardo clock tick ${c.id} --gm gives the name away. Ids do not change; bardo clock add --gm makes a neutral clock-e<number> for a new one.`,
       });
     if (
       c.filled !== undefined &&

@@ -115,3 +115,41 @@ describe("neutral ids for secret places and factions", () => {
     ).toContain("hidden: true");
   });
 });
+
+describe("neutral ids for GM clocks", () => {
+  const idOf = (out: string) => /clock-e[0-9a-f]+/.exec(out)?.[0] ?? "";
+  it("a GM clock id holds none of its name, a public clock keeps its name", async () => {
+    const dir = await campaign();
+    const open = await ok(dir, "clock", "add", "The Cult Rises", "6");
+    expect(open.stdout).toContain("the-cult-rises-e");
+    const gm = await ok(dir, "clock", "add", "The Cult Rises", "6", "--gm");
+    const id = idOf(gm.stdout);
+    expect(id).not.toBe("");
+    expect(gm.stdout).not.toMatch(/cult-rises/);
+    expect((await ok(dir, "clock", "tick", id, "--gm")).stdout).not.toMatch(
+      /cult-rises/,
+    );
+    expect((await ok(dir, "clock", "show", id, "--gm")).stdout).toContain(id);
+    expect((await ok(dir, "clock", "--gm")).stdout).toContain(id);
+    expect((await ok(dir, "check", "--gm")).stdout).not.toContain(
+      "ID_REVEALS_NAME",
+    );
+    await ok(dir, "clock", "remove", id, "--gm");
+  });
+  it("check --gm warns about a GM clock whose id holds a word of its name; a party check says nothing", async () => {
+    const dir = await campaign();
+    await ok(
+      dir,
+      "clock",
+      "add",
+      "The Cult Rises",
+      "6",
+      "--gm",
+      "--id",
+      "cult",
+    );
+    const gm = await bardoIn(dir, "check", "--gm");
+    expect(gm.stdout).toContain("ID_REVEALS_NAME");
+    expect((await bardoIn(dir, "check")).stdout).not.toMatch(/cult/i);
+  });
+});
