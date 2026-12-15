@@ -20,7 +20,7 @@ describe("the guide (M2)", () => {
     expect(s).toMatch(/rulebook or from the player's own words/);
     expect(s).not.toMatch(/rules approve/);
     expect(coreHardRules).toMatch(
-      /only after the player has said yes to its exact rule: never approve one for them, and ask again when it changes/,
+      /only after the player has said yes to its exact rule, and ask again when it changes/,
     );
   });
   it("no rules: ask for rules or at least the dice; plain roll with bardo.json dice until then", () => {
@@ -114,7 +114,7 @@ describe("the guide: hard rules and secret values", () => {
   it("hard rules: an unlearned NPC only by its shown_as, also in rule explanations and asides", () => {
     const s = section("Hard rules");
     expect(s).toMatch(
-      /Until the party learns an NPC's name, refer to it only by its `shown_as`, including in rule explanations, tables and asides\./,
+      /Refer to an NPC whose name the party has not learned by its `shown_as`, in rule explanations, tables and asides too/,
     );
   });
   it("explains secret values Bardo cannot search for, and a change recorded without output", () => {
@@ -210,7 +210,7 @@ describe("the guide (playtest 2026-11-21)", () => {
   // The agent told the player the names it had just given two thugs, in an aside.
   it("hard rules: a name the agent made up itself is hidden too", () => {
     expect(section("Hard rules")).toMatch(
-      /a name you made up yourself a moment ago: never tell the player what you named an NPC/,
+      /a name you made up a moment ago: say it has a hidden name, never what you named it/,
     );
   });
   // An NPC confided a secret and the record of it kept showing [hidden] to the player.
@@ -281,9 +281,9 @@ describe("the guide (Antigravity playtest 2026-11-21)", () => {
   it("hard rules: look at files with the agent's own file tools, never ls, find or cat", () => {
     const s = section("Hard rules");
     expect(s).toMatch(
-      /To look at campaign files, use your own tools for reading and listing files, not shell commands such as `ls`, `find` or `cat`/,
+      /Read and list campaign files with your own file tools, not shell commands such as `ls`, `find` or `cat`/,
     );
-    expect(s).toMatch(/when a command exists for it\. Run each/);
+    expect(s).toMatch(/Change state only with `bardo` commands/);
     // Grok ran two bardo commands at once and one was refused STALE.
     expect(s).toMatch(/one at a time, waiting for each to finish/);
   });

@@ -10,7 +10,7 @@ const bytes = (s: string) => Buffer.byteLength(s);
 const core = agentsGuide("Camp", []);
 const rest = withoutHardRules(core);
 const skill = skillGuide();
-const step2 = /^2\. .*?run `(bardo guide[^`]*)`/m.exec(skill)?.[1];
+const step2 = /^2\. [\s\S]*?run `(bardo guide[^`]*)`/m.exec(skill)?.[1];
 const guideOutput = (command: string) =>
   command.includes("--without-hard-rules") ? rest : core;
 const paths = {
@@ -29,16 +29,16 @@ it("every path loads the hard rules once", () => {
   for (const [name, text] of Object.entries(paths)) {
     expect(text.split("## Hard rules").length - 1, name).toBe(1);
     expect(
-      text.split("Never invent a dice result or a rule.").length - 1,
+      text.split("Never invent a dice result or a rule").length - 1,
       name,
     ).toBe(1);
   }
 });
 
 const LOADED: Record<keyof typeof paths, number> = {
-  "AGENTS.md alone": 14595,
-  "skill, then bardo guide --without-hard-rules": 16778,
-  "MCP instructions, then the guide without the hard rules": 15690,
+  "AGENTS.md alone": 14398,
+  "skill, then bardo guide --without-hard-rules": 16401,
+  "MCP instructions, then the guide without the hard rules": 15475,
 };
 
 it("loads no more bytes than recorded: growth is a decision, so raise a number only on purpose", () => {
