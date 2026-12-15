@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const SENTENCE = "Install Bardo from bardo.gg and start a new game with me.";
+const SENTENCE = "Install Bardo from bardo.gg/start.md and start a new game with me.";
 const read = (path: string) =>
   readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 
