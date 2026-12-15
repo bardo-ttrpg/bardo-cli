@@ -12,7 +12,7 @@ Claude Code asks the player before it runs a command. The first time it asks, te
 1. Run `bardo --version`. If it prints a version, go to step 3.
 2. Install Bardo, with these sub-steps in order:
    1. Tell the player in one plain sentence what you will run and why: "I'll install Bardo, the free program that keeps this game's dice and secrets on your computer; OK?" Wait for their yes.
-   2. Run the official installer for this computer, as step 2 of https://bardo.gg/start.md shows:
+   2. Fetch https://bardo.gg/start.md and run the official installer for this computer the way its step 2 shows:
       - macOS, Linux and WSL: https://bardo.gg/install.sh
       - Windows PowerShell: https://bardo.gg/install.ps1
    3. Run `bardo --version` again. If `bardo` is still not found, use the full path the installer printed, if there is one. Otherwise ask the player to quit and reopen Claude Code, then run `/bardo:new-game` again.
