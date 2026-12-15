@@ -1,6 +1,6 @@
 // An exit whose target place does not exist can be removed with a command, and a refusal names
 // the id that is really missing (issue #281).
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -104,6 +104,106 @@ describe("exit --remove of an exit that leads nowhere", () => {
       const text = r.stdout + r.stderr;
       expect(text).toContain("--id marsh-path");
       expect(text).toContain("bardo exit fen marsh-path --remove");
+    },
+    120_000 * SLOW,
+  );
+});
+
+/** The whole reply: exit code, stdout, stderr and the --json line. */
+const reply = async (dir: string, args: readonly string[]) => {
+  const out: string[] = [];
+  for (const json of [[], ["--json"]]) {
+    const r = await bardoIn(dir, ...args, ...json);
+    out.push(
+      `${r.code}\n${r.stdout}\n${r.stderr}`.replace(/"ts":"[^"]*"/g, ""),
+    );
+  }
+  return out.join("\n--json--\n");
+};
+const VIEWS = [
+  ["scene"],
+  ["history", "-n", "100"],
+  ["map"],
+  ["brief", "--long"],
+];
+const views = async (dir: string) =>
+  (await Promise.all(VIEWS.map((v) => reply(dir, v)))).join("\n");
+
+/**
+ * Twins: in one, the inn leads to `vault`, a secret place the party has not found (which has the
+ * exits in `back`); in the other, the same exit leads to an id no place has.
+ */
+const twin = async (secret: boolean, back: readonly string[] = []) => {
+  const dir = copyExample();
+  made.push(join(dir, ".."));
+  await ok(dir, "module", "on", "exploration");
+  await ok(dir, "add", "place", "Vault", "--id", "vault", "--gm");
+  await ok(dir, "exit", "lantern-inn", "vault", "--minutes", "3");
+  for (const to of back) await ok(dir, "exit", "vault", to, "--minutes", "3");
+  if (!secret) {
+    rmSync(join(dir, "places", "vault.md"));
+    await ok(dir, "check", "--accept");
+  }
+  return dir;
+};
+
+describe("exit --remove of a way into a secret place reads as one to an id nothing has", () => {
+  for (const flags of [[], ["--both"]])
+    it(
+      `${["exit lantern-inn vault --remove", ...flags].join(" ")}, where the secret place has no way back: same reply, same party views, same file`,
+      async () => {
+        const args = ["exit", "lantern-inn", "vault", "--remove", ...flags];
+        const [a, b] = [await twin(true), await twin(false)];
+        expect(await reply(a, args)).toBe(await reply(b, args));
+        expect(await views(a)).toBe(await views(b));
+        expect(exitsOf(a, "lantern-inn")).toBe(exitsOf(b, "lantern-inn"));
+      },
+      240_000 * SLOW,
+    );
+
+  it(
+    "--both takes the way back too where there is one, and says so to the GM",
+    async () => {
+      const dir = await twin(true, ["lantern-inn"]);
+      await ok(dir, "exit", "lantern-inn", "vault", "--remove", "--both");
+      expect(exitsOf(dir, "lantern-inn")).not.toContain("vault");
+      expect(exitsOf(dir, "vault")).not.toContain("lantern-inn");
+    },
+    120_000 * SLOW,
+  );
+
+  it(
+    "the party sees nothing of a removal into a secret place or to nowhere, with the party where it leaves from",
+    async () => {
+      for (const secret of [true, false]) {
+        const dir = await twin(secret);
+        const r = await ok(dir, "exit", "lantern-inn", "vault", "--remove");
+        expect(r.stdout, `secret ${secret}`).toContain(
+          "No party member saw it",
+        );
+      }
+    },
+    120_000 * SLOW,
+  );
+});
+
+describe("an exit from or to a secret place, in the party's reply", () => {
+  it(
+    "succeeds as add npc --at and add thing --at do: only a refusal is read as a miss's, and the party is shown nothing",
+    async () => {
+      for (const args of [
+        ["exit", "vault", "lantern-inn", "--remove"],
+        ["exit", "lantern-inn", "vault", "--minutes", "9"],
+      ]) {
+        const dir = await twin(true, ["lantern-inn"]);
+        const r = await ok(dir, ...args);
+        expect(r.stdout, args.join(" ")).toContain("No party member saw it");
+        const miss = await bardoIn(
+          dir,
+          ...args.map((a) => (a === "vault" ? "nonesuch" : a)),
+        );
+        expect(miss.code, args.join(" ")).toBe(2);
+      }
     },
     120_000 * SLOW,
   );

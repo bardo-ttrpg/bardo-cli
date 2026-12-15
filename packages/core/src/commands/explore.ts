@@ -144,9 +144,10 @@ export function decideExit(
   const made: ExitOutput["exits"][number][] = [];
   let action: ExitOutput["action"] | null = null;
   let hidden = input.gm;
-  for (const [place, target] of pairs) {
+  for (const [i, [place, target]] of pairs.entries()) {
     const was = place.header.exits.find((x) => x.to === target);
     if (input.remove) {
+      if (!was && i > 0) continue;
       if (!was)
         return refuse(
           "NO_EXIT",
@@ -209,13 +210,14 @@ export function decideExit(
   const standing = standingAt(world.entities, world.calendar, ctx.minute);
   // a public way is seen by those where it leaves from (both ends, with the way back); a hidden
   // one by nobody
-  const witnesses = hidden
-    ? []
-    : [
-        ...new Set(
-          pairs.flatMap(([place]) => peopleAt(place.header.id, standing)),
-        ),
-      ].sort();
+  const witnesses =
+    hidden || gone
+      ? []
+      : [
+          ...new Set(
+            pairs.flatMap(([place]) => peopleAt(place.header.id, standing)),
+          ),
+        ].sort();
   const verb =
     action === "remove"
       ? "no longer leads"
@@ -226,7 +228,7 @@ export function decideExit(
   const what = first && action !== "remove" ? exitWords(first) : "";
   return plan({
     command: "exit",
-    summary: `The way from ${from.header.name} ${verb} to ${to?.header.name ?? input.to}${input.both ? " and back" : ""}${what ? ` (${what})` : ""}${hidden ? " [hidden]" : ""}${input.reason ? ` (${input.reason})` : ""}`,
+    summary: `The way from ${from.header.name} ${verb} to ${to?.header.name ?? input.to}${made.length > 1 ? " and back" : ""}${what ? ` (${what})` : ""}${hidden ? " [hidden]" : ""}${input.reason ? ` (${input.reason})` : ""}`,
     data: {
       action,
       from: from.header.id,

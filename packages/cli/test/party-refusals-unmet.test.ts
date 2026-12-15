@@ -2,7 +2,10 @@
 // refused exactly as one that names an id nothing has: the same exit code, text and --json, and
 // nothing in the campaign changes. The commands here read the id after another check (a counter,
 // a kind, a place, a purse) or succeeded where a miss is refused; `hidden-id-refusals-137` has
-// the ones that were already read first. The GM's reply (--gm-reply, --gm) is not veiled.
+// the ones that were already read first. Only refusals are made alike: a command that succeeds on
+// a hidden id (an exit from or to a secret place, a thing put there) succeeds, and shows the party
+// nothing; `exit-remove-dangling-281` has the exits' twins. The GM's reply (--gm-reply, --gm) is not
+// veiled.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
