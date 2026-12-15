@@ -10,9 +10,9 @@ import {
   coreHardRules,
   guideAll,
   guideTopic,
-  skillGuide,
   TOPICS,
 } from "../src/templates/guide.ts";
+import { skills } from "../src/templates/skills.ts";
 import { bardoIn, cleanup, tempDir } from "./helpers.ts";
 
 const made: string[] = [];
@@ -69,7 +69,7 @@ describe("the guide's core and topics", () => {
     ])
       expect(core, s).toContain(s);
     // the skill holds the hard rules too
-    expect(skillGuide()).toContain(
+    expect(skills()[0]?.text ?? "").toContain(
       "many setups allow only plain `bardo` commands",
     );
   });

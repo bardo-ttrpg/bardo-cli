@@ -6,11 +6,11 @@ Bardo is an MIT-licensed, local, file-based CLI that turns coding agents into ta
 
 - `packages/core` (`@bardo/core`, private, bundled into the CLI): pure game logic. It has no filesystem, clock, randomness or CLI access. Pass those in from the CLI.
 - `packages/agents` (`@bardo/agents`, private, bundled into the CLI): how Bardo runs a coding agent one turn at a time (the process, its event stream, the reply). Used by `bardo play` and `tools/playtest`.
-- `packages/cli` (`@bardo-ttrpg/cli`, bin `bardo`): `effect/cli` commands, the campaign store, text and `--json` output. tsdown bundles everything into `dist/main.mjs`; the bin, `dist/bardo.mjs`, turns on Node's compile cache and imports it. `src/templates/guide.ts` is the single source of the campaign guide (the example campaign's `AGENTS.md` and `GEMINI.md`) and of `skills/bardo-gm/SKILL.md` and its copy in `plugins/bardo/`: run `pnpm gen:skill` after editing it.
+- `packages/cli` (`@bardo-ttrpg/cli`, bin `bardo`): `effect/cli` commands, the campaign store, text and `--json` output. tsdown bundles everything into `dist/main.mjs`; the bin, `dist/bardo.mjs`, turns on Node's compile cache and imports it. `src/templates/guide.ts` is the single source of the campaign guide (the example campaign's `AGENTS.md` and `GEMINI.md`) and, with `src/templates/skills.ts`, of the skills in `skills/` (`bardo-gm` and the task skills); the plugin's copy in `plugins/bardo/` is frozen (pinned by hash in `skill.test.ts`): run `pnpm gen:skill` after editing either.
 - `packages/mcp` (`@bardo-ttrpg/mcp`, bin `bardo-mcp`): Bardo as an MCP server, for chat apps without a terminal. Two tools over the CLI, which runs as a child process per command; its instructions reuse the guide's role and hard rules. `pnpm --filter @bardo-ttrpg/mcp run pack:mcpb` builds `bardo.mcpb`, the Claude Desktop extension. It is released with the CLI, same version, by `publish-mcp.yml`.
 - `tools/playtest` (`@bardo/playtest`, unpublished): `pnpm playtest` drives Claude Code, OpenCode or a scripted player through a game and checks the result structurally. Its README says how; real agents never run in `pnpm check`.
 - `tools/bench` (`@bardo/bench`, unpublished): `pnpm bench` times the published bin on campaigns of 100 to 20,000 events.
-- `plugins/bardo`: the Claude Code plugin folder; its skill is written by `pnpm gen:skill`.
+- `plugins/bardo`: the Claude Code plugin folder; its skills are frozen while the directory listing is under appeal.
 
 These four have an `AGENTS.md` of their own (`packages/core`, `packages/cli`, `packages/mcp`, `tools/playtest`): where things are in it, its invariants and how to test it. Read it before working there.
 

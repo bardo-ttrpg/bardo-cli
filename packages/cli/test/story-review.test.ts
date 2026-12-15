@@ -322,8 +322,9 @@ describe("P3: quests and setup", () => {
       "opening",
       "--you-decide",
     );
+    expect(last.stdout).toContain("the main quest is open.");
     expect(last.stdout).toContain(
-      "the main quest is open: run bardo setup done",
+      "get the player's yes on their character and on each rule, then run bardo setup done",
     );
     expect(last.stdout).not.toContain("Make the main quest");
     expect((await bardoIn(dir, "setup")).stdout).not.toContain(

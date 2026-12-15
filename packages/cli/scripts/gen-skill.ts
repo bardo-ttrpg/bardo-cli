@@ -1,4 +1,4 @@
-// Writes skills/bardo-gm/SKILL.md, plugins/bardo/skills/bardo-gm/SKILL.md and the example campaign's AGENTS.md and GEMINI.md from the
+// Writes skills/<name>/SKILL.md for the entry and each task skill, plugins/bardo/skills/bardo-gm/SKILL.md and the example campaign's AGENTS.md and GEMINI.md from the
 // campaign guide source (`pnpm gen:skill`). Tests fail when either differs from what this writes.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -10,6 +10,7 @@ import {
   INSTALL_POINTER,
   skillGuide,
 } from "../src/templates/guide.ts";
+import { skills } from "../src/templates/skills.ts";
 
 const write = (rel: string, text: string) => {
   const out = fileURLToPath(new URL(rel, import.meta.url));
@@ -17,8 +18,9 @@ const write = (rel: string, text: string) => {
   writeFileSync(out, text);
   console.log(`wrote ${out}`);
 };
-write("../../../skills/bardo-gm/SKILL.md", skillGuide());
-// The Claude directory's plugin folder: the same skill, pointing at the README for the install.
+for (const { name, text } of skills())
+  write(`../../../skills/${name}/SKILL.md`, text);
+// The Claude directory's plugin folder: its own entry skill, frozen (its listing is under appeal).
 write(
   "../../../plugins/bardo/skills/bardo-gm/SKILL.md",
   skillGuide(INSTALL_POINTER),

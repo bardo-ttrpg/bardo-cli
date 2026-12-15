@@ -10,12 +10,8 @@ import {
   runsWhilePaused,
 } from "@bardo/core";
 import { describe, expect, it } from "vitest";
-import {
-  agentsGuide,
-  guideAll,
-  guideTopic,
-  skillGuide,
-} from "../src/templates/guide.ts";
+import { agentsGuide, guideAll, guideTopic } from "../src/templates/guide.ts";
+import { skills } from "../src/templates/skills.ts";
 
 const SOURCE = readFileSync(
   new URL("../src/templates/guide.ts", import.meta.url),
@@ -151,7 +147,7 @@ describe("exit 3 is a conflict, not always a retry (#182)", () => {
 describe("the core names no module command (#180)", () => {
   it("not even as a bare word", () => {
     const bare = (c: string) => new RegExp(`\`${c}[\` ]`);
-    for (const g of [agentsGuide("X", []), skillGuide()])
+    for (const g of [agentsGuide("X", []), skills()[0]?.text ?? ""])
       for (const c of [
         "fight start",
         "item roll",

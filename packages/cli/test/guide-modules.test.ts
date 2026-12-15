@@ -23,9 +23,9 @@ import {
   guideTopic,
   NOTES_HEADING,
   readGuideFile,
-  skillGuide,
   TOPICS,
 } from "../src/templates/guide.ts";
+import { skills } from "../src/templates/skills.ts";
 import {
   bardoBin,
   bardoIn,
@@ -139,7 +139,7 @@ describe("the guide, by modules", () => {
     );
   });
   it("the skill sends the agent to bardo guide, which prints the guide and each topic outside a campaign", async () => {
-    const skill = skillGuide();
+    const skill = skills()[0]?.text ?? "";
     expect(skill).toContain("`bardo guide <topic>`");
     expect(skill).not.toContain("<!-- bardo:guide");
     const root = tempDir();

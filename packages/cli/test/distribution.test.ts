@@ -1,4 +1,4 @@
-// The manifests that let each agent install the bardo-gm skill from this repository
+// The manifests that let each agent install the bardo-gm skill and its task skills from this repository
 // (docs/distribution.md): they agree with each other and with the CLI's version.
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import {
   INSTALL_POINTER,
   skillGuide,
 } from "../src/templates/guide.ts";
+import { skills } from "../src/templates/skills.ts";
 
 const ROOT = new URL("../../../", import.meta.url);
 const json = (p: string) =>
@@ -60,7 +61,7 @@ describe("the Claude directory plugin folder", () => {
     );
     expect(readFileSync(new URL("LICENSE", dir), "utf8")).toMatch(/MIT/);
   });
-  it("has the generated skill, the root's but for the install command", () => {
+  it("has the frozen entry skill, the root's own but for the install step and the router", () => {
     const own = readFileSync(new URL("skills/bardo-gm/SKILL.md", dir), "utf8");
     expect(own).toBe(skillGuide(INSTALL_POINTER));
     const root = readFileSync(
@@ -68,7 +69,7 @@ describe("the Claude directory plugin folder", () => {
       "utf8",
     );
     expect(root).toContain(INSTALL_COMMAND);
-    expect(own.replace(INSTALL_POINTER, INSTALL_COMMAND)).toBe(root);
+    expect(root).toBe(skills()[0]?.text);
     for (const f of [
       "skills/bardo-gm/SKILL.md",
       "skills/new-game/SKILL.md",
@@ -121,11 +122,11 @@ describe("the Claude directory plugin folder", () => {
     expect(body).toMatch(/Wait for their yes/);
     expect(body).not.toMatch(/\|\s*(?:sh|iex)\b/);
   });
-  it("keeps every line of both skills under 300 characters", () => {
+  it("keeps every line of every skill under 300 characters", () => {
     for (const f of [
       new URL("skills/bardo-gm/SKILL.md", dir),
       new URL("skills/new-game/SKILL.md", dir),
-      new URL("skills/bardo-gm/SKILL.md", ROOT),
+      ...skills().map((k) => new URL(`skills/${k.name}/SKILL.md`, ROOT)),
     ])
       for (const line of readFileSync(f, "utf8").split("\n"))
         expect(line.length, line.slice(0, 60)).toBeLessThan(300);
@@ -133,7 +134,7 @@ describe("the Claude directory plugin folder", () => {
   it('shows an agent no `bardo init --name "` to fill in: the name goes in single quotes', () => {
     for (const text of [
       agentsGuide("X", []),
-      skillGuide(),
+      ...skills().map((k) => k.text),
       skillGuide(INSTALL_POINTER),
       readFileSync(new URL("skills/new-game/SKILL.md", dir), "utf8"),
       readFileSync(new URL("examples/test-campaign/AGENTS.md", ROOT), "utf8"),
@@ -206,8 +207,11 @@ describe("the agent plugin manifests", () => {
     expect(plugin.version).toBe(VERSION);
     expect(plugin.license).toBe("MIT");
   });
-  it("the plugin root, this repository, holds the one skill every manifest installs", () => {
-    expect(existsSync(new URL("skills/bardo-gm/SKILL.md", ROOT))).toBe(true);
+  it("the plugin root, this repository, holds the entry skill and each task skill every manifest installs", () => {
+    for (const { name } of skills())
+      expect(existsSync(new URL(`skills/${name}/SKILL.md`, ROOT)), name).toBe(
+        true,
+      );
     for (const p of [".claude-plugin/marketplace.json"]) {
       const m = json(p) as { plugins: { name: string; source: unknown }[] };
       expect(m.plugins).toEqual([
@@ -268,14 +272,14 @@ describe("the agent plugin manifests", () => {
       "/plugin install bardo --marketplace bardo-ttrpg/bardo-cli",
       "codex plugin marketplace add bardo-ttrpg/bardo-cli",
       "copilot plugin marketplace add bardo-ttrpg/bardo-cli",
-      "npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm",
+      "npx skills add bardo-ttrpg/bardo-cli --skill 'bardo-*'",
     ])
       expect(readme).toContain(line);
     const agents = readFileSync(new URL("docs/agents.md", ROOT), "utf8");
     for (const line of [
       "gemini extensions install https://github.com/bardo-ttrpg/bardo-cli",
       "agy plugin install https://github.com/bardo-ttrpg/bardo-cli",
-      "npx skills add bardo-ttrpg/bardo-cli --skill bardo-gm",
+      "npx skills add bardo-ttrpg/bardo-cli --skill 'bardo-*'",
     ])
       expect(agents).toContain(line);
   });
