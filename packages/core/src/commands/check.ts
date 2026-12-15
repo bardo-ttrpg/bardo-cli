@@ -632,6 +632,7 @@ export function checkCampaign(input: CheckInput): CheckReport {
       input.gm &&
       h.kind === "place" &&
       h.hidden === true &&
+      !/^place-\d+$/.test(h.id) &&
       idRevealsName({ ...h, shownAs: h.shownAs ?? "" })
     )
       warn(

@@ -393,7 +393,7 @@ export function clockWarnings(
     )
       out.push({
         code: "ID_REVEALS_NAME",
-        message: `GM clock ${c.id} has an id that holds a word of its name, so a command line such as bardo clock tick ${c.id} --gm gives the name away. Ids do not change; bardo clock add --gm makes a neutral clock-e<number> for a new one.`,
+        message: `GM clock ${c.id} has an id that holds a word of its name, so a command line such as bardo clock tick ${c.id} --gm gives the name away. Ids do not change; bardo clock add --gm makes a neutral clock-e<hash> for a new one.`,
       });
     if (
       c.filled !== undefined &&

@@ -114,6 +114,34 @@ describe("neutral ids for secret places and factions", () => {
       readFileSync(join(dir, "places/the-tide-caves.md"), "utf8"),
     ).toContain("hidden: true");
   });
+  it("check --gm says nothing about a neutral id, even for a place named Place", async () => {
+    const dir = await campaign();
+    await ok(dir, "add", "place", "The Old Place", "--gm");
+    expect((await bardoIn(dir, "check", "--gm")).stdout).not.toContain(
+      "ID_REVEALS_NAME",
+    );
+  });
+  it("skips a hand-made place-1 file, and after undo the next secret place is fine", async () => {
+    const dir = await campaign();
+    writeFileSync(
+      join(dir, "places/place-1.md"),
+      '---\nbardo: place\nid: place-1\nname: "Mill Lane"\nexits: []\n---\n',
+    );
+    await ok(dir, "check", "--accept");
+    const r = await ok(dir, "add", "place", "The Tide Caves", "--gm");
+    expect(r.stdout).toContain("place-2");
+    await ok(dir, "undo", "--gm");
+    expect(existsSync(join(dir, "places/place-2.md"))).toBe(false);
+    const again = await ok(dir, "add", "place", "The Salt Vault", "--gm");
+    expect(again.stdout).toContain("place-2");
+    expect(readFileSync(join(dir, "places/place-2.md"), "utf8")).toContain(
+      "Salt Vault",
+    );
+    expect(await party(dir)).not.toMatch(NAME);
+    expect((await bardoIn(dir, "check", "--json")).json).toMatchObject({
+      data: { errors: [] },
+    });
+  });
 });
 
 describe("neutral ids for GM clocks", () => {
