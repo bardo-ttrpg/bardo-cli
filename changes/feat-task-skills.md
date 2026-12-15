@@ -5,4 +5,4 @@
 ### Changed
 
 - `bardo-gm` now lists its first steps in the order Bardo needs: the command, the campaign, session zero, the brief, then `bardo session start`; it skips reading the whole guide when the task skills are installed.
-- When the last session zero question is answered, `bardo setup` says to build the world and the characters and get the player's yes on their character and on each rule before `bardo setup done`; it used to name only the main quest, so agents closed session zero before building.
+- When the last session zero question is answered, `bardo setup` says to build the world and the characters and get the player's yes on their character and on each rule before `bardo setup done`; it used to name only the main quest.
