@@ -147,7 +147,7 @@ export function decideExit(
   for (const [i, [place, target]] of pairs.entries()) {
     const was = place.header.exits.find((x) => x.to === target);
     if (input.remove) {
-      if (!was && i > 0) continue;
+      if (!was && i > 0 && place.header.hidden === true) continue;
       if (!was)
         return refuse(
           "NO_EXIT",
@@ -210,14 +210,13 @@ export function decideExit(
   const standing = standingAt(world.entities, world.calendar, ctx.minute);
   // a public way is seen by those where it leaves from (both ends, with the way back); a hidden
   // one by nobody
-  const witnesses =
-    hidden || gone
-      ? []
-      : [
-          ...new Set(
-            pairs.flatMap(([place]) => peopleAt(place.header.id, standing)),
-          ),
-        ].sort();
+  const witnesses = hidden
+    ? []
+    : [
+        ...new Set(
+          pairs.flatMap(([place]) => peopleAt(place.header.id, standing)),
+        ),
+      ].sort();
   const verb =
     action === "remove"
       ? "no longer leads"

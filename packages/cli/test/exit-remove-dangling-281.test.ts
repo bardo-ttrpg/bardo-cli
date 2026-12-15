@@ -133,13 +133,18 @@ const views = async (dir: string) =>
  * Twins: in one, the inn leads to `vault`, a secret place the party has not found (which has the
  * exits in `back`); in the other, the same exit leads to an id no place has.
  */
-const twin = async (secret: boolean, back: readonly string[] = []) => {
+const twin = async (
+  secret: boolean,
+  back: readonly string[] = [],
+  partyAway = false,
+) => {
   const dir = copyExample();
   made.push(join(dir, ".."));
   await ok(dir, "module", "on", "exploration");
   await ok(dir, "add", "place", "Vault", "--id", "vault", "--gm");
   await ok(dir, "exit", "lantern-inn", "vault", "--minutes", "3");
   for (const to of back) await ok(dir, "exit", "vault", to, "--minutes", "3");
+  if (partyAway) await ok(dir, "move", "wren", "tamsin", "--to", "square");
   if (!secret) {
     rmSync(join(dir, "places", "vault.md"));
     await ok(dir, "check", "--accept");
@@ -153,7 +158,10 @@ describe("exit --remove of a way into a secret place reads as one to an id nothi
       `${["exit lantern-inn vault --remove", ...flags].join(" ")}, where the secret place has no way back: same reply, same party views, same file`,
       async () => {
         const args = ["exit", "lantern-inn", "vault", "--remove", ...flags];
-        const [a, b] = [await twin(true), await twin(false)];
+        const [a, b] = [
+          await twin(true, [], true),
+          await twin(false, [], true),
+        ];
         expect(await reply(a, args)).toBe(await reply(b, args));
         expect(await views(a)).toBe(await views(b));
         expect(exitsOf(a, "lantern-inn")).toBe(exitsOf(b, "lantern-inn"));
@@ -173,15 +181,46 @@ describe("exit --remove of a way into a secret place reads as one to an id nothi
   );
 
   it(
-    "the party sees nothing of a removal into a secret place or to nowhere, with the party where it leaves from",
+    "with the party where the way leaves from: a way it sees is shown removed, a way into a secret place is not",
     async () => {
-      for (const secret of [true, false]) {
-        const dir = await twin(secret);
-        const r = await ok(dir, "exit", "lantern-inn", "vault", "--remove");
-        expect(r.stdout, `secret ${secret}`).toContain(
-          "No party member saw it",
+      const secret = await twin(true);
+      const seen = await twin(false);
+      expect((await ok(seen, "scene")).stdout).toContain("vault");
+      expect((await ok(secret, "scene")).stdout).not.toContain("vault");
+      const args = ["exit", "lantern-inn", "vault", "--remove"];
+      expect((await ok(secret, ...args)).stdout).toContain(
+        "No party member saw it",
+      );
+      const shown = (await ok(seen, ...args)).stdout;
+      expect(shown).not.toContain("No party member saw it");
+      expect(shown).toContain("vault");
+      expect((await ok(seen, "scene")).stdout).not.toContain("vault");
+    },
+    120_000 * SLOW,
+  );
+
+  it(
+    "--both keeps NO_EXIT for a public place with no way back, and removes nothing",
+    async () => {
+      const dir = copyExample();
+      made.push(join(dir, ".."));
+      await ok(dir, "add", "place", "Fen", "--id", "fen", "--exit", "marsh");
+      await ok(dir, "add", "place", "Marsh", "--id", "marsh");
+      const before = exitsOf(dir, "fen");
+      for (const extra of [[], ["--gm-reply"]]) {
+        const r = await bardoIn(
+          dir,
+          "exit",
+          "fen",
+          "marsh",
+          "--remove",
+          "--both",
+          ...extra,
         );
+        expect(r.code).toBe(2);
+        if (extra.length) expect(r.stdout + r.stderr).toContain("NO_EXIT");
       }
+      expect(exitsOf(dir, "fen")).toBe(before);
     },
     120_000 * SLOW,
   );
