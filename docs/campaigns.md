@@ -1,6 +1,6 @@
 # Your campaign
 
-This page goes deeper than the README's quick start: what `bardo init` makes, how Session Zero goes, undo, what is in the campaign folder, and the example campaign.
+This page goes deeper than the README's "Do it yourself" section: what `bardo init` makes, how Session Zero goes, undo, what is in the campaign folder, and the example campaign.
 
 ## Make a campaign
 

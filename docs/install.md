@@ -1,13 +1,23 @@
 # Install Bardo
 
-The quickest way is in the [README](https://github.com/bardo-ttrpg/bardo-cli#installation). This page has every way to install Bardo and says how the install scripts work.
+Paste this sentence into your coding agent (Claude Code, Codex, OpenCode or any other):
+
+```text
+Install Bardo from bardo.gg and start a new game with me.
+```
+
+Your agent asks before it installs anything, then installs Bardo, makes your campaign and starts Session Zero. In Claude Code, you can also install the plugin and run `/bardo:new-game`.
+
+## Do it yourself
+
+This page has every way to install Bardo yourself and says how the install scripts work. The short version is in the [README](https://github.com/bardo-ttrpg/bardo-cli#do-it-yourself).
 
 ## What you need
 
 - [Node.js](https://nodejs.org/en/download) 22 or newer. The install scripts below bring their own if you don't have it.
 - A coding agent that can run commands in a folder, such as Claude Code, Codex, OpenCode, Gemini CLI, Cursor or Copilot.
 
-## The quickest way
+## The quickest way by hand
 
 Paste one of these into your terminal.
 
