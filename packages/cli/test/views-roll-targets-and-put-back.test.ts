@@ -328,7 +328,8 @@ describe("a roll names whom it is about, as the view knows them", () => {
       expect(norm(await text(b, "session", "draft"))).toBe(
         norm(await text(a, "session", "draft")),
       );
-      expect(await last(b, "--gm")).toMatch(/about Brother Cael = /);
+      // the GM log reads it by its shown-as too (#275)
+      expect(await last(b, "--gm")).toMatch(/about a hooded pilgrim = /);
     },
     120_000 * SLOW,
   );

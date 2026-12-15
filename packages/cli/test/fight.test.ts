@@ -195,9 +195,10 @@ describe("fight", () => {
     expect(
       (await bardoIn(dir, "fight", "start", "wren", "hooded-pilgrim")).stdout,
     ).toMatch(/a hooded pilgrim/);
-    expect((await bardoIn(dir, "history", "--gm")).stdout).toMatch(
-      /Sister Ide/,
-    );
+    // the GM log reads it by its shown-as too (#275)
+    const gm = (await bardoIn(dir, "history", "--gm")).stdout;
+    expect(gm).toMatch(/a hooded pilgrim left the fight/);
+    expect(gm).not.toMatch(/Sister Ide/);
   });
 });
 

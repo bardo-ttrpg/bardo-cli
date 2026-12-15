@@ -474,7 +474,7 @@ export const brief = Command.make(
             priority: 7,
           });
         }
-        const context = eventContext(v.events, v.claims);
+        const context = eventContext(v.events, v.claims, v.entities);
         sections.push({
           // with no session running, it reads from the last one's start, or the campaign's (#77)
           title: running

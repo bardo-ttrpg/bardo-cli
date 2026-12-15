@@ -9,6 +9,7 @@ import type { EventLine, RollLine, ShownSides } from "../log/events.ts";
 import { rollPerceives, SOMEONE } from "../log/perceived.ts";
 import { eventSpecOf } from "../log/registry.ts";
 import { clockLine, tickChange, tickedOf } from "../story/clocks.ts";
+import { escapeRe } from "../text.ts";
 import {
   believedCounter,
   type HeldHistory,
@@ -16,6 +17,7 @@ import {
   knewBefore,
 } from "../views/held.ts";
 import type { Lens } from "../views/lens.ts";
+import { namedIn } from "./named.ts";
 
 /** The log a view reads one event against: every event by number, and the view's beliefs. */
 export interface EventContext {
@@ -24,13 +26,20 @@ export interface EventContext {
   readonly held: HeldHistory;
   /** The log as a view's count of a fight reads it (fight/viewCount.ts). */
   readonly fights: FightLog;
+  /** The entities as they are now: what a --gm line reads the real names from (gmLine). */
+  readonly entities?: ReadonlyMap<
+    string,
+    { readonly header: { readonly name: string } }
+  >;
 }
 
 /** The context of `events`, for a view whose viewers hold `claims`. */
 export const eventContext = (
   events: readonly EventLine[],
   claims: readonly Claim[],
+  entities?: EventContext["entities"],
 ): EventContext => ({
+  ...(entities === undefined ? {} : { entities }),
   bySeq: new Map(events.map((e) => [e.seq, e])),
   beliefs: beliefsOf(events, claims),
   held: heldHistory(events),
@@ -82,6 +91,40 @@ export interface ShownEvent {
   readonly known?: readonly string[];
 }
 
+/**
+ * A stored line as a --gm view reads it: each entity the event names (namedIn) that the view
+ * calls by another name than its real one (the shown-as of one the party has not learned,
+ * Lens.display) is written by that name wherever the line holds its real name. Read time only:
+ * the stored line keeps the real names. A name the line holds but the event does not reference
+ * (an event written before it stored the id), an entity that is gone or renamed since, and a
+ * view without entities stay as written. Any other view's line is returned as it is.
+ */
+export function gmLine(
+  lens: Lens,
+  e: EventLine,
+  line: string,
+  entities: EventContext["entities"],
+): string {
+  if (lens.view !== "gm" || entities === undefined) return line;
+  const swaps = new Map<string, string>();
+  for (const id of namedIn(e)) {
+    const real = entities.get(id)?.header.name;
+    if (real === undefined || real === "") continue;
+    const shown = lens.display(id).name;
+    if (shown !== real) swaps.set(real, shown);
+  }
+  if (swaps.size === 0) return line;
+  const names = [...swaps.keys()].sort((a, b) => b.length - a.length);
+  const edge = "[\\p{L}\\p{N}_]";
+  return line.replace(
+    new RegExp(
+      `(?<!${edge})(?:${names.map(escapeRe).join("|")})(?!${edge})`,
+      "gu",
+    ),
+    (m) => swaps.get(m) ?? m,
+  );
+}
+
 /** Whether `lens` may see event `e`, and the summary it sees. Null: hidden. */
 export const eventFor = (
   lens: Lens,
@@ -103,7 +146,7 @@ export function shownEvent(
     return {
       command: e.command,
       summary: [
-        e.summary,
+        gmLine(lens, e, e.summary, context.entities),
         ...fired.map((f) => `${f.id}${f.gm ? " [GM]" : ""}: ${firedText(f)}`),
         ...tickedOf(e.data).map(
           (t) =>

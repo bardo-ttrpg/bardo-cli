@@ -5,6 +5,7 @@ import {
   decideItemRoll,
   defaultEngine,
   eventContext,
+  gmLine,
   itemEntryIssue,
   knownSets,
   namedIn,
@@ -187,7 +188,10 @@ export const thing = Command.make(
                   e.undoes === null &&
                   namedIn(e, config.party).includes(t.header.id),
               )
-              .map((e) => `ev-${e.seq} ${e.command}: ${e.summary}`)
+              .map(
+                (e) =>
+                  `ev-${e.seq} ${e.command}: ${gmLine(lens, e, e.summary, entities)}`,
+              )
           : thingHistoryLines(log, t.header.id, lens, lens.view);
         // where it is now, as the view perceives it
         const seen = gm || perceivedBy(lens.viewers, t, standing, config.party);

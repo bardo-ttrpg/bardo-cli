@@ -194,7 +194,7 @@ describe("bardo bond", () => {
       expect(r.stdout).toBe("Hollis is now unfriendly to a hooded pilgrim\n");
       expect((await ok(dir, "history")).stdout).not.toContain("clapper");
       expect((await ok(dir, "history", "--gm")).stdout).toContain(
-        "Hollis is now unfriendly to Sister Ide (she stole the clapper)",
+        "Hollis is now unfriendly to a hooded pilgrim (she stole the clapper)",
       );
       expect(
         (
