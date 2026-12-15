@@ -388,7 +388,7 @@ export function clockWarnings(
       });
     if (
       c.gm === true &&
-      !c.id.startsWith("clock-e") &&
+      !/^clock-e[0-9a-z]+$/.test(c.id) &&
       idRevealsName({ id: c.id, name: c.name, shownAs: "" })
     )
       out.push({
