@@ -2,7 +2,14 @@ import type { CampaignConfig } from "../campaign/config.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import { dueOutOfFight } from "../fight/roundsHolder.ts";
 import { isRecord } from "../guards.ts";
-import { badLine, engineOf, type Plan, plan, validLine } from "../plan.ts";
+import {
+  badLine,
+  engineOf,
+  type Plan,
+  plan,
+  summaries,
+  validLine,
+} from "../plan.ts";
 import {
   simData,
   simStateOf,
@@ -159,6 +166,8 @@ export interface TimeWorld {
   readonly session: string | null;
   /** The world's ticks (module simulation); absent or null when it is off. */
   readonly sim?: SimWorld | null;
+  /** A --gm reply's names (Lens.display), for the GM's line of it. */
+  readonly names?: (id: string) => string;
 }
 
 const reasonRefusal = (reason: string | null) =>
@@ -360,11 +369,14 @@ export function decideTimeAdvance(
   const span = formatDuration(d.minutes, minutesPerDay(world.calendar));
   const from = clockView(engine.clock, world.calendar);
   const now = clockView(to, world.calendar);
-  const nameOf = (id: string) => world.entities.get(id)?.header.name ?? id;
   const shown = `${passedText(d.minutes, to, world.calendar)}${input.reason ? ` (${input.reason})` : ""}`;
   return plan({
     command: "time",
-    summary: `${shown}${endedSummary(ended, nameOf)}`,
+    ...summaries(
+      world.entities,
+      world.names,
+      (_nm, byId) => `${shown}${endedSummary(ended, byId)}`,
+    ),
     data: {
       action: "advance",
       from: engine.clock,

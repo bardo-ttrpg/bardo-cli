@@ -41,6 +41,7 @@ import {
   beliefsBefore,
   calendarOf,
   cryptoRng,
+  gmNames,
   guarded,
   opt,
   type Shown,
@@ -141,7 +142,15 @@ const timeAdvance = Command.make(
                 reason: opt(input.reason),
                 gm: input.gmReply,
               },
-              { config, entities: map, calendar, knowledge, session, sim },
+              {
+                config,
+                entities: map,
+                calendar,
+                knowledge,
+                session,
+                sim,
+                ...gmNames(lens),
+              },
               ctx,
             );
             return checks
