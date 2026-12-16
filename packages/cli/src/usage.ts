@@ -78,7 +78,7 @@ export const usageMessage = (
   );
 };
 
-export const UNDO_GM_HINT = "undo is a GM command: run bardo undo --gm.";
+const UNDO_GM_HINT = "undo is a GM command: run bardo undo --gm.";
 
 /**
  * What an old `--gm` on a change with no secret form is told (known issue C): the flag that shows

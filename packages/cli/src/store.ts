@@ -559,8 +559,6 @@ export interface Committed<Output = unknown> {
   readonly guide?: GuideWritten;
 }
 
-export type { GuideWritten } from "./guideSync.ts";
-
 export interface Unchanged<Output = unknown> {
   readonly noop: true;
   readonly seq: number;

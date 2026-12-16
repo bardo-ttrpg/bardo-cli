@@ -324,7 +324,7 @@ export interface Sealed {
  * and .git, whose config git runs commands from. Sealed, the agent can neither plant one nor
  * have one read.
  */
-export const CAMPAIGN_CONFIG = {
+const CAMPAIGN_CONFIG = {
   // OpenCode also loads skills from .claude/skills and .agents/skills.
   dirs: [".agents", ".claude", ".opencode"],
   files: [".mcp.json"],
@@ -392,7 +392,7 @@ const inspectHost: Inspect = (path) => {
 };
 
 /** Host control sockets: whoever can connect to them can run a process outside the sandbox. */
-export const HOST_SOCKETS = (uid: number) => [
+const HOST_SOCKETS = (uid: number) => [
   `/run/user/${uid}`, // the user's systemd manager and D-Bus session bus (systemd-run --user)
   "/run/dbus",
   "/var/run/dbus",
@@ -405,7 +405,7 @@ export const HOST_SOCKETS = (uid: number) => [
 ];
 
 /** Private files under HOME that no game needs: keys and other tools' logins. */
-export const PRIVATE_HOME = [
+const PRIVATE_HOME = [
   ".ssh",
   ".gnupg",
   ".aws",

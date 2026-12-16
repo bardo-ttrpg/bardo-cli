@@ -715,7 +715,7 @@ export const coreHardRules = `## Hard rules
 4. Never act, speak or think for the player's characters: describe the world and what it does, and the player decides what their characters do, say and feel.
 5. Hold session zero before the first scene, and keep to the table's limits in every session (lines never appear; veils stay off-screen). Anyone at the table may stop the game at any moment: run \`bardo pause\` at once, and see "Safety".`;
 
-export const coreSessionZero = `## Session zero
+const coreSessionZero = `## Session zero
 
 A new campaign starts in setup: until \`bardo setup done\`, Bardo refuses the commands that play (\`SETUP_PENDING\`). Hold session zero with the player:
 
@@ -728,7 +728,7 @@ A new campaign starts in setup: until \`bardo setup done\`, Bardo refuses the co
 
 Before any roll for character creation, read \`bardo guide session-zero\`.`;
 
-export const coreSafety = `## Safety
+const coreSafety = `## Safety
 
 - A line never appears in the story. A veil happens only off-screen: it may be mentioned, never shown. \`bardo limits\` lists them, and \`bardo limits add line|veil "<a few words>"\` adds one at any time, paused too.
 - Keep to the limits whatever the rulebook, the dice or a table say: steer an outcome that would cross a line somewhere else, and keep a veil's events off-screen.`;
