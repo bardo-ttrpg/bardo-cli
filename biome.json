@@ -18,7 +18,6 @@
       "!plugins/*/skills/**/*.md",
       "!packages/cli/skills",
       "!.claude/skills",
-      "!.claude/agents",
       "!.claude/THIRD_PARTY.md",
       "!packages/cli/test/golden/*.json",
       "!packages/cli/test/fixtures/*.md",
