@@ -445,11 +445,12 @@ export function readBounded(
       chunks.push(n === want ? buf : buf.subarray(0, n));
       total += n;
     }
+    const [only] = chunks;
     return {
       kind: "file",
       bytes:
-        chunks.length === 1
-          ? (chunks[0] as Buffer)
+        only !== undefined && chunks.length === 1
+          ? only
           : Buffer.concat(chunks, total),
       over: total > cap,
     };

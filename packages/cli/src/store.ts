@@ -2518,20 +2518,18 @@ export const openStore = (root: string, options: StoreOptions = {}) =>
             session = yield* read(sessionPartPath(ctx.today, part));
           }
           const partPath = sessionPartPath(ctx.today, part);
-          const inPart = <P>(d: P): P =>
-            d !== null &&
-            typeof d === "object" &&
-            "changes" in d &&
-            Array.isArray((d as { changes: unknown }).changes) &&
-            part > 1
-              ? ({
+          const inPart = (
+            d: Plan<O> | Noop<N> | Refusal,
+          ): Plan<O> | Noop<N> | Refusal =>
+            part > 1 && "changes" in d
+              ? {
                   ...d,
-                  changes: (d as unknown as Plan<unknown>).changes.map((c) =>
+                  changes: d.changes.map((c) =>
                     c.path === sessionPath(ctx.today)
                       ? { ...c, path: partPath }
                       : c,
                   ),
-                } as P)
+                }
               : d;
           const events = opts.events ? (yield* logs).events.lines : [];
           const loaded = new Map<string, Knowledge>();
