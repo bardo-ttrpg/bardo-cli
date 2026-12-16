@@ -11,7 +11,7 @@ export interface SettingsFile {
 }
 
 /** Text to write; "has": the rule is there already; "left": a file Bardo cannot merge into. */
-export type Change = string | "has" | "left";
+type Change = string | "has" | "left";
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 

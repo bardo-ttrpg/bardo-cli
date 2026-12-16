@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const TEST_BIN = join(ROOT, "packages/cli/dist-test");
+const TEST_BIN = join(ROOT, "packages/cli/dist-test");
 
 export const report = (
   raw: string,

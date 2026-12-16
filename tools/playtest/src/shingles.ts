@@ -5,7 +5,7 @@ import { closeSync, openSync, readlinkSync, readSync } from "node:fs";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 
-export const SHINGLE_WORDS = 8;
+const SHINGLE_WORDS = 8;
 
 export const tokens = (text: string) =>
   text.toLowerCase().match(/[\p{L}\p{N}]+(?:'[\p{L}]+)?/gu) ?? [];
@@ -89,7 +89,7 @@ export function countSharedInFile(
 }
 
 /** Tracked files of `repo`, with git's mode (120000: a symlink; 160000: a submodule). */
-export const trackedFiles = (repo: string): { file: string; mode: string }[] =>
+const trackedFiles = (repo: string): { file: string; mode: string }[] =>
   execFileSync("git", ["-C", repo, "ls-files", "-s", "-z"], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,

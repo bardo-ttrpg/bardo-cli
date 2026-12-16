@@ -31,9 +31,7 @@ export type ScriptName = (typeof SCRIPTS)[number];
 export const MATRIX_AGENTS = ["claude", "opencode"] as const;
 
 /** Each real agent's binary on PATH. */
-export const BINARIES: Readonly<
-  Record<(typeof MATRIX_AGENTS)[number], string>
-> = {
+const BINARIES: Readonly<Record<(typeof MATRIX_AGENTS)[number], string>> = {
   claude: "claude",
   opencode: "opencode",
 };
@@ -54,13 +52,13 @@ export const DEFAULT_MODELS: Readonly<Record<Agent, string | null>> = {
 };
 
 /** Claude Code's reasoning effort levels (`claude --effort`). */
-export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
 /**
  * OpenCode runs free models only: an OpenCode Zen model whose id ends in "-free", or one the local
  * Strata server serves (the `strata` provider of the user's OpenCode config, on 127.0.0.1).
  */
-export const FREE_OPENCODE_MODEL =
+const FREE_OPENCODE_MODEL =
   /^(?:opencode\/[a-z0-9][a-z0-9.]*(?:-[a-z0-9.]+)*-free|strata\/[a-z0-9][a-z0-9.-]*)$/;
 
 export interface Options {
@@ -206,7 +204,7 @@ export interface MatrixArgs {
   readonly onlyFailed: string | null;
 }
 
-export type Command =
+type Command =
   | { readonly kind: "single"; readonly options: Options }
   | { readonly kind: "matrix"; readonly matrix: MatrixArgs }
   | { readonly kind: "regrade"; readonly dirs: readonly string[] };

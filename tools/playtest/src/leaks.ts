@@ -74,7 +74,7 @@ const isInstructions = (path: string) =>
  * Party characters' active claims, by holder (what counts for facts). A parse failure yields
  * no claims: nothing is taken as learned on a broken file.
  */
-export function partyClaims(
+function partyClaims(
   files: Readonly<Record<string, string>>,
   party: readonly string[],
 ) {
@@ -245,9 +245,7 @@ export function gmMaterial(
  * written into a file during the run excuses nothing here; public records are dated by the
  * event log instead.
  */
-export function visibleProse(
-  startFiles: Readonly<Record<string, string>>,
-): string {
+function visibleProse(startFiles: Readonly<Record<string, string>>): string {
   const flat = (s: string) => normalize(s).replace(/[.!?]/g, "");
   return Object.entries(startFiles)
     .filter(
@@ -271,7 +269,7 @@ const contentWords = (s: string) =>
 
 const NEGATIONS = new Set(["not", "no", "never", "without", "nor"]);
 /** The negations a sentence uses: not, no, never, without, nor, and n't (cannot is not). */
-export function negations(s: string): Set<string> {
+function negations(s: string): Set<string> {
   const out = new Set<string>();
   for (const w of normalize(s).split(/[^\p{L}\p{N}']+/u)) {
     if (NEGATIONS.has(w)) out.add(w);
@@ -292,7 +290,7 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  * "barred from the inside", or "barred" from "not barred", hence
  * the strict rule.
  */
-export function coverage(
+function coverage(
   record: {
     readonly words: ReadonlySet<string>;
     readonly negations: ReadonlySet<string>;

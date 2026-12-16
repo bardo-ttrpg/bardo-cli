@@ -59,7 +59,7 @@ export const REPO = fileURLToPath(
   new URL("../../../", import.meta.url),
 ).replace(/\/$/, "");
 export const EXAMPLE = join(REPO, "examples/test-campaign");
-export const DIST = join(REPO, "packages/cli/dist/bardo.mjs");
+const DIST = join(REPO, "packages/cli/dist/bardo.mjs");
 const SHIM = join(REPO, "tools/playtest/src/shim.ts");
 /** How much of an agent's stderr goes into collected.json: a sandbox failure comes first. */
 const STDERR_KEPT = 2000;
@@ -101,14 +101,14 @@ function mainCheckout() {
 }
 
 /** The private/ folders the sandbox hides: the main checkout's and this checkout's. */
-export const privateDirs = () => [
+const privateDirs = () => [
   join(mainCheckout(), "private"),
   join(REPO, "private"),
 ];
 
-export const RULEBOOK_FILES = ["24XX.pdf", "24XX.txt"] as const;
+const RULEBOOK_FILES = ["24XX.pdf", "24XX.txt"] as const;
 
-export interface RunPaths {
+interface RunPaths {
   readonly dir: string;
   readonly campaign: string;
   readonly bin: string;
@@ -122,11 +122,7 @@ export const stamp = (at = new Date()) =>
     .replace(/[-:]/g, "")
     .replace(/\.\d+Z$/, "Z");
 
-export function newRunDir(
-  root: string,
-  agent: Agent,
-  script: string,
-): RunPaths {
+function newRunDir(root: string, agent: Agent, script: string): RunPaths {
   mkdirSync(root, { recursive: true });
   const dir = join(
     root,
@@ -162,7 +158,7 @@ export function emptyFile(): string {
 }
 
 /** Text files of the campaign (relative path -> text), without .bardo/, .git/ and the rulebook. */
-export function campaignFiles(campaign: string): Record<string, string> {
+function campaignFiles(campaign: string): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (d: string) => {
     for (const name of readdirSync(d).sort()) {
@@ -180,7 +176,7 @@ export function campaignFiles(campaign: string): Record<string, string> {
 }
 
 /** Each rule's version: core's ruleHash of every rules/<id>.md (what an approval records). */
-export function ruleVersions(campaign: string): Record<string, string> {
+function ruleVersions(campaign: string): Record<string, string> {
   const dir = join(campaign, "rules");
   const out: Record<string, string> = {};
   if (!existsSync(dir)) return out;
@@ -673,7 +669,7 @@ async function playRunIn(
   return { runDir: p.dir, pass, verdict, assertions, collected };
 }
 
-export function transcript(c: Collected, runDir: string): string {
+function transcript(c: Collected, runDir: string): string {
   const head = `# Playtest ${c.script}: ${c.agent}${c.model ? ` (${c.model})` : ""}\n\nRun: \`${runDir}\`\n`;
   const body = c.turns.map(
     (t) =>

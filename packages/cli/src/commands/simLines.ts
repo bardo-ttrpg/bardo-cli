@@ -89,7 +89,7 @@ export const simShown = (o: { readonly sim?: SimRecord }, lens: Lens) =>
  * shown-as until learned; a secret place as none), a faction only when the party's view knows of
  * it. Its sight log is read only when some GM faction clock could start a rumour.
  */
-export const partyNamer = (store: Store) =>
+const partyNamer = (store: Store) =>
   Effect.gen(function* () {
     const read = yield* lensSource(store, { kind: "party" });
     const { lens, entities, claims } = yield* lensOf(read);

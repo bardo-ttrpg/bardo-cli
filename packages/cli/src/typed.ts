@@ -2,7 +2,7 @@ import { PROFILE_FIELDS } from "@bardo/core";
 import { takesGmReply } from "./usage.ts";
 
 /** One value the GM typed, and the argument or flag it was typed for (`<who>`, `--secret`). */
-export interface Typed {
+interface Typed {
   readonly label: string;
   readonly value: string;
 }

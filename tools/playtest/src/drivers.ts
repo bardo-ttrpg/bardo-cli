@@ -13,9 +13,7 @@ import {
 import type { Agent } from "./args.ts";
 
 export {
-  classifyCommand,
   claudeMdExcludes,
-  jsonLines,
   parseClaude,
   parseOpencode,
   printsToPlayer,
