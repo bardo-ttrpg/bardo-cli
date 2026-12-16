@@ -36,7 +36,7 @@ Search the scope, then judge each hit in its context; never replace mechanically
 
 1. Name the file and line, and why it is unsafe.
 2. Make the smallest idiomatic change; behaviour stays the same.
-3. Every change comes with a test written first and seen to fail, as `AGENTS.md` requires. A change of runtime behaviour (a new decode, a new error) gets a runtime test. A type-only change gets a type test in the package's `test/` folder (`expectTypeOf`, or a `@ts-expect-error` line the old types accepted), which `pnpm typecheck` checks.
+3. Every change comes with a test written first and seen to fail, as `AGENTS.md` requires. A change of runtime behaviour (a new decode, a new error) gets a runtime test. A type-only change gets a type test in the package's `test/` folder (`expectTypeOf`, or a `@ts-expect-error` line the old types accepted), which `pnpm typecheck` checks. Removing a cast that hid no error changes no type and no behaviour, so no test can fail first: `pnpm typecheck` is its proof, and the pull request says so.
 4. Never sacrifice readability for type-level cleverness, and add no abstraction the fix does not need.
 
 ## Done when
