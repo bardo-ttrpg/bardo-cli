@@ -9,6 +9,14 @@ These files are copied from pstack (https://github.com/cursor/plugins/tree/main/
 - `.claude/skills/typescript-best-practices/` (one change: the `paths` frontmatter line is removed, because with `disable-model-invocation: true` it hid the skill from the `/` menu)
 - `.claude/skills/refactoring/playbook.md` (from `pstack/skills/poteto-mode/playbooks/refactoring.md`; the `SKILL.md` beside it is Bardo's own)
 
+These are copied unchanged from the same pstack as published at https://github.com/poteto/plugins/tree/main/pstack, commit 74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12, under the same licence:
+
+- `.claude/skills/unslop/`
+- `.claude/skills/principle-type-system-discipline/`
+- `.claude/skills/principle-boundary-discipline/`
+
+`.claude/skills/effect-type-safety/` is Bardo's own.
+
 MIT License
 
 Copyright (c) 2026 Lauren Tan
