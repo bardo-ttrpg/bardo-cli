@@ -46,7 +46,7 @@ Take the first option that works: skip what nobody asked for, then reuse what th
 - Avoid `any`: use a specific type, or `unknown` narrowed before use.
 - Never use a type assertion to silence the compiler.
 - Validate untrusted data with Effect Schema, and derive the type from the schema where it fits.
-- Model expected errors in Effect's typed error channel, and keep each Effect's success, error and requirement types as they are.
+- Model expected errors in Effect's typed error channel, and keep each Effect's success, error and requirement types accurate: never widen one to make code compile.
 - Prefer discriminated unions to object shapes that admit impossible states, and avoid widening a type without need.
 - Follow the official documentation of the installed Effect version.
 - Type properly where it is possible rather than working around the compiler, but never at the cost of readability: no type-level cleverness a reader has to decode.
