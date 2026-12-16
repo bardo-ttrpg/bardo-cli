@@ -107,8 +107,8 @@ export function rumourDays(
       const y = out.get(b)?.day ?? 0;
       return x - y || (a < b ? -1 : a > b ? 1 : 0);
     });
-    const at = open.shift() as string;
-    if (done.has(at)) continue;
+    const at = open.shift();
+    if (at === undefined || done.has(at)) continue;
     done.add(at);
     const day = out.get(at)?.day ?? 0;
     for (const x of graph.get(at) ?? []) {

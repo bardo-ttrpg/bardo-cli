@@ -1,5 +1,5 @@
 import { isValidId } from "../campaign/path.ts";
-import { isRecord } from "../guards.ts";
+import { isNat, isRecord } from "../guards.ts";
 import { MADE_TAIL } from "../hash.ts";
 import { LINE_CONTROL } from "../text.ts";
 
@@ -99,9 +99,8 @@ export function parsePuzzle(x: unknown): Puzzle | null {
     !Array.isArray(hints) ||
     hints.length > MAX_HINTS ||
     !hints.every((h) => validPuzzleText(h)) ||
-    !Number.isSafeInteger(attempts) ||
-    (attempts as number) < 0 ||
-    (attempts as number) > MAX_ATTEMPTS ||
+    !isNat(attempts, MAX_ATTEMPTS) ||
+    typeof made !== "number" ||
     !Number.isSafeInteger(made) ||
     (x.gm !== undefined && x.gm !== true) ||
     (x.solved !== undefined && x.solved !== true)
@@ -114,11 +113,11 @@ export function parsePuzzle(x: unknown): Puzzle | null {
       !isRecord(q) ||
       typeof q.id !== "string" ||
       !isQuestId(q.id) ||
-      !Number.isSafeInteger(q.step) ||
-      (q.step as number) < 1
+      !isNat(q.step) ||
+      q.step < 1
     )
       return null;
-    quest = { id: q.id, step: q.step as number };
+    quest = { id: q.id, step: q.step };
   }
   if (x.clue !== undefined && (typeof x.clue !== "string" || !isClueId(x.clue)))
     return null;
@@ -130,11 +129,11 @@ export function parsePuzzle(x: unknown): Puzzle | null {
     solution,
     ...(x.gm === true ? { gm: true as const } : {}),
     hints: hints as string[],
-    attempts: attempts as number,
+    attempts,
     ...(x.solved === true ? { solved: true as const } : {}),
     ...(quest ? { quest } : {}),
     ...(typeof x.clue === "string" ? { clue: x.clue } : {}),
     ...(typeof x.at === "string" ? { at: x.at } : {}),
-    made: made as number,
+    made,
   };
 }

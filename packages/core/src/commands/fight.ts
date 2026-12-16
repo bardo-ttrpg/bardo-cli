@@ -1018,15 +1018,13 @@ export const fightEffectsOf = (
  * Who saw a hit: of those who saw its check, those who perceived both its dealer and its holder,
  * since the tally names them (log/perceived.ts).
  */
-const seenHit = (e: FightEffects, to: string) => {
+const seenHit = (e: FightEffects, self: string, to: string) => {
   const { data } = e;
   if (data === undefined) return e.seen ? { seen: e.seen } : {};
   const by = e.seen ?? e.sides;
   return {
     seen: by.filter(
-      (w) =>
-        rollPerceives(data, [w], to) &&
-        rollPerceives(data, [w], e.self as string),
+      (w) => rollPerceives(data, [w], to) && rollPerceives(data, [w], self),
     ),
     holderSeen: by.filter((w) => rollPerceives(data, [w], to)),
   };
@@ -1038,31 +1036,31 @@ const seenHit = (e: FightEffects, to: string) => {
  */
 export const hitsOf = (f: Fight, effects: readonly FightEffects[]): Hit[] => {
   const fighters = new Set(f.order.map((c) => c.id));
-  return effects
-    .filter((e) => e.seq > f.started && e.self !== null)
-    .flatMap((e) =>
-      e.applied.flatMap((a) =>
-        a.kind === "counter" &&
-        a.amount < 0 &&
-        !a.setValue &&
-        a.who !== e.self &&
-        fighters.has(a.who) &&
-        fighters.has(e.self as string)
-          ? [
-              {
-                from: e.self as string,
-                to: a.who,
-                counter: a.counter,
-                amount: -a.amount,
-                gm: e.gm,
-                secret: a.secret,
-                sides: e.sides,
-                ...seenHit(e, a.who),
-              },
-            ]
-          : [],
-      ),
+  return effects.flatMap((e) => {
+    const { self } = e;
+    if (e.seq <= f.started || self === null) return [];
+    return e.applied.flatMap((a) =>
+      a.kind === "counter" &&
+      a.amount < 0 &&
+      !a.setValue &&
+      a.who !== e.self &&
+      fighters.has(a.who) &&
+      fighters.has(self)
+        ? [
+            {
+              from: self,
+              to: a.who,
+              counter: a.counter,
+              amount: -a.amount,
+              gm: e.gm,
+              secret: a.secret,
+              sides: e.sides,
+              ...seenHit(e, self, a.who),
+            },
+          ]
+        : [],
     );
+  });
 };
 
 /**

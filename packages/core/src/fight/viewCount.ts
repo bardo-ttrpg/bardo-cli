@@ -1,4 +1,4 @@
-import { isRecord } from "../guards.ts";
+import { elementAt, isRecord } from "../guards.ts";
 import type { EventLine } from "../log/events.ts";
 
 /** A player view's count of a fight: its rounds and turns as that view was shown them. */
@@ -117,7 +117,7 @@ export function viewCount(
   };
   let start = -1;
   for (let i = last; i >= 0; i--) {
-    const e = log.events[i] as EventLine;
+    const e = elementAt(log.events, i);
     if (!live(e)) continue;
     const action = fightAction(e);
     // a fight that ended before `at` is not the one running there
@@ -135,7 +135,7 @@ export function viewCount(
   let truth = 1;
   let shown = false;
   for (let i = start; i <= last; i++) {
-    const e = log.events[i] as EventLine;
+    const e = elementAt(log.events, i);
     const action = live(e) ? fightAction(e) : null;
     if (action === null || action === "settings") continue;
     const w = e.data.witnesses;
