@@ -303,11 +303,12 @@ export const create = Command.make(
     Option.isNone(input.name)
       ? guarded(false, (view) =>
           Effect.gen(function* () {
-            const ignored = [
+            const given: (readonly [string, Option.Option<string>])[] = [
               ["--at", input.at],
               ["--text", input.text],
               ["--by-rule", input.byRule],
-            ].filter(([, v]) => Option.isSome(v as Option.Option<string>));
+            ];
+            const ignored = given.filter(([, v]) => Option.isSome(v));
             if (ignored.length > 0)
               return yield* bardoError(
                 "USAGE",

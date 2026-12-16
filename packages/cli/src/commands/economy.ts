@@ -1,7 +1,7 @@
 import {
   amountText,
+  baseCurrencyOf,
   believedFacts,
-  type Currency,
   clockView,
   convert,
   currenciesOf,
@@ -616,7 +616,7 @@ export const market = Command.make(
               return `${q.good}: buy ${amountText(buy, c)}, carry ${q.stages} stage${q.stages === 1 ? "" : "s"} for ${amountText(q.transport, c)}, sell ${amountText(sell, c)}: ${margin >= 0 ? "makes" : "loses"} ${amountText(Math.abs(margin), c)}`;
             });
         }
-        const base = currenciesOf(v.pack)[0] as Currency;
+        const base = baseCurrencyOf(v.pack);
         // the rates drift with the world's ticks: a player view reads them at a market it stands at
         const ratesKnown =
           !simulating || v.gm || list.some((m) => here.has(m.settlementId));
