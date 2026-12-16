@@ -91,7 +91,12 @@ describe("the instruction files", () => {
 
   it("name in AGENTS.md exactly the skills that are tracked, apart from the shared plugin's", () => {
     const section = read("AGENTS.md").split("## Agent skills")[1] ?? "";
-    const own = (section.split("\n###")[0] ?? "").split("\n\n")[2] ?? "";
+    const own =
+      (section.split("\n###")[0] ?? "")
+        .split("\n\n")
+        .find((p) =>
+          p.startsWith("Only the skills no other repository needs"),
+        ) ?? "";
     const named = new Set(
       [...own.matchAll(/`\/?([a-z-]+)`/g)].map((m) => m[1]),
     );
