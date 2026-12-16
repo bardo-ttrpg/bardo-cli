@@ -23,7 +23,7 @@ import { NAMED_FOLDER_TEXTS, type Store } from "./store.ts";
 import type { Invocation } from "./typed.ts";
 
 /** A command that committed: the event it wrote. */
-export interface Recorded {
+interface Recorded {
   readonly seq: number;
   readonly command: string;
 }

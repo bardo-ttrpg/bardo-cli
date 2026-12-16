@@ -66,7 +66,7 @@ const rollLine = (d: ShownRoll, who: string, about?: string) =>
   `${d.id}: ${who} rolls ${d.terms.map(termText).join(" ").replace(/^\+/, "")}${about ? ` about ${about}` : ""}${modLine(d)} = ${d.total}${d.band ? ` (${d.band}${d.naturalBand ? `, natural ${d.naturalBand} face` : ""})` : ""}`;
 
 /** The lines a check's effects add to its output: one per effect, then who was defeated. */
-export const effectLines = (fx: EffectsView): string[] => [
+const effectLines = (fx: EffectsView): string[] => [
   ...fx.applied.map((a) => {
     const head = a.band === "cost" ? "Cost" : a.band;
     if (a.kind === "condition")

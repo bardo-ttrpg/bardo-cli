@@ -7,7 +7,7 @@ import {
 } from "@bardo/core";
 import type { BardoError } from "./errors.ts";
 
-export const clean = stripControl;
+const clean = stripControl;
 
 interface Reported {
   readonly command: string;
