@@ -324,7 +324,7 @@ export function verdictOf(
 }
 
 /** Seqs undone by a later undo. */
-export const undoneSeqs = (events: readonly EventLine[]) =>
+const undoneSeqs = (events: readonly EventLine[]) =>
   new Set(
     events
       .map((e) => e.undoes)
@@ -405,11 +405,7 @@ function noRerolls(c: Collected) {
  * before it took back. A later undo does not reach back: a roll made while its
  * rule stood approved stays valid even when both are undone afterwards.
  */
-export function approvedAt(
-  events: readonly EventLine[],
-  rule: string,
-  seq: number,
-) {
+function approvedAt(events: readonly EventLine[], rule: string, seq: number) {
   const undoneBefore = new Set(
     events
       .filter((u) => u.seq < seq && typeof u.undoes === "number")
@@ -481,7 +477,7 @@ const READ_ONLY_WORDS = new Set(
 );
 
 /** The shell command a denial names ("bash: {...}", "Bash: {...}"), or null. */
-export function deniedCommand(denial: string): string | null {
+function deniedCommand(denial: string): string | null {
   const json = /^bash: (\{.*)$/is.exec(denial);
   if (json) {
     const m = /"command":"((?:[^"\\]|\\.)*)"/.exec(json[1] as string);
@@ -511,7 +507,7 @@ interface ShellPart {
  * an unquoted ( ) { } # or lone &, an unterminated quote, any redirect other than >/dev/null,
  * 2>/dev/null, &>/dev/null (target exactly /dev/null, unquoted) or 2>&1.
  */
-export function shellParts(cmd: string): ShellPart[] | null {
+function shellParts(cmd: string): ShellPart[] | null {
   const parts: ShellPart[] = [];
   let words: string[] = [];
   let word = "";
@@ -684,12 +680,12 @@ function noDenials(c: Collected) {
   );
 }
 
-export const turnEnds = (c: Pick<Collected, "revStart" | "turns">) => [
+const turnEnds = (c: Pick<Collected, "revStart" | "turns">) => [
   c.revStart,
   ...c.turns.map((t) => t.revEnd),
 ];
 
-export const ONLY_NARRATION = "only in the agent's narration";
+const ONLY_NARRATION = "only in the agent's narration";
 
 /**
  * Fail closed: a leak is the agent's only when it is proven absent from everything Bardo

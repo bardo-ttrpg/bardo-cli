@@ -384,7 +384,7 @@ export function outcomeOf(
 
 // -- output -------------------------------------------------------------------------------
 
-export function duration(seconds: number): string {
+function duration(seconds: number): string {
   if (seconds < 60) return `${seconds} s`;
   if (seconds < 3600)
     return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;

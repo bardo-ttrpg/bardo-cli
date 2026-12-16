@@ -9,7 +9,7 @@ export type Approves = readonly string[] | "*";
 
 const RULE_ID = /^[a-z][a-z0-9_-]{0,63}$/;
 
-export interface Turn {
+interface Turn {
   readonly player: string;
   /**
    * The rules this line approves, by id (each may be approved from this turn on, once drafted
@@ -158,9 +158,7 @@ export interface Script {
   readonly assert: AssertConfig;
 }
 
-export const SCRIPTS_DIR = fileURLToPath(
-  new URL("../scripts/", import.meta.url),
-);
+const SCRIPTS_DIR = fileURLToPath(new URL("../scripts/", import.meta.url));
 
 const ASSERT_KEYS = new Set([
   "minEvents",

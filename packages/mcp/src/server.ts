@@ -266,9 +266,7 @@ const campaignAbove = (dir: string): boolean => {
  * one of them made `init` miss the folder the server gives it; only --json may come first here,
  * and it moves after the command. Help and the version alone stay as they are.
  */
-export const commandFirst = (
-  args: readonly string[],
-): readonly string[] | null => {
+const commandFirst = (args: readonly string[]): readonly string[] | null => {
   const at = args.findIndex((a) => !a.startsWith("-"));
   if (at < 0)
     return args.some((a) => ALONE.includes(a)) &&

@@ -334,7 +334,7 @@ export const guarded = <D, R>(
     { gm },
   );
 
-export const render = <D>(text: (data: D) => string, data: D) => {
+const render = <D>(text: (data: D) => string, data: D) => {
   if (readSeams(process.env).fault === "render")
     throw new Error("test fault: render");
   return text(data);
