@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "bardo-agent-skills": {
+      "source": { "source": "github", "repo": "bardo-ttrpg/agent-skills" }
+    }
+  },
+  "enabledPlugins": {
+    "bardo-dev@bardo-agent-skills": true
+  }
+}
