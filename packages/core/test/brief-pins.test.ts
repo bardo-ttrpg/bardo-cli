@@ -259,7 +259,7 @@ describe("snippets", () => {
     search([d("entity", "t", text)], q)[0]?.hitSnippet;
 
   it("returns a text of 120 characters whole, and cuts one of 121", () => {
-    const t120 = "ab ".repeat(39) + "abc";
+    const t120 = `${"ab ".repeat(39)}abc`;
     expect(t120).toHaveLength(120);
     expect(snip(t120, "abc")).toBe(t120);
     const t121 = `${t120}d`;
