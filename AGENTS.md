@@ -41,9 +41,19 @@ Take the first option that works: skip what nobody asked for, then reuse what th
 - Moved or merged code keeps its validation and error handling. Never trimmed to save lines: secrecy, undo, locking, validation of campaign files and player input.
 - The shortest diff that reads at a glance wins; between equals, take the one that is right at the edges.
 
+### TypeScript and Effect
+
+- Avoid `any`: use a specific type, or `unknown` narrowed before use.
+- Never use a type assertion to silence the compiler.
+- Validate untrusted data with Effect Schema, and derive the type from the schema where it fits.
+- Model expected errors in Effect's typed error channel, and keep each Effect's success, error and requirement types as they are.
+- Prefer discriminated unions to object shapes that admit impossible states, and avoid widening a type without need.
+- Follow the official documentation of the installed Effect version.
+- Type properly where it is possible rather than working around the compiler, but never at the cost of readability: no type-level cleverness a reader has to decode.
+
 ## Agent skills
 
-Project skills live in `.claude/skills/`, copied from Matt Pocock's skills and pstack, unchanged except where `.claude/THIRD_PARTY.md` says (`refactoring/SKILL.md` is Bardo's own; sources, licences and the changes are listed there). Keep only skills this repo uses. Claude calls `tdd`, `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grilling`, `prototype`, `research` and `writing-for-agents` when they fit. People type the heavier workflows: `/grill-with-docs` (decisions into `GLOSSARY.md` and ADRs), `/improve-codebase-architecture`, `/retro` (after a session), `/refactoring`, `/no-comments` and `/typescript-best-practices`.
+Project skills live in `.claude/skills/`, copied from Matt Pocock's skills and pstack, unchanged except where `.claude/THIRD_PARTY.md` says (`refactoring/SKILL.md` is Bardo's own; sources, licences and the changes are listed there). Keep only skills this repo uses. Claude calls `tdd`, `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grilling`, `prototype`, `research`, `writing-for-agents` and `unslop` (prose people read: docs, READMEs, change notes) when they fit. People type the heavier workflows: `/grill-with-docs` (decisions into `GLOSSARY.md` and ADRs), `/improve-codebase-architecture`, `/retro` (after a session), `/refactoring`, `/no-comments`, `/typescript-best-practices` (it applies `principle-type-system-discipline` and `principle-boundary-discipline`) and `/effect-type-safety` (`effect-type-safety/SKILL.md` is Bardo's own: an audit against the TypeScript and Effect rules above).
 
 ### Issue tracker
 
