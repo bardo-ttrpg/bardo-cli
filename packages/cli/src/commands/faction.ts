@@ -241,8 +241,7 @@ const membership = (leave: boolean) =>
           const config = yield* store.config;
           const { map } = yield* store.entities;
           const { calendar } = yield* calendarOf(store);
-          const rank =
-            "rank" in input ? opt(input.rank as Option.Option<string>) : null;
+          const rank = "rank" in input ? opt(input.rank) : null;
           // a faction the party has not heard of is an id nothing has, even where the change
           // would succeed, for its reply names it (the GM joins its members with --gm)
           const hidden =
@@ -313,7 +312,7 @@ const membership = (leave: boolean) =>
             warnings: noop ? r.warnings : r.plan.warnings,
             text: (d) =>
               isUnseen(d) || !("memberUnchanged" in d)
-                ? unseenText(d as UnseenReply)
+                ? unseenText(d)
                 : d.memberUnchanged
                   ? lens.kind === "gm"
                     ? "Unchanged: that membership already holds."

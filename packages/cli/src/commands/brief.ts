@@ -50,7 +50,6 @@ import {
   runningSession,
   SEARCH_KINDS,
   type SearchDoc,
-  type SearchKind,
   search,
   seenBondFacts,
   seenHistory,
@@ -761,7 +760,7 @@ export const searchCommand = Command.make(
         const docs = yield* docsOf(store, v);
         const limit = opt(input.limit);
         const hits = search(docs, input.text, {
-          ...(kind ? { kind: kind as SearchKind } : {}),
+          ...(kind ? { kind } : {}),
           ...(limit === null ? {} : { limit }),
         });
         const data = { view: v.lens.view, searchHits: hits };

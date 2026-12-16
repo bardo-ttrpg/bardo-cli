@@ -32,7 +32,6 @@ import {
   veil,
   viewerOfLens,
   voidedRolls,
-  type WithSim,
   withoutSim,
 } from "@bardo/core";
 import { Effect } from "effect";
@@ -289,7 +288,7 @@ const fightTurn = Command.make(
           ...r,
           plan: {
             ...r.plan,
-            output: withoutSim(r.plan.output as WithSim<FightOutput>),
+            output: withoutSim(r.plan.output),
           },
         };
         return yield* fightCommitted(store, lens, plain, (v) => [

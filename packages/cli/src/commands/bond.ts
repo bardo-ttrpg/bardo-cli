@@ -231,7 +231,7 @@ export const bond = Command.make(
           warnings: noop ? r.warnings : r.plan.warnings,
           text: (d) =>
             isUnseen(d) || !("bondUnchanged" in d)
-              ? unseenText(d as UnseenReply)
+              ? unseenText(d)
               : d.bondUnchanged
                 ? lens.kind === "gm"
                   ? end === null
