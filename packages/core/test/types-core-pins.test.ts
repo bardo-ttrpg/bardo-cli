@@ -155,6 +155,9 @@ describe("a fight's hits and exits", () => {
     ]);
     expect(got.map((h) => [h.from, h.to])).toEqual([["wren", "rat"]]);
   });
+  it("counts no check whose event number is not a number", () => {
+    expect(hitsOf(fight, [hit(Number.NaN, "wren", "rat")])).toEqual([]);
+  });
   it("reads a roll's defeats as taking a combatant out", () => {
     const line = (effects: unknown): EventLine => ({
       v: 1,

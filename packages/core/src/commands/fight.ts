@@ -1038,7 +1038,7 @@ export const hitsOf = (f: Fight, effects: readonly FightEffects[]): Hit[] => {
   const fighters = new Set(f.order.map((c) => c.id));
   return effects.flatMap((e) => {
     const { self } = e;
-    if (e.seq <= f.started || self === null) return [];
+    if (!(e.seq > f.started) || self === null) return [];
     return e.applied.flatMap((a) =>
       a.kind === "counter" &&
       a.amount < 0 &&
