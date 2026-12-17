@@ -1,4 +1,4 @@
-import { isRecord } from "../guards.ts";
+import { isNat, isRecord } from "../guards.ts";
 import { isSha256, type Sha256 } from "../hash.ts";
 import {
   ENTITY_FOLDERS,
@@ -77,8 +77,7 @@ const isDigits = (x: unknown): x is string =>
 
 const isStamp = (x: unknown): x is FileStamp =>
   isRecord(x) &&
-  Number.isSafeInteger(x.size) &&
-  (x.size as number) >= 0 &&
+  isNat(x.size) &&
   isDigits(x.mtime) &&
   isDigits(x.ctime) &&
   isDigits(x.ino);

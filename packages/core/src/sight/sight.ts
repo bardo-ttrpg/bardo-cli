@@ -1,4 +1,4 @@
-import { isRecord, isStringArray } from "../guards.ts";
+import { isNat, isRecord, isStringArray } from "../guards.ts";
 
 /**
  * What one viewer perceived of one event, in that viewer's terms (docs/perception.md, ADR 0007).
@@ -257,8 +257,7 @@ const isName = (x: unknown): x is SightName =>
 const isStr = (x: unknown): x is string => typeof x === "string";
 const isNum = (x: unknown): x is number =>
   typeof x === "number" && Number.isFinite(x);
-const isCount = (x: unknown): x is number =>
-  Number.isSafeInteger(x) && (x as number) >= 0;
+const isCount = (x: unknown): x is number => isNat(x);
 const isStrOrNull = (x: unknown) => x === null || isStr(x);
 /** An optional field: absent, or what `guard` takes. */
 const opt = (x: unknown, guard: (v: unknown) => boolean) =>
@@ -365,7 +364,7 @@ export function isSight(x: unknown): x is Sight {
     x.names.every(isName) &&
     list(x.visits, isStr) &&
     isStringArray(x.rolls) &&
-    opt(x.undoes, (u) => Number.isSafeInteger(u) && (u as number) > 0) &&
+    opt(x.undoes, (u) => isNat(u) && u > 0) &&
     list(x.keys, isKey) &&
     list(x.held, isHeld) &&
     mark(x.bookkeeping) &&

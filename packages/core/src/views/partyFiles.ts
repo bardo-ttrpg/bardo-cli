@@ -31,8 +31,10 @@ interface Seen<F> {
 
 const seen = <F extends PartyFile>(file: F): Seen<F> | null => {
   const named = /^([^/]+)\/([^/]+)\.md$/.exec(file.path);
-  if (named === null || !FOLDERS.has(named[1] as string)) return null;
-  const stem = named[2] as string;
+  const folder = named?.[1];
+  const stem = named?.[2];
+  if (folder === undefined || stem === undefined || !FOLDERS.has(folder))
+    return null;
   try {
     const { header } = parseEntityFile(file.text);
     if (!header) return null;
@@ -99,11 +101,12 @@ export function splitPartyFiles<F extends PartyFile>(
   const dropped = new Set<F>();
   const standing = new Set<string | null | undefined>();
   const decide = (id: string | null | undefined, hint: EntityKind | null) => {
-    const g = groups.get(id as string);
+    if (typeof id !== "string") return undefined;
+    const g = groups.get(id);
     if (g === undefined) return undefined;
-    const k = keeper(id as string, g, hint);
+    const k = keeper(id, g, hint);
     for (const s of g) if (s !== k) dropped.add(s.file);
-    groups.delete(id as string);
+    groups.delete(id);
     return k;
   };
   for (const id of party) {

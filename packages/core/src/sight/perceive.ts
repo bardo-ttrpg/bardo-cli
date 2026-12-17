@@ -12,6 +12,7 @@ import { isRefusal } from "../errors.ts";
 import { fightStatus, secretStats } from "../fight/status.ts";
 import { DEFEATED } from "../fight/tracker.ts";
 import { seenViewCount, viewCount } from "../fight/viewCount.ts";
+import { isRecord } from "../guards.ts";
 import {
   beliefOf,
   beliefsOf,
@@ -984,10 +985,9 @@ const tookOut = (e: EventLine, id: string) => {
   const fx = e.data.effects;
   return (
     e.command === "roll" &&
-    typeof fx === "object" &&
-    fx !== null &&
-    Array.isArray((fx as { defeated?: unknown }).defeated) &&
-    (fx as { defeated: unknown[] }).defeated.includes(id)
+    isRecord(fx) &&
+    Array.isArray(fx.defeated) &&
+    fx.defeated.includes(id)
   );
 };
 

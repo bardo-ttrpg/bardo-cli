@@ -47,7 +47,7 @@ const isSight = (x: unknown): x is Sight =>
   isRecord(x) &&
   isIds(x.by) &&
   isIds(x.movers) &&
-  (x.movers as unknown[]).length > 0 &&
+  x.movers.length > 0 &&
   typeof x.leaves === "boolean";
 /**
  * A move or a journey: to those who went, the whole of it; to those who saw some of them set out

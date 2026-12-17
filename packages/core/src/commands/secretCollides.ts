@@ -44,8 +44,7 @@ interface Shown {
  */
 function shownToParty(w: PartyWorld) {
   const party = { kind: "party" } as const;
-  const own = (id: string) =>
-    w.claims.filter((c) => c.holder === id) as readonly Claim[];
+  const own = (id: string) => w.claims.filter((c) => c.holder === id);
   const claims = viewClaims(party, w.config, w.entities, own);
   const lens = makeLens(party, {
     config: w.config,
