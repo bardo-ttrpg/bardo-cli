@@ -6,22 +6,21 @@ Bardo is an MIT-licensed, local, file-based CLI that turns coding agents into ta
 
 - `packages/core` (`@bardo/core`, private, bundled into the CLI): pure game logic. It has no filesystem, clock, randomness or CLI access. Pass those in from the CLI.
 - `packages/agents` (`@bardo/agents`, private, bundled into the CLI): how Bardo runs a coding agent one turn at a time (the process, its event stream, the reply). Used by `bardo play` and `tools/playtest`.
-- `packages/cli` (`@bardo-ttrpg/cli`, bin `bardo`): `effect/cli` commands, the campaign store, text and `--json` output. tsdown bundles everything into `dist/main.mjs`; the bin, `dist/bardo.mjs`, turns on Node's compile cache and imports it. `src/templates/guide.ts` is the single source of the campaign guide (the example campaign's `AGENTS.md` and `GEMINI.md`) and, with `src/templates/skills.ts`, of the skills in `skills/` (`bardo-gm` and the task skills); the plugin's copy in `plugins/bardo/` is frozen (pinned by hash in `skill.test.ts`): run `pnpm gen:skill` after editing either.
-- `packages/mcp` (`@bardo-ttrpg/mcp`, bin `bardo-mcp`): Bardo as an MCP server, for chat apps without a terminal. Two tools over the CLI, which runs as a child process per command; its instructions reuse the guide's role and hard rules. `pnpm --filter @bardo-ttrpg/mcp run pack:mcpb` builds `bardo.mcpb`, the Claude Desktop extension. It is released with the CLI, same version, by `publish-mcp.yml`.
+- `packages/cli` (`@bardo-ttrpg/cli`, bin `bardo`): `effect/cli` commands, the campaign store, text and `--json` output. tsdown bundles everything into `dist/main.mjs`; the bin, `dist/bardo.mjs`, turns on Node's compile cache and imports it. `src/templates/guide.ts` and `src/templates/skills.ts` are the single source of the campaign guide and of the skills in `skills/`; run `pnpm gen:skill` after editing either (it also writes `examples/test-campaign`'s `AGENTS.md` and `GEMINI.md`; `pnpm gen:example` rebuilds `examples/the-salt-road`).
+- `packages/mcp` (`@bardo-ttrpg/mcp`, bin `bardo-mcp`): Bardo as an MCP server, for chat apps without a terminal. Also packed as a Claude Desktop extension, and released with the CLI on the same version.
 - `tools/playtest` (`@bardo/playtest`, unpublished): `pnpm playtest` drives Claude Code, OpenCode or a scripted player through a game and checks the result structurally. Its README says how; real agents never run in `pnpm check`.
 - `tools/bench` (`@bardo/bench`, unpublished): `pnpm bench` times the published bin on campaigns of 100 to 20,000 events.
-- `plugins/bardo`: the Claude Code plugin folder; its skills are frozen while the directory listing is under appeal.
+- `plugins/bardo`: the Claude Code plugin folder. Its skills are frozen while the directory listing is under appeal: `packages/cli/test/skill.test.ts` pins them by hash.
 
-These four have an `AGENTS.md` of their own (`packages/core`, `packages/cli`, `packages/mcp`, `tools/playtest`): where things are in it, its invariants and how to test it. Read it before working there.
+Each of `packages/core`, `packages/agents`, `packages/cli`, `packages/mcp` and `tools/playtest` has an `AGENTS.md` of its own: where things are, its invariants and how to test it. Read it before working there.
 
 ## Rules
 
 - Use pnpm and pnpx only, never npm or npx (the root `preinstall` refuses them). Pin dependencies exactly (`pnpm add` does; `pins.test.ts` checks it). New versions must be at least three days old (`minimumReleaseAge`).
 - `pnpm check` must pass before any merge: Biome, types, build, tests. While working, run the test files you changed (`pnpm exec vitest run <file>`); the package's `AGENTS.md` says what needs a build first.
-- A change a player or a contributor would notice gets a note in `changes/<branch>.md`, with any `/` in the branch's name made a `-` (a `### Fixed`, `### Added` or other Keep a Changelog heading, then one `- ` line per change). Never edit `CHANGELOG.md` in a pull request, the release's own excepted (CI's `changelog-guard.ts` checks it): `pnpm changelog` folds the notes in when releasing. The one other exception: when a change makes a line already under `## [Unreleased]` wrong, correct that line in place, so that no place you change adds more lines than it removes (new ones still go in the note), and put a line `CHANGELOG-CORRECTION: <what was wrong>` in the pull request's description (the check looks for it).
+- A change a player or a contributor would notice gets a note in `changes/<branch>.md` (any `/` in the branch name made a `-`): a Keep a Changelog heading (`### Fixed`, `### Added`, ...), then one `- ` line per change. `pnpm changelog` folds the notes in when releasing. `CHANGELOG.md` is edited in a pull request only by the release itself (CI's `changelog-guard.ts` checks it), with one exception: a line already under `## [Unreleased]` that your change makes wrong is corrected in place, adding no more lines than it removes (new lines still go in the note), and the pull request's description carries a line `CHANGELOG-CORRECTION: <what was wrong>`.
 - Every change comes with tests, written first and seen to fail, and property tests (fast-check) where an invariant matters. The one exception is a change meant to keep behaviour the same (a refactor, a removed cast): it is pinned instead, by a test that passes before and after and fails when the changed line is broken on purpose. An edit that compiling erases (a cast, a type annotation, a type-only import, a compiler flag) changes no line of the built code, so there is nothing to break: `pnpm typecheck` is its pin. The pull request names each pin.
-- Test seams exist only in the test build (`packages/cli/dist-test/`, made by `pnpm build`, never published; the process tests run it) and work only when `BARDO_TESTING=1` is also set: `BARDO_TEST_FAULT=<step>` exits the process after that commit step (`lock-temp`, after a lock file's temp file is written and before it is linked into place; `lock`, `journal`, `undo`, `files`, `index`, `state`, `events`, `dice`, `clear`; `upgrade-<step>` for the same step of a format-1 campaign's upgrade), `BARDO_TEST_FAULT=render` makes a command's text output fail after its commit, `BARDO_LOCK_WAIT_MS=<ms>` sets the 5 s lock wait (shorter, or longer where a test queues many commands), `BARDO_INDEX_SETTLE_MS=<ms>` shortens the 2 s a file must stand unchanged before the entity index trusts its stamp, and `BARDO_LOG_CAP_BYTES=<n>` lowers the 256 MB limit on the event and dice logs. They are for the process tests only and are not mentioned in the campaign guide.
-- Keep commands thin: load, decide in core, commit. Only `src/output.ts` and `src/main.ts` touch `console`, `process.stdout` or `process.stderr` (Biome's `noConsole` and `invariants-output-gate.test.ts` check it).
+- Test seams (`BARDO_TEST_FAULT` and the other variables `packages/cli/AGENTS.md` lists) exist only in the test build and work only with `BARDO_TESTING=1`. They are for the process tests: the campaign guide never mentions them.
 - Never commit rulebook text, private test material (`private/`) or secrets. Write rules in your own words: the playtest `no-book-text` check looks for copied rulebook text in tracked files.
 - Comments that only restate the code go. A comment that guards an invariant (secrecy, undo, locking, rulebook text) is turned into a test before it is deleted, never just deleted.
 
@@ -53,18 +52,12 @@ Take the first option that works: skip what nobody asked for, then reuse what th
 
 ## Agent skills
 
-Skills that more than one Bardo repository uses come from the plugin `bardo-dev` in [bardo-ttrpg/agent-skills](https://github.com/bardo-ttrpg/agent-skills), installed once per machine (`claude plugin marketplace add bardo-ttrpg/agent-skills`, then `claude plugin install bardo-dev@bardo-agent-skills`; `.claude/settings.json` names it, so Claude Code offers it here). Claude calls its `tdd`, `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grilling`, `prototype`, `research`, `writing-for-agents` and `unslop` (prose people read: docs, READMEs, change notes) when they fit; people type `/bardo-dev:grill-with-docs` (decisions into `GLOSSARY.md` and ADRs), `/bardo-dev:improve-codebase-architecture`, `/bardo-dev:retro` (after a session), `/bardo-dev:refactoring`, `/bardo-dev:no-comments`, `/bardo-dev:typescript-best-practices` and `/bardo-dev:security-audit` (a full audit only when asked). Its README lists them all. For `/bardo-dev:refactoring` here, a change that touches the CLI's output is pinned also by the scripted playtests (`pnpm playtest --agent scripted --script core-10|rules-10|world-10`) and the leak tests.
+Skills that more than one Bardo repository uses come from the plugin `bardo-dev` in [bardo-ttrpg/agent-skills](https://github.com/bardo-ttrpg/agent-skills), installed once per machine (`claude plugin marketplace add bardo-ttrpg/agent-skills`, then `claude plugin install bardo-dev@bardo-agent-skills`); `.claude/settings.json` names it, so Claude Code offers it here. [Its README](https://github.com/bardo-ttrpg/agent-skills#the-skills) lists the skills and which ones Claude starts on its own. Here, `/bardo-dev:security-audit` runs a full audit only when the owner asks, and a `/bardo-dev:refactoring` change that touches the CLI's output is pinned also by the scripted playtests (`pnpm playtest --agent scripted --script core-10|rules-10|world-10`) and the leak tests.
 
 Only the skills no other repository needs live here, in `.claude/skills/` (see `.claude/THIRD_PARTY.md`): `/effect-type-safety`, an audit against the TypeScript and Effect rules above, since only this repo uses Effect. A skill a second repository needs moves to agent-skills.
 
-### Issue tracker
+### Issues and domain docs
 
-GitHub Issues in `bardo-ttrpg/bardo-cli`, through `gh`. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: a root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+- Issues: GitHub Issues in `bardo-ttrpg/bardo-cli`, through `gh` (`docs/agents/issue-tracker.md`).
+- Triage labels: the five defaults, `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix` (`docs/agents/triage-labels.md`).
+- Domain docs: one context, a root `GLOSSARY.md` plus `docs/adr/` (`docs/agents/domain.md`).

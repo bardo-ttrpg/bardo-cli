@@ -15,6 +15,7 @@ const INSTRUCTION_FILES = [
   "AGENTS.md",
   "CONTRIBUTING.md",
   "packages/core/AGENTS.md",
+  "packages/agents/AGENTS.md",
   "packages/cli/AGENTS.md",
   "packages/mcp/AGENTS.md",
   "tools/playtest/AGENTS.md",
