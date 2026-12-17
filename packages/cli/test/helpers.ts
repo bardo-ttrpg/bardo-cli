@@ -28,6 +28,7 @@ import { Command } from "effect/cli";
 import { emission } from "../src/boundary.ts";
 import { command } from "../src/commands.ts";
 import { invocationOf } from "../src/typed.ts";
+import { checkReplyIds, checkReplyIdsSync, guardOff } from "./reply-ids.ts";
 import { SLOW } from "./slow.ts";
 import { underStryker } from "./stryker.ts";
 
@@ -159,7 +160,9 @@ export function bardoInAfter(
     const code = Number(process.exitCode ?? 0);
     process.exitCode = 0;
     const stdout = out.join("");
-    return { code, stdout, stderr: err.join(""), json: parse(stdout) };
+    const ran = { code, stdout, stderr: err.join(""), json: parse(stdout) };
+    await checkReplyIds(dir, args, ran);
+    return ran;
   });
   queue = next.catch(() => undefined);
   return next;
@@ -195,12 +198,14 @@ export function bardoBin(
       env: { ...process.env, ...env },
     },
   );
-  return {
+  const ran = {
     code: r.status ?? -1,
     stdout: r.stdout,
     stderr: r.stderr,
     json: parse(r.stdout),
   };
+  checkReplyIdsSync(dir, args, ran, spawnBounded);
+  return ran;
 }
 
 export function bardoBinAsync(
@@ -209,7 +214,7 @@ export function bardoBinAsync(
   env: Record<string, string> = {},
   nodeArgs: string[] = [],
 ): Promise<Ran> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const p = spawn(
       process.execPath,
       [...nodeArgs, ENTRY, "--campaign", dir, ...args],
@@ -225,9 +230,13 @@ export function bardoBinAsync(
     p.stderr.on("data", (d) => {
       stderr += d;
     });
-    p.on("close", (code) =>
-      resolve({ code: code ?? -1, stdout, stderr, json: parse(stdout) }),
-    );
+    p.on("close", (code) => {
+      const ran = { code: code ?? -1, stdout, stderr, json: parse(stdout) };
+      checkReplyIds(dir, args, ran).then(
+        () => resolve(ran),
+        (e) => reject(e),
+      );
+    });
   });
 }
 
@@ -287,7 +296,7 @@ export const readsDuring = async (dir: string, f: () => Promise<unknown>) => {
   }) as typeof open;
   syncBuiltinESMExports();
   try {
-    await f();
+    await guardOff(f);
   } finally {
     fs.openSync = open;
     syncBuiltinESMExports();
