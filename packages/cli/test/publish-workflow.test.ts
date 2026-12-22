@@ -258,7 +258,9 @@ describe("the CI path filter", () => {
     expect(gate).toMatch(/^ {4}name: ci-ok$/m);
     // always(), not !cancelled(): a cancelled run then ends with ci-ok red, never skipped
     expect(gate).toMatch(/^ {4}if: always\(\)$/m);
-    const needs = gate.match(/^ {4}needs: \[(.*)\]$/m)?.[1]?.split(", ");
+    const needs = /^ {4}needs:\s*\[([^\]]*)\]/m
+      .exec(gate)?.[1]
+      ?.match(/[\w-]+/g);
     expect(needs?.sort()).toEqual(
       [...all.keys()].filter((j) => j !== "ci-ok").sort(),
     );

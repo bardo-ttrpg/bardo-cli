@@ -279,7 +279,15 @@ jobs:
     # properties on a pull request (WINDOWS), never on a push
     name: ci-ok
     if: always()
-    needs: [changes, check, check-windows-properties, check-macos, standalone, oldest-node]
+    needs:
+      [
+        changes,
+        check,
+        check-windows-properties,
+        check-macos,
+        standalone,
+        oldest-node,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
