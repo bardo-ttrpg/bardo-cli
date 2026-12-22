@@ -11,6 +11,7 @@ Each package below with an `AGENTS.md` has its paths, invariants and tests there
 - `packages/cli` (`@bardo-ttrpg/cli`, bin `bardo`): `effect/cli` commands, campaign store, text and `--json` output. tsdown bundles to `dist/main.mjs`; `dist/bardo.mjs` turns on Node's compile cache and imports it. `src/templates/guide.ts` and `src/templates/skills.ts` are the only source of the campaign guide and `skills/`: after editing either, run `pnpm gen:skill` (also writes `examples/test-campaign`'s `AGENTS.md` and `GEMINI.md`). `pnpm gen:example` rebuilds `examples/the-salt-road`.
 - `packages/mcp` (`@bardo-ttrpg/mcp`, bin `bardo-mcp`): MCP server and Claude Desktop extension, released with the CLI on the same version.
 - `tools/playtest` (unpublished): `pnpm playtest` drives Claude Code, OpenCode or a scripted player and checks the result. Real agents never run in `pnpm check`.
+- `tools/dev`: shell helpers: full check slots and CI re-runs.
 - `tools/bench` (unpublished): `pnpm bench` times the published bin on 100 to 20,000 events.
 - `plugins/bardo`: the Claude Code plugin. Its skills are frozen during the directory-listing appeal (`packages/cli/test/skill.test.ts` pins them by hash).
 
@@ -26,6 +27,9 @@ Each package below with an `AGENTS.md` has its paths, invariants and tests there
 
 ## Pull requests
 
+- Work in a worktree at `~/projects/.worktrees/bardo-cli/<name>` (`/bardo-dev:worktrees`); the main clone stays clean on `main`.
+- At most two full runs per machine: `tools/dev/fullcheck.sh`. `tools/dev/rerun-mac.sh <pr>...` re-runs CI jobs GitHub cancelled for lack of macOS runners.
+- Never send `private/` to an outside service.
 - Branch and PR. Never push to `main`, force-push or rewrite pushed history; update by merging `main`.
 - Push early as a draft PR and keep pushing: sessions end without warning.
 - Merge only when `ci-ok` passes and a fresh session has reviewed the change; `/ready-to-merge` (`.claude/skills/ready-to-merge/SKILL.md`) has the steps. Never merge around a failed job.
@@ -57,5 +61,6 @@ Only the skills no other repository needs live here, in `.claude/skills/` (sourc
 ## Issues and domain docs
 
 - Issues: GitHub Issues in `bardo-ttrpg/bardo-cli` via `gh` (`docs/agents/issue-tracker.md`).
+- Implementer brief: `docs/agents/implement.md`.
 - Triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` (`docs/agents/triage-labels.md`).
 - Domain: one context, root `GLOSSARY.md` and `docs/adr/` (`docs/agents/domain.md`).
