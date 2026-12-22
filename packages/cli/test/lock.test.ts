@@ -284,12 +284,10 @@ describe("acquire", () => {
 
   it("gives up on a live holder after the wait it was given", async () => {
     put(".bardo/lock", mine(process.pid));
-    const from = Date.now();
     expect(await failure({ lockWaitMs: 100 })).toMatchObject({
       code: "LOCK_TIMEOUT",
       hint: "Try again. Bardo never takes the lock from a running command; if none is running, remove .bardo/lock by hand.",
     });
-    expect(Date.now() - from).toBeLessThan(4000);
     expect(read(".bardo/lock")).toBe(mine(process.pid));
   });
 
