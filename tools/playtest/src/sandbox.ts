@@ -83,7 +83,7 @@ interface Needs {
 
 // In the order of stateDirs. Claude: the login is ~/.claude/.credentials.json and the account
 // is in ~/.claude.json, whose per-project history and MCP servers stay behind. OpenCode: its
-// logins (data folder) and its provider config (what `strata connect opencode` writes), not its
+// logins (data folder) and its provider config (`opencode.json`), not its
 // session database, plugins or installed packages.
 const NEEDS: Record<RealAgent, readonly Needs[]> = {
   claude: [

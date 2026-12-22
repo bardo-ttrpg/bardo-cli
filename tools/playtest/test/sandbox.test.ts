@@ -720,7 +720,7 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
     ".claude.json",
     '{"oauthAccount":{"a":1},"projects":{"/x":{}},"mcpServers":{"m":{}}}',
   );
-  put(".config/opencode/opencode.json", '{"provider":{"strata":{}}}');
+  put(".config/opencode/opencode.json", '{"provider":{"local":{}}}');
   put(".config/opencode/plugins/p.js", "plugin");
   put(".config/opencode/package.json", "{}");
   put(".config/opencode/node_modules/pkg", "installed");
@@ -760,7 +760,7 @@ describe("stageState: the agent gets copies, never the user's own folders", () =
     ]);
     expect(
       readFileSync(join(binds[2]?.from ?? "", "opencode.json"), "utf8"),
-    ).toBe('{"provider":{"strata":{}}}');
+    ).toBe('{"provider":{"local":{}}}');
   });
   it("copyTree keeps links that stay inside the folder (relative), and leaves out links that point outside or nowhere", () => {
     const src = join(tmp2, "src");
@@ -944,7 +944,7 @@ process.stdout.write(JSON.stringify(out));`;
             agent === "claude"
               ? seen[`read ${join(tmpHome, ".claude/.credentials.json")}`]
               : seen[`read ${join(tmpHome, ".config/opencode/opencode.json")}`],
-          ).toContain(agent === "claude" ? "token" : "strata");
+          ).toContain(agent === "claude" ? "token" : "local");
           // the real files are as they were, and nothing new appeared
           for (const t of targets)
             expect(existsSync(t) ? readFileSync(t, "utf8") : null).toBe(

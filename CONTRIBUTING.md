@@ -1,21 +1,17 @@
 # Contributing to Bardo
 
-Bardo is an MIT-licensed, local, file-based CLI that turns coding agents into tabletop RPG Game Masters. The agent narrates; Bardo calls no AI.
+Bardo is a local, file-based CLI that turns coding agents into tabletop RPG Game Masters. It calls no AI.
 
 ## Set up
 
-You need Node.js 22.18 or newer (the scripts run TypeScript files directly) and pnpm. [`AGENTS.md`](AGENTS.md) has the rules to work by.
+Node.js 22.18 or newer (scripts run TypeScript directly) and pnpm.
 
 ```sh
 pnpm install
-pnpm check
+pnpm check   # Biome, types, build, tests
 ```
 
-`pnpm check` runs Biome, the type check, the build and the tests.
-
-## Layout and rules
-
-[`AGENTS.md`](AGENTS.md) is the one home of the layout, the working rules, the pull request rules and the hard limits. It is written for coding agents and reads the same for people. The folders `packages/core`, `packages/cli`, `packages/mcp` and `tools/playtest` each have an `AGENTS.md` of their own. Each `CLAUDE.md` imports the `AGENTS.md` beside it. Project skills are in `.claude/skills/`; `.claude/THIRD_PARTY.md` has their sources and licences.
+[`AGENTS.md`](AGENTS.md) holds the layout, working rules, pull request rules and hard limits, for people and agents alike. Project skills are in `.claude/skills/` (sources: `.claude/THIRD_PARTY.md`).
 
 ## Test tiers
 
@@ -37,7 +33,7 @@ A playtest run is `pass`, `agent-fail` or `fail`. Every assertion is either a `b
 
 ## Commits and branches
 
-Use a branch per change and small commits that name their files (never `git add -A`); `AGENTS.md` has the pull request rules. `ci-ok`, the check a merge needs, is described in `AGENTS.md`; `packages/cli/scripts/ci-paths.ts` says which paths run the tests. The macOS jobs run on pull requests only, not on pushes to main (the organisation has few macOS runners); ci-ok accepts them skipped on a push, never on a pull request.
+One branch per change, small commits that name their files (never `git add -A`). `packages/cli/scripts/ci-paths.ts` says which paths run the tests. macOS jobs run on pull requests only (the organisation has few macOS runners), so `ci-ok` accepts them skipped on a push, never on a pull request.
 
 ## Releasing
 
