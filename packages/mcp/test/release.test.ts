@@ -149,7 +149,7 @@ describe("the MCP server's release", () => {
     );
     for (const job of [release, mcpb]) {
       expect(job).toMatch(
-        /permissions:\n {6}contents: write\n {6}checks: read\n/,
+        /permissions:\n {6}contents: write\n {6}actions: read\n/,
       );
       expect(job.indexOf(gate)).toBeGreaterThan(0);
       expect(job.indexOf(gate)).toBeLessThan(job.indexOf("gh release"));
