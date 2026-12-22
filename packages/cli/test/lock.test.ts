@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   utimesSync,
@@ -29,7 +30,8 @@ const MIN = 60_000;
 
 let dir = "";
 beforeEach(() => {
-  dir = tempDir("bardo-lock-");
+  // resolved, as the store's campaign root is: macOS's temp folder is behind a link
+  dir = realpathSync.native(tempDir("bardo-lock-"));
   mkdirSync(join(dir, ".bardo"));
 });
 afterEach(() => cleanup(dir));
