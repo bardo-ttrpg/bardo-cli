@@ -69,6 +69,11 @@ const importers = (file: string) => {
 /** In-process importers a list leaves out, and why: they only spawn the built bin otherwise. */
 const BIN_ONLY: Record<string, string[]> = {
   "packages/cli/src/store.ts": ["packages/cli/test/process.test.ts"],
+  "packages/cli/src/storeBase.ts": ["packages/cli/test/process.test.ts"],
+  "packages/cli/src/storeCommit.ts": ["packages/cli/test/process.test.ts"],
+  "packages/cli/src/storeFiles.ts": ["packages/cli/test/process.test.ts"],
+  "packages/cli/src/storeRead.ts": ["packages/cli/test/process.test.ts"],
+  "packages/cli/src/storeRepair.ts": ["packages/cli/test/process.test.ts"],
   "packages/cli/src/journal.ts": ["packages/cli/test/process.test.ts"],
   "packages/cli/src/guideSync.ts": ["packages/cli/test/process.test.ts"],
   "packages/cli/src/recovery.ts": ["packages/cli/test/process.test.ts"],
@@ -86,7 +91,14 @@ const report = (statuses: string[], lines: number[] = []) => ({
 });
 
 /** Pending: floors not yet filled in from a run, so they may have no score. Empty it once they are. */
-const PENDING: string[] = [];
+const PENDING: string[] = [
+  "packages/cli/src/store.ts",
+  "packages/cli/src/storeBase.ts",
+  "packages/cli/src/storeCommit.ts",
+  "packages/cli/src/storeFiles.ts",
+  "packages/cli/src/storeRead.ts",
+  "packages/cli/src/storeRepair.ts",
+];
 
 const jobs: { name: string; file: string; mutate: string }[] = JSON.parse(
   read("packages/cli/scripts/mutation-jobs.json"),
@@ -162,37 +174,6 @@ describe("the mutation workflow", () => {
     expect(WORKFLOW).toContain("mutation-jobs.json");
     expect(WORKFLOW).toContain("ONLY: $" + "{{ inputs.only }}");
     expect(WORKFLOW).not.toMatch(/if: .*matrix\./);
-  });
-
-  it("splits store.ts by lines: parts that meet, from line 1 to past its last", () => {
-    const lines = read("packages/cli/src/store.ts").split("\n").length;
-    const parts = jobs
-      .filter((j) => j.file === "packages/cli/src/store.ts")
-      .map((j) => parseSpec(j.mutate).range);
-    expect(parts.length).toBeGreaterThan(1);
-    expect(parts[0]?.[0]).toBe(1);
-    parts.forEach((r, i) => {
-      expect(r, `part ${i + 1}`).toBeDefined();
-      const next = parts[i + 1];
-      if (next !== undefined) expect(next[0]).toBe((r?.[1] ?? 0) + 1);
-    });
-    expect(parts.at(-1)?.[1]).toBeGreaterThanOrEqual(lines);
-  });
-
-  it("cuts store.ts only where a declaration starts, so a cut moves with the file", () => {
-    const src = read("packages/cli/src/store.ts").split("\n");
-    for (const j of jobs.filter((j) => j.file.endsWith("store.ts")).slice(1)) {
-      const first = Number(/:(\d+)-/.exec(j.mutate)?.[1]);
-      expect(src[first - 1], `${j.name} starts at line ${first}`).toMatch(
-        /^ {0,4}(?:export |const |let |function |async function )/,
-      );
-    }
-  });
-
-  it("gives every part of store.ts the one test list of the file", () => {
-    for (const j of jobs.filter((j) => j.file.endsWith("store.ts")))
-      expect(TESTS[j.file], j.name).toBeDefined();
-    expect(Object.keys(TESTS)).not.toContain("packages/cli/src/store.ts:1-693");
   });
 });
 

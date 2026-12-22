@@ -30,19 +30,34 @@
     "mutate": "packages/cli/src/boundary.ts"
   },
   {
-    "name": "store-1",
+    "name": "store",
     "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:1-714"
+    "mutate": "packages/cli/src/store.ts"
   },
   {
-    "name": "store-2",
-    "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:715-1412"
+    "name": "storeBase",
+    "file": "packages/cli/src/storeBase.ts",
+    "mutate": "packages/cli/src/storeBase.ts"
   },
   {
-    "name": "store-3",
-    "file": "packages/cli/src/store.ts",
-    "mutate": "packages/cli/src/store.ts:1413-99999"
+    "name": "storeCommit",
+    "file": "packages/cli/src/storeCommit.ts",
+    "mutate": "packages/cli/src/storeCommit.ts"
+  },
+  {
+    "name": "storeFiles",
+    "file": "packages/cli/src/storeFiles.ts",
+    "mutate": "packages/cli/src/storeFiles.ts"
+  },
+  {
+    "name": "storeRead",
+    "file": "packages/cli/src/storeRead.ts",
+    "mutate": "packages/cli/src/storeRead.ts"
+  },
+  {
+    "name": "storeRepair",
+    "file": "packages/cli/src/storeRepair.ts",
+    "mutate": "packages/cli/src/storeRepair.ts"
   },
   {
     "name": "journal",
