@@ -33,7 +33,7 @@ A playtest run is `pass`, `agent-fail` or `fail`. Every assertion is either a `b
 
 ## Commits and branches
 
-One branch per change, small commits that name their files (never `git add -A`). `packages/cli/scripts/ci-paths.ts` says which paths run the tests. macOS jobs run on pull requests only (the organisation has few macOS runners), so `ci-ok` accepts them skipped on a push, never on a pull request.
+One branch per change, small commits that name their files (never `git add -A`). `packages/cli/scripts/ci-paths.ts` says which paths run the tests. The other tests run in shards (3 on Windows, 2 elsewhere). The noninterference properties run on Linux for every change, on Windows for every push to `main`, and on macOS once a day (`macos-properties.yml`, which no release waits for). macOS jobs run on pull requests only (the organisation has few macOS runners), so `ci-ok` accepts them skipped on a push, never on a pull request, and the Windows properties skipped on a pull request, never on a push.
 
 ## Releasing
 

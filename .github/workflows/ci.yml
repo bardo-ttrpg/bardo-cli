@@ -55,7 +55,7 @@ jobs:
         run: node packages/cli/scripts/changelog-guard.ts
 
   check:
-    name: check (${{ matrix.os }}, node ${{ matrix.node }}, ${{ matrix.suite }})
+    name: check (${{ matrix.os }}, node ${{ matrix.node }}, ${{ matrix.suite }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: changes
     # fails closed: only an answer of false skips the tests
     if: needs.changes.outputs.code != 'false'
@@ -67,23 +67,78 @@ jobs:
         include:
           # Differences between Node versions show up on Linux; differences between systems do
           # not depend on the Node version. So Ubuntu runs Node 22 and 24, Windows and macOS
-          # Node 24 alone. macOS is the job check-macos below, which runs on pull requests only.
-          - { os: ubuntu-latest, node: 22, suite: rest }
-          - { os: ubuntu-latest, node: 24, suite: rest }
-          - { os: windows-latest, node: 24, suite: rest }
+          # Node 24 alone. The tests other than the noninterference properties are split into
+          # shards, 3 on Windows and 2 elsewhere; macOS is the job check-macos below.
+          - { os: ubuntu-latest, node: 22, suite: rest, shard: 1/2 }
+          - { os: ubuntu-latest, node: 22, suite: rest, shard: 2/2 }
+          - { os: ubuntu-latest, node: 24, suite: rest, shard: 1/2 }
+          - { os: ubuntu-latest, node: 24, suite: rest, shard: 2/2 }
+          - { os: windows-latest, node: 24, suite: rest, shard: 1/3 }
+          - { os: windows-latest, node: 24, suite: rest, shard: 2/3 }
+          - { os: windows-latest, node: 24, suite: rest, shard: 3/3 }
           # The noninterference properties are three quarters of the test time; they run as
-          # their own jobs, every part of a property in the same job, so its tallies are checked
-          # (packages/cli/test/noninterference/tallies.ts).
+          # their own jobs, one a property, every part of a property in the same job, so its
+          # tallies are checked (packages/cli/test/noninterference/tallies.ts). Pull requests
+          # play them on Linux alone: a push to main plays them on Windows too
+          # (check-windows-properties), and macos-properties.yml on macOS by schedule.
           - os: ubuntu-latest
             node: 22
-            suite: properties
-            files: packages/cli/test/noninterference-
+            suite: unseen
+            files: packages/cli/test/noninterference-unseen-
+          - os: ubuntu-latest
+            node: 22
+            suite: gm
+            files: packages/cli/test/noninterference-gm-
+          - os: ubuntu-latest
+            node: 22
+            suite: direct
+            files: packages/cli/test/noninterference-direct- packages/cli/test/noninterference-tallies packages/cli/test/noninterference-stale-run
           - os: ubuntu-latest
             node: 24
-            suite: properties
-            files: packages/cli/test/noninterference-
-          # On Windows the store's tests take 4 to 8 times as long as on Linux, so on Windows
-          # and macOS (check-macos) the properties are split into three jobs, by property.
+            suite: unseen
+            files: packages/cli/test/noninterference-unseen-
+          - os: ubuntu-latest
+            node: 24
+            suite: gm
+            files: packages/cli/test/noninterference-gm-
+          - os: ubuntu-latest
+            node: 24
+            suite: direct
+            files: packages/cli/test/noninterference-direct- packages/cli/test/noninterference-tallies packages/cli/test/noninterference-stale-run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.suite == 'rest' && startsWith(matrix.shard, '1/')
+        run: pnpm lint && pnpm typecheck
+      - run: pnpm build
+      - if: matrix.suite == 'rest'
+        run: pnpm exec vitest run --exclude 'packages/cli/test/noninterference-*.test.ts' --shard=${{ matrix.shard }}
+      - if: matrix.suite != 'rest'
+        run: pnpm exec vitest run ${{ matrix.files }}
+
+  check-windows-properties:
+    # The noninterference properties on Windows, on a push to main only: they are the slowest
+    # jobs of the run, and a pull request plays them on Linux. ci-ok requires them on a push, so a
+    # release waits for them. A job of its own for the reason given at check-macos: same steps as
+    # check, change them together.
+    name: check (${{ matrix.os }}, node ${{ matrix.node }}, ${{ matrix.suite }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+    needs: changes
+    # fails closed: only an answer of false skips the tests
+    if: github.event_name == 'push' && needs.changes.outputs.code != 'false'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # On Windows the store's tests take 4 to 8 times as long as on Linux.
           - os: windows-latest
             node: 24
             suite: unseen
@@ -106,24 +161,24 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: matrix.suite == 'rest'
+      - if: matrix.suite == 'rest' && startsWith(matrix.shard, '1/')
         run: pnpm lint && pnpm typecheck
       - run: pnpm build
       - if: matrix.suite == 'rest'
-        run: pnpm exec vitest run --exclude 'packages/cli/test/noninterference-*.test.ts'
+        run: pnpm exec vitest run --exclude 'packages/cli/test/noninterference-*.test.ts' --shard=${{ matrix.shard }}
       - if: matrix.suite != 'rest'
         run: pnpm exec vitest run ${{ matrix.files }}
 
   check-macos:
-    # The macOS entries of check, on pull requests only. The organisation has about five macOS
-    # runners, and a push to main starts five macOS jobs just as the next pull request's run
-    # starts its own: main's jobs then queue until cancelled and main shows red with nothing
-    # broken. Every pull request passes macOS on its own head before ci-ok lets it merge. The gap:
-    # two pull requests that pass alone but break only together on macOS; the next pull request's
-    # macOS run catches it. A job-level `if` cannot read the matrix, so these entries are a job of
+    # The macOS tests other than the noninterference properties, on pull requests only. The
+    # organisation has about five macOS runners, and a push to main would start its macOS jobs
+    # just as the next pull request's run starts its own: main's jobs then queue until cancelled
+    # and main shows red with nothing broken. Every pull request passes these on its own head
+    # before ci-ok lets it merge; the macOS properties run in macos-properties.yml, which no
+    # release waits for. A job-level `if` cannot read the matrix, so these entries are a job of
     # their own; its steps copy check's (no YAML anchors: the tests read this file as text), so
     # change both together. ci-ok accepts this job skipped on a push, never on a pull request.
-    name: check (${{ matrix.os }}, node ${{ matrix.node }}, ${{ matrix.suite }})
+    name: check (${{ matrix.os }}, node ${{ matrix.node }}, ${{ matrix.suite }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: changes
     # fails closed: only an answer of false skips the tests
     if: github.event_name == 'pull_request' && needs.changes.outputs.code != 'false'
@@ -133,19 +188,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, node: 24, suite: rest }
-          - os: macos-latest
-            node: 24
-            suite: unseen
-            files: packages/cli/test/noninterference-unseen-
-          - os: macos-latest
-            node: 24
-            suite: gm
-            files: packages/cli/test/noninterference-gm-
-          - os: macos-latest
-            node: 24
-            suite: direct
-            files: packages/cli/test/noninterference-direct- packages/cli/test/noninterference-tallies packages/cli/test/noninterference-stale-run
+          - { os: macos-latest, node: 24, suite: rest, shard: 1/2 }
+          - { os: macos-latest, node: 24, suite: rest, shard: 2/2 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -156,11 +200,11 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: matrix.suite == 'rest'
+      - if: matrix.suite == 'rest' && startsWith(matrix.shard, '1/')
         run: pnpm lint && pnpm typecheck
       - run: pnpm build
       - if: matrix.suite == 'rest'
-        run: pnpm exec vitest run --exclude 'packages/cli/test/noninterference-*.test.ts'
+        run: pnpm exec vitest run --exclude 'packages/cli/test/noninterference-*.test.ts' --shard=${{ matrix.shard }}
       - if: matrix.suite != 'rest'
         run: pnpm exec vitest run ${{ matrix.files }}
 
@@ -231,10 +275,11 @@ jobs:
   ci-ok:
     # The one check a merge needs: scripts/ci-paths.ts --gate passes it when every job passed, or
     # the changes job found no path that runs the tests and they were skipped. The macOS jobs may
-    # also be skipped on a push (EVENT, MACOS), never on a pull request
+    # also be skipped on a push (EVENT, MACOS), never on a pull request, and the Windows
+    # properties on a pull request (WINDOWS), never on a push
     name: ci-ok
     if: always()
-    needs: [changes, check, check-macos, standalone, oldest-node]
+    needs: [changes, check, check-windows-properties, check-macos, standalone, oldest-node]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -250,6 +295,7 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           EVENT: ${{ github.event_name }}
           MACOS: ${{ needs.check-macos.result }}
+          WINDOWS: ${{ needs.check-windows-properties.result }}
         # it passes on the gate's own words alone: a gate that printed nothing fails
         run: |
           out=$(node packages/cli/scripts/ci-paths.ts --gate) || { echo "$out"; exit 1; }

@@ -267,6 +267,9 @@ describe("the CI path filter", () => {
     expect(gate).toContain(`RESULTS: ${gh("join(needs.*.result, ' ')")}`);
     expect(gate).toContain(`EVENT: ${gh("github.event_name")}`);
     expect(gate).toContain(`MACOS: ${gh("needs.check-macos.result")}`);
+    expect(gate).toContain(
+      `WINDOWS: ${gh("needs.check-windows-properties.result")}`,
+    );
     expect(gate).toContain("node packages/cli/scripts/ci-paths.ts --gate");
   });
 
@@ -306,130 +309,242 @@ describe("the CI path filter", () => {
     for (const [id, job] of all) {
       if (id === "changes" || id === "ci-ok") continue;
       expect(job, id).toMatch(/^ {4}needs: changes$/m);
-      // fails closed: an empty or lost answer runs the tests. The macOS job also needs a pull request.
-      const only =
-        id === "check-macos" ? "github.event_name == 'pull_request' && " : "";
+      // fails closed: an empty or lost answer runs the tests. Two jobs also need their event.
+      const event = {
+        "check-macos": "pull_request",
+        "check-windows-properties": "push",
+      }[id];
+      const only = event ? `github.event_name == '${event}' && ` : "";
       expect(job, id).toContain(
         `\n    if: ${only}needs.changes.outputs.code != 'false'\n`,
       );
     }
   });
 
-  it("runs the macOS jobs on pull requests only, and no other job names macOS", () => {
+  /** The matrix entries of a job or workflow, each as its keys and values. */
+  const entries = (job: string) => {
+    const include = /^( +)include:\n((?:\1 .*\n|\n)+)/m.exec(job)?.[2] ?? "";
+    return include
+      .replace(/^ *#.*\n/gm, "")
+      .split(/^ *- /m)
+      .filter((e) => e.trim())
+      .map((e) =>
+        Object.fromEntries(
+          [...e.matchAll(/([a-z]+): ([^,}\n]+?)(?= *[,}\n])/g)].map((m) => [
+            m[1],
+            m[2],
+          ]),
+        ),
+      );
+  };
+  const MAC = read("../../../.github/workflows/macos-properties.yml");
+  const NONINTERFERENCE = readdirSync(new URL(".", import.meta.url))
+    .filter((f) => /^noninterference-.*\.test\.ts$/.test(f))
+    .map((f) => `packages/cli/test/${f}`)
+    .sort();
+  /** The test files the properties entries of `all` run, in the order of the names. */
+  const played = (all: Record<string, string>[]) =>
+    all
+      .flatMap((e) => (e.files ?? "").split(" "))
+      .flatMap((prefix) => NONINTERFERENCE.filter((f) => f.startsWith(prefix)))
+      .sort();
+
+  it("splits the other tests into shards, 3 on Windows and 2 elsewhere, none missing", () => {
+    const rest = ["check", "check-macos"]
+      .flatMap((id) => entries(jobs().get(id) ?? ""))
+      .filter((e) => e.suite === "rest");
+    const shards = new Map<string, string[]>();
+    for (const e of rest) {
+      const key = `${e.os} ${e.node}`;
+      shards.set(key, [...(shards.get(key) ?? []), e.shard ?? ""]);
+    }
+    expect(Object.fromEntries(shards)).toEqual({
+      "ubuntu-latest 22": ["1/2", "2/2"],
+      "ubuntu-latest 24": ["1/2", "2/2"],
+      "windows-latest 24": ["1/3", "2/3", "3/3"],
+      "macos-latest 24": ["1/2", "2/2"],
+    });
+    const check = jobs().get("check") ?? "";
+    expect(check).toContain(`--shard=${gh("matrix.shard")}`);
+    // lint and typecheck once per system, not once per shard
+    expect(check).toContain(
+      "if: matrix.suite == 'rest' && startsWith(matrix.shard, '1/')\n        run: pnpm lint && pnpm typecheck\n",
+    );
+  });
+
+  it("plays every property file once on Linux for every change, on Windows on a push, on macOS by schedule", () => {
+    expect(NONINTERFERENCE.length).toBeGreaterThan(0);
+    const all = jobs();
+    const check = entries(all.get("check") ?? "");
+    for (const node of ["22", "24"]) {
+      const mine = check.filter(
+        (e) => e.os === "ubuntu-latest" && e.node === node && e.files,
+      );
+      expect(mine.map((e) => e.suite)).toEqual(["unseen", "gm", "direct"]);
+      expect(played(mine)).toEqual(NONINTERFERENCE);
+    }
+    // no properties outside Linux in the job pull requests run
+    for (const e of check.filter((e) => e.os !== "ubuntu-latest"))
+      expect(e.suite).toBe("rest");
+    for (const e of entries(all.get("check-macos") ?? ""))
+      expect(e.suite).toBe("rest");
+    for (const [os, job] of [
+      ["windows-latest", all.get("check-windows-properties") ?? ""],
+      ["macos-latest", MAC],
+    ] as const) {
+      const mine = entries(job);
+      expect(mine.map((e) => e.os)).toEqual([os, os, os]);
+      expect(mine.map((e) => e.suite)).toEqual(["unseen", "gm", "direct"]);
+      expect(played(mine)).toEqual(NONINTERFERENCE);
+    }
+  });
+
+  it("plays the macOS properties on a schedule or by hand, outside the CI a release waits for", () => {
+    expect(MAC).toMatch(
+      /on:\n {2}schedule:\n {4}- cron: .+\n {2}workflow_dispatch:\n\npermissions:\n {2}contents: read\n/,
+    );
+    expect(MAC.match(/permissions:/g)).toHaveLength(1);
+    expect(MAC).not.toContain("ci-ok");
+    expect(MAC).toMatch(/timeout-minutes: \d+\n/);
+    expect(MAC).toMatch(/persist-credentials: false/);
+    expect(MAC).toMatch(/- run: pnpm build\n/);
+    expect(MAC).toContain(
+      `- run: pnpm exec vitest run ${gh("matrix.files")}\n`,
+    );
+    const used = pins(MAC);
+    expect(used.size).toBe(3);
+    for (const [action, ref] of used)
+      expect(ref, action).toBe(pins(CI).get(action));
+  });
+
+  it("names macOS in ci.yml only in the jobs for pull requests", () => {
     const all = jobs();
     const mac = all.get("check-macos") ?? "";
-    expect(mac).toMatch(
-      /^ {4}name: check \(\$\{\{ matrix\.os \}\}, node \$\{\{ matrix\.node \}\}, \$\{\{ matrix\.suite \}\}\)$/m,
-    );
-    const names = (j: string) =>
-      [...j.matchAll(/^ {10}- (?:\{ )?os: (\S+?),?\s/gm)].map((m) => m[1]);
-    const suites = (j: string) =>
-      [...j.matchAll(/suite: (\w+)/g)].map((m) => m[1]);
-    expect(names(mac).length).toBeGreaterThan(0);
-    expect(new Set(names(mac))).toEqual(new Set(["macos-latest"]));
-    // the same suites run on macOS as on Windows
-    const win = (all.get("check") ?? "")
-      .split(/^ {10}- /m)
-      .filter((e) => e.includes("os: windows-latest"));
-    expect(suites(mac).sort()).toEqual(suites(win.join("\n")).sort());
-    expect((all.get("check") ?? "").replace(/#.*$/gm, "")).not.toContain(
-      "macos",
-    );
+    expect(entries(mac).map((e) => e.os)).toEqual([
+      "macos-latest",
+      "macos-latest",
+    ]);
     // standalone names it too, in its pull-request-only list (standalone.test.ts)
     for (const [id, job] of all)
       if (id !== "check-macos" && id !== "standalone")
         expect(job.replace(/#.*$/gm, ""), id).not.toMatch(/macos-latest/);
   });
 
-  it("gives check-macos the same steps as check, so the two cannot drift apart", () => {
+  it("gives check-macos and check-windows-properties the same steps as check, so they cannot drift apart", () => {
     const all = jobs();
     const steps = (id: string) => {
       const job = all.get(id) ?? "";
       expect(job, id).toContain("\n    steps:\n");
-      return job.slice(job.indexOf("\n    steps:\n")).trimEnd();
+      // a job's text runs up to the next one, so it ends with that one's lead comment
+      return job
+        .slice(job.indexOf("\n    steps:\n"))
+        .replace(/(\n *#.*)*\s*$/, "");
     };
     expect(steps("check-macos")).toBe(steps("check"));
+    expect(steps("check-windows-properties")).toBe(steps("check"));
   });
 
-  it("fails ci-ok closed: a skipped macOS job passes on a push only, a failed or cancelled one never", () => {
-    // results in needs order: changes, check, check-macos, standalone, oldest-node
-    const pushed = ["success", "success", "skipped", "success", "success"];
+  // results in needs order: changes, check, check-windows-properties, check-macos, standalone,
+  // oldest-node
+  const results = (windows: string, macos: string) => [
+    "success",
+    "success",
+    windows,
+    macos,
+    "success",
+    "success",
+  ];
+  const gate = (windows: string, macos: string, event: string) =>
+    gateFailure(
+      "success",
+      "true",
+      results(windows, macos),
+      event,
+      macos,
+      windows,
+    );
+
+  it("fails ci-ok closed: macOS may be skipped on a push only, the Windows properties on a pull request only", () => {
+    expect(gate("success", "skipped", "push")).toBeNull();
+    expect(gate("skipped", "success", "pull_request")).toBeNull();
+    expect(gate("success", "skipped", "pull_request")).not.toBeNull();
+    expect(gate("skipped", "success", "push")).not.toBeNull();
+    // the excuse covers one job: both skipped, or an event nobody named, fails
+    for (const event of ["push", "pull_request", ""])
+      expect(gate("skipped", "skipped", event), event).not.toBeNull();
+    expect(gate("success", "skipped", "")).not.toBeNull();
+    expect(gate("skipped", "success", "")).not.toBeNull();
+    // a result nobody passed is not an excuse for a skip
     expect(
-      gateFailure("success", "true", pushed, "push", "skipped"),
-    ).toBeNull();
-    // on a pull request the same skip fails, whether the event is named or lost
-    for (const event of ["pull_request", ""])
-      expect(
-        gateFailure("success", "true", pushed, event, "skipped"),
-        event,
-      ).not.toBeNull();
-    // a macOS result nobody passed is not an excuse for a skip
-    expect(gateFailure("success", "true", pushed, "push", "")).not.toBeNull();
-    // the excuse covers one skipped job, not another one
+      gateFailure("success", "true", results("success", "skipped"), "push"),
+    ).not.toBeNull();
     expect(
       gateFailure(
         "success",
         "true",
-        ["success", "skipped", "skipped", "success", "success"],
-        "push",
-        "skipped",
+        results("skipped", "success"),
+        "pull_request",
       ),
     ).not.toBeNull();
-    // a failed or cancelled job fails on both events, the macOS job included
-    for (const event of ["push", "pull_request"])
-      for (const bad of ["failure", "cancelled"]) {
-        for (const at of [1, 2, 3, 4]) {
-          const r = [...pushed];
-          r[at] = bad;
-          expect(
-            gateFailure("success", "true", r, event, r[2] ?? ""),
-            `${event} ${bad} ${at}`,
-          ).not.toBeNull();
-        }
-      }
-    // a pull request with every job passed passes
+    // the excuse covers no other job
     expect(
       gateFailure(
         "success",
         "true",
-        ["success", "success", "success", "success", "success"],
-        "pull_request",
+        ["success", "skipped", "success", "skipped", "success", "success"],
+        "push",
+        "skipped",
         "success",
       ),
-    ).toBeNull();
+    ).not.toBeNull();
+    // a failed or cancelled job fails on both events, each of those two included
+    for (const bad of ["failure", "cancelled"]) {
+      expect(gate(bad, "skipped", "push")).not.toBeNull();
+      expect(gate("skipped", bad, "pull_request")).not.toBeNull();
+      expect(gate(bad, "success", "pull_request")).not.toBeNull();
+      expect(gate("success", bad, "push")).not.toBeNull();
+    }
     // documentation alone skips everything on both events
     for (const event of ["push", "pull_request"])
       expect(
         gateFailure(
           "success",
           "false",
-          ["success", "skipped", "skipped", "skipped", "skipped"],
+          ["success", "skipped", "skipped", "skipped", "skipped", "skipped"],
           event,
+          "skipped",
           "skipped",
         ),
       ).toBeNull();
   });
 
-  it("runs the gate as a script with the event: a skipped macOS job passes a push, fails a pull request", () => {
+  it("runs the gate as a script with the event: each skip passes its own event only", () => {
     const script = fileURLToPath(
       new URL("../scripts/ci-paths.ts", import.meta.url),
     );
-    const run = (event: string) =>
+    const run = (event: string, windows: string, macos: string) =>
       spawnBounded(process.execPath, [script, "--gate"], {
         env: {
           ...process.env,
           CHANGES: "success",
           CODE: "true",
-          RESULTS: "success success skipped success success",
+          RESULTS: results(windows, macos).join(" "),
           EVENT: event,
-          MACOS: "skipped",
+          WINDOWS: windows,
+          MACOS: macos,
         },
       });
-    const push = run("push");
-    expect([push.status, push.stdout]).toEqual([0, `${GATE_PASSED}\n`]);
-    const pr = run("pull_request");
-    expect(pr.status).toBe(1);
-    expect(pr.stdout).not.toContain(GATE_PASSED);
+    for (const [event, windows, macos] of [
+      ["push", "success", "skipped"],
+      ["pull_request", "skipped", "success"],
+    ] as const) {
+      const good = run(event, windows, macos);
+      expect([good.status, good.stdout]).toEqual([0, `${GATE_PASSED}\n`]);
+      const other = event === "push" ? "pull_request" : "push";
+      const bad = run(other, windows, macos);
+      expect(bad.status).toBe(1);
+      expect(bad.stdout).not.toContain(GATE_PASSED);
+    }
   });
 
   it("lets every push to main finish its tests: only a pull request's newer push cancels the older run", () => {
