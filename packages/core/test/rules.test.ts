@@ -2,7 +2,7 @@
 // rule-outcome-bands: the resolution and tiling parts. The old prose readers (which re-read a
 // procedure from quoted rulebook words) are not ported, because a rule file states its roll and
 // bands as data. Seeded assertions became scripted-Rng assertions: a die shows 1 + the value.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { HEADER_FIELDS } from "../src/commands/add.ts";
 import { parseExpr, rollExpr } from "../src/dice/expr.ts";

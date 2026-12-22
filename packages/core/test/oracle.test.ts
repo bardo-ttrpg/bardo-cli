@@ -1,5 +1,5 @@
 // The oracle: its odds table, its answers given the dice, the twist and its inspiration words.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { decideOracle, questionWorstRolls } from "../src/commands/oracle.ts";
 import { isRefusal, type Refusal } from "../src/errors.ts";

@@ -1,6 +1,6 @@
 // A rule may state what each outcome does (ADR 0005): counter changes, conditions and a cost.
 // Bardo rolls and applies them in the check's own event; every refusal comes before any die.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import type { EffectWorld } from "../src/commands/effects.ts";

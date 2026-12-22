@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { decideAdd } from "../src/commands/add.ts";

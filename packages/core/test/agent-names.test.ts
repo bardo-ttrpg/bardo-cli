@@ -2,7 +2,7 @@
 // and the like as instructions (case-insensitively on macOS and Windows). So a new id is never one
 // of those words, and an id Bardo derives from a name steers around them. A campaign that already
 // holds such a file is read like any other; only writing to it is refused.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import {

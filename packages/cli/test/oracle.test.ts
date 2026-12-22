@@ -1,7 +1,7 @@
 // M8 part 3: the oracle module through the CLI.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";

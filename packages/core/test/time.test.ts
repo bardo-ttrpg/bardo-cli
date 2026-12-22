@@ -1,7 +1,7 @@
 // Durations, the calendar file (ported from bardo_old apps/web/tests/unit/calendar-file, with
 // ticks per day replaced by hours per day and the seeded corruption loop by fast-check) and the
 // clock display.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SLOW } from "../../cli/test/slow.ts";
 import { type CalendarDef, toDate } from "../src/time/calendar.ts";

@@ -1,6 +1,6 @@
 // Issue #52: Lens.partyName, what a --gm view writes beside a name: the shown-as the party's own
 // lens names an entity by, while no party character has learned the name; never in a player view.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

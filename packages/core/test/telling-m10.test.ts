@@ -1,5 +1,5 @@
 // M10: what a teller voices, the believed value a claim carries, and misconceptions.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { misconceptionsOf, voicedClaims } from "../src/commands/tell.ts";
 import {

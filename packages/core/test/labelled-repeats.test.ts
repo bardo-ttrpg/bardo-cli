@@ -1,6 +1,6 @@
 // A label marks a separate roll in every view, but it never hides a repeat from the GM:
 // labelledRepeatsOf lists the pairs alike in all but their labels.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type DiceLine,

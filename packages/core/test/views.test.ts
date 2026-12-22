@@ -1,5 +1,5 @@
 // The spoiler-safe views (owner decision 2026-11-18) and review r2 items 2, 4 and 7.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { historyView } from "../src/commands/historyView.ts";

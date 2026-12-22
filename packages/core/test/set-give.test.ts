@@ -1,7 +1,7 @@
 // bardo set and bardo give (M7): changing facts after creation, the belief rule for changed facts,
 // handing things over and splitting stacks, and what session zero lets them do.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { madeId } from "../src/campaign/path.ts";

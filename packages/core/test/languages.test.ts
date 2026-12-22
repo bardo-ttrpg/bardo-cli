@@ -1,5 +1,5 @@
 // M17: each people's lexicon, phrases rendered by concept, and who speaks what.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   CONCEPTS,

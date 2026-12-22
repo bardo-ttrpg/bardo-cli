@@ -1,5 +1,5 @@
 // bardo name: names from the campaign's peoples, by status, family and place (ADR 0001).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isRefusal } from "../src/errors.ts";
 import type { Rng } from "../src/rng.ts";

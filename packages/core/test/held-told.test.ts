@@ -1,7 +1,7 @@
 // a time learn --condition told counts in a view only while it is that
 // view's latest news of the condition. In a view of several viewers (the party's), one viewer's
 // later news outlasts another's older told time, and that time's end is no news there.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { EventLine } from "../src/log/events.ts";
 import { conditionBelief, heldHistory, knewBefore } from "../src/views/held.ts";

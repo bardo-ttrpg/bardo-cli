@@ -1,5 +1,5 @@
 // The conditions block of an entity file, and the counter and condition commands in core.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateWrite } from "../src/campaign/fileKinds.ts";
 import { decideCondition, decideCounter } from "../src/commands/counter.ts";

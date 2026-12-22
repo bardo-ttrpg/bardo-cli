@@ -22,7 +22,7 @@ import {
   seenNames,
   sightLogOf,
 } from "@bardo/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
 import { SLOW } from "./slow.ts";

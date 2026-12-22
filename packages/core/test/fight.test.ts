@@ -2,7 +2,7 @@
 // rules/encounterTally.ts (its tests lived in apps/web/tests/unit/encounter-log, whose
 // HMAC-keyed encounter records are not ported): generalised from the 24XX tiers to whatever
 // bands the campaign's rules define.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import {

@@ -1,6 +1,6 @@
 // M14 part 1: an encounter table's conditions, which table fits a situation, and the checks
 // time and travel make: GM-only dice, at most a few, and none where no table fits.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   conditionsFit,

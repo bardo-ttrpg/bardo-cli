@@ -1,7 +1,7 @@
 // Issue #67: a secret number hid every equal number, so the party's own 14 hp read [hidden] and
 // "before":"[hidden]","after":13,"delta":-1 gave the secret away. A number is never searched for:
 // only the secret field itself is hidden.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

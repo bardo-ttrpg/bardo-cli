@@ -1,7 +1,7 @@
 // A noninterference part that fails must report its seed and play within its test timeout, not
 // shrink until Vitest cuts it off with nothing to replay (CI runs 48875359271, 48787831124 and
 // 48900832015).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { bounded } from "./noninterference/bounded.ts";
 

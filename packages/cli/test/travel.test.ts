@@ -1,7 +1,7 @@
 // M14 parts 2 and 3: travel by the kind of way and the weather, and supplies spent on the road.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { travelLeg } from "../../core/src/travel/leg.ts";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";

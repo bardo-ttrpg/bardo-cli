@@ -1,5 +1,5 @@
 // M13 part 3: currencies in the world pack, amounts, and changing money at a rate.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   amountText,

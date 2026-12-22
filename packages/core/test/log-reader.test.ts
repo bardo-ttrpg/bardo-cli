@@ -1,6 +1,6 @@
 // The log reader: a log is parsed once, and a text that extends the last one parsed is parsed
 // only from where that one's last whole line ended. Whatever the edits, the result is parseLog's.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type EventLine,

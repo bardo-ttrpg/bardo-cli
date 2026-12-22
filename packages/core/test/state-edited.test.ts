@@ -1,6 +1,6 @@
 // stateEditedAt: the undo images' chain of states shows where
 // .bardo/state.json changed outside Bardo, even after a later command carried the edit on.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { stateEditedAt, type UndoBlob } from "../src/commands/undo.ts";
 import type { EventLine } from "../src/log/events.ts";

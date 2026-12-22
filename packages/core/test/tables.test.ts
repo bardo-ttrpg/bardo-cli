@@ -1,6 +1,6 @@
 // Random tables: the file format, its validation, rolling with inline dice and named tables,
 // the starter tables, and the table commands decided in core.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   crossIssueText,

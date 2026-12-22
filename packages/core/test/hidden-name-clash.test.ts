@@ -1,7 +1,7 @@
 // Issue #66, step B: a word of a multi-word hidden name is hidden where it is written as a name,
 // a name two entities share (or one the view knows as another's) reads [hidden], never one's
 // disguise, and add and check warn about a hidden name that is an ordinary word of the campaign.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { type AddInput, decideAdd } from "../src/commands/add.ts";

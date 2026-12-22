@@ -1,6 +1,6 @@
 // A rule's natural faces: a kept face that lifts a check to its top band or drops it to its
 // bottom band, whatever the total. They are part of the rule, so its approval covers them.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { decideRoll, type RuleLookup } from "../src/commands/roll.ts";
 import { decideRulesAdd, ruleShow } from "../src/commands/rules.ts";

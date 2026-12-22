@@ -1,5 +1,5 @@
 // M13 part 2: the items module's entries, rarity and wear.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   itemEntryIssue,

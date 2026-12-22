@@ -2,7 +2,7 @@
 // the reader refuses makes every later command fail, undo and check --fix included. Each limit
 // the reader keeps (state.ts) is one the commands refuse to pass, before they write, and nothing
 // they keep is dropped to stay under it.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type CampaignConfig, defaultConfig } from "../src/campaign/config.ts";
 import { decideCondition } from "../src/commands/counter.ts";

@@ -2,7 +2,7 @@
 // expressions (`/\s+#.*$/` in rule.ts, `/\s*\n\s*/g` in scene.ts). Each is pinned against the
 // expression it replaces, on every string of a small alphabet and on random longer ones, and
 // timed on a 60 kB line.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { joinLines, withoutComment } from "../src/lineText.ts";
 import { budget, fastest, skipTiming } from "./timing.ts";

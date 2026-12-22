@@ -1,7 +1,7 @@
 // the heading regexes became a scanner. The regexes stay here, as the
 // reference, and the scanner must give their answer on every string (property) and on every
 // string of up to five characters from a nasty alphabet (exhaustive).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { atxHeading, isGmHeadingText } from "../src/headings.ts";
 

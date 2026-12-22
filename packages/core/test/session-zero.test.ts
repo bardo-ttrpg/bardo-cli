@@ -1,6 +1,6 @@
 // Session zero (ADR 0002): the questions, the file that keeps the answers, and the gate that
 // keeps play waiting until it is done.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { validateWrite } from "../src/campaign/fileKinds.ts";

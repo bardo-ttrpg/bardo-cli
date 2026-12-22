@@ -2,7 +2,7 @@
 // never by its length. GM fact values and the names of unmet entities count whole; GM prose only
 // through runs of RUN_WORDS words copied from it with a GM word in them; nothing the party may
 // see, and no function word, ever counts.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { RUN_WORDS, recapChecker } from "../src/commands/recap.ts";
 import { STOP } from "../src/safety/recapLeak.ts";

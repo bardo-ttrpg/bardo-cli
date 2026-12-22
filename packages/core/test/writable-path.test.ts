@@ -1,5 +1,5 @@
 // The gate for every file a command, a journal replay or an undo writes.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isAgentFileName } from "../src/campaign/path.ts";
 import { isTrackedPath } from "../src/commands/check.ts";

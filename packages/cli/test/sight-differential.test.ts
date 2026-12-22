@@ -67,7 +67,7 @@ import {
   viewCount,
   viewerOfLens,
 } from "@bardo/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { bardoIn, cleanup, copyExample, tempDir } from "./helpers.ts";
 import { SLOW } from "./slow.ts";

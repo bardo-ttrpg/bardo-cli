@@ -1,5 +1,5 @@
 // M16: the world moves on its own (ADR 0006): the tick engine and its rules, pure.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { isValidId } from "../src/campaign/path.ts";

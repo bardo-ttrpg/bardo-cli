@@ -1,6 +1,6 @@
 // Name redaction when a shown_as holds the hidden name, or an id holds a hidden word (M2
 // playtest finding 10b), and redaction of numbers and map keys.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig, serializeConfig } from "../src/campaign/config.ts";
 import { decideAdd } from "../src/commands/add.ts";

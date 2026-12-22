@@ -1,7 +1,7 @@
 // The player views that sit beside their decisions: a decision's output plus the lens gives the
 // data a command shows. The party view never shows a hidden entity's name or id, nor a value a
 // secret stat or counter gives away; the GM view shows them.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import {
