@@ -14,7 +14,7 @@ export interface SeenReroll {
 export const seenReasonKey = (s: string) =>
   s
     .toLowerCase()
-    .replace(/[\p{P}\s]+$/u, "")
+    .replace(/(?<![\p{P}\s])[\p{P}\s]+$/u, "")
     .trim()
     .replace(/\s+/g, " ");
 
