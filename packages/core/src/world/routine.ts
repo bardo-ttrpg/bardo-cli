@@ -21,11 +21,7 @@ export interface DayShape {
 }
 
 export type RoutineIssue =
-  | "BAD_ID"
-  | "BAD_CALENDAR"
-  | "TOO_MANY_SLOTS"
-  | "BAD_SLOT"
-  | "OVERLAP";
+  "BAD_ID" | "BAD_CALENDAR" | "TOO_MANY_SLOTS" | "BAD_SLOT" | "OVERLAP";
 
 const int = (n: unknown, lo: number, hi: number): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= lo && n <= hi;

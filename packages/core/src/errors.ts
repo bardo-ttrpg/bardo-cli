@@ -3,11 +3,7 @@ import { MAX_ENTITIES } from "./entity/entityFile.ts";
 
 /** Exit codes: 0 ok, 1 usage, 2 refusal, 3 conflict, 4 invalid campaign, 5 internal. */
 export type ErrorKind =
-  | "usage"
-  | "refusal"
-  | "conflict"
-  | "campaign"
-  | "internal";
+  "usage" | "refusal" | "conflict" | "campaign" | "internal";
 
 export const EXIT_CODES: Record<ErrorKind, number> = {
   usage: 1,

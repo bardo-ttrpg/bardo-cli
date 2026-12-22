@@ -14,11 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export type TallyName =
-  | "gm-only"
-  | "gm-counter"
-  | "unseen"
-  | "direct-gm"
-  | "direct-unseen";
+  "gm-only" | "gm-counter" | "unseen" | "direct-gm" | "direct-unseen";
 
 export interface Tally {
   readonly hidden: number;
