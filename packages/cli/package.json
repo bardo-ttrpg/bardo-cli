@@ -45,8 +45,16 @@
     "README.md",
     "skills"
   ],
+  "exports": {
+    "./argv": "./src/argv.ts",
+    "./guide": "./src/templates/guide.ts",
+    "./*": "./*"
+  },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "exports": {
+      "./*": "./*"
+    }
   },
   "engines": {
     "node": ">=22"
