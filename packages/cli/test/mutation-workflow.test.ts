@@ -92,12 +92,8 @@ const report = (statuses: string[], lines: number[] = []) => ({
 
 /** Pending: floors not yet filled in from a run, so they may have no score. Empty it once they are. */
 const PENDING: string[] = [
-  "packages/cli/src/store.ts",
-  "packages/cli/src/storeBase.ts",
-  "packages/cli/src/storeCommit.ts",
-  "packages/cli/src/storeFiles.ts",
-  "packages/cli/src/storeRead.ts",
-  "packages/cli/src/storeRepair.ts",
+  "packages/cli/src/storeRead.ts:1-490",
+  "packages/cli/src/storeRead.ts:491-99999",
 ];
 
 const jobs: { name: string; file: string; mutate: string }[] = JSON.parse(

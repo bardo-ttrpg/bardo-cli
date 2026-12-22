@@ -50,9 +50,14 @@
     "mutate": "packages/cli/src/storeFiles.ts"
   },
   {
-    "name": "storeRead",
+    "name": "storeRead-1",
     "file": "packages/cli/src/storeRead.ts",
-    "mutate": "packages/cli/src/storeRead.ts"
+    "mutate": "packages/cli/src/storeRead.ts:1-490"
+  },
+  {
+    "name": "storeRead-2",
+    "file": "packages/cli/src/storeRead.ts",
+    "mutate": "packages/cli/src/storeRead.ts:491-99999"
   },
   {
     "name": "storeRepair",
