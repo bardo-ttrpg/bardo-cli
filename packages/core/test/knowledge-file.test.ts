@@ -180,7 +180,7 @@ describe("knowledge file format", () => {
         (s) =>
           s.length > 0 &&
           // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are the point
-          !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]|<!--|-->/.test(s),
+          !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]|<!--|--!?>/.test(s),
       );
     const claim = fc
       .record({

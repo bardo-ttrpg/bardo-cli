@@ -122,7 +122,11 @@ describe("the published package", () => {
     expect(MANIFEST.bugs).toEqual({
       url: "https://github.com/bardo-ttrpg/bardo-cli/issues",
     });
-    expect(MANIFEST.publishConfig).toEqual({ access: "public" });
+    expect(MANIFEST.publishConfig).toEqual({
+      access: "public",
+      // the source entries in `exports` are for the workspace; the sources are not published
+      exports: { "./*": "./*" },
+    });
     expect(Array.isArray(MANIFEST.keywords)).toBe(true);
     expect((MANIFEST.keywords as unknown[]).length).toBeGreaterThan(0);
   });

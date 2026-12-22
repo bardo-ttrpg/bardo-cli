@@ -130,25 +130,31 @@ describe("every code point, one character at a time", () => {
   );
 });
 
+// HTML ends a comment at --!> too, so it could close one early.
+it("counts --!> as a comment mark", () => {
+  expect(COMMENT_MARK.test("a --!> b")).toBe(true);
+  expect(validLine("a --!> b")).toBe(false);
+});
+
 describe("any string, the old and the new agree (property)", () => {
   it("line, prose and comment marks", () => {
     fc.assert(
       fc.property(samples, (s) => {
         expect(LINE_CONTROL.test(s)).toBe(OLD.line.test(s));
         expect(PROSE_CONTROL.test(s)).toBe(OLD.prose.test(s));
-        expect(COMMENT_MARK.test(s)).toBe(/<!--|-->/.test(s));
+        expect(COMMENT_MARK.test(s)).toBe(/<!--|--!?>/.test(s));
         expect(validLine(s)).toBe(
           s.length > 0 &&
             s.length <= 500 &&
             s === s.trim() &&
             !OLD.line.test(s) &&
-            !/<!--|-->/.test(s),
+            !/<!--|--!?>/.test(s),
         );
         expect(validSentence(s)).toBe(
           s.length > 0 &&
             s.length <= 500 &&
             s === s.trim() &&
-            !(OLD.line.test(s) || /<!--|-->/.test(s)),
+            !(OLD.line.test(s) || /<!--|--!?>/.test(s)),
         );
         expect(validProse(s)).toBe(
           s.trim().length > 0 && s.length <= 8000 && !OLD.prose.test(s),

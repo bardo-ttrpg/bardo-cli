@@ -316,7 +316,8 @@
     "packages/cli/test/lens.test.ts",
     "packages/cli/test/log-room.test.ts",
     "packages/cli/test/sec-store.test.ts",
-    "packages/cli/test/store-past-unreadable.test.ts"
+    "packages/cli/test/store-past-unreadable.test.ts",
+    "packages/cli/test/guide-sync.test.ts"
   ],
   "packages/cli/src/lock.ts": [
     "packages/cli/test/boundary-60.test.ts",
@@ -353,7 +354,8 @@
     "packages/cli/test/log-room.test.ts",
     "packages/cli/test/process.test.ts",
     "packages/cli/test/sec-store.test.ts",
-    "packages/cli/test/store-past-unreadable.test.ts"
+    "packages/cli/test/store-past-unreadable.test.ts",
+    "packages/cli/test/lock.test.ts"
   ],
   "packages/cli/src/recovery.ts": [
     "packages/cli/test/boundary-60.test.ts",

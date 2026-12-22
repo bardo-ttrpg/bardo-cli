@@ -1,6 +1,6 @@
 import { isValidId } from "../campaign/path.ts";
 import { groupAt, hasLength, isMember } from "../guards.ts";
-import { hasControl, utf8Length } from "../text.ts";
+import { COMMENT_MARK, hasControl, utf8Length } from "../text.ts";
 import { type EconomyProfile, MARKET_SIZES } from "./economy.ts";
 import {
   CROSSINGS,
@@ -71,7 +71,8 @@ const cleanName = (n: string) =>
   n.length <= MAX_NAME &&
   n === n.normalize("NFC") &&
   !hasControl(n) &&
-  !/[|]|<!--|-->/.test(n) &&
+  !/[|]/.test(n) &&
+  !COMMENT_MARK.test(n) &&
   n === n.trim();
 const TERRAIN = /^[a-z][a-z0-9-]{0,23}$/;
 const KIND = TERRAIN;

@@ -62,7 +62,7 @@ export interface ItemEntry {
   readonly durability?: number;
 }
 
-const PART = /^(rarity|value|durability):\s*(.+?)\s*$/;
+const PART = /^(rarity|value|durability):\s*(\S.*)$/;
 const NUMBER = /^-?\d{1,9}$/;
 const ONE_DICE = /^\{[^{}]+\}$/;
 
