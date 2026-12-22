@@ -16,14 +16,10 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { ERROR_CODES, type ErrorCode, validCampaignName } from "@bardo/core";
+import { jsonMode } from "@bardo-ttrpg/cli/argv";
+import { coreHardRules, markdownText, role } from "@bardo-ttrpg/cli/guide";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { jsonMode } from "../../cli/src/argv.ts";
-import {
-  coreHardRules,
-  markdownText,
-  role,
-} from "../../cli/src/templates/guide.ts";
 
 /** The installed CLI's bin, beside this package in node_modules (or the workspace's). */
 const CLI_BIN = join(
