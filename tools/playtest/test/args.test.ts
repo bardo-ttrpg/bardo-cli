@@ -134,6 +134,7 @@ describe("parseOptions", () => {
       "openrouter/x-free",
       "opencode/free",
       "opencode/a-free-b",
+      "strata/qwen",
     ])
       expect(
         err(["--agent", "opencode", "--script", "core-10", "--model", paid]),

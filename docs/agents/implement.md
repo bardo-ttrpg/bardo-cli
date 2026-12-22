@@ -6,8 +6,7 @@ You fix one or more GitHub issues in bardo-ttrpg/bardo-cli. The main session gav
 
 1. `git -C ~/projects/bardo-cli fetch -q && git -C ~/projects/bardo-cli worktree add -b <branch> ~/projects/.worktrees/bardo-cli/<name> origin/main`
 2. `cd ~/projects/.worktrees/bardo-cli/<name> && pnpm install --frozen-lockfile --offline`
-3. Read `AGENTS.md` (root), the `AGENTS.md` of every package you touch, and the issues: `gh issue view <n> -R bardo-ttrpg/bardo-cli --comments`. ALSO read the correction issues #198 and #216: if they name your issue, their corrections override the issue text.
-4. Use the `bardo-dev` skills that fit (`tdd`, `diagnosing-bugs`, `codebase-design`, `typescript-best-practices`, `unslop`, `no-comments`, `refactoring`) and `.claude/skills/effect-type-safety`.
+3. Read `AGENTS.md` (root), the `AGENTS.md` of every package you touch, and the issues: `gh issue view <n> -R bardo-ttrpg/bardo-cli --comments`.4. Use the `bardo-dev` skills that fit (`tdd`, `diagnosing-bugs`, `codebase-design`, `typescript-best-practices`, `unslop`, `no-comments`, `refactoring`) and `.claude/skills/effect-type-safety`.
 
 ## Rules
 
@@ -26,7 +25,7 @@ You fix one or more GitHub issues in bardo-ttrpg/bardo-cli. The main session gav
 
 ## Finish
 
-1. Commit with a clear message (end it with your session's `Co-Authored-By` line), then `git push -u origin <branch>`. Do NOT open a pull request: the main session opens them one at a time because CI's macOS runners cannot take two at once.
+1. Commit with a clear message (end it with your session's `Co-Authored-By` line), then `git push -u origin <branch>`. Commit and push early too, since sessions end without warning. Do NOT open a pull request: the main session opens them one at a time because CI's macOS runners cannot take two at once.
 2. Write the pull request body to `~/.cache/bardo-session/pr-<name>.md`: what changed and why, `Closes #n` lines for the issues fully fixed (and `Part of #n` for partial ones), what you verified (tests, the full check result), and anything left or needing the owner. End it with:
    `🤖 Generated with [Claude Code](https://claude.com/claude-code)`
 3. Report back: branch, commit, full-check result (pass/fail, with the failing test names), and any part of the issues you did not do, with the reason.

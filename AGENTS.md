@@ -4,7 +4,7 @@ MIT-licensed, local, file-based CLI that turns coding agents into tabletop RPG G
 
 ## Layout
 
-Each package below with an `AGENTS.md` has its paths, invariants and tests there; read it before working in it.
+Each package below with an `AGENTS.md` has its paths, invariants and tests there; read it before working in it. A new `AGENTS.md` gets a `CLAUDE.md` beside it that imports it.
 
 - `packages/core` (`@bardo/core`, private, bundled): pure game logic. No filesystem, clock, randomness or CLI; the CLI passes them in.
 - `packages/agents` (`@bardo/agents`, private, bundled): runs a coding agent one turn at a time, for `bardo play` and `tools/playtest`.
