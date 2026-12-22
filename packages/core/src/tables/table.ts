@@ -69,8 +69,8 @@ export type TableParse =
   | { readonly ok: true; readonly table: Table }
   | { readonly ok: false; readonly issue: string; readonly line?: number };
 
-const ENTRY_WITH_RANGE = /^(\d{1,4})(?:-(\d{1,4}))?:\s+(.*)$/;
-const ENTRY_WITH_WEIGHT = /^(\d{1,4}):\s+(.*)$/;
+const ENTRY_WITH_RANGE = /^(\d{1,4})(?:-(\d{1,4}))?:\s(.*)$/;
+const ENTRY_WITH_WEIGHT = /^(\d{1,4}):\s(.*)$/;
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 const TABLE_REF = new RegExp(`^table:(${ID_SOURCE})$`);
 

@@ -21,7 +21,7 @@ export const headerText = (text: string): string =>
   text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
 
 export const LINE_CONTROL = /[\p{Cc}\u2028\u2029]/u;
-export const COMMENT_MARK = /<!--|-->/;
+export const COMMENT_MARK = /<!--|--!?>/;
 export const PROSE_CONTROL = /(?![\t\n])\p{Cc}/u;
 export const C0_OR_DEL = /(?![\u0080-\u009f])\p{Cc}/u;
 export const PATH_FORBIDDEN = /[/\\:*?"<>|]/u;

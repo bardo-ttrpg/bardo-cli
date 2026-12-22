@@ -54,7 +54,7 @@ describe("bardo guide errors <CODE>", () => {
         );
         expect(r.status, `${code}: ${r.stderr}`).toBe(0);
         expect(r.stdout, code).toContain(text);
-        expect(table, code).toContain(text.replace(/\|/g, "\\|"));
+        expect(table, code).toContain(text.replace(/[\\|]/g, "\\$&"));
       }
     },
     120_000 * SLOW,
