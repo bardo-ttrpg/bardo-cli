@@ -17,7 +17,7 @@ Keep commands thin: load, decide in core, commit. Only `src/output.ts` and `src/
 - `src/lens.ts`: the lens a view reads through (`viewLens`). `src/boundary.ts`: the last secrecy gate before anything is printed.
 - `src/commands/shared.ts`: what every command uses (`open`, `run`, `guarded`, `committed`, the `--as`, `--gm` and `--gm-reply` flags). A helper that several commands need goes there or into core, not into one command's file. A command file imports no other command file: what two commands share lives in a helper module in `src/commands/` (`people.ts`, `worldLines.ts`, `storyFiles.ts`, `supplies.ts`, and the `*Lines.ts` ones such as `clockLines.ts`, `timeLines.ts`, `simLines.ts`, plus `replies.ts`), and `test/invariants-commands-leaf.test.ts` fails on any other import (a command that mounts another's sub-command, `world` with `simulation`'s `worldLogCommand`, is listed there).
 - `src/templates/guide.ts`: the campaign guide; `src/templates/skills.ts`: `skills/*/SKILL.md`. Run `pnpm gen:skill` after editing it.
-- `package.json` `exports`: `./argv` and `./guide` are what the MCP server bundles; `publishConfig` leaves them out of the published package.
+- `package.json` `exports`: `./argv` and `./guide` are what the MCP server bundles; `publishConfig` leaves them out of the npm package (`bardo.mcpb` still lists them; nothing resolves them there).
 - `scripts/`: the standalone build, the smoke test, licences, CI's path rules (`ci-paths.ts`), the changelog fold (`changelog.ts`) and the release's version fields and changelog check (`release.ts`).
 
 ## Tests
