@@ -1,9 +1,9 @@
 name: Standalone
 
 # bardo as one executable with Node.js inside, for players without Node.js, on each version tag:
-# built on each system it is for (its code cache is that system's), played there, then attached
-# to the tag's GitHub release with SHA256SUMS (never as the latest release: publish-mcp.yml marks it
-# latest once npm and every archive exist). install.sh on bardo.gg downloads it when a player
+# built on each system it is for (its code cache is that system's), played there, then attached,
+# with SHA256SUMS and build provenance, to the tag's draft GitHub release (publish-mcp.yml publishes
+# it as the latest once npm and every asset exist: a published immutable release takes no more). install.sh on bardo.gg downloads it when a player
 # has no Node.js. A workflow of its own, so a fault here never holds back Publish.
 # Run by hand for a tag whose run failed (gh workflow run standalone.yml --ref main -f tag=v1.2.0):
 # it then builds that tag's commit and runs every check as for a push.
@@ -81,11 +81,17 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # shared with publish-mcp.yml: two jobs at once could each make a draft for the tag
+    concurrency:
+      group: release-${{ inputs.tag || github.ref_name }}
+      cancel-in-progress: false
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: write
       checks: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,17 +108,26 @@ jobs:
           # outside the checkout: a folder of the repository (assets/ holds icon.png) would add files
           path: ${{ runner.temp }}/standalone
           merge-multiple: true
-      - name: Attach them, with SHA256SUMS, to the tag's release, made now if there is none yet
+      - name: Write SHA256SUMS
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           ASSETS: ${{ runner.temp }}/standalone
         run: |
           cd "$ASSETS"
           test "$(ls | wc -l)" -eq 5
           sha256sum bardo-* > SHA256SUMS
           cat SHA256SUMS
+      - name: Attest their build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/standalone/*
+      - name: Attach them to the tag's draft release, made now if there is none yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSETS: ${{ runner.temp }}/standalone
+        run: |
+          cd "$ASSETS"
           gh release view "$TAG" >/dev/null 2>&1 \
-            || gh release create "$TAG" --verify-tag --latest=false --title "Bardo ${TAG#v}" --notes "See CHANGELOG.md." \
+            || gh release create "$TAG" --verify-tag --draft --latest=false --title "Bardo ${TAG#v}" --notes "See CHANGELOG.md." \
             || gh release view "$TAG" >/dev/null
           gh release upload "$TAG" bardo-* SHA256SUMS --clobber
