@@ -94,6 +94,8 @@ describe("the MCP server's release", () => {
       "linux-x64|linux-arm64|darwin-arm64|darwin-x64|win32-x64",
     );
     expect(latest).toContain('gh release edit "$TAG" --draft=false --latest');
+    // an asset still uploading has a name already, and publishing then cannot be repaired
+    expect(latest).toContain(`--jq '.assets[]|select(.state=="uploaded").name'`);
     expect(latest.indexOf("grep -cE")).toBeLessThan(latest.indexOf("--latest"));
     expect(latest).toMatch(/\n {10}exit 1\n$/);
     // a release made before then is never the latest, in either workflow that makes one
