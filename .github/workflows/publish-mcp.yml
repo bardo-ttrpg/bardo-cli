@@ -107,7 +107,7 @@ jobs:
       TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: write
-      checks: read
+      actions: read
       id-token: write
       attestations: write
     steps:

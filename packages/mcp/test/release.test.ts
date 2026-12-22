@@ -80,7 +80,7 @@ describe("the MCP server's release", () => {
     );
     // id-token and attestations only sign bardo.mcpb's build provenance
     expect(jobs[1]).toMatch(
-      /permissions:\n {6}contents: write\n {6}checks: read\n {6}id-token: write\n {6}attestations: write\n/,
+      /permissions:\n {6}contents: write\n {6}actions: read\n {6}id-token: write\n {6}attestations: write\n/,
     );
     expect(jobs[2]).toMatch(/permissions:\n {6}contents: write\n/);
     expect(jobs[2]).not.toMatch(/id-token/);
@@ -177,7 +177,7 @@ describe("the MCP server's release", () => {
     );
     for (const job of [release, mcpb]) {
       expect(job).toMatch(
-        /permissions:\n {6}contents: write\n {6}checks: read\n/,
+        /permissions:\n {6}contents: write\n {6}actions: read\n {6}id-token: write\n {6}attestations: write\n/,
       );
       expect(job.indexOf(gate)).toBeGreaterThan(0);
       expect(job.indexOf(gate)).toBeLessThan(job.indexOf("gh release"));
