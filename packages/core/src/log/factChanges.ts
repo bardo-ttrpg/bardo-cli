@@ -68,9 +68,14 @@ function believedOf(x: unknown): Believed | undefined {
   if (!isRecord(x) || !isValue(x.first) || !isRecord(x.by)) return undefined;
   const by: Record<string, { value: Scalar | null; at: number }> = {};
   for (const [h, b] of Object.entries(x.by)) {
-    if (!isRecord(b) || !isValue(b.value) || !Number.isSafeInteger(b.at))
+    if (
+      !isRecord(b) ||
+      !isValue(b.value) ||
+      typeof b.at !== "number" ||
+      !Number.isSafeInteger(b.at)
+    )
       return undefined;
-    by[h] = { value: b.value, at: b.at as number };
+    by[h] = { value: b.value, at: b.at };
   }
   return { first: x.first, by };
 }

@@ -15,7 +15,7 @@ export const ID_SOURCE = "[a-z][a-z0-9_-]{0,63}";
 
 /** A safe integer from 0 up to `max`: the guard for a number already read. */
 export const isNat = (x: unknown, max = Number.MAX_SAFE_INTEGER): x is number =>
-  Number.isSafeInteger(x) && (x as number) >= 0 && (x as number) <= max;
+  typeof x === "number" && Number.isSafeInteger(x) && x >= 0 && x <= max;
 
 /** A whole number written as 1 to 15 digits (always a safe integer), else null: the parser for text. */
 export const parseNat = (s: string | undefined) =>

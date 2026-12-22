@@ -1,0 +1,47 @@
+name: macOS properties
+
+# The noninterference properties on macOS. CI plays them on Linux for every change and on Windows
+# for every push to main; macOS runners are few, so here they run once a day and by hand, and no
+# release waits for them.
+on:
+  schedule:
+    - cron: "43 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-properties-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  properties:
+    name: properties (${{ matrix.os }}, ${{ matrix.suite }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            suite: unseen
+            files: packages/cli/test/noninterference-unseen-
+          - os: macos-latest
+            suite: gm
+            files: packages/cli/test/noninterference-gm-
+          - os: macos-latest
+            suite: direct
+            files: packages/cli/test/noninterference-direct- packages/cli/test/noninterference-tallies packages/cli/test/noninterference-stale-run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec vitest run ${{ matrix.files }}

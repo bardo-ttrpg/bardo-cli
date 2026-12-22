@@ -630,9 +630,10 @@ export function validatePack(raw: unknown): PackParse {
   if (raw.encounters !== undefined) {
     const enc = isObj(raw.encounters) ? raw.encounters : null;
     const chance = (v: unknown) =>
+      typeof v === "number" &&
       Number.isInteger(v) &&
-      (v as number) >= 0 &&
-      (v as number) <= MAX_ENCOUNTER_CHANCE;
+      v >= 0 &&
+      v <= MAX_ENCOUNTER_CHANCE;
     if (!enc) bad("encounters", "must be an object");
     else {
       for (const k of Object.keys(enc))
@@ -646,9 +647,10 @@ export function validatePack(raw: unknown): PackParse {
       if (
         enc.hours !== undefined &&
         !(
+          typeof enc.hours === "number" &&
           Number.isInteger(enc.hours) &&
-          (enc.hours as number) >= 1 &&
-          (enc.hours as number) <= 24
+          enc.hours >= 1 &&
+          enc.hours <= 24
         )
       )
         bad("encounters.hours", "must be a whole number of hours from 1 to 24");
