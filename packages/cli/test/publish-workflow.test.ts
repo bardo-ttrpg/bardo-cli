@@ -32,7 +32,7 @@ describe("the npm publish workflow", () => {
 
   it("gets an OIDC token for npm trusted publishing and nothing else", () => {
     expect(WORKFLOW).toMatch(
-      /permissions:\n {2}contents: read\n {2}checks: read\n {2}id-token: write\n/,
+      /permissions:\n {2}contents: read\n {2}actions: read\n {2}id-token: write\n/,
     );
     expect(WORKFLOW).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./);
     expect(WORKFLOW.match(/permissions:/g)).toHaveLength(1);
@@ -71,12 +71,51 @@ describe("the npm publish workflow", () => {
     expect(steps).not.toMatch(/\bnpm (publish|install|ci)\b/);
   });
 
+  it.skipIf(process.platform === "win32")(
+    "takes only CI's push run on main of the tagged commit, not a pull request's green ci-ok",
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), "bardo-gate-"));
+      try {
+        // gh: every check run on the commit is green, and the push run on main is as RUN says
+        writeFileSync(
+          join(dir, "gh"),
+          '#!/bin/sh\ncase "$2" in\n  "repos/o/r/actions/workflows/ci.yml/runs?head_sha=abc&event=push&branch=main") echo "$RUN" ;;\n  *) echo "completed success" ;;\nesac\n',
+          { mode: 0o755 },
+        );
+        writeFileSync(join(dir, "sleep"), "#!/bin/sh\n", { mode: 0o755 });
+        const gate = (RUN: string) =>
+          spawnBounded(
+            "bash",
+            [
+              fileURLToPath(
+                new URL("../scripts/ci-passed.sh", import.meta.url),
+              ),
+            ],
+            {
+              env: {
+                PATH: `${dir}:/usr/bin:/bin`,
+                GITHUB_REPOSITORY: "o/r",
+                GITHUB_SHA: "abc",
+                RUN,
+              },
+            },
+          ).status;
+        expect(gate("completed success")).toBe(0);
+        expect(gate("completed failure")).toBe(1);
+        // no such run, as for a merged pull request's head commit
+        expect(gate("null null")).toBe(1);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("does not run the suite again: CI's ci-ok on the tagged commit must have succeeded, and the job's time fits what it runs", () => {
     // the whole suite in one job takes 26+ minutes of CI time and outgrew a 30-minute limit (#210)
     expect(WORKFLOW).not.toMatch(/pnpm check|vitest|pnpm test/);
     const script = read("../scripts/ci-passed.sh");
     expect(script).toContain(
-      "commits/$sha/check-runs?check_name=ci-ok&filter=latest",
+      "actions/workflows/ci.yml/runs?head_sha=$sha&event=push&branch=main",
     );
     // a tag run by hand names its own commit; otherwise the pushed one
     // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell parameter expansion in the script, not a template
