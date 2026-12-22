@@ -41,5 +41,9 @@ describe("the reply id guard", () => {
     expect(viewOf(["roll", "--gm"])).toBeNull();
     expect(viewOf(["history", "--gm-reply"])).toBeNull();
     expect(viewOf(["history", "--as", "mira"])).toEqual({ as: "mira" });
+    expect(viewOf(["history", "--as=mira"])).toEqual({ as: "mira" });
+    expect(viewOf(["brief", "--for", "mira"])).toEqual({ as: "mira" });
+    expect(viewOf(["clock", "--for", "10m"])).toEqual({ as: undefined });
+    expect(viewOf(["scene", "--gm=false"])).toEqual({ as: undefined });
   });
 });

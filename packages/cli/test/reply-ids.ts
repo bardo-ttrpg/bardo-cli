@@ -92,14 +92,16 @@ const numberingOf = (dir: string, as: string | undefined) =>
 
 /** How the reply was asked for: a GM's reply is the campaign's own on purpose. */
 export const viewOf = (args: readonly string[]) => {
-  if (
-    args.some(
-      (a) => a === "--gm" || a === "--gm-reply" || a.startsWith("--gm="),
-    )
-  )
-    return null;
-  const at = args.indexOf("--as");
-  return { as: at >= 0 ? args[at + 1] : undefined };
+  if (args.some((a) => /^--gm(-reply)?(=true)?$/.test(a))) return null;
+  const value = (flag: string) => {
+    const at = args.findIndex((a) => a === flag || a.startsWith(`${flag}=`));
+    if (at < 0) return undefined;
+    return args[at] === flag ? args[at + 1] : args[at]?.slice(flag.length + 1);
+  };
+  // --for names a character only in brief (elsewhere it is a duration)
+  return {
+    as: value("--as") ?? (args.includes("brief") ? value("--for") : undefined),
+  };
 };
 
 let off = 0;
