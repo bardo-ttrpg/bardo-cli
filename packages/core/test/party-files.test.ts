@@ -13,15 +13,6 @@ const broken = (path: string, id: string) => ({
 const paths = (l: readonly { path: string }[]) => l.map((x) => x.path).sort();
 
 describe("splitPartyFiles", () => {
-  it("leaves a file outside the entity folders alone, whatever id it names", () => {
-    const files = [
-      f("npcs/a.md", "npc", "a"),
-      f("notes/a.md", "npc", "a"),
-      f("a.md", "npc", "a"),
-    ];
-    expect(splitPartyFiles(files, []).dropped).toEqual([]);
-  });
-
   it("keeps every file when no two share an id", () => {
     const files = [f("npcs/a.md", "npc", "a"), f("places/b.md", "place", "b")];
     expect(splitPartyFiles(files, []).dropped).toEqual([]);

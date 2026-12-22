@@ -413,7 +413,8 @@ describe("acquire", () => {
     put(".bardo/lock", mine(process.pid));
     let links = 0;
     await failure({
-      lockWaitMs: 150,
+      // long enough that a slow first pass cannot use the whole wait
+      lockWaitMs: 2000,
       fs: (real) => ({
         link: (from, to) => {
           links++;
