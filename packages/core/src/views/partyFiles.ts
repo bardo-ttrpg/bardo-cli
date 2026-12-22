@@ -18,7 +18,7 @@ const ORDER: readonly EntityKind[] = [
   "thing",
   "faction",
 ];
-const FOLDERS: ReadonlySet<string> = new Set(ENTITY_FOLDERS);
+const FOLDERS: ReadonlySet<string | undefined> = new Set(ENTITY_FOLDERS);
 
 interface Seen<F> {
   readonly file: F;
@@ -31,10 +31,7 @@ interface Seen<F> {
 
 const seen = <F extends PartyFile>(file: F): Seen<F> | null => {
   const named = /^([^/]+)\/([^/]+)\.md$/.exec(file.path);
-  const folder = named?.[1];
-  const stem = named?.[2];
-  if (folder === undefined || stem === undefined || !FOLDERS.has(folder))
-    return null;
+  if (named === null || !FOLDERS.has(named[1])) return null;
   try {
     const { header } = parseEntityFile(file.text);
     if (!header) return null;
@@ -44,7 +41,11 @@ const seen = <F extends PartyFile>(file: F): Seen<F> | null => {
       readable: { kind: header.kind, at: header.at ?? null },
     };
   } catch {
-    return { file, id: strictHeaderId(file.text) ?? stem, readable: null };
+    return {
+      file,
+      id: strictHeaderId(file.text) ?? String(named[2]),
+      readable: null,
+    };
   }
 };
 
@@ -63,7 +64,7 @@ export function splitPartyFiles<F extends PartyFile>(
   files: readonly F[],
   party: readonly string[],
 ): { kept: F[]; dropped: F[] } {
-  const groups = new Map<string, Seen<F>[]>();
+  const groups = new Map<string | null | undefined, Seen<F>[]>();
   for (const f of files) {
     const s = seen(f);
     if (s === null) continue;
@@ -72,7 +73,7 @@ export function splitPartyFiles<F extends PartyFile>(
     else groups.set(s.id, [s]);
   }
   const keeper = (
-    id: string,
+    id: string | null | undefined,
     g: readonly Seen<F>[],
     hint: EntityKind | null,
   ) => {
@@ -101,7 +102,6 @@ export function splitPartyFiles<F extends PartyFile>(
   const dropped = new Set<F>();
   const standing = new Set<string | null | undefined>();
   const decide = (id: string | null | undefined, hint: EntityKind | null) => {
-    if (typeof id !== "string") return undefined;
     const g = groups.get(id);
     if (g === undefined) return undefined;
     const k = keeper(id, g, hint);
