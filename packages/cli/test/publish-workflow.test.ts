@@ -352,7 +352,7 @@ describe("the CI path filter", () => {
       expect(job, id).toMatch(/^ {4}needs: changes$/m);
       // fails closed: an empty or lost answer runs the tests. Two jobs also need their event.
       const event = {
-        "check-macos": "pull_request",
+        "check-macos": "push",
         "check-windows-properties": "push",
       }[id];
       const only = event ? `github.event_name == '${event}' && ` : "";
@@ -391,7 +391,11 @@ describe("the CI path filter", () => {
       );
       mkdirSync(join(dir, "bin"));
       const answer = (gh: string, event: string) => {
-        writeFileSync(join(dir, "bin/gh"), `#!/bin/sh\n${gh}\n`, {
+        // gh answers only the query for main's last green push run
+        const asked =
+          "run list --workflow ci.yml --branch main --event push --status success --limit 1 --json headSha --jq .[0].headSha";
+        const script = `#!/bin/sh\n[ "$*" = "${asked}" ] || exit 1\n${gh}\n`;
+        writeFileSync(join(dir, "bin/gh"), script, {
           mode: 0o755,
         });
         writeFileSync(join(dir, "out"), "");
@@ -512,14 +516,14 @@ describe("the CI path filter", () => {
       expect(ref, action).toBe(pins(CI).get(action));
   });
 
-  it("names macOS in ci.yml only in the jobs for pull requests", () => {
+  it("names macOS in ci.yml only in the jobs for pushes to main", () => {
     const all = jobs();
     const mac = all.get("check-macos") ?? "";
     expect(entries(mac).map((e) => e.os)).toEqual([
       "macos-latest",
       "macos-latest",
     ]);
-    // standalone names it too, in its pull-request-only list (standalone.test.ts)
+    // standalone names it too, in its push-only list (standalone.test.ts)
     for (const [id, job] of all)
       if (id !== "check-macos" && id !== "standalone")
         expect(job.replace(/#.*$/gm, ""), id).not.toMatch(/macos-latest/);
@@ -559,19 +563,25 @@ describe("the CI path filter", () => {
       windows,
     );
 
-  it("fails ci-ok closed: macOS may be skipped on a push only, the Windows properties on a pull request only", () => {
-    expect(gate("success", "skipped", "push")).toBeNull();
+  it("fails ci-ok closed: macOS and the Windows properties may be skipped on a pull request only", () => {
+    expect(gate("success", "success", "push")).toBeNull();
+    expect(gate("skipped", "skipped", "pull_request")).toBeNull();
+    expect(gate("success", "skipped", "pull_request")).toBeNull();
     expect(gate("skipped", "success", "pull_request")).toBeNull();
-    expect(gate("success", "skipped", "pull_request")).not.toBeNull();
-    expect(gate("skipped", "success", "push")).not.toBeNull();
-    // the excuse covers one job: both skipped, or an event nobody named, fails
-    for (const event of ["push", "pull_request", ""])
+    // a push leaves nothing out, and neither does an event nobody named
+    for (const event of ["push", ""]) {
+      expect(gate("success", "skipped", event), event).not.toBeNull();
+      expect(gate("skipped", "success", event), event).not.toBeNull();
       expect(gate("skipped", "skipped", event), event).not.toBeNull();
-    expect(gate("success", "skipped", "")).not.toBeNull();
-    expect(gate("skipped", "success", "")).not.toBeNull();
+    }
     // a result nobody passed is not an excuse for a skip
     expect(
-      gateFailure("success", "true", results("success", "skipped"), "push"),
+      gateFailure(
+        "success",
+        "true",
+        results("success", "skipped"),
+        "pull_request",
+      ),
     ).not.toBeNull();
     expect(
       gateFailure(
@@ -581,23 +591,23 @@ describe("the CI path filter", () => {
         "pull_request",
       ),
     ).not.toBeNull();
-    // the excuse covers no other job
+    // the excuses cover no other job
     expect(
       gateFailure(
         "success",
         "true",
-        ["success", "skipped", "success", "skipped", "success", "success"],
-        "push",
+        ["success", "skipped", "skipped", "skipped", "success", "success"],
+        "pull_request",
         "skipped",
-        "success",
+        "skipped",
       ),
     ).not.toBeNull();
     // a failed or cancelled job fails on both events, each of those two included
     for (const bad of ["failure", "cancelled"]) {
-      expect(gate(bad, "skipped", "push")).not.toBeNull();
-      expect(gate("skipped", bad, "pull_request")).not.toBeNull();
-      expect(gate(bad, "success", "pull_request")).not.toBeNull();
+      expect(gate(bad, "success", "push")).not.toBeNull();
       expect(gate("success", bad, "push")).not.toBeNull();
+      expect(gate(bad, "skipped", "pull_request")).not.toBeNull();
+      expect(gate("skipped", bad, "pull_request")).not.toBeNull();
     }
     // documentation alone skips everything on both events
     for (const event of ["push", "pull_request"])
@@ -630,16 +640,15 @@ describe("the CI path filter", () => {
         },
       });
     for (const [event, windows, macos] of [
-      ["push", "success", "skipped"],
-      ["pull_request", "skipped", "success"],
+      ["push", "success", "success"],
+      ["pull_request", "skipped", "skipped"],
     ] as const) {
       const good = run(event, windows, macos);
       expect([good.status, good.stdout]).toEqual([0, `${GATE_PASSED}\n`]);
-      const other = event === "push" ? "pull_request" : "push";
-      const bad = run(other, windows, macos);
-      expect(bad.status).toBe(1);
-      expect(bad.stdout).not.toContain(GATE_PASSED);
     }
+    const bad = run("push", "skipped", "skipped");
+    expect(bad.status).toBe(1);
+    expect(bad.stdout).not.toContain(GATE_PASSED);
   });
 
   it("lets every push to main finish its tests: only a pull request's newer push cancels the older run", () => {

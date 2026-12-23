@@ -78,9 +78,9 @@ describe("the standalone bardo", () => {
       expect(steps.every((i) => i >= 0)).toBe(true);
       expect(steps).toEqual([...steps].sort((a, b) => a - b));
     }
-    // macOS only on a pull request: on a push, Linux and Windows
+    // macOS only on a push to main: on a pull request, Linux and Windows
     expect(job).toContain(
-      `os: \${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}`,
+      `os: \${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}`,
     );
   });
 
