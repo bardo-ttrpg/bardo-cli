@@ -362,6 +362,56 @@ describe("the CI path filter", () => {
     }
   });
 
+  it.skipIf(process.platform === "win32")(
+    "diffs a push to main from the last green run, so a documentation push cannot pass over a failed one",
+    () => {
+      const step = /- id: paths\n[\s\S]*?run: \|\n((?: {10}.*\n)+)/.exec(
+        jobs().get("changes") ?? "",
+      )?.[1];
+      const dir = mkdtempSync(join(tmpdir(), "bardo-paths-"));
+      const run = (command: string, env: Record<string, string> = {}) =>
+        spawnBounded("bash", ["-eo", "pipefail", "-c", command], {
+          cwd: dir,
+          env: { ...process.env, ...env },
+        }).stdout.trim();
+      const commit = (file: string) =>
+        run(
+          `mkdir -p docs packages/cli/scripts && echo x >> ${file} && git add -A && git -c user.name=t -c user.email=t@t commit -qm x && git rev-parse HEAD`,
+        );
+      run("git init -q");
+      writeFileSync(join(dir, ".gitignore"), "bin/\npackages/\nout\n");
+      const green = commit("docs/a.md");
+      const failed = commit("code.ts");
+      const docs = commit("docs/b.md");
+      mkdirSync(join(dir, "packages/cli/scripts"), { recursive: true });
+      symlinkSync(
+        fileURLToPath(new URL("../scripts/ci-paths.ts", import.meta.url)),
+        join(dir, "packages/cli/scripts/ci-paths.ts"),
+      );
+      mkdirSync(join(dir, "bin"));
+      const answer = (gh: string, event: string) => {
+        writeFileSync(join(dir, "bin/gh"), `#!/bin/sh\n${gh}\n`, {
+          mode: 0o755,
+        });
+        writeFileSync(join(dir, "out"), "");
+        run(step ?? "false", {
+          PATH: `${join(dir, "bin")}:${process.env["PATH"]}`,
+          GITHUB_EVENT_NAME: event,
+          GITHUB_OUTPUT: join(dir, "out"),
+          BASE: failed,
+          HEAD: docs,
+        });
+        return readFileSync(join(dir, "out"), "utf8").trim();
+      };
+      expect(answer(`echo ${green}`, "push")).toBe("code=true");
+      expect(answer(`echo ${failed}`, "push")).toBe("code=false");
+      expect(answer("exit 1", "push")).toBe("code=true");
+      expect(answer("true", "push")).toBe("code=true");
+      expect(answer("exit 1", "pull_request")).toBe("code=false");
+      rmSync(dir, { recursive: true, force: true });
+    },
+  );
+
   /** The matrix entries of a job or workflow, each as its keys and values. */
   const entries = (job: string) => {
     const include = /^( +)include:\n((?:\1 .*\n|\n)+)/m.exec(job)?.[2] ?? "";
