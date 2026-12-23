@@ -243,35 +243,27 @@ describe("bardo init with no arguments", () => {
   });
 
   const hasScript = spawnBounded("script", ["--version"]).status === 0;
+  // script runs its command in a shell: the paths go in by name, never as shell text
+  const ask = (cwd: string, input: string) =>
+    spawnBounded("script", ["-qec", '"$NODE_BIN" "$ENTRY" init', "/dev/null"], {
+      cwd,
+      input,
+      env: { ...process.env, NODE_BIN: process.execPath, ENTRY },
+    });
   it.skipIf(!hasScript)(
     "asks at a terminal, makes the folder and says the next step",
     () => {
       const cwd = fresh();
-      const r = spawnBounded(
-        "script",
-        ["-qec", `${process.execPath} ${ENTRY} init`, "/dev/null"],
-        { cwd, input: "The Lost Bell\n" },
-      );
+      const r = ask(cwd, "The Lost Bell\n");
       expect(r.stdout).toContain("What's your campaign called?");
       expect(r.stdout).toContain(
         "Next: open the folder the-lost-bell with your agent and ask it to be your Game Master.",
       );
       expect(existsSync(join(cwd, "the-lost-bell", "bardo.json"))).toBe(true);
-      const again = spawnBounded(
-        "script",
-        ["-qec", `${process.execPath} ${ENTRY} init`, "/dev/null"],
-        { cwd, input: "The Lost Bell\n" },
-      );
+      const again = ask(cwd, "The Lost Bell\n");
       expect(again.stdout).toContain("already holds bardo.json");
     },
   );
-
-  const ask = (cwd: string, input: string) =>
-    spawnBounded(
-      "script",
-      ["-eqc", `${process.execPath} ${ENTRY} init`, "/dev/null"],
-      { cwd, input },
-    );
 
   it.skipIf(!hasScript)(
     "finishes an init that stopped before any file, as a named init does",
@@ -312,8 +304,8 @@ describe("bardo init with no arguments", () => {
     new Promise<{ status: number | null; out: string }>((resolve, reject) => {
       const p = spawn(
         "script",
-        ["-eqc", `${process.execPath} ${ENTRY} init`, "/dev/null"],
-        { cwd },
+        ["-eqc", '"$NODE_BIN" "$ENTRY" init', "/dev/null"],
+        { cwd, env: { ...process.env, NODE_BIN: process.execPath, ENTRY } },
       );
       let out = "";
       let sent = false;
