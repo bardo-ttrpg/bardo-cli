@@ -1,5 +1,5 @@
 // One non-negative-integer guard for values, one parser for text (guards.ts).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isNat, parseNat } from "../src/guards.ts";
 

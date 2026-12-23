@@ -1,6 +1,6 @@
 // Modules (ADR 0004) and the campaign format: which modules are on, switching them, the modules
 // answer of session zero, and the upgrade of a campaign made before modules.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type CampaignConfig,

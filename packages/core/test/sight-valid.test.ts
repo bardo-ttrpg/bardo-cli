@@ -1,7 +1,7 @@
 // a damaged sight is a damaged line. isSight checks every
 // field of a sight, so a bad value in any of them makes its event line one parseEventLine
 // refuses (check reports it) rather than one a view breaks on.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isSight, parseEventLine } from "../src/index.ts";
 

@@ -27,7 +27,7 @@ import {
   parsePack,
   parseRuleFile,
 } from "@bardo/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   capOf,

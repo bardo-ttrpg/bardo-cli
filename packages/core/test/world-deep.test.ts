@@ -1,7 +1,7 @@
 // M17 parts 2 to 4: a deep world. Same seed and pack, same world byte for byte; the region graph
 // stays connected and is not a chain; a world grown keeps what it had; polities, faiths and
 // peoples are linked to regions; history is dated on the calendar and holds together.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   BUILT_IN_PACKS,

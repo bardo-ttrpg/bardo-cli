@@ -58,7 +58,7 @@ import {
   structureOf,
   TRAVEL_DEFAULTS,
 } from "@bardo/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
 import { bardoInAfter, cleanup, copyExample, lines } from "../helpers.ts";
 import { SLOW } from "../slow.ts";

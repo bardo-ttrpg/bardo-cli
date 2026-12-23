@@ -1,6 +1,6 @@
 // Pins every control-character check of core against the regex it replaced.
 // The old regexes are built from String.fromCharCode, so this file needs no Biome suppression.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SLOW } from "../../cli/test/slow.ts";
 import { validateName } from "../src/campaign/path.ts";

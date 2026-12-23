@@ -1,6 +1,6 @@
 // The one lens builder (views/viewLens.ts): who views, with which knowledge and protections,
 // and which views are refused.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

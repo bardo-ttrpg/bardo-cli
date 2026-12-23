@@ -1,7 +1,7 @@
 // Invariants of several core modules that used to live in comments:
 // error messages that quote nothing, stable dice ties, the canonical state file and the
 // session file's GM-only section.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type DiceSpec, roll } from "../src/dice/dice.ts";
 import { EntityFileError, parseEntityFile } from "../src/entity/entityFile.ts";

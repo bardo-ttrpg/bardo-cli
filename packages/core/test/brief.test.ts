@@ -1,5 +1,5 @@
 // The brief's cap and search's matching and ranking.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   composeBrief,

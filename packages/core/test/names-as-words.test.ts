@@ -1,7 +1,7 @@
 // Issue #66: a hidden name that is also an ordinary word put its disguise in place of that word,
 // so "she will wait" read "she a grey stranger wait" for an NPC named "Will", telling the party
 // that NPC existed, its disguise and its name. In lower case, such a name now reads [hidden].
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

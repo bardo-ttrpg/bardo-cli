@@ -1,5 +1,5 @@
 // Scheduled consequences, decided in core: caps, firing order, witnesses.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import {

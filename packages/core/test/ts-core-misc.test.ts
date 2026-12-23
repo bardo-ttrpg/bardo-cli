@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { checkUndoBlob, type UndoBlob } from "../src/commands/undo.ts";
 import { elementAt, groupAt } from "../src/guards.ts";

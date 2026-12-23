@@ -1,7 +1,7 @@
 // Issue #68, item 1: a hidden name or a secret value written in a variant a reader cannot tell
 // from it (case, accents either way, full width, look-alike letters, invisible characters) is
 // hidden by player views (they search for its fold, skeleton.ts) and refused by the recap check.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { recapChecker } from "../src/commands/recap.ts";

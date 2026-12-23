@@ -1,5 +1,5 @@
 // M11 part 1: a person's profile, in its own block of the entity file.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { decideProfile } from "../src/commands/profile.ts";
 import {

@@ -2,7 +2,7 @@
 // sees: a party search neither matches nor ranks by hidden text.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample, snapshot } from "./helpers.ts";
 import { SLOW } from "./slow.ts";

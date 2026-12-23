@@ -1,6 +1,6 @@
 // Mutation testing of secrets.ts (79%): the cases below pin what no test pinned. Each case names the
 // mutants it kills by line of secrets.ts.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   gmOnlyProse,

@@ -1,7 +1,7 @@
 // bardo.json kept any extension data, however deeply nested, and the
 // serializer then overflowed the stack. A config is refused past MAX_CONFIG_DEPTH levels, and any
 // config parseConfig accepts serializes.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   MAX_CONFIG_DEPTH,

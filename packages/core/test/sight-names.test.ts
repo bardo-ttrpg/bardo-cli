@@ -1,7 +1,7 @@
 // A sight holds no hidden name (ADR 0007, docs/perception.md "Names"): every name Bardo or the
 // campaign wrote into a line, a key or a roll that the viewer had not learned at the event is a
 // name token, which the view resolves as it knows that entity when it reads the sight.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

@@ -1,6 +1,6 @@
 // bardo vet (#168): a draft narration checked against what the party may hear, with the lens's
 // own knowledge: whole words through the views' fold, only where the lens still hides them.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

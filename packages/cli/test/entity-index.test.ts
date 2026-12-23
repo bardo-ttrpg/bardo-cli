@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { plan, sha256Hex } from "@bardo/core";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openStore } from "../src/store.ts";
 import {

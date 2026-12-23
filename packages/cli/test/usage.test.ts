@@ -1,6 +1,6 @@
 // usageMessage describes a command-line error without the typed text.
 import { CliError } from "effect/cli";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { usageMessage } from "../src/usage.ts";
 

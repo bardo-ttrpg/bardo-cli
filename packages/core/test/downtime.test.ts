@@ -1,6 +1,6 @@
 // M14 part 2: downtime decided in core. One plan runs the clock for whole periods, rolls each
 // period's check for each one doing it, and pays the cost; every refusal draws no die.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   decideDowntime,

@@ -1,7 +1,7 @@
 // Who told whom: the pure rule that turns the claims an NPC's reply voiced into the listener's
 // own told claims (packages/core/src/knowledge/telling.ts). Ported from
 // bardo_old apps/web/tests/unit/told-claims.test.ts (import paths rewritten).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type Claim,

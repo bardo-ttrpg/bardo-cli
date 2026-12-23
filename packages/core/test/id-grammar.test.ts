@@ -1,5 +1,5 @@
 // One id grammar (campaign/path.ts): every parser that takes an id agrees with the shared predicate.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isIdShape, isValidId } from "../src/campaign/path.ts";
 import { activityOf } from "../src/commands/downtime.ts";

@@ -1,7 +1,7 @@
 // an entity file whose header does not parse for an unrelated reason must
 // keep hiding what it hides: its path may hold the real name. recoverProtected reads the header
 // forgivingly; the party lens then redacts the name, in a path too.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { isRefusal } from "../src/errors.ts";

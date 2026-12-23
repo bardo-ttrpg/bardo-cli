@@ -1,7 +1,7 @@
 // A player view counts a fight's rounds and turns from the turn events it was shown alone
 // (fight/viewCount.ts): rounds no viewer perceived count for
 // nothing, an undone event never gives sight, and no later event changes the count of a line.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   inFight,

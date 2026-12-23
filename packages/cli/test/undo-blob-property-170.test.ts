@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkUndoBlob } from "../../core/src/commands/undo.ts";
 import { sha256Hex } from "../../core/src/hash.ts";

@@ -1,6 +1,6 @@
 // Issue #75: a refusal of text that must be one line names what is wrong with it (a tab, an
 // HTML comment marker), where it said only "must be one line of up to N characters".
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { badLine, validLine } from "../src/plan.ts";
 

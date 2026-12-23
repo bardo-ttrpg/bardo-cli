@@ -1,7 +1,7 @@
 // A hidden name written with a Latin letter that NFD does not take apart (ø, ł, æ, þ, đ, ß, œ, ı,
 // ħ) is hidden in its plain ASCII spelling too ("Bjorn" for "Bjørn", "Lodz" for "Łódź"), and the
 // other way round: the one fold table (skeleton.ts LATIN_ASCII) reads both the name and the text.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

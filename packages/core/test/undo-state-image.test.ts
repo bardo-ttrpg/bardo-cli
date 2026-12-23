@@ -1,7 +1,7 @@
 // Issue #73: the log records the hash of the state each event started from and left, so undo
 // restores only the state the log vouches for, and refuses (BAD_UNDO) an image whose state was
 // changed by hand. An event logged before Bardo recorded the hashes keeps the old behaviour.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { decideUndo, type UndoBlob } from "../src/commands/undo.ts";
 import { isRefusal } from "../src/errors.ts";

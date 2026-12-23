@@ -2,7 +2,7 @@
 // a heading that only reads "GM only" after stripping must already count as GM only.
 // Invisible characters are built from char codes, because Biome rewrites an escape for one into
 // the character itself.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   gmOnlyLines,

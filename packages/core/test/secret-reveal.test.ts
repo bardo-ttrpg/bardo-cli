@@ -1,6 +1,6 @@
 // A character learns a secret (playtest 2026-11-21: an NPC confided "the cellar key", but every
 // player view kept showing [hidden], so the agent could only leak it in its own narration).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { decideLearn, type LearnInput } from "../src/commands/learn.ts";

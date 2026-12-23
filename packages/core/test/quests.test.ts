@@ -1,5 +1,5 @@
 // Quests (ADR 0003): the file, the decisions, who may see which quest, and check's warnings.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { validateWrite } from "../src/campaign/fileKinds.ts";

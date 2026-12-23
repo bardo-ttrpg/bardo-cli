@@ -39,7 +39,7 @@
     "@bardo/core": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.3",
     "@types/node": "22.20.8",
-    "fast-check": "4.11.0",
+    "fast-check": "5.0.1",
     "tsdown": "0.23.11",
     "zod": "4.6.7"
   },

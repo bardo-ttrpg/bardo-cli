@@ -1,6 +1,6 @@
 // bardo world seed, decided in core over an in-memory campaign: deterministic, idempotent, never
 // writing over an existing file, refusing conflicts whole, and within its caps.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   ATLAS_PATH,

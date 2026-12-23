@@ -1,7 +1,7 @@
 // A hidden name that a compatibility character (`℅`, which reads as `c/o`) stands for, beside a
 // hidden name that begins inside what that character reads as: the replacement covers the whole
 // character, whichever of the names matched part of it (docs/perception.md, "variants").
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { isValidId } from "../src/campaign/path.ts";

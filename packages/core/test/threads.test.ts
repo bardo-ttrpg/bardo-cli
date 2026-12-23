@@ -1,6 +1,6 @@
 // Threads and clues: their files read back as written (property), refuse what Bardo would not
 // write, and a GM-only thread or link shows to no player view.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { isValidId } from "../src/campaign/path.ts";

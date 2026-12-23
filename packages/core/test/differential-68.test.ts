@@ -12,7 +12,7 @@
 // name that begins with a mark or differing from one by a combining grapheme joiner, and shown-as
 // that begin or end with a Latin letter, so a sight read back puts a letter right beside what
 // follows it; a sight written by either side is read back by both.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SLOW } from "../../cli/test/slow.ts";
 import { defaultConfig } from "../src/campaign/config.ts";

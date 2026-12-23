@@ -1,6 +1,6 @@
 // M14 part 3: puzzles in core: how an answer is compared, and that the solution is in no fact
 // and no player line, whatever it is.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   decidePuzzleAdd,

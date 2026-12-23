@@ -3,7 +3,7 @@
 // through the view lens), the route is the shortest by minutes over exits rather than by hops,
 // legs take their minutes from the exits, and an unknown leg time is refused, naming the leg.
 // The old free-text destination matching and travel-sentence parsing are not ported.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Exit } from "../src/entity/entityFile.ts";
 import { MAX_TRAVEL_LEGS, planRoute } from "../src/travel/route.ts";

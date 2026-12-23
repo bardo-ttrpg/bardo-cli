@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 export type Bounds = Omit<fc.Parameters<unknown>, "examples">;
 
@@ -21,9 +21,9 @@ export const bounded = (
     endOnFailure: true,
     plugins: [
       () => ({
-        decorateRun: (nestedRun) => (value) => {
+        decorateRun: (nestedRun) => (value, context) => {
           current = value;
-          return nestedRun(value);
+          return nestedRun(value, context);
         },
         onAllRunsComplete: (details) => {
           if (details.interrupted)

@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { isValidId, LEGACY_MODULE_IDS, MODULE_IDS, plan } from "@bardo/core";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { openStore } from "../src/store.ts";
 import { agentsGuide, claudeGuide, guideAll } from "../src/templates/guide.ts";

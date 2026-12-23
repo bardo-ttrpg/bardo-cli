@@ -1,7 +1,7 @@
 // Sights (ADR 0007): perceive is the only maker of what a viewer perceived of an event. A sight
 // never holds the GM's free text or a GM-only value, and two events that differ only in what no
 // viewer perceives give the same sights.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";

@@ -1,5 +1,5 @@
 // Each finding's repro as a test (twins where it is secrecy).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
 import type { Claim } from "../src/knowledge/knowledge.ts";

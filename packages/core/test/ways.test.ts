@@ -1,6 +1,6 @@
 // M14: an exit's kind, crossing and hidden mark in its place's file, and what a viewer sees of
 // hidden ways (world/ways.ts).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type EntityHeader,
