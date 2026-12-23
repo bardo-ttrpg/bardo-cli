@@ -14,6 +14,8 @@ describe("pnpm mutate", () => {
     expect(mutate).toEqual(
       expect.arrayContaining([
         "packages/cli/src/store.ts",
+        "packages/cli/src/storeCommit.ts",
+        "packages/cli/src/storeRead.ts",
         "packages/cli/src/journal.ts",
       ]),
     );
