@@ -391,7 +391,11 @@ describe("the CI path filter", () => {
       );
       mkdirSync(join(dir, "bin"));
       const answer = (gh: string, event: string) => {
-        writeFileSync(join(dir, "bin/gh"), `#!/bin/sh\n${gh}\n`, {
+        // gh answers only the query for main's last green push run
+        const asked =
+          "run list --workflow ci.yml --branch main --event push --status success --limit 1 --json headSha --jq .[0].headSha";
+        const script = `#!/bin/sh\n[ "$*" = "${asked}" ] || exit 1\n${gh}\n`;
+        writeFileSync(join(dir, "bin/gh"), script, {
           mode: 0o755,
         });
         writeFileSync(join(dir, "out"), "");
