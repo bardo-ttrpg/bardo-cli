@@ -383,6 +383,7 @@ describe("the CI path filter", () => {
       const green = commit("docs/a.md");
       const failed = commit("code.ts");
       const docs = commit("docs/b.md");
+      const later = commit("docs/c.md");
       mkdirSync(join(dir, "packages/cli/scripts"), { recursive: true });
       symlinkSync(
         fileURLToPath(new URL("../scripts/ci-paths.ts", import.meta.url)),
@@ -405,6 +406,9 @@ describe("the CI path filter", () => {
       };
       expect(answer(`echo ${green}`, "push")).toBe("code=true");
       expect(answer(`echo ${failed}`, "push")).toBe("code=false");
+      // a re-run of a commit that is green, or older than the last green one, tests everything
+      expect(answer(`echo ${docs}`, "push")).toBe("code=true");
+      expect(answer(`echo ${later}`, "push")).toBe("code=true");
       expect(answer("exit 1", "push")).toBe("code=true");
       expect(answer("true", "push")).toBe("code=true");
       expect(answer("exit 1", "pull_request")).toBe("code=false");
