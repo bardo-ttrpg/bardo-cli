@@ -6,6 +6,11 @@ packages:
 minimumReleaseAge: 4320
 # pnpm add writes the exact version, never a ^ range (AGENTS.md: pin dependencies exactly).
 savePrefix: ""
+# Refuse a version published with weaker proof of origin than an earlier release of the package.
+# undici-types 6.21.0 (types only, from @types/node 22) was published without provenance.
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  - undici-types@6.21.0
 # Patched transitive dev-only dependencies (pnpm audit advisories): qs and minimatch of
 # @stryker-mutator/core and c8; cross-spawn of Stryker's execa and of the MCP SDK's client (not bundled
 # into bardo-mcp); tmp of @anthropic-ai/mcpb's interactive prompts (never run by pack:mcpb);
