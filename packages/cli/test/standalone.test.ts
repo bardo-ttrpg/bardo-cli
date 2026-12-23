@@ -90,9 +90,7 @@ describe("the standalone bardo", () => {
     );
     expect(WORKFLOW).not.toMatch(/pull_request|branches:/);
     expect(WORKFLOW).toMatch(/^permissions: \{\}\n/m);
-    expect(WORKFLOW).not.toMatch(
-      /secrets\.|id-token|\|\| *true|continue-on-error/,
-    );
+    expect(WORKFLOW).not.toMatch(/secrets\.|\|\| *true|continue-on-error/);
     const targets = [...WORKFLOW.matchAll(/target: ([\w-]+), os: /g)].map(
       (m) => m[1],
     );
@@ -105,7 +103,7 @@ describe("the standalone bardo", () => {
     ]);
     const [build = "", release = ""] = WORKFLOW.split("\n  release:\n");
     expect(build).toMatch(/permissions:\n {6}contents: read\n/);
-    expect(build).not.toMatch(/contents: write/);
+    expect(build).not.toMatch(/contents: write|id-token|attestations/);
     expect(release).toMatch(/needs: build\n/);
     expect(release).toMatch(/permissions:\n {6}contents: write\n/);
     const order = [
@@ -113,6 +111,7 @@ describe("the standalone bardo", () => {
       'test "$TAG" = "v$(node -p',
       "node packages/cli/scripts/smoke.ts",
       "sha256sum bardo-* > SHA256SUMS",
+      "uses: actions/attest@",
       "gh release upload",
     ].map((s) => WORKFLOW.indexOf(s));
     expect(order.every((i) => i >= 0)).toBe(true);
@@ -123,7 +122,7 @@ describe("the standalone bardo", () => {
     const make = [
       'gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \\',
       // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell parameter expansion in the workflow, not a template
-      '|| gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "Bardo ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md." \\',
+      '|| gh release create "$GITHUB_REF_NAME" --verify-tag --draft --latest=false --title "Bardo ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md." \\',
       '|| gh release view "$GITHUB_REF_NAME" >/dev/null',
     ];
     const MCP = read("../../../.github/workflows/publish-mcp.yml");
@@ -210,6 +209,6 @@ describe("the standalone bardo", () => {
       expect(ref, action).toMatch(/^[0-9a-f]{40}$/);
       expect(ref, action).toBe(pins(CI).get(action) ?? ref);
     }
-    expect(pins(WORKFLOW).size).toBe(5);
+    expect(pins(WORKFLOW).size).toBe(6);
   });
 });

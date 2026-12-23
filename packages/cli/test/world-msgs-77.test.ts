@@ -77,7 +77,7 @@ describe("world messages (issue #77)", () => {
       .split("\n")
       .filter((l) => /Cave/.test(l));
     expect(asserts.length).toBe(
-      new Set(asserts.map((l) => l.replace(/<!--.*-->/, "").trim())).size,
+      new Set(asserts.map((l) => l.split("<!--", 1)[0]?.trim())).size,
     );
   });
   it("gives no travel percent while the exploration module is off", async () => {

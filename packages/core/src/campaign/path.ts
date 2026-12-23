@@ -148,9 +148,9 @@ const slugOf = (name: string, spelled: boolean): string | null => {
   )
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^[^a-z]+/, "")
-    .replace(/-+$/, "")
+    .replace(/-$/, "")
     .slice(0, 64)
-    .replace(/-+$/, "");
+    .replace(/-$/, "");
   if (!slug) return null;
   return isValidId(slug) ? slug : `${slug.slice(0, 62)}-x`;
 };

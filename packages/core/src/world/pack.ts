@@ -8,7 +8,7 @@ import { MAX_ENCOUNTER_CHANCE } from "../encounters/conditions.ts";
 import { own } from "../entity/entityFile.ts";
 import { isMember, isRecord } from "../guards.ts";
 import { type PackSimulation, simulationIssues } from "../sim/tuning.ts";
-import { hasControl, utf8Length } from "../text.ts";
+import { COMMENT_MARK, hasControl, utf8Length } from "../text.ts";
 import { NAME_PLACEHOLDERS, type People } from "./naming.ts";
 import {
   BANDS,
@@ -177,7 +177,8 @@ const word = (x: unknown, min: number, max: number): x is string =>
   x === x.trim() &&
   x === x.normalize("NFC") &&
   !hasControl(x) &&
-  !/[|,]|<!--|-->/.test(x);
+  !/[|,]/.test(x) &&
+  !COMMENT_MARK.test(x);
 const sentence = (x: unknown, min: number, max: number): x is string =>
   typeof x === "string" &&
   x.length >= min &&
@@ -185,7 +186,8 @@ const sentence = (x: unknown, min: number, max: number): x is string =>
   x === x.trim() &&
   x === x.normalize("NFC") &&
   !hasControl(x) &&
-  !/[|]|<!--|-->/.test(x);
+  !/[|]/.test(x) &&
+  !COMMENT_MARK.test(x);
 const syllable = (x: unknown, min: number): x is string =>
   typeof x === "string" &&
   x.length >= min &&
