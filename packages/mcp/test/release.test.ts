@@ -78,8 +78,10 @@ describe("the MCP server's release", () => {
     expect(jobs[0]).toMatch(
       /permissions:\n {6}contents: read\n {6}id-token: write\n/,
     );
-    expect(jobs[1]).toMatch(/permissions:\n {6}contents: write\n/);
-    expect(jobs[1]).not.toMatch(/id-token/);
+    // id-token and attestations only sign bardo.mcpb's build provenance
+    expect(jobs[1]).toMatch(
+      /permissions:\n {6}contents: write\n {6}actions: read\n {6}id-token: write\n {6}attestations: write\n/,
+    );
     expect(jobs[2]).toMatch(/permissions:\n {6}contents: write\n/);
     expect(jobs[2]).not.toMatch(/id-token/);
   });
@@ -91,7 +93,11 @@ describe("the MCP server's release", () => {
     expect(latest).toContain(
       "linux-x64|linux-arm64|darwin-arm64|darwin-x64|win32-x64",
     );
-    expect(latest).toContain('gh release edit "$TAG" --latest');
+    expect(latest).toContain('gh release edit "$TAG" --draft=false --latest');
+    // an asset still uploading has a name already, and publishing then cannot be repaired
+    expect(latest).toContain(
+      `--jq '.assets[]|select(.state=="uploaded").name'`,
+    );
     expect(latest.indexOf("grep -cE")).toBeLessThan(latest.indexOf("--latest"));
     expect(latest).toMatch(/\n {10}exit 1\n$/);
     // a release made before then is never the latest, in either workflow that makes one
@@ -99,10 +105,32 @@ describe("the MCP server's release", () => {
     for (const w of [WORKFLOW, STANDALONE]) {
       const creates = w.match(/gh release create [^\n]*/g) ?? [];
       expect(creates).toHaveLength(1);
+      expect(creates[0]).toContain("--draft");
       expect(creates[0]).toContain("--latest=false");
       expect(creates[0]).not.toMatch(/--latest(?!=false)/);
     }
     expect(STANDALONE).not.toMatch(/--latest\b(?!=false)/);
+  });
+  it("publishes the draft only in that last job, and one job at a time makes it", () => {
+    // immutable releases: nothing can be added once published, and two jobs could each make a draft
+    const STANDALONE = read(".github/workflows/standalone.yml");
+    expect(STANDALONE).not.toContain("--draft=false");
+    expect(WORKFLOW.match(/--draft=false/g)).toHaveLength(1);
+    const group =
+      /\n {4}concurrency:\n {6}group: release-\$\{\{ inputs\.tag \|\| github\.ref_name \}\}\n {6}cancel-in-progress: false\n/;
+    for (const job of [
+      STANDALONE.slice(STANDALONE.indexOf("\n  release:")),
+      WORKFLOW.slice(
+        WORKFLOW.indexOf("\n  mcpb:"),
+        WORKFLOW.indexOf("\n  latest:"),
+      ),
+    ]) {
+      expect(job).toMatch(group);
+      expect(job.indexOf("uses: actions/attest@")).toBeGreaterThan(0);
+      expect(job.indexOf("uses: actions/attest@")).toBeLessThan(
+        job.indexOf("gh release upload"),
+      );
+    }
   });
   it("checks the tag and the server before it publishes, and verifies the publisher it downloads", () => {
     const order = [
@@ -149,7 +177,7 @@ describe("the MCP server's release", () => {
     );
     for (const job of [release, mcpb]) {
       expect(job).toMatch(
-        /permissions:\n {6}contents: write\n {6}actions: read\n/,
+        /permissions:\n {6}contents: write\n {6}actions: read\n {6}id-token: write\n {6}attestations: write\n/,
       );
       expect(job.indexOf(gate)).toBeGreaterThan(0);
       expect(job.indexOf(gate)).toBeLessThan(job.indexOf("gh release"));
@@ -167,10 +195,15 @@ describe("the MCP server's release", () => {
   });
   it("pins every action to the commit SHA CI uses", () => {
     const used = pins(WORKFLOW);
-    expect(used.size).toBe(3);
+    expect(used.size).toBe(4);
     for (const [action, ref] of used) {
       expect(ref, action).toMatch(/^[0-9a-f]{40}$/);
-      expect(ref, action).toBe(pins(CI).get(action));
+      // CI attests nothing: standalone.yml holds the other pin of attest
+      const same =
+        action === "actions/attest"
+          ? pins(read(".github/workflows/standalone.yml"))
+          : pins(CI);
+      expect(ref, action).toBe(same.get(action));
     }
   });
   it("works on the tag it was given, by push or by hand: its commit is checked out and named, never GITHUB_SHA or GITHUB_REF_NAME", () => {
@@ -195,7 +228,7 @@ describe("the MCP server's release", () => {
       );
     }
     // the tag input reaches a script only through env
-    expect(WORKFLOW.match(/\$\{\{ *inputs\.tag/g)).toHaveLength(5);
+    expect(WORKFLOW.match(/\$\{\{ *inputs\.tag/g)).toHaveLength(6);
     // no expression in any script, one-line or a block
     expect(runScripts(WORKFLOW).filter((r) => r.includes("${{"))).toEqual([]);
   });
