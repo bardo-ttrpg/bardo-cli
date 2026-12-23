@@ -11,7 +11,8 @@ export default defineConfig({
   outDir: "dist",
   outExtensions: () => ({ js: ".mjs" }),
   banner: { js: "#!/usr/bin/env node" },
-  deps: { alwaysBundle: [/^(?!@bardo-ttrpg\/cli)/], onlyBundle: false },
+  // the CLI's exported sources (`@bardo-ttrpg/cli/guide`) are bundled; the package itself is not
+  deps: { alwaysBundle: [/^(?!@bardo-ttrpg\/cli$)/], onlyBundle: false },
   dts: false,
   clean: true,
   hash: false,

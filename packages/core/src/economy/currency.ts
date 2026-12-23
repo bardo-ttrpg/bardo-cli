@@ -1,5 +1,5 @@
 import { isRecord } from "../guards.ts";
-import { hasControl } from "../text.ts";
+import { COMMENT_MARK, hasControl } from "../text.ts";
 
 /** One coin of a currency: its worth in the currency's smallest coin. */
 export interface Coin {
@@ -128,7 +128,8 @@ const word = (x: unknown, max: number): x is string =>
   x.length <= max &&
   x === x.trim() &&
   !hasControl(x) &&
-  !/[|,]|<!--|-->/.test(x);
+  !/[|,]/.test(x) &&
+  !COMMENT_MARK.test(x);
 const int = (x: unknown, lo: number, hi: number): x is number =>
   typeof x === "number" && Number.isSafeInteger(x) && x >= lo && x <= hi;
 

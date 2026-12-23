@@ -34,6 +34,12 @@ const lcg = (seed: number) => {
   };
 };
 
+const withoutHeader = (t: string) =>
+  t
+    .split("\n")
+    .filter((l) => !l.startsWith("<!--"))
+    .join("\n");
+
 describe("geography file", () => {
   it("round-trips exactly and ignores record order", () => {
     for (let i = 0; i < 20; i++) {
@@ -159,9 +165,7 @@ describe("history file", () => {
     expect(issues(parseHistory(text.replace(/v1/, "v3")))).toContain(
       "UNSUPPORTED_VERSION",
     );
-    expect(issues(parseHistory(text.replace(/<!--.*-->\n/, "")))).toContain(
-      "BAD_HEADER",
-    );
+    expect(issues(parseHistory(withoutHeader(text)))).toContain("BAD_HEADER");
     expect(issues(parseHistory(`${text}\nwandering text`))).toContain(
       "UNKNOWN_LINE",
     );
@@ -205,7 +209,7 @@ describe("markets file", () => {
     expect(bad(text.replace(line, "- nonsense"))).toContain("BAD_PROFILE");
     expect(bad(text.replace(line, `${line} | extra`))).toContain("BAD_PROFILE");
     expect(bad(text.replace(/v1/, "v2"))).toContain("UNSUPPORTED_VERSION");
-    expect(bad(text.replace(/<!--.*-->\n/, ""))).toContain("BAD_HEADER");
+    expect(bad(withoutHeader(text))).toContain("BAD_HEADER");
     expect(bad(`${text}\nstray words`)).toContain("UNKNOWN_LINE");
     expect(bad(`${text}\n${line}`)).toContain("DUPLICATE_SETTLEMENT");
     expect(bad("x".repeat(MAX_WORLD_FILE_BYTES + 1))).toEqual(["TOO_LARGE"]);

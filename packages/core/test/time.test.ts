@@ -18,6 +18,12 @@ import {
   parseDuration,
 } from "../src/time/duration.ts";
 
+const withoutHeader = (t: string) =>
+  t
+    .split("\n")
+    .filter((l) => !l.startsWith("<!--"))
+    .join("\n");
+
 describe("durations", () => {
   it("reads minutes, hours and days, in that order of size", () => {
     const m = (s: string) => {
@@ -124,7 +130,7 @@ describe("calendar file", () => {
       "TOO_LARGE",
     ]);
     expect(issues(t.replace(/v1/, "v9"))).toContain("UNSUPPORTED_VERSION");
-    expect(issues(t.replace(/<!--.*-->\n/, ""))).toContain("BAD_HEADER");
+    expect(issues(withoutHeader(t))).toContain("BAD_HEADER");
     expect(issues(`${t}\nrandom words`)).toContain("UNKNOWN_LINE");
     expect(issues(t.replace("- Frost | 30", "- Frost | many"))).toContain(
       "BAD_RECORD",

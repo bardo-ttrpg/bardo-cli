@@ -1,6 +1,6 @@
 // The store's read-past rule for an entity file that cannot be read (a party view skips one the
 // party may not see), in-process: Stryker mutates in-process code only, so the child-process tests
-// of party-views-hidden-files do not count for store.ts.
+// of party-views-hidden-files do not count for storeRead.ts.
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { plan, refuse } from "@bardo/core";

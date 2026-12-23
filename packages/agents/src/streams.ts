@@ -82,7 +82,7 @@ export function classifyCommand(
 ): "player" | "gm" | "other" | "unsure" {
   const rest = command.replace(FILE_MENTION, " ");
   if (!/bardo/i.test(rest)) return "other";
-  if (printsToPlayer(command.replace(/#.*$/gm, ""))) return "player";
+  if (printsToPlayer(command.replace(/#.*/g, ""))) return "player";
   if (command.includes("#")) return "unsure";
   const spoken = rest.match(/bardo/gi)?.length ?? 0;
   const calls = command

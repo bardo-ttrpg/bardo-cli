@@ -1,5 +1,5 @@
 import { ATTITUDES, type Attitude } from "../playerView/bonds.ts";
-import { utf8Length } from "../text.ts";
+import { COMMENT_MARK, utf8Length } from "../text.ts";
 import {
   entityId,
   rngFrom,
@@ -452,7 +452,8 @@ const text = (s: string, max = 120) =>
   s.length <= max &&
   s === s.trim() &&
   s === s.normalize("NFC") &&
-  !/[|\p{Cc}]|<!--|-->/u.test(s);
+  !/[|\p{Cc}]/u.test(s) &&
+  !COMMENT_MARK.test(s);
 const ids = (s: string) =>
   s === "-"
     ? []

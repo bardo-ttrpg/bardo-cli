@@ -4,8 +4,8 @@ name: Mutation floors
 # packages/cli/scripts/mutation-floors.json. A run of one file takes up to hours, so this runs on a
 # schedule and by hand, never on a pull request. vitest.mutation.config.ts runs only the test files
 # that exercise the file (packages/cli/scripts/mutation-tests.json), as #60 did: the whole suite
-# took longer than the dry run's limit. store.ts is two jobs, each the mutants in a range of its
-# lines, since the whole file passed the step's limit (the jobs are in mutation-jobs.json next to the floors). A run by hand can take `only`: matrix names
+# took longer than the dry run's limit. The jobs are in mutation-jobs.json next to the floors; a
+# job may name a line range of a file. A run by hand can take `only`: matrix names
 # separated by commas, empty for all. --ignoreStatic skips module-level mutants, which
 # each re-run the whole suite (issue #60). Raise a floor when a change lifts a file's score.
 on:
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Matrix names to run, separated by commas (for example store-1,store-2); empty for all"
+        description: "Matrix names to run, separated by commas (for example storeRead,storeCommit); empty for all"
         required: false
         default: ""
         type: string

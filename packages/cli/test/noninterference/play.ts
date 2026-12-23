@@ -2286,8 +2286,7 @@ type PinnedUnseen = {
     | "orsk-joins";
 };
 type UnseenStep =
-  | (typeof unseenStep extends fc.Arbitrary<infer U> ? U : never)
-  | PinnedUnseen;
+  (typeof unseenStep extends fc.Arbitrary<infer U> ? U : never) | PinnedUnseen;
 /** Events only the second twin has, none of which a party member perceives. */
 const unseenEvent = fc.constantFrom(
   "charm-glow",
@@ -3281,16 +3280,20 @@ const unseenPlay = async (play: readonly Mixed[]) => {
       }
       const json = i % 2 === 0 ? ["--json"] : [];
       if (m.step) {
-        const args = [...argsOf(m.step, a.ids), ...json];
-        const ra = await a.seed(100 + i).run(label, args);
-        const rb = await b.seed(100 + i).run(label, args);
-        const what = `step ${i}: ${args.join(" ")}`;
-        expect(rb.code, what).toBe(ra.code);
-        // undo is the GM's: its reply is no player view
-        if (m.step.kind !== "undo")
-          expect(b.norm(rb.stdout + rb.stderr), what).toBe(
-            a.norm(ra.stdout + ra.stderr),
-          );
+        // a paused game refuses the GM's `fight end` above, so the second twin's far fight can
+        // still run: a fight step is then the GM's own command on a fight no one sees
+        if (!(m.step.kind === "fight" && farIn(b.dir) && !farIn(a.dir))) {
+          const args = [...argsOf(m.step, a.ids), ...json];
+          const ra = await a.seed(100 + i).run(label, args);
+          const rb = await b.seed(100 + i).run(label, args);
+          const what = `step ${i}: ${args.join(" ")}`;
+          expect(rb.code, what).toBe(ra.code);
+          // undo is the GM's: its reply is no player view
+          if (m.step.kind !== "undo")
+            expect(b.norm(rb.stdout + rb.stderr), what).toBe(
+              a.norm(ra.stdout + ra.stderr),
+            );
+        }
       } else if (
         stillUnseen(a.dir, m.unseen.kind) &&
         !(m.unseen.kind === "wren-in" && moorChanged) &&
@@ -3856,6 +3859,15 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
         "amulet-glow",
       ),
       seenStep({ kind: "far" } as never, "ember-hand"),
+    ],
+  ],
+  // CI seed -691694968: the game pauses while a far fight runs in the second twin alone, so the
+  // GM cannot end it; a later fight step is then the GM's own command on a fight no one sees
+  [
+    [
+      withFight(seenStep(JAB), running(1)),
+      seenStep({ kind: "pause", action: "pause" }),
+      seenStep({ kind: "fight", action: "end" }),
     ],
   ],
 ];

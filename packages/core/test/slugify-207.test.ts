@@ -9,6 +9,11 @@ import {
 import { idRevealsName } from "../src/views/lens.ts";
 import { campaignIdOf } from "../src/world/deepWorld.ts";
 
+it("ends no id with a dash, before or after the cut to 64", () => {
+  expect(slugify("a!")).toBe("a");
+  expect(slugify(`${"a".repeat(63)} b`)).toBe("a".repeat(63));
+});
+
 describe("slugify spells the Latin letters that do not decompose (#207)", () => {
   it("gives the usual ASCII spelling, in both cases", () => {
     for (const [letter, spelling] of Object.entries(LATIN_SPELLINGS)) {
