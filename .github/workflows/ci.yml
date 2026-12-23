@@ -21,6 +21,9 @@ jobs:
     # Documentation alone runs no tests: scripts/ci-paths.ts says which paths do
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       code: ${{ steps.paths.outputs.code }}
     steps:
@@ -37,9 +40,18 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        # a new branch or a rewritten base has no diff to read: everything runs. --no-renames lists a
-        # moved file at its old path too, so code moved into docs/ still runs the tests.
+          GH_TOKEN: ${{ github.token }}
+        # A push to main diffs from the last green run, not the last push: documentation pushed
+        # over a failed run would otherwise pass untested, and be releasable.
+        # No diff to read (a new branch, a rewritten base, no green run): everything runs.
+        # --no-renames lists a moved file at its old path too, so code moved into docs/ still runs
+        # the tests.
         run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            BASE=$(gh run list --workflow ci.yml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha') || BASE=
+            # a re-run of a green or older commit would diff to nothing
+            git merge-base --is-ancestor "$HEAD" "$BASE" 2>/dev/null && BASE=
+          fi
           if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             git -c core.quotePath=false diff --name-only --no-renames "$BASE...$HEAD" | node packages/cli/scripts/ci-paths.ts >> "$GITHUB_OUTPUT"
           else
