@@ -124,6 +124,10 @@ describe("exact pins and pnpm only", () => {
     expect(unpinned("pnpm-workspace.yaml", overrides)).toEqual([]);
   });
 
+  it("pnpm refuses a version published with weaker proof of origin than before", () => {
+    expect(read("pnpm-workspace.yaml")).toMatch(/^trustPolicy: no-downgrade$/m);
+  });
+
   it("pnpm add saves exact versions", () => {
     expect(read("pnpm-workspace.yaml")).toMatch(/^savePrefix: ""$/m);
   });
