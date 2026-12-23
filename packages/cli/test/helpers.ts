@@ -180,16 +180,10 @@ export const spawnBounded = (
   args: readonly string[],
   options: Omit<
     SpawnSyncOptionsWithStringEncoding,
-    "encoding" | "timeout" | "shell"
+    "encoding" | "timeout"
   > = {},
   ms = SPAWN_TIMEOUT,
-) =>
-  spawnSync(command, args, {
-    ...options,
-    encoding: "utf8",
-    timeout: ms,
-    shell: false,
-  });
+) => spawnSync(command, args, { ...options, encoding: "utf8", timeout: ms });
 
 /** Runs the built bin as a separate process. */
 export function bardoBin(
