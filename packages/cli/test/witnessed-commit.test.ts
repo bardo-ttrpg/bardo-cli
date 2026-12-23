@@ -150,14 +150,14 @@ describe("a commit under the lock", () => {
     });
 
   for (const [what, planned] of [
-    ["changes", (t: string) => t.replace("{", '{"plan":1,')],
+    ["changes", (t: string) => t.replace(/^\{/, '{"plan":1,')],
     ["leaves alone", (t: string) => t],
   ] as const)
     it(`is STALE when bardo.json, which the plan ${what}, was edited by hand while it decided`, async () => {
       const dir = campaign();
       const file = join(dir, "bardo.json");
       const original = readFileSync(file, "utf8");
-      const edited = original.replace("{", '{"hand":1,');
+      const edited = original.replace(/^\{/, '{"hand":1,');
       const store = await run(openStore(dir));
       await run(store.config);
       const e = await run(

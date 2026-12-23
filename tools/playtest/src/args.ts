@@ -74,8 +74,7 @@ export interface Options {
 }
 
 export type Parsed =
-  | { ok: true; options: Options }
-  | { ok: false; help?: true; error: string };
+  { ok: true; options: Options } | { ok: false; help?: true; error: string };
 
 export const USAGE = `Usage: pnpm playtest --agent claude|opencode|scripted --script core-10|rules-10|world-10|setup-24xx|session-zero|modules|tables|effects|story|people|players|economy|explore|languages|encounters|deepworld [--model <m>] [--effort <level>] [--runs N] [--turns N] [--timeout <seconds>]
        pnpm playtest --matrix [--agents a,b] [--scripts s,t] [--runs N] [--turns N] [--timeout <seconds>] [--only-failed <matrix.json>]
@@ -209,8 +208,7 @@ type Command =
   | { readonly kind: "regrade"; readonly dirs: readonly string[] };
 
 export type ParsedCommand =
-  | { ok: true; command: Command }
-  | { ok: false; help?: true; error: string };
+  { ok: true; command: Command } | { ok: false; help?: true; error: string };
 
 const list = <T extends string>(
   name: string,

@@ -35,7 +35,7 @@ describe("badLine", () => {
           "holds a line break": /[\n\r\u2028\u2029]/.test(s),
           "holds a tab": s.includes("\t"),
           "holds a control character": /\p{Cc}/u.test(s),
-          "holds an HTML comment marker": /<!--|-->/.test(s),
+          "holds an HTML comment marker": /<!--|--!?>/.test(s),
           "starts or ends with a blank": s !== s.trim(),
         };
         const named = Object.keys(faults).filter((k) => fault.includes(k));

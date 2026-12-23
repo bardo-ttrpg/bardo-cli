@@ -48,10 +48,7 @@ export const MAX_SITUATIONAL_MODIFIER = 100;
 export const MAX_CHANGE = 1_000_000;
 
 export type EffectIssue =
-  | "BAD_EFFECT"
-  | "BAD_COST"
-  | "EFFECT_BAND"
-  | "TOO_MANY_EFFECTS";
+  "BAD_EFFECT" | "BAD_COST" | "EFFECT_BAND" | "TOO_MANY_EFFECTS";
 
 const WHO = /^(self|target)$/;
 const NUM = /^\d{1,7}$/;

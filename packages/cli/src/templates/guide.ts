@@ -669,7 +669,7 @@ const errorTable = (m: On) => {
     })
     .map(
       ([code, [kind, text]]) =>
-        `| \`${code}\` | ${EXIT_CODES[kind]} | ${text.replace(/\|/g, "\\|")} |`,
+        `| \`${code}\` | ${EXIT_CODES[kind]} | ${text.replace(/[\\|]/g, "\\$&")} |`,
     );
   return `## Errors
 

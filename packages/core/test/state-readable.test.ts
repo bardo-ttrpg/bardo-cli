@@ -227,7 +227,7 @@ describe("every state the commands can write reads back (property)", () => {
               if (s.kind === "learn") tally.full++;
               continue;
             }
-            // the store settles what a learner witnessed before it writes (store.ts writePlan)
+            // the store settles what a learner witnessed before it writes (storeCommit.ts writePlan)
             const p = settleTold(r as Plan<unknown>, state);
             if (p.state) {
               expect(readableEngine(p.state)).toBe(true);

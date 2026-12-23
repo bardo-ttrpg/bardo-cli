@@ -4,7 +4,8 @@
 // those two runs' scores: a timed-out mutant counts as killed, and a loaded runner turns survivors into timeouts (store.ts:1-715
 // scored 97.16 with 54 timeouts in the second run, 88.40 in the first; the old 94 for :1248- had 42 such timeouts); the rest in
 // run 48956290706 at afc63d02. Run 49187920198 at 015a091c, on the cuts :1-716, :717-1414 and :1415-, reached 93.54,
-// 91.21 and 89.64 (partyFiles 99.05): each above its floor, so the floors stand. It runs
+// 91.21 and 89.64 (partyFiles 99.05): each above its floor, so the floors stand. store.ts was
+// then split into the store*.ts files, whose floors are not measured yet. It runs
 // after Stryker, one file or one line range of a file a job:
 //   node scripts/mutation-floor.ts <source file>[:<first line>-<last line>] [reports/mutation/mutation.json]
 // A range scores only the mutants that start on those lines, as Stryker's --mutate does. An entry
