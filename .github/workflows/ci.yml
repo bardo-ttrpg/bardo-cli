@@ -182,18 +182,17 @@ jobs:
         run: pnpm exec vitest run ${{ matrix.files }}
 
   check-macos:
-    # The macOS tests other than the noninterference properties, on pull requests only. The
-    # organisation has about five macOS runners, and a push to main would start its macOS jobs
-    # just as the next pull request's run starts its own: main's jobs then queue until cancelled
-    # and main shows red with nothing broken. Every pull request passes these on its own head
-    # before ci-ok lets it merge; the macOS properties run in macos-properties.yml, which no
-    # release waits for. A job-level `if` cannot read the matrix, so these entries are a job of
-    # their own; its steps copy check's (no YAML anchors: the tests read this file as text), so
-    # change both together. ci-ok accepts this job skipped on a push, never on a pull request.
+    # The macOS tests other than the noninterference properties, on a push to main only. The
+    # organisation has about five macOS runners and pull requests queued hours for them. ci-ok
+    # requires them on a push, so a release waits for them; a macOS-only break shows after the
+    # merge. The macOS properties run in macos-properties.yml, which no release waits for. A
+    # job-level `if` cannot read the matrix, so these entries are a job of their own; its steps
+    # copy check's (no YAML anchors: the tests read this file as text), so change both together.
+    # ci-ok accepts this job skipped on a pull request, never on a push.
     name: check (${{ matrix.os }}, node ${{ matrix.node }}, ${{ matrix.suite }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: changes
     # fails closed: only an answer of false skips the tests
-    if: github.event_name == 'pull_request' && needs.changes.outputs.code != 'false'
+    if: github.event_name == 'push' && needs.changes.outputs.code != 'false'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -222,7 +221,7 @@ jobs:
 
   standalone:
     # bardo as one executable with Node inside, for players without Node.js: built and played
-    # here on each system, as Standalone builds it for a release. macOS only on pull requests,
+    # here on each system, as Standalone builds it for a release. macOS only on a push to main,
     # for the reason given at check-macos.
     name: standalone (${{ matrix.os }})
     needs: changes
@@ -233,7 +232,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -286,9 +285,9 @@ jobs:
 
   ci-ok:
     # The one check a merge needs: scripts/ci-paths.ts --gate passes it when every job passed, or
-    # the changes job found no path that runs the tests and they were skipped. The macOS jobs may
-    # also be skipped on a push (EVENT, MACOS), never on a pull request, and the Windows
-    # properties on a pull request (WINDOWS), never on a push
+    # the changes job found no path that runs the tests and they were skipped. The macOS tests
+    # (MACOS) and the Windows properties (WINDOWS) may also be skipped on a pull request (EVENT),
+    # never on a push
     name: ci-ok
     if: always()
     needs:
