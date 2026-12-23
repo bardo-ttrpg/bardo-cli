@@ -11,7 +11,7 @@ Each package below with an `AGENTS.md` has its paths, invariants and tests there
 - `packages/cli` (`@bardo-ttrpg/cli`, bin `bardo`): `effect/cli` commands, campaign store, text and `--json` output. tsdown bundles to `dist/main.mjs`; `dist/bardo.mjs` turns on Node's compile cache and imports it. `src/templates/guide.ts` and `src/templates/skills.ts` are the only source of the campaign guide and `skills/`: after editing either, run `pnpm gen:skill` (also writes `examples/test-campaign`'s `AGENTS.md` and `GEMINI.md`). `pnpm gen:example` rebuilds `examples/the-salt-road`.
 - `packages/mcp` (`@bardo-ttrpg/mcp`, bin `bardo-mcp`): MCP server and Claude Desktop extension, released with the CLI on the same version.
 - `tools/playtest` (unpublished): `pnpm playtest` drives Claude Code, OpenCode or a scripted player and checks the result. Real agents never run in `pnpm check`.
-- `tools/dev`: shell helpers: full check slots and CI re-runs.
+- `tools/dev`: shell helpers: full check slots.
 - `tools/bench` (unpublished): `pnpm bench` times the published bin on 100 to 20,000 events.
 - `plugins/bardo`: the Claude Code plugin. Its skills are frozen during the directory-listing appeal (`packages/cli/test/skill.test.ts` pins them by hash).
 
@@ -28,7 +28,7 @@ Each package below with an `AGENTS.md` has its paths, invariants and tests there
 ## Pull requests
 
 - Work in a worktree at `~/projects/.worktrees/bardo-cli/<name>` (`/bardo-dev:worktrees`); the main clone stays clean on `main`.
-- At most two full runs per machine: `tools/dev/fullcheck.sh`. `tools/dev/rerun-mac.sh <pr>...` re-runs CI jobs GitHub cancelled for lack of macOS runners.
+- At most two full runs per machine: `tools/dev/fullcheck.sh`. macOS runs on pushes to `main` only: re-run jobs GitHub cancelled there with `gh run rerun <run> --failed`.
 - Never send `private/` to an outside service.
 - Branch and PR. Never push to `main`, force-push or rewrite pushed history; update by merging `main`.
 - Push early as a draft PR and keep pushing: sessions end without warning.
