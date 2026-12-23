@@ -20,6 +20,6 @@ overrides:
 # zod 3 inside @anthropic-ai/mcpb (dev only): it validates our own manifest.json when pack:mcpb
 # builds bardo.mcpb, never outside input, and zod 3 has no patched release. The server bundles
 # zod 4 (packages/mcp, patched).
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     - GHSA-mrhx-c7xc-m3w5
