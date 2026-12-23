@@ -21,12 +21,7 @@ export type Ref =
       readonly id: string;
     };
 export type Mode =
-  | "observed"
-  | "told"
-  | "inferred"
-  | "belief"
-  | "rumor"
-  | "historical";
+  "observed" | "told" | "inferred" | "belief" | "rumor" | "historical";
 export type ClaimState = "active" | "distrusted" | "forgotten";
 export type SourceRef = {
   /** `handout`: a handout taught it (its ref `<player>.<n>`), which is that player's alone. */
@@ -386,11 +381,7 @@ export const distrust = (c: Claim): Claim =>
   c.state === "forgotten" ? c : { ...c, state: "distrusted" };
 
 export type TellRefusal =
-  | "TELLER_DOES_NOT_KNOW"
-  | "SECRET"
-  | "FORGOTTEN"
-  | "SELF"
-  | "BAD_CLAIM";
+  "TELLER_DOES_NOT_KNOW" | "SECRET" | "FORGOTTEN" | "SELF" | "BAD_CLAIM";
 
 const believedOf = (c: Claim): { believed?: string } => {
   const b = believedStamp(c);

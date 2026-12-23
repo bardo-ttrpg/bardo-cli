@@ -2286,8 +2286,7 @@ type PinnedUnseen = {
     | "orsk-joins";
 };
 type UnseenStep =
-  | (typeof unseenStep extends fc.Arbitrary<infer U> ? U : never)
-  | PinnedUnseen;
+  (typeof unseenStep extends fc.Arbitrary<infer U> ? U : never) | PinnedUnseen;
 /** Events only the second twin has, none of which a party member perceives. */
 const unseenEvent = fc.constantFrom(
   "charm-glow",

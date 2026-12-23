@@ -43,8 +43,7 @@ export type ExprIssue =
   | "NO_DICE";
 
 export type ParseExpr =
-  | { ok: true; expr: Expr }
-  | { ok: false; code: ExprIssue };
+  { ok: true; expr: Expr } | { ok: false; code: ExprIssue };
 
 // numbers of any length parse (the whole expression is at most MAX_EXPR_CHARS), so an
 // out-of-range one is refused by its range, naming the limit, never as "not understood" (#75)

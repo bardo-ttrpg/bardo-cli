@@ -27,12 +27,7 @@ export interface Place {
 /** `border` (neighbours, not a way) or a kind of way: the pack's `routes` (world/structure.ts). */
 export type LinkMode = string;
 export type Crossing =
-  | "free"
-  | "ford"
-  | "bridge"
-  | "ferry"
-  | "pass"
-  | "blocked";
+  "free" | "ford" | "bridge" | "ferry" | "pass" | "blocked";
 export const CROSSINGS: readonly Crossing[] = [
   "free",
   "ford",
@@ -61,9 +56,7 @@ export const pairKey = (x: string, y: string) =>
   x < y ? `${x}|${y}` : `${y}|${x}`;
 
 export type RejectCode =
-  | "CANON_NO_LINK"
-  | "CANON_PARENT_MISMATCH"
-  | "CANON_KIND_MISMATCH";
+  "CANON_NO_LINK" | "CANON_PARENT_MISMATCH" | "CANON_KIND_MISMATCH";
 export interface Proposal {
   readonly places: readonly Place[];
   readonly links: readonly Link[];

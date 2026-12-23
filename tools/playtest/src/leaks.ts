@@ -325,8 +325,7 @@ function mentions(kind: Leak["kind"], text: string, said: string): boolean {
  * turn began at (`since`).
  */
 export type PlayerView =
-  | string
-  | { readonly text: string; readonly since: number };
+  string | { readonly text: string; readonly since: number };
 
 interface Said {
   readonly text: string;
