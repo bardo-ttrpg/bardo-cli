@@ -69,6 +69,9 @@ describe("the standalone bardo", () => {
     const job = CI.slice(CI.indexOf("\n  standalone:"));
     expect(WORKFLOW.match(node)?.[1]).toMatch(/^26\.\d+\.\d+$/);
     expect(job.match(node)?.[1]).toBe(WORKFLOW.match(node)?.[1]);
+    // the programs carry this Node: never older than its last security release (26.15.0)
+    const minor = Number(WORKFLOW.match(node)?.[1]?.split(".")[1]);
+    expect(minor).toBeGreaterThanOrEqual(15);
     for (const yml of [WORKFLOW, job]) {
       const steps = [
         "pnpm build",
