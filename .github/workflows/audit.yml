@@ -3,7 +3,7 @@ name: Audit
 # pnpm audit reads the lockfile, so a new advisory can turn it red with no change of ours. A
 # pull request check would fail unrelated changes on the day one is published; this runs weekly
 # and fails visibly instead. Advisories we accept are listed in pnpm-workspace.yaml
-# (auditConfig.ignoreGhsas), each with its reason.
+# (audit.ignore), each with its reason.
 on:
   schedule:
     - cron: "43 5 * * 1"
