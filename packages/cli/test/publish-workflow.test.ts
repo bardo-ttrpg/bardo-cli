@@ -139,9 +139,9 @@ describe("the Homebrew bump workflow", () => {
     expect(BUMP).toMatch(
       /on:\n {2}workflow_run:\n {4}workflows: \[Publish\]\n {4}types: \[completed\]\n\n/,
     );
-    expect(BUMP).toMatch(
-      /if: github\.event\.workflow_run\.conclusion == 'success'\n/,
-    );
+    expect(BUMP).toContain("conclusion == 'success' &&");
+    expect(BUMP).toContain("workflow_run.event == 'push' &&");
+    expect(BUMP).toContain("head_repository.full_name == github.repository");
     expect(BUMP).not.toMatch(/pull_request|workflow_dispatch|push:/);
   });
 

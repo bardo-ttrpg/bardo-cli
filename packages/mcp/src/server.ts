@@ -140,6 +140,10 @@ export const run = (
     kill = setTimeout(() => child.kill("SIGKILL"), timeout + KILL_AFTER_MS);
   });
 
+/** The queue of the campaign at `dir`: macOS and Windows read a folder's name in any case. */
+export const turnKey = (dir: string, platform = process.platform) =>
+  platform === "darwin" || platform === "win32" ? dir.toLowerCase() : dir;
+
 const turns = new Map<string, Promise<unknown>>();
 
 /**
@@ -455,7 +459,7 @@ export function bardoServer(root: string, version: string) {
         // no folder yet: init makes it
       }
       const asked = Date.now();
-      const r = await inTurn(same.toLowerCase(), async () => {
+      const r = await inTurn(turnKey(same), async () => {
         // a call the client gave up on, or that waited its time away, never runs late: the model
         // would not see it, and a retry would record it twice. Under 5 s left, Node's start alone
         // (slow on Windows) could use it up, and a command stopped part-way may have been recorded

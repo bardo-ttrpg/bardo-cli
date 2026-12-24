@@ -34,6 +34,7 @@ import {
   MAX_OUTPUT,
   run,
   TIMEOUT_MS,
+  turnKey,
 } from "../src/server.ts";
 
 const BIN = fileURLToPath(new URL("../dist/bardo-mcp.mjs", import.meta.url));
@@ -457,7 +458,7 @@ setInterval(() => undefined, 1000);
     const hold = () => {
       let open = () => {};
       const held = inTurn(
-        realpathSync(join(root, "ash-road")).toLowerCase(),
+        turnKey(realpathSync(join(root, "ash-road"))),
         () =>
           new Promise<void>((r) => {
             open = r;

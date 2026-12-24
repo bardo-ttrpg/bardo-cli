@@ -61,7 +61,9 @@ export type TableFiles = ReadonlyMap<string, NonNullable<TableLookup>>;
 export const readTables = (files: TableFiles): Map<string, Table> =>
   new Map(
     [...files.entries()].flatMap(([id, f]) =>
-      f.parse.ok && f.parse.table.id === id ? [[id, f.parse.table]] : [],
+      f.parse.ok && f.parse.table.id === id
+        ? [[id, { ...f.parse.table, gm: isGmTableFile(f) }]]
+        : [],
     ),
   );
 

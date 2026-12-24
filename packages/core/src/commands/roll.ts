@@ -118,7 +118,15 @@ const unnoted = <R extends ShownRoll>(
   return notes.reason && out.reason !== null ? { ...out, reason: null } : out;
 };
 
-export function shownRoll(lens: Lens, d: RollDraft): ShownRoll {
+export function shownRoll(lens: Lens, logged: RollDraft): ShownRoll {
+  // a hand-edited dice log may hold anything as a term: show only the ones that can be read
+  const terms = logged.terms.filter((t) =>
+    ["dice", "number", "stat"].includes(
+      (t as Partial<Term> | null)?.kind ?? "",
+    ),
+  );
+  const d =
+    terms.length === logged.terms.length ? logged : { ...logged, terms };
   const hidden = (t: Term) =>
     t.kind === "stat" &&
     lens.kind !== "gm" &&
@@ -307,6 +315,7 @@ export const rollView = (
       ...opposed,
       who: side(o.who),
       vs: side(o.vs),
+      reason: notes.reason && lens.kind !== "gm" ? null : opposed.reason,
       attacker: by(shownRoll(lens, o.attacker)),
       defender: by(shownRoll(lens, o.defender)),
       ...effects,
