@@ -460,6 +460,7 @@ describe("the CI path filter", () => {
     expect(Object.fromEntries(shards)).toEqual({
       "ubuntu-latest 22": ["1/2", "2/2"],
       "ubuntu-latest 24": ["1/2", "2/2"],
+      "ubuntu-latest 26": ["1/2", "2/2"],
       "windows-latest 24": ["1/3", "2/3", "3/3"],
       "macos-latest 24": ["1/2", "2/2"],
     });
@@ -475,7 +476,7 @@ describe("the CI path filter", () => {
     expect(NONINTERFERENCE.length).toBeGreaterThan(0);
     const all = jobs();
     const check = entries(all.get("check") ?? "");
-    for (const node of ["22", "24"]) {
+    for (const node of ["22", "24", "26"]) {
       const mine = check.filter(
         (e) => e.os === "ubuntu-latest" && e.node === node && e.files,
       );
