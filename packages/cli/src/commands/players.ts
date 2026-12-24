@@ -158,7 +158,9 @@ export const handout = Command.make(
       Argument.optional,
     ),
     file: Flag.String("file").pipe(
-      Flag.withDescription("Read what it says from this file"),
+      Flag.withDescription(
+        "Read what it says from this file, in the campaign folder",
+      ),
       Flag.optional,
     ),
   },
