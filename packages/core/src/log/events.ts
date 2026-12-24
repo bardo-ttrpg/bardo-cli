@@ -198,8 +198,11 @@ export function parseDiceLine(text: string): DiceLine | null {
     who: o.who,
     reason: o.reason,
     check: o.check,
-    // Only that it is an array is checked, as it always was: a hand-edited line with odd terms still parses.
-    terms: o.terms as readonly RolledTerm[],
+    // a hand-edited line may hold anything as a term: keep only the ones that can be read
+    terms: o.terms.filter(
+      (t): t is RolledTerm =>
+        isObj(t) && ["dice", "number", "stat"].includes(String(t.kind)),
+    ),
     total: o.total,
   };
 }

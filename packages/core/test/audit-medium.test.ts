@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shownRoll } from "../src/commands/roll.ts";
+import { LOG_VERSION, parseDiceLine } from "../src/log/events.ts";
 import { readAs, skeleton } from "../src/skeleton.ts";
 import { readTables } from "../src/tables/rolling.ts";
 import { parseTableFile } from "../src/tables/table.ts";
@@ -11,13 +11,26 @@ describe("lunate sigma", () => {
   });
 });
 
-describe("a hand-edited roll", () => {
-  it("shows without the terms that cannot be read", () => {
-    const roll = { terms: [null, {}, { kind: "number", sign: 1, value: 2 }] };
-    const lens = { kind: "gm" } as Parameters<typeof shownRoll>[0];
-    expect(
-      shownRoll(lens, roll as unknown as Parameters<typeof shownRoll>[1]).terms,
-    ).toEqual([{ kind: "number", sign: 1, value: 2 }]);
+describe("a hand-edited dice line", () => {
+  it("is read without the terms that cannot be read", () => {
+    const line = JSON.stringify({
+      v: LOG_VERSION,
+      type: "roll",
+      id: "r1",
+      minute: 0,
+      who: null,
+      reason: null,
+      check: null,
+      seq: 1,
+      ts: "2026-01-01T00:00:00.000Z",
+      expr: "2",
+      total: 2,
+      terms: [null, {}, { kind: "number", sign: 1, value: 2 }],
+    });
+    const read = parseDiceLine(line);
+    expect(read !== null && "terms" in read ? read.terms : null).toEqual([
+      { kind: "number", sign: 1, value: 2 },
+    ]);
   });
 });
 
