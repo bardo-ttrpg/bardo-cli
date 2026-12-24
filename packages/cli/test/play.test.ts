@@ -159,7 +159,16 @@ const CLEAN = "A hooded pilgrim nods at you.";
 
 describe.skipIf(!posix)("bardo play", () => {
   it("refuses to start from inside an agent, and starts no second one", async () => {
-    for (const mark of AGENT_MARKS) {
+    const marks = [
+      "CLAUDECODE",
+      "OPENCODE",
+      "CODEX_SANDBOX",
+      "CODEX_THREAD_ID",
+      "GEMINI_CLI",
+      "BARDO_PLAYTEST_RUN",
+    ];
+    expect(AGENT_MARKS).toEqual(marks);
+    for (const mark of marks) {
       const g = game([CLEAN]);
       const r = await play(g, "Hello.\n", undefined, undefined, {
         [mark]: "1",

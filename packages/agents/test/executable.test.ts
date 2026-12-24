@@ -1,6 +1,6 @@
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { executable } from "../src/proc.ts";
 
@@ -10,10 +10,10 @@ describe("executable on Windows", () => {
     try {
       writeFileSync(join(dir, "claude.exe"), "");
       chmodSync(join(dir, "claude.exe"), 0o755);
-      expect(executable("claude", `.:${dir}`, "win32", ":")).toBe(
+      expect(executable("claude", `.${delimiter}${dir}`, "win32")).toBe(
         join(dir, "claude.exe"),
       );
-      expect(executable("claude", ".:", "win32", ":")).toBeNull();
+      expect(executable("claude", ".", "win32")).toBeNull();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

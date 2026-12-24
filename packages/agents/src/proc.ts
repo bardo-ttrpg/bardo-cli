@@ -52,11 +52,12 @@ export function executable(
   name: string,
   path: string | undefined,
   platform: NodeJS.Platform = process.platform,
-  separator = delimiter,
 ): string | null {
-  const file = platform === "win32" ? `${name}.exe` : name;
-  for (const dir of (path ?? "").split(separator)) {
-    if (!isAbsolute(dir)) continue;
+  const windows = platform === "win32";
+  const file = windows ? `${name}.exe` : name;
+  for (const dir of (path ?? "").split(delimiter)) {
+    // elsewhere a relative folder of PATH is the player's own choice, as spawn reads it
+    if (dir === "" || (windows && !isAbsolute(dir))) continue;
     const full = join(dir, file);
     try {
       accessSync(full, constants.X_OK);
@@ -139,8 +140,13 @@ export function run(
   const cmd =
     process.platform !== "win32" || isAbsolute(inv.cmd)
       ? inv.cmd
-      : (executable(inv.cmd, inv.env.PATH ?? inv.env.Path) ??
-        join(dirname(process.execPath), "missing", inv.cmd));
+      : (executable(
+          inv.cmd,
+          // Windows reads the name of this variable in any case
+          Object.entries(inv.env).find(
+            ([k]) => k.toUpperCase() === "PATH",
+          )?.[1],
+        ) ?? join(dirname(process.execPath), "missing", inv.cmd));
   return new Promise((resolve) => {
     const child = spawn(cmd, [...inv.args], {
       cwd: inv.cwd,

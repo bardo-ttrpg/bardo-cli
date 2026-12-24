@@ -658,12 +658,15 @@ export const readTextFile = (path: string, what: string, root: string) =>
   Effect.suspend(() => {
     const top = realPathOf(root);
     const real = realPathOf(resolve(path));
-    // a missing file falls through, to be named as one
-    return real !== "missing" && !isUnder(top, real)
-      ? bardoError(
+    // a path that does not resolve falls through, to be named as unreadable
+    if (real === "missing" || real === "unresolved")
+      return readAnyTextFile(resolve(path), what);
+    // what is opened is the path that was checked, not the one typed (`link/..` reads elsewhere)
+    return isUnder(top, real)
+      ? readAnyTextFile(real, what)
+      : bardoError(
           "USAGE",
           `The ${what} file is outside the campaign folder.`,
           "Put the file in the campaign folder first.",
-        )
-      : readAnyTextFile(path, what);
+        );
   });
