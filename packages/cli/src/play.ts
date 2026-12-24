@@ -1,16 +1,10 @@
 // The turn loop of `bardo play`: one player line goes to the agent, and its reply is shown only
 // once the narration check passes. A flagged reply is never shown: the agent is asked to rewrite
 // it, naming only the kind of problem, and after the allowed rewrites a notice stands in.
-import {
-  accessSync,
-  constants,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
-import type { TurnResult } from "@bardo/agents";
+import { join } from "node:path";
+import { executable, MARKER, type TurnResult } from "@bardo/agents";
 import type { VetFinding } from "@bardo/core";
 import { isUnder, readBounded, realPathOf, stampOf } from "./files.ts";
 
@@ -88,15 +82,20 @@ export async function takeTurn(turn: Turn, line: string): Promise<Outcome> {
 
 /** Whether `name` is an executable file in a folder of `path` (the agent's binary, before a game starts). */
 export const onPath = (name: string, path: string | undefined) =>
-  (path ?? "").split(delimiter).some((dir) => {
-    if (dir === "") return false;
-    try {
-      accessSync(join(dir, name), constants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  });
+  executable(name, path) !== null;
+
+/**
+ * Variables that mean an agent is calling: a second agent started from there would run without
+ * the first one's limits. The last is what Bardo sets on the agents it starts itself.
+ */
+export const AGENT_MARKS: readonly string[] = [
+  "CLAUDECODE",
+  "OPENCODE",
+  "CODEX_SANDBOX",
+  "CODEX_THREAD_ID",
+  "GEMINI_CLI",
+  MARKER,
+];
 
 /** The most of a campaign guide that is sent to the agent. */
 export const GUIDE_CAP = 24 * 1024;

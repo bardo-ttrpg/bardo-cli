@@ -80,8 +80,7 @@ describe("bardo session", () => {
   it("takes a recap from a file, and refuses one with heading lines or comment markers", async () => {
     const dir = example();
     await ok(dir, "session", "start");
-    const f = join(tempDir(), "recap.md");
-    made.push(join(f, ".."));
+    const f = join(dir, "recap.md");
     writeFileSync(f, "# Recap\nThey rested.\n");
     expect(await code(dir, "session", "end", "--recap-file", f)).toBe(
       "BAD_TEXT",

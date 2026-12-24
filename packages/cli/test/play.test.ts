@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { AGENT_MARKS } from "../src/play.ts";
 import { cleanup, copyExample, ENTRY } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
@@ -115,17 +116,26 @@ interface Played {
   readonly stderr: string;
 }
 
+/** The environment without the marks of an agent the tests themselves may run under. */
+const outsideAgents = () =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !AGENT_MARKS.includes(k)),
+  );
+
 const play = (
   g: Game,
   input: string,
   flags: string[] = ["--agent", "claude"],
   path = `${g.binDir}:${process.env.PATH}`,
+  extra: Record<string, string> = {},
 ): Promise<Played> =>
   new Promise((resolve) => {
     const p = spawn(
       process.execPath,
       [ENTRY, "--campaign", g.dir, "play", ...flags],
-      { env: { ...process.env, PATH: path, FAKE_DIR: g.fakeDir } },
+      {
+        env: { ...outsideAgents(), PATH: path, FAKE_DIR: g.fakeDir, ...extra },
+      },
     );
     let stdout = "";
     let stderr = "";
@@ -148,6 +158,27 @@ const LEAK = `${HIDDEN} nods at you.`;
 const CLEAN = "A hooded pilgrim nods at you.";
 
 describe.skipIf(!posix)("bardo play", () => {
+  it("refuses to start from inside an agent, and starts no second one", async () => {
+    const marks = [
+      "CLAUDECODE",
+      "OPENCODE",
+      "CODEX_SANDBOX",
+      "CODEX_THREAD_ID",
+      "GEMINI_CLI",
+      "BARDO_PLAYTEST_RUN",
+    ];
+    expect(AGENT_MARKS).toEqual(marks);
+    for (const mark of marks) {
+      const g = game([CLEAN]);
+      const r = await play(g, "Hello.\n", undefined, undefined, {
+        [mark]: "1",
+      });
+      expect(r.code, mark).not.toBe(0);
+      expect(r.stderr).toContain("inside a coding agent");
+      expect(g.calls()).toHaveLength(0);
+    }
+  });
+
   it("shows a clean reply and ends cleanly at the end of the input", async () => {
     const g = game([CLEAN]);
     const r = await play(g, "I greet the pilgrim.\n");
@@ -326,7 +357,7 @@ e({ type: "turn.completed" });
           [ENTRY, "--campaign", g.dir, "play", "--agent", "claude"],
           {
             env: {
-              ...process.env,
+              ...outsideAgents(),
               PATH: `${g.binDir}:${process.env.PATH}`,
               FAKE_DIR: g.fakeDir,
             },
@@ -397,7 +428,7 @@ e({ type: "turn.completed" });
         [ENTRY, "--campaign", g.dir, "play", "--agent", "claude"],
         {
           env: {
-            ...process.env,
+            ...outsideAgents(),
             PATH: `${g.binDir}:${process.env.PATH}`,
             FAKE_DIR: g.fakeDir,
           },

@@ -69,11 +69,11 @@ const sessionStart = Command.make(
   ),
 );
 
-const fileText = (path: Option.Option<string>) =>
+const fileText = (path: Option.Option<string>, root: string) =>
   Effect.gen(function* () {
     const p = opt(path);
     if (p === null) return null;
-    return yield* readTextFile(p, "recap");
+    return yield* readTextFile(p, "recap", root);
   });
 
 const sessionEnd = Command.make(
@@ -84,7 +84,9 @@ const sessionEnd = Command.make(
       Flag.optional,
     ),
     recapFile: Flag.String("recap-file").pipe(
-      Flag.withDescription("Read the recap from this file"),
+      Flag.withDescription(
+        "Read the recap from this file, in the campaign folder",
+      ),
       Flag.optional,
     ),
     gmRecap: Flag.String("gm-recap").pipe(
@@ -99,7 +101,7 @@ const sessionEnd = Command.make(
       Effect.gen(function* () {
         const store = yield* open;
         yield* waitsForSetup(store, "session", { action: "end" });
-        const fromFile = yield* fileText(input.recapFile);
+        const fromFile = yield* fileText(input.recapFile, store.root);
         if (fromFile !== null && opt(input.recap) !== null)
           return yield* bardoError(
             "USAGE",

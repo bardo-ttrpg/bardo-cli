@@ -67,24 +67,29 @@ const uses = [
 ];
 
 describe.each(uses)("$name", ({ setup, run }) => {
-  it("reads a file given by a link to a regular file", () => {
+  it("reads a file in the campaign folder, given directly or by a link", () => {
     const dir = setup();
-    const o = outside();
-    writeFileSync(join(o, "t.txt"), "They rested by the ford.");
-    symlinkSync(join(o, "t.txt"), join(o, "l.txt"));
-    expect(run(dir, join(o, "l.txt")).code).toBe(0);
+    writeFileSync(join(dir, "t.txt"), "They rested by the ford.");
+    symlinkSync(join(dir, "t.txt"), join(outside(), "l.txt"));
+    expect(run(dir, join(dir, "t.txt")).code).toBe(0);
   });
 
-  it("reads a normal file", () => {
+  it("refuses a file outside the campaign, also through a link inside it", () => {
     const dir = setup();
-    const f = join(outside(), "t.txt");
-    writeFileSync(f, "They rested by the ford.");
-    expect(run(dir, f).code).toBe(0);
+    const o = outside();
+    writeFileSync(join(o, "t.txt"), "OUTSIDE-CANARY");
+    symlinkSync(join(o, "t.txt"), join(dir, "l.txt"));
+    for (const f of [join(o, "t.txt"), join(dir, "l.txt")]) {
+      const r = run(dir, f);
+      expect(codeOf(r).code).toBe("USAGE");
+      expect(codeOf(r).message).toContain("outside the campaign folder");
+      expect(r.stdout).not.toContain("OUTSIDE-CANARY");
+    }
   });
 
   it("refuses a file over the cap, a directory and a missing file, and names why", () => {
     const dir = setup();
-    const o = outside();
+    const o = dir;
     const big = join(o, "big.txt");
     writeFileSync(big, "x".repeat(1024 * 1024 + 1));
     const r = run(dir, big);
@@ -103,7 +108,7 @@ describe.each(uses)("$name", ({ setup, run }) => {
     "refuses a pipe at once instead of waiting on it",
     () => {
       const dir = setup();
-      const p = join(outside(), "p.pipe");
+      const p = join(dir, "p.pipe");
       if (!fifo(p)) return;
       const r = run(dir, p);
       expect(r.code).not.toBe(0);
