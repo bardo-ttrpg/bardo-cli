@@ -45,7 +45,7 @@ You can also copy the `skills/bardo-gm` folder (and the other `skills/bardo-*` f
 
 ## Play through `bardo play`
 
-Chatting with your agent directly works as described above, and keeps working. `bardo play` is an extra way to play. A small model can forget to check its narration, so a hidden name or a secret can reach you. With `bardo play`, you type into Bardo instead of the agent's own chat. Bardo hands each line to your agent, one turn at a time, and checks the agent's reply the way `bardo vet` does before it prints anything.
+Chatting with your agent directly works as described above, and keeps working. `bardo play` is an extra way to play. A small model can forget to check its narration, so a hidden name or a secret can reach you. With `bardo play`, you type into Bardo instead of the agent's own chat. Run it yourself in a terminal: it refuses to start from inside a coding agent. Bardo hands each line to your agent, one turn at a time, and checks the agent's reply the way `bardo vet` does before it prints anything.
 
 ```sh
 cd my-campaign

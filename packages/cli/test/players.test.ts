@@ -451,7 +451,7 @@ describe("handouts", () => {
     expect(JSON.stringify(last.sights.by[":party"])).not.toContain("smugglers");
     expect(JSON.stringify(last.sights.by.tamsin)).toContain("smugglers");
     // a second one is numbered on; --file reads one; undo takes one back, file and claim
-    const f = join(made[made.length - 1] ?? dir, "note.txt");
+    const f = join(dir, "note.txt");
     writeFileSync(f, "Meet me at the ford at dusk.\nTell no one.");
     expect((await bardoIn(dir, "handout", "Bo", "--file", f)).code).toBe(0);
     expect(readFileSync(join(dir, "handouts/bo/2.md"), "utf8")).toContain(

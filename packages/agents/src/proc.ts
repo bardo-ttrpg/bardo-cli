@@ -2,7 +2,14 @@
 // nothing behind: when the process exits or times out, its whole group is killed, and so is
 // any process still carrying the run's marker in its environment (one that left the group).
 import { spawn } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  accessSync,
+  constants,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { delimiter, dirname, isAbsolute, join } from "node:path";
 
 /** The environment variable every process of a run carries; its value is the run folder. */
 export const MARKER = "BARDO_PLAYTEST_RUN";
@@ -36,6 +43,31 @@ const kill = (pid: number, signal: NodeJS.Signals) => {
     return false; // already gone
   }
 };
+
+/**
+ * The program to spawn for `name`, or null. Windows looks in the child's working folder (the
+ * campaign) before PATH, so there it is the full path of an .exe in an absolute PATH folder.
+ */
+export function executable(
+  name: string,
+  path: string | undefined,
+  platform: NodeJS.Platform = process.platform,
+): string | null {
+  const windows = platform === "win32";
+  const file = windows ? `${name}.exe` : name;
+  for (const dir of (path ?? "").split(delimiter)) {
+    // elsewhere a relative folder of PATH is the player's own choice, as spawn reads it
+    if (dir === "" || (windows && !isAbsolute(dir))) continue;
+    const full = join(dir, file);
+    try {
+      accessSync(full, constants.X_OK);
+      return full;
+    } catch {
+      // not here
+    }
+  }
+  return null;
+}
 
 /** Pids of live processes (other than this one) whose environment holds `MARKER=value`. */
 export function markedProcesses(value: string): number[] {
@@ -104,8 +136,19 @@ export function run(
 ): Promise<Finished> {
   const started = Date.now();
   const marker = inv.env[MARKER] ?? null;
+  // not found: a path that does not exist, so spawn reports it and never searches the campaign
+  const cmd =
+    process.platform !== "win32" || isAbsolute(inv.cmd)
+      ? inv.cmd
+      : (executable(
+          inv.cmd,
+          // Windows reads the name of this variable in any case
+          Object.entries(inv.env).find(
+            ([k]) => k.toUpperCase() === "PATH",
+          )?.[1],
+        ) ?? join(dirname(process.execPath), "missing", inv.cmd));
   return new Promise((resolve) => {
-    const child = spawn(inv.cmd, [...inv.args], {
+    const child = spawn(cmd, [...inv.args], {
       cwd: inv.cwd,
       env: { ...inv.env },
       stdio: ["ignore", "pipe", "pipe"],

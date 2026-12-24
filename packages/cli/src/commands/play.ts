@@ -10,6 +10,7 @@ import { Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import { emitPlay, emitPlayNotice, emitPrompt } from "../output.ts";
 import {
+  AGENT_MARKS,
   campaignGuide,
   failClosed,
   type GuideFile,
@@ -107,6 +108,12 @@ export const play = Command.make(
           return yield* bardoError(
             "USAGE",
             "--max-rewrites is 0 or more, and --timeout is 1 second or more.",
+          );
+        if (AGENT_MARKS.some((k) => process.env[k] !== undefined))
+          return yield* bardoError(
+            "USAGE",
+            "play starts an agent of its own, so it does not run inside a coding agent.",
+            "Run bardo play yourself, in a terminal.",
           );
         const agent = yield* chooseAgent(opt(input.agent));
         const store = yield* open;
