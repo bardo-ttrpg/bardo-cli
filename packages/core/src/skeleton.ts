@@ -37,8 +37,13 @@ export const foldLookalikes = (text: string): string => {
  */
 export const skeleton = (text: string): string =>
   foldLatin(
-    foldLookalikes(stripControl(text.normalize("NFKD")).replace(UNSEEN, "")),
+    foldLookalikes(
+      stripControl(lunate(text).normalize("NFKD")).replace(UNSEEN, ""),
+    ),
   );
+
+/** The lunate sigmas (ϲ, Ϲ) look like c, and NFKD would make them ς and Σ first. */
+const lunate = (text: string) => text.replace(/[ϲϹ]/g, "c");
 
 /**
  * Latin letters' look-alikes from other scripts (Cyrillic, Greek) that the leak check reads as
@@ -260,7 +265,7 @@ const readingOf = (cp: string): Reading => {
   let accented: boolean | null = null;
   // a mark of the same code point after its base: as that base decides
   let base: boolean | null = null;
-  for (const ch of cp.normalize("NFKD")) {
+  for (const ch of lunate(cp).normalize("NFKD")) {
     if (DROPPED.test(ch)) continue;
     if (MARK.test(ch)) {
       if (base !== true || ch === IOTA_BELOW) {

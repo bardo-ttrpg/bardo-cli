@@ -307,6 +307,7 @@ export const rollView = (
       ...opposed,
       who: side(o.who),
       vs: side(o.vs),
+      reason: notes.reason && lens.kind !== "gm" ? null : opposed.reason,
       attacker: by(shownRoll(lens, o.attacker)),
       defender: by(shownRoll(lens, o.defender)),
       ...effects,
