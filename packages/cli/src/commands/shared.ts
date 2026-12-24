@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { resolve } from "node:path";
 import {
   believedCounter,
   type Claim,
@@ -42,7 +43,7 @@ import { Command, Flag } from "effect/cli";
 import { emission, type Outcome, type Printed, protect } from "../boundary.ts";
 import { calendarOf } from "../calendar.ts";
 import { BardoError, bardoError, errorText, fromRefusal } from "../errors.ts";
-import { readBounded } from "../files.ts";
+import { isUnder, readBounded, realPathOf } from "../files.ts";
 import { checkPartyLens, viewLens } from "../lens.ts";
 import { emitFailure, emitSuccess, erased, type Success } from "../output.ts";
 import { hiddenUnread } from "../partyContext.ts";
@@ -616,7 +617,7 @@ export const withTicks = <V extends object>(
 const MAX_TEXT_FILE_BYTES = 1024 * 1024;
 
 /** The text of the regular file at `path`, or a USAGE refusal naming `what` (a pipe, a folder, a device or a file over 1 MiB included). */
-export const readTextFile = (path: string, what: string) =>
+const readAnyTextFile = (path: string, what: string) =>
   Effect.try({
     try: () => readBounded(path, MAX_TEXT_FILE_BYTES, false, true),
     catch: () =>
@@ -648,3 +649,21 @@ export const readTextFile = (path: string, what: string) =>
             : Effect.succeed(r.bytes.toString("utf8")),
     ),
   );
+
+/**
+ * readAnyTextFile, only for a file whose real path is under `root`: an agent allowed `bardo`
+ * commands, or a chat model on the MCP server, must not read the rest of the computer.
+ */
+export const readTextFile = (path: string, what: string, root: string) =>
+  Effect.suspend(() => {
+    const top = realPathOf(root);
+    const real = realPathOf(resolve(path));
+    // a missing file falls through, to be named as one
+    return real !== "missing" && !isUnder(top, real)
+      ? bardoError(
+          "USAGE",
+          `The ${what} file is outside the campaign folder.`,
+          "Put the file in the campaign folder first.",
+        )
+      : readAnyTextFile(path, what);
+  });

@@ -176,7 +176,7 @@ export const handout = Command.make(
         const text =
           path === null
             ? Option.getOrElse(input.text, () => "")
-            : yield* readTextFile(path, "handout");
+            : yield* readTextFile(path, "handout", store.root);
         const players = yield* playersOf(store);
         const { map } = yield* store.entities;
         const given = new Map<string, number[]>();
