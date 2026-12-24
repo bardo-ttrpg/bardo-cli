@@ -198,7 +198,7 @@ export function parseDiceLine(text: string): DiceLine | null {
     who: o.who,
     reason: o.reason,
     check: o.check,
-    // a hand-edited line may hold anything as a term: keep only the ones that can be read
+    // a hand-edited line may hold anything as a term: keep only those of a known kind
     terms: o.terms.filter(
       (t): t is RolledTerm =>
         isObj(t) && ["dice", "number", "stat"].includes(String(t.kind)),
