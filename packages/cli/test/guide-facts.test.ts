@@ -90,7 +90,7 @@ describe("a paused game (#182)", () => {
   const core = agentsGuide("X", []);
   const safety = guideTopic("safety", []) ?? "";
   const upkeep =
-    "the limits answer of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`)";
+    "the limits and content answers of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`)";
   it("the safety topic names the exceptions; the core leaves the PAUSED hint to the refusal", () => {
     expect(core).not.toContain("`PAUSED`");
     expect(safety).toContain(

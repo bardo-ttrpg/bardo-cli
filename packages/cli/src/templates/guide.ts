@@ -54,7 +54,7 @@ const COMMON_SECRET = ["roll", "table roll", "record", "set", "thread add"];
 
 /** The changes a paused game still takes: the safety topic says it. */
 const WHILE_PAUSED =
-  "`undo`, `limits`, `pause`, `resume`, the limits answer of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`)";
+  "`undo`, `limits`, `pause`, `resume`, the limits and content answers of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`)";
 
 /** The exit-3 codes whose message says to run the command again: only these are retried. */
 const RETRY = Object.entries(ERROR_CODES)

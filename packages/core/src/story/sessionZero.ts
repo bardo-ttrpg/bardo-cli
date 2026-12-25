@@ -347,9 +347,16 @@ export function parseSessionZero(text: string): SessionZeroParse {
     : { ok: true, value: { status, answers: ordered(answers) } };
 }
 
+/** The questions this campaign counts: a finished one is not reopened by a later question. */
+export const askedQuestions = (sz: SessionZero): readonly Answer[] =>
+  sz.answers.filter(
+    (a) =>
+      sz.status !== "done" || a.state !== "open" || !LATER_QUESTIONS.has(a.id),
+  );
+
 /** The question session zero asks next: the first one without an answer, or null. */
 export const nextQuestion = (sz: SessionZero): Answer | null =>
-  sz.answers.find((a) => a.state === "open") ?? null;
+  askedQuestions(sz).find((a) => a.state === "open") ?? null;
 
 export const answerOf = (sz: SessionZero, id: string) =>
   sz.answers.find((a) => a.id === id) ?? null;

@@ -26,6 +26,7 @@ import type { EventLine } from "../src/log/events.ts";
 import { EVENT_SPECS } from "../src/log/registry.ts";
 import type { Noop, Plan } from "../src/plan.ts";
 import {
+  askedQuestions,
   MAX_ANSWER,
   newSessionZero,
   nextQuestion,
@@ -930,5 +931,18 @@ describe("#288: the game answer's dice and the tone and narration answers fill b
     });
     expect(configOf(ok(answer("tone", null)))).toBeNull();
     expect(configOf(ok(answer("setting", "A city")))).toBeNull();
+  });
+});
+
+describe("a question added later", () => {
+  it("is asked in a campaign still in setup, never in a finished one", () => {
+    const answered = newSessionZero().answers.map((a) =>
+      a.id === "content" ? a : { ...a, state: "you-decide" as const },
+    );
+    const setup: SessionZero = { status: "setup", answers: answered };
+    expect(nextQuestion(setup)?.id).toBe("content");
+    const done: SessionZero = { status: "done", answers: answered };
+    expect(nextQuestion(done)).toBeNull();
+    expect(askedQuestions(done)).toHaveLength(answered.length - 1);
   });
 });

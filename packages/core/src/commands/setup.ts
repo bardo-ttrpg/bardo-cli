@@ -25,6 +25,7 @@ import {
 import {
   type Answer,
   answerOf,
+  askedQuestions,
   builtInQuestion,
   MAX_ANSWER,
   MAX_OWN_QUESTIONS,
@@ -356,13 +357,19 @@ export function decideSetupAnswer(
     nextConfig !== null &&
     (config === null ||
       serializeConfig(nextConfig) !== serializeConfig(config));
-  if (q.state === answer.state && q.text === answer.text && !configChanged)
-    return { noop: true, output };
   const listed = limits !== null && !isRefusal(limits) ? limits : null;
   const rated =
     rating !== null && listed !== null
       ? limitsWithRating(listed, rating)
       : null;
+  // a list that lost the rating's lines gets them back from the same answer
+  if (
+    q.state === answer.state &&
+    q.text === answer.text &&
+    !configChanged &&
+    !rated?.changed
+  )
+    return { noop: true, output };
   // the limits answer joins the list, which every view shows first
   const joined =
     q.id === LIMITS_QUESTION && limits !== null && !isRefusal(limits)
@@ -658,7 +665,7 @@ export function setupView(
     onRecord: recorded,
     mainQuest,
     answeredCount: sz.answers.filter((a) => a.state !== "open").length,
-    questionCount: sz.answers.length,
+    questionCount: askedQuestions(sz).length,
     nextQuestion: next
       ? {
           questionId: next.id,

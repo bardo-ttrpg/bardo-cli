@@ -136,6 +136,8 @@ export const record = Command.make(
             : { warnings: [...r.plan.warnings, ...draft.warnings] }),
         };
       }),
+      // a flagged draft's words are the GM's to read, as vet --gm shows them
+      { gm: input.gmReply && opt(input.narration) !== null },
     ),
 ).pipe(
   Command.withDescription("Record what happened; everyone present learns it"),

@@ -144,6 +144,7 @@ describe("fewer round trips", () => {
         "--gm-reply",
       );
       expect(bad).toContain("NARRATION_LEAK");
+      expect(bad).toContain("Zebediah Quell");
       expect(await run(dir, "history", "--gm")).not.toContain(
         "A stranger arrives.",
       );
@@ -159,6 +160,23 @@ describe("fewer round trips", () => {
       );
       expect(good).toContain("Recorded");
       expect(good).toContain("Narration is clean");
+    },
+    60_000 * SLOW,
+  );
+});
+
+describe("the content rating on an existing list", () => {
+  it(
+    "re-applies lost limits, works while paused",
+    async () => {
+      const dir = await fresh();
+      await run(dir, "setup", "answer", "content", "sex=off");
+      await run(dir, "limits", "remove", "1");
+      await run(dir, "setup", "answer", "content", "sex=off");
+      expect(await run(dir, "limits")).toContain("sex (rating)");
+      await run(dir, "pause");
+      await run(dir, "setup", "answer", "content", "violence=faded");
+      expect(await run(dir, "limits")).toContain("violence (rating)");
     },
     60_000 * SLOW,
   );
