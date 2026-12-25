@@ -202,13 +202,21 @@ export function parseDiceLine(text: string): DiceLine | null {
     reason: o.reason,
     check: o.check,
     // a hand-edited line may hold anything as a term: keep only those of a known kind
-    terms: o.terms.filter(
-      (t): t is RolledTerm =>
-        isObj(t) && ["dice", "number", "stat"].includes(String(t.kind)),
-    ),
+    terms: o.terms.filter(isRolledTerm),
     total: o.total,
   };
 }
+
+/** A term of a known kind whose lists, which output walks, are lists. */
+const isRolledTerm = (t: unknown): t is RolledTerm =>
+  isObj(t) &&
+  (t.kind === "number" ||
+    (t.kind === "stat" && isStr(t.name)) ||
+    (t.kind === "dice" &&
+      Array.isArray(t.dice) &&
+      [t.rerolledAt, t.explodedAt].every(
+        (a) => a === undefined || Array.isArray(a),
+      )));
 
 export interface ParsedLog<T> {
   readonly lines: readonly T[];

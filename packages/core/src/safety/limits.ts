@@ -375,8 +375,12 @@ export function limitsNotices(now: Limits): Warning[] {
 }
 
 const WORD = /\p{L}[\p{L}\p{N}]*/gu;
+/** Modifier letters read as apostrophes elsewhere, but inside a word here (`Baʿal`). */
+const IN_WORD = /[ʾʿˊˋˮߴ]/g;
 const wordsOf = (text: string) =>
-  [...readAs(text).toLowerCase().matchAll(WORD)].map((m) => m[0]);
+  [...readAs(text.replace(IN_WORD, "")).toLowerCase().matchAll(WORD)].map(
+    (m) => m[0],
+  );
 
 /**
  * A word as the line check compares it: itself and what it is the plural of, so "horse"/"horses"
