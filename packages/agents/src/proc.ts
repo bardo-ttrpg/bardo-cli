@@ -147,7 +147,7 @@ export function run(
             ([k]) => k.toUpperCase() === "PATH",
           )?.[1],
         ) ?? join(dirname(process.execPath), "missing", inv.cmd));
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const child = spawn(cmd, [...inv.args], {
       cwd: inv.cwd,
       env: { ...inv.env },
@@ -188,9 +188,14 @@ export function run(
       if (closeTimer) clearTimeout(closeTimer);
       killAll(child.pid, marker);
       if (child.pid !== undefined) active.delete(child.pid);
-      if (files) {
-        writeFileSync(files.stdout, stdout);
-        writeFileSync(files.stderr, stderr);
+      try {
+        if (files) {
+          writeFileSync(files.stdout, stdout);
+          writeFileSync(files.stderr, stderr);
+        }
+      } catch (e) {
+        reject(e);
+        return;
       }
       resolve({
         code: exited?.code ?? null,

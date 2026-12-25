@@ -7,10 +7,11 @@ import {
   MAX_DOWNTIME_PERIODS,
 } from "../src/commands/downtime.ts";
 import type { RuleLookup } from "../src/commands/roll.ts";
-import { MAX_COUNTER } from "../src/entity/entityFile.ts";
+import { MAX_CONDITIONS, MAX_COUNTER } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
 import type { Rng } from "../src/rng.ts";
 import { parseActivity } from "../src/rules/activity.ts";
+import { MAX_CHANGE } from "../src/rules/effects.ts";
 import { approveRuleText, parseRuleFile, ruleHash } from "../src/rules/rule.ts";
 import type { CommitContext, Entity } from "../src/world.ts";
 import { lcgRng } from "./helpers.ts";
@@ -118,6 +119,142 @@ describe("the activity file", () => {
 });
 
 describe("decideDowntime", () => {
+  it("refuses before rolling what only a mix of bands over the periods could not hold", () => {
+    const full = person("ana", 9);
+    full.header.conditions.push(
+      ...Array.from({ length: MAX_CONDITIONS - 1 }, (_, i) => `c${i}`),
+    );
+    const base = world("day", 9);
+    const w = {
+      ...base,
+      entities: new Map([...base.entities, ["ana", full]]),
+      activity: () => ({
+        text: activity("day")
+          .replace("self skill +1", "self gains keen")
+          .replace("self gains tired for 1d", "self gains tired"),
+      }),
+    };
+    const run = (duration: string) =>
+      decideDowntime(
+        { activity: "drill", who: "ana", with: [], duration, reason: null },
+        w,
+        ctx,
+        {
+          int: () => {
+            throw new Error("rolled");
+          },
+        },
+      );
+    const two = run("2d");
+    expect(isRefusal(two) && two.code).toBe("TOO_LARGE");
+    // one period holds either band
+    expect(() => run("1d")).toThrow("rolled");
+  });
+
+  // good and poor results as lines of the activity; dice are not rolled
+  const attempt = (
+    good: string,
+    poor: readonly string[],
+    periods: number,
+    who = "ana",
+    base = world("day", 100),
+  ) => {
+    const text = activity("day").replace(
+      /results:\n[\s\S]*---\n$/,
+      `results:\n${[`good: ${good}`, ...poor.map((p) => `poor: ${p}`)].map((l) => `  - ${l}\n`).join("")}---\n`,
+    );
+    return decideDowntime(
+      {
+        activity: "drill",
+        who,
+        with: [],
+        duration: `${periods}d`,
+        reason: null,
+      },
+      { ...base, activity: () => ({ text }) },
+      ctx,
+      {
+        int: () => {
+          throw new Error("rolled");
+        },
+      },
+    );
+  };
+
+  /** ana's skill, `room` below the counter limit. */
+  const near = (room: number) => {
+    const ana = person("ana", 100);
+    ana.header.counters.skill = MAX_COUNTER - room;
+    const base = world("day", 100);
+    return { ...base, entities: new Map([...base.entities, ["ana", ana]]) };
+  };
+
+  it("counts each period as one band: timers, --gm masks and counters", () => {
+    const timed = ["self gains tired for 1d", "self gains sore for 1d"];
+    for (const periods of [22, 30])
+      expect(() => attempt("self gains proud for 1d", timed, periods)).toThrow(
+        "rolled",
+      );
+    const base = world("day", 100);
+    const npc = person("cal", 100);
+    npc.header.kind = "npc";
+    const gm = { ...base, entities: new Map([...base.entities, ["cal", npc]]) };
+    expect(() =>
+      attempt(
+        "self gains proud",
+        ["self gains tired", "self gains sore"],
+        22,
+        "cal",
+        gm,
+      ),
+    ).toThrow("rolled");
+    expect(() =>
+      attempt("self skill +20", ["self skill +20"], 2, "ana", near(50)),
+    ).toThrow("rolled");
+  });
+
+  it("refuses a counter exactly when some mix of bands takes it past the limit (property)", () => {
+    const change = fc.tuple(
+      fc.constantFrom("+", "-", "="),
+      fc.integer({ min: 0, max: MAX_CHANGE }),
+    );
+    fc.assert(
+      fc.property(
+        change,
+        change,
+        fc.integer({ min: 1, max: 4 }),
+        fc.integer({ min: 0, max: 3 * MAX_CHANGE }),
+        (good, poor, periods, room) => {
+          let values = [MAX_COUNTER - room];
+          let over = false;
+          for (let n = 0; n < periods; n++) {
+            values = values.flatMap((v) =>
+              [good, poor].map(([op, x]) =>
+                op === "=" ? x : op === "+" ? v + x : v - x,
+              ),
+            );
+            over ||= values.some((v) => Math.abs(v) > MAX_COUNTER);
+          }
+          let refused = false;
+          try {
+            const p = attempt(
+              `self skill ${good.join("")}`,
+              [`self skill ${poor.join("")}`],
+              periods,
+              "ana",
+              near(room),
+            );
+            expect(isRefusal(p) && p.code).toBe("USAGE");
+            refused = true;
+          } catch (e) {
+            if (!(e instanceof Error && e.message === "rolled")) throw e;
+          }
+          expect(refused).toBe(over);
+        },
+      ),
+    );
+  });
+
   it("runs the clock whole periods and rolls each one's check once a period (property)", () => {
     fc.assert(
       fc.property(

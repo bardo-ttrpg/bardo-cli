@@ -38,6 +38,23 @@ describe("playInvocation", () => {
       "--settings",
       JSON.stringify({
         claudeMdExcludes: claudeMdExcludes("/camp"),
+        permissions: {
+          deny: [
+            ".claude/**",
+            ".codex/**",
+            ".opencode/**",
+            ".gemini/**",
+            ".agents/**",
+            ".git/**",
+            ".mcp.json",
+            "CLAUDE.md",
+            "CLAUDE.local.md",
+            "AGENTS.override.md",
+            "GEMINI.md",
+            "opencode.json",
+            "opencode.jsonc",
+          ].map((p) => `Edit(**/${p})`),
+        },
         disableAllHooks: true,
         disableSkillShellExecution: true,
       }),

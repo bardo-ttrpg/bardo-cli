@@ -42,7 +42,7 @@ describe.skipIf(underStryker && !existsSync(bin))("bardo bin", () => {
   });
 
   it.skipIf(!("enableCompileCache" in module))(
-    "keeps Node's compile cache, so the next start is faster",
+    "keeps Node's compile cache in the home folder, never the shared temp folder",
     () => {
       const tmp = mkdtempSync(join(tmpdir(), "bardo-cache-"));
       try {
@@ -51,12 +51,15 @@ describe.skipIf(underStryker && !existsSync(bin))("bardo bin", () => {
           TMPDIR: tmp,
           TMP: tmp,
           TEMP: tmp,
+          HOME: join(tmp, "home"),
+          USERPROFILE: join(tmp, "home"),
         };
         delete env.NODE_COMPILE_CACHE;
         delete env.NODE_DISABLE_COMPILE_CACHE;
         const out = spawnBounded(process.execPath, [bin, "--version"], { env });
         expect(out.status, out.stderr).toBe(0);
-        const cached = readdirSync(join(tmp, "node-compile-cache"), {
+        expect(readdirSync(tmp)).not.toContain("node-compile-cache");
+        const cached = readdirSync(join(tmp, "home", ".cache", "bardo"), {
           recursive: true,
           withFileTypes: true,
         }).filter((e) => e.isFile());
@@ -66,6 +69,27 @@ describe.skipIf(underStryker && !existsSync(bin))("bardo bin", () => {
       }
     },
   );
+
+  it("writes no compile cache into the current folder when HOME is empty", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "bardo-nohome-"));
+    try {
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        HOME: "",
+        USERPROFILE: "",
+      };
+      delete env.NODE_COMPILE_CACHE;
+      delete env.NODE_DISABLE_COMPILE_CACHE;
+      const out = spawnBounded(process.execPath, [bin, "--version"], {
+        cwd: tmp,
+        env,
+      });
+      expect(out.status, out.stderr).toBe(0);
+      expect(readdirSync(tmp)).toEqual([]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 
   it("leaves the test seams out", () => {
     const dir = mkdtempSync(join(tmpdir(), "bardo-seams-"));

@@ -3,6 +3,7 @@
 
 import {
   type EngineState,
+  eventSpecOf,
   hasLine,
   type LogRead,
   lastSeq,
@@ -274,13 +275,20 @@ export const recoveryOf = (deps: {
 
   /**
    * A journal a stopped command left, rolled forward; the command stopped before it wrote
-   * AGENTS.md again, so a journal that writes bardo.json syncs the guide too.
+   * AGENTS.md again, so guide --write, and a journal that writes bardo.json, sync the guide too.
    */
   const recoverJournal = (j: Journal, token: string, keepEdits = false) =>
     Effect.gen(function* () {
       const dropped = yield* rollForward(j, token, keepEdits);
-      if (j.writes.some((w) => w.path === "bardo.json"))
-        yield* syncGuide({ always: false, force: false, seq: j.seq, token });
+      const event = parseEventLine(j.event);
+      const asked = event !== null && eventSpecOf(event)?.guide === "write";
+      if (asked || j.writes.some((w) => w.path === "bardo.json"))
+        yield* syncGuide({
+          always: asked,
+          force: asked && event?.data.forced === true,
+          seq: j.seq,
+          token,
+        });
       return dropped;
     });
 

@@ -176,6 +176,11 @@ describe("the skills as a set", () => {
     expect(problem("bardo guide nope", tree)).toMatch(/nope/);
     expect(problem("bardo nope", tree)).toMatch(/nope/);
   });
+  it("give a plain roll and a named check as alternatives, not as steps in turn", () => {
+    const text =
+      all.find((s) => s.name === "bardo-rolls-and-rules")?.text ?? "";
+    expect(text).toContain("Then take step 2 or step 3, never both");
+  });
   it('every see "<section>" names a heading in the same skill', () => {
     for (const { name, text } of all)
       for (const m of text.matchAll(/see "([^"]+)"/g))

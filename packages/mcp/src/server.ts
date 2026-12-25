@@ -246,9 +246,21 @@ const answer = (args: readonly string[], r: Ran) => {
 
 const ALONE = ["--help", "-h", "--version", "-v"];
 
+/**
+ * Help or the version and nothing that could turn it off: the CLI reads a later `false` (or
+ * `=false`) as help off and runs the command, so the flag comes last, after plain words only.
+ */
+const onlyHelp = (args: readonly string[]) => {
+  const words = args.filter((a) => a !== "--json");
+  return (
+    ALONE.includes(words.at(-1) ?? "") &&
+    words.slice(0, -1).every((a) => !a.startsWith("-"))
+  );
+};
+
 /** What a call may run without a campaign: the guide, and help. */
 const needsNoCampaign = (args: readonly string[]) =>
-  args[0] === "guide" || args.some((a) => ALONE.includes(a));
+  args[0] === "guide" || onlyHelp(args);
 
 /** Whether a folder or one above it holds a campaign, which Bardo would find from there. */
 const campaignAbove = (dir: string): boolean => {

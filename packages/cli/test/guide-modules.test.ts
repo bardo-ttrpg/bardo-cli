@@ -573,6 +573,20 @@ describe("AGENTS.md as the owner may leave it", () => {
       expect(guideOf(dir)).toBe(agentsGuide("Core", ["combat"]));
     },
   );
+  it.skipIf(noBinUnderStryker)(
+    "the next command finishes a stopped guide --write and writes the missing guide",
+    async () => {
+      const dir = await fresh();
+      rmSync(join(dir, "AGENTS.md"));
+      const stopped = bardoBin(dir, ["guide", "--write"], {
+        BARDO_TESTING: "1",
+        BARDO_TEST_FAULT: "events",
+      });
+      expect(stopped.code).toBe(86);
+      expect((await bardoIn(dir, "scene", "--json")).json?.ok).toBe(true);
+      expect(guideOf(dir)).toBe(agentsGuide("Core", []));
+    },
+  );
   it("the guide is written only while the command still holds the lock", async () => {
     const dir = await fresh();
     const before = guideOf(dir);

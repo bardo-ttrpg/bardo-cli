@@ -116,6 +116,28 @@ describe("the Bardo MCP server", () => {
       GUIDE_HERE.trim(),
     );
   });
+  // the CLI reads "--help false" as help off, so such a call would run the command
+  it("runs nothing but help without a campaign, however help is turned back off", async () => {
+    const target = join(home, "not-asked-for");
+    for (const off of [
+      ["--help", "false"],
+      ["--help=false"],
+      ["--help", "--json", "false"],
+      ["--help=false", "--help"],
+      ["--name", "--help"],
+      ["--", "--help"],
+    ]) {
+      const r = await call({ args: ["init", target, ...off] });
+      expect(r.isError, `${off.join(" ")}: ${r.text}`).toBe(true);
+      expect(existsSync(target), off.join(" ")).toBe(false);
+    }
+    for (const args of [
+      ["--help"],
+      ["init", "--help"],
+      ["roll", "-h", "--json"],
+    ])
+      expect((await call({ args })).isError, args.join(" ")).toBe(false);
+  });
   it("answers a named folder with no campaign itself, never with the CLI's --campaign hint", async () => {
     const r = await call({ campaign: "nowhere-yet", args: ["scene"] });
     expect(r.isError).toBe(true);

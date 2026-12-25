@@ -67,6 +67,23 @@ export function claudeMdExcludes(campaign: string): string[] {
   return out;
 }
 
+/** What a later agent session in the campaign would load or run; AGENTS.md stays, for the GM's notes. */
+const AGENT_CONFIG = [
+  ".claude/**",
+  ".codex/**",
+  ".opencode/**",
+  ".gemini/**",
+  ".agents/**",
+  ".git/**",
+  ".mcp.json",
+  "CLAUDE.md",
+  "CLAUDE.local.md",
+  "AGENTS.override.md",
+  "GEMINI.md",
+  "opencode.json",
+  "opencode.jsonc",
+];
+
 /** A value that starts with `-` would read as a flag where the agent takes the message. */
 const asMessage = (line: string) => (line.startsWith("-") ? ` ${line}` : line);
 
@@ -107,6 +124,10 @@ export function playInvocation(
           "--settings",
           JSON.stringify({
             claudeMdExcludes: claudeMdExcludes(t.cwd),
+            // deny outranks the allow below and the user's own permission mode
+            permissions: {
+              deny: AGENT_CONFIG.map((p) => `Edit(**/${p})`),
+            },
             disableAllHooks: true,
             disableSkillShellExecution: true,
           }),
