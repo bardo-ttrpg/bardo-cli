@@ -1,6 +1,6 @@
 import { isIdShape, isNewId } from "../campaign/path.ts";
 import type { Naturals } from "../dice/dice.ts";
-import { canonicalExpr, parseExpr } from "../dice/expr.ts";
+import { canonicalExpr, parseExpr, statNames } from "../dice/expr.ts";
 import { type Refusal, refuse, type Warning } from "../errors.ts";
 import { isMember } from "../guards.ts";
 import { type EventLine, undoneSeqs } from "../log/events.ts";
@@ -130,14 +130,16 @@ export function decideRulesAdd(
       "--roll is not a valid dice expression (for example 2d6+WITS).",
     );
   const bands: Band[] = [];
-  for (const b of input.bands
+  for (const [i, b] of input.bands
     .flatMap((x) => x.split(","))
-    .map((x) => x.trim())) {
+    .map((x) => x.trim())
+    .entries()) {
     const band = parseBand(b);
     if (!band)
       return refuse(
         "USAGE",
-        `A band looks like "10+:success", "7-9:partial", "-6:miss" or "7:exact" (got “${b}”).`,
+        // the band by its place, not its text: the party's reply blanks what was typed
+        `Band ${i + 1} is not a band. A band looks like "10+:success", "7-9:partial", "-6:miss" (or "6-:miss") or "7:exact".`,
       );
     bands.push(band);
   }
@@ -155,7 +157,7 @@ export function decideRulesAdd(
     if (issue)
       return refuse(
         "USAGE",
-        `The bands do not fit the roll [${issue}]: list them highest first, with no gap or overlap, covering every total${modifiers ? " the allowed modifiers can make" : ""}${parsed.expr.terms.some((t) => t.kind === "stat") ? " (open-ended at both ends, since the roll adds a stat)" : ""}.`,
+        `The bands do not fit the roll [${issue}]: list them highest first, with no gap or overlap, covering every total${modifiers ? " the allowed modifiers can make" : ""}${statNames(parsed.expr).length > 0 ? " (open-ended at both ends, since the roll adds a stat)" : ""}.`,
       );
   }
   if (input.tie !== null && !isMember(TIE_RULES, input.tie))
@@ -171,10 +173,10 @@ export function decideRulesAdd(
       `--natural-top and --natural-bottom name a face of the roll's one die that lifts the check to its top band or drops it to its bottom band; this one ${naturalWhy}.`,
     );
   const effects: Effect[] = [];
-  for (const t of input.effects ?? []) {
+  for (const [i, t] of (input.effects ?? []).entries()) {
     const e = parseEffect(t.trim());
     if (typeof e === "string")
-      return refuse("USAGE", `${EFFECT_ISSUE_TEXT[e]} (got “${t}”)`);
+      return refuse("USAGE", `Effect ${i + 1}: ${EFFECT_ISSUE_TEXT[e]}`);
     effects.push(e);
   }
   const effectIssue = effectsIssue(

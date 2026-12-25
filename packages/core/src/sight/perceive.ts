@@ -905,6 +905,7 @@ function dieOf(r: RollLine, e: EventLine, lens: Lens): SightDie {
     ...(r.mod === undefined || r.modReason === undefined
       ? {}
       : { mod: r.mod, modReason: text(r.modReason) }),
+    ...(r.source === undefined ? {} : { source: r.source }),
     ...(target === null ? {} : { target: text(str(e.data.targetName) ?? "") }),
   };
 }

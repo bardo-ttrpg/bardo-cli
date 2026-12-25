@@ -176,6 +176,12 @@ const setupAnswer = Command.make(
       ),
       Flag.optional,
     ),
+    rolledBy: Flag.String("rolled-by").pipe(
+      Flag.withDescription(
+        "With the dice answer: who rolls the party's dice, bardo or player (player lets roll --faces take their results)",
+      ),
+      Flag.optional,
+    ),
     force: guideForce,
   },
   (input) =>
@@ -214,6 +220,7 @@ const setupAnswer = Command.make(
                     youDecide: input.youDecide,
                     players: Option.getOrNull(input.players),
                     dice: Option.getOrNull(input.dice),
+                    rolledBy: Option.getOrNull(input.rolledBy),
                   },
                   sz,
                   yield* store.config,
@@ -234,6 +241,13 @@ const setupAnswer = Command.make(
               : `Recorded ${d.questionId} (${d.questionText}): ${d.answerState === "you-decide" ? `left to the GM${d.answerText === null ? "" : `, who chose: ${d.answerText}`}` : d.answerText}`,
             ...("dice" in d && typeof d.dice === "string"
               ? [`The game's dice are ${d.dice}, saved in bardo.json.`]
+              : []),
+            ...("rolledBy" in d && typeof d.rolledBy === "string"
+              ? [
+                  d.rolledBy === "player"
+                    ? "The player rolls the party's dice: record each roll with bardo roll … --faces."
+                    : "Bardo rolls the dice.",
+                ]
               : []),
             ...("tablesCopied" in d && Array.isArray(d.tablesCopied)
               ? tablesCopiedLine(d.tablesCopied)

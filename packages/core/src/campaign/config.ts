@@ -36,6 +36,8 @@ export interface CampaignConfig {
   readonly name: string;
   readonly party: readonly string[];
   readonly dice: string | null;
+  /** Who rolls the party's dice; absent: Bardo. "player" lets roll --faces take their results. */
+  readonly rolledBy?: "bardo" | "player";
   /** The combat rule ("none", a rule id, or null), alone or with the combat module's settings. */
   readonly combat?: string | null | CombatSettingsText;
   readonly travel?: { readonly modes: Readonly<Record<string, number>> };
@@ -234,6 +236,12 @@ export function parseConfig(text: string): ConfigParse {
   const dice = o.dice ?? null;
   if (!nullableString(dice))
     return { ok: false, message: '"dice" must be text or null.' };
+  if (
+    o.rolledBy !== undefined &&
+    o.rolledBy !== "bardo" &&
+    o.rolledBy !== "player"
+  )
+    return { ok: false, message: '"rolledBy" must be "bardo" or "player".' };
   const combat = o.combat ?? null;
   if (!isCombatSetting(combat))
     return {

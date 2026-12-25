@@ -64,7 +64,8 @@ The guide for your agent stays short. It holds what's needed on every turn and a
 
 ## Fair dice
 
-- Bardo rolls every die, never your agent, and writes down who rolled, why and every face.
+- Bardo rolls every die, never your agent, and writes down who rolled, why and every face. If you prefer to roll your own physical dice, say so in session zero: your agent records what each die showed, marked as player-rolled.
+- A pool can be sized by a character's stat (`{agi}d6`).
 - It handles sums, keeping the highest or lowest dice, counting successes, exploding on the highest face (rolling again), Fudge dice (dice marked plus, minus or blank) and re-rolling low faces once.
 - It adds the roller's stats and tells you the outcome band. A rule can make a natural roll, such as a 20 on a d20, count as the best or worst band.
 - Game Master rolls can be secret and don't show in player views.

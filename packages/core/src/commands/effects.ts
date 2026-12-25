@@ -4,6 +4,7 @@ import {
   type Expr,
   exprRange,
   rollExpr,
+  sizeExpr,
   statNames,
 } from "../dice/expr.ts";
 import {
@@ -65,7 +66,7 @@ import { type Ended, endTimed, withHeaderEdits } from "../time/timers.ts";
 import { partyHolder } from "../views/held.ts";
 import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
 import type { Entity } from "../world.ts";
-import { addsSecretStat, statsOf } from "./stats.ts";
+import { addsSecretStat, poolRefusal, statsOf } from "./stats.ts";
 
 /** What a check's effects may read and change besides the two sides. */
 export interface EffectWorld {
@@ -138,8 +139,9 @@ export const namesTarget = (rule: Rule) =>
 
 /** The dice expression with the holder's stat values in place of their names. */
 function withStats(expr: Expr, stats: Readonly<Record<string, number>>): Expr {
+  const sized = sizeExpr(expr, stats) ?? expr;
   return {
-    terms: expr.terms.map((t) => {
+    terms: sized.terms.map((t) => {
       if (t.kind !== "stat") return t;
       const v = stats[t.name] ?? 0;
       return {
@@ -380,6 +382,8 @@ function runRefusal(
       else {
         const stats = statsOf(statNames(c.expr), sides.self);
         if (isRefusal(stats)) return stats;
+        const pool = poolRefusal(c.expr, stats, sides.self, world.gm === true);
+        if (pool) return pool;
         const r = exprRange(withStats(c.expr, stats));
         if (r === null) return refuse("BAD_DICE");
         lo = Math.max(0, r.min);
