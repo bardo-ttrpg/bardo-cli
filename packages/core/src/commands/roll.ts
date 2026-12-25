@@ -53,7 +53,7 @@ import {
   type Sides,
 } from "./effects.ts";
 import { leakRefusal } from "./playSession.ts";
-import { addsSecretStat, statsOf } from "./stats.ts";
+import { addsSecretStat, poolRefusal, statsOf } from "./stats.ts";
 
 export { rollIdFor } from "../plan.ts";
 export { addsSecretStat, MAX_STAT, statsOf } from "./stats.ts";
@@ -335,6 +335,8 @@ export interface RollInput {
   readonly modReason?: string | null;
   /** The target is not with the roller (story fiat): needs --reason. */
   readonly force?: boolean;
+  /** The faces the player rolled themselves (--faces "4,2"), for a party character. */
+  readonly faces?: string | null;
 }
 
 /** rules/<check>.md as the CLI read it: its text and parse, or null when there is none. */
@@ -354,6 +356,8 @@ export interface RollWorld {
   };
   readonly rule: (check: string) => RuleLookup;
   readonly recorded: ReadonlySet<string>;
+  /** The campaign lets the player roll (bardo.json rolledBy). */
+  readonly playerDice?: boolean;
   /** What a public text gives away that only the GM knows (recapChecker), for --label. */
   readonly leaks?: (text: string) => RecapLeak | null;
   /** A --gm reply's names (Lens.display), for a refusal. */
@@ -517,6 +521,56 @@ function modifierOf(
 const modText = (mod: number, reason: string | null) =>
   reason === null ? "" : ` (${mod >= 0 ? "+" : ""}${mod} ${reason})`;
 
+class BadFaces extends Error {}
+
+/** The faces a player rolled, handed out in the order the dice are read. */
+function playerDice(text: string, rng: Rng) {
+  const list = text.replace(/\s+/g, "").split(",");
+  if (list.length > 200 || !list.every((f) => /^-?\d{1,4}$/.test(f)))
+    return refuse(
+      "USAGE",
+      "--faces is each die's face, in the order rolled, such as 4,2 (not their total).",
+    );
+  let used = 0;
+  return {
+    rng: {
+      int: rng.int,
+      face: (sides: number, fudge: boolean) => {
+        const text = list[used++];
+        if (text === undefined)
+          throw new BadFaces(
+            "--faces has too few dice: give every face, with each re-rolled and exploded die in the order rolled.",
+          );
+        const face = Number(text);
+        if (face < (fudge ? -1 : 1) || face > (fudge ? 1 : sides))
+          throw new BadFaces(
+            fudge
+              ? "A Fudge die shows -1, 0 or 1."
+              : `A d${sides} shows 1 to ${sides}, not ${face}.`,
+          );
+        return face;
+      },
+    },
+    spare: () => list.length - used,
+  };
+}
+
+/** Runs a roll, refusing faces that do not fit its dice. */
+function rolledBy<T>(
+  faces: { readonly spare: () => number } | null,
+  roll: () => T,
+): T | Refusal {
+  try {
+    const out = roll();
+    return faces && faces.spare() > 0
+      ? refuse("USAGE", "--faces has more faces than the roll has dice.")
+      : out;
+  } catch (e) {
+    if (e instanceof BadFaces) return refuse("USAGE", e.message);
+    throw e;
+  }
+}
+
 export function decideRoll(
   input: RollInput,
   world: RollWorld,
@@ -624,10 +678,43 @@ export function decideRoll(
   const names = statNames(expr);
   const stats = statsOf(names, world.roller);
   if (isRefusal(stats)) return stats;
+  const pool = poolRefusal(expr, stats, world.roller, input.gm === true);
+  if (pool) return pool;
+  let faces: ReturnType<typeof playerDice> | null = null;
+  if (input.faces != null) {
+    const given = playerDice(input.faces, rng);
+    if (isRefusal(given)) return given;
+    if (input.gm)
+      return refuse(
+        "USAGE",
+        "--faces is the player's own dice; a --gm roll is Bardo's.",
+      );
+    if (input.who === null || !world.effects?.party?.includes(input.who))
+      return refuse(
+        "USAGE",
+        "--faces is for a party character's roll: give --who one of the party.",
+      );
+    if (!world.playerDice)
+      return refuse(
+        "USAGE",
+        "Bardo rolls the dice in this campaign.",
+        'If the player wants to roll their own, ask them, then record it: bardo setup answer dice "<their answer>" --rolled-by player.',
+      );
+    faces = given;
+  }
+  // the player's faces stand for the roller's own dice only: an opponent's and effects' are Bardo's
+  const own = faces?.rng ?? rng;
   let opposition: Opposition | null = null;
   if (opposed) {
     const theirs = statsOf(names, opposed.opponent);
     if (isRefusal(theirs)) return theirs;
+    const short = poolRefusal(
+      expr,
+      theirs,
+      opposed.opponent,
+      input.gm === true,
+    );
+    if (short) return short;
     opposition = { vs: opposed.vs, rule: opposed.rule, stats: theirs };
   }
   const withEffects = rule !== null && rule.effects.length > 0;
@@ -705,11 +792,12 @@ export function decideRoll(
       who === vs && vs !== null ? (world.opponent ?? null) : world.roller,
     ),
     ...(input.gm ? { gm: true } : {}),
+    ...(faces && n === 0 ? { source: "player" as const } : {}),
     ...(withMod ? modData : {}),
     ...(label === null ? {} : { label }),
   });
   const why = input.reason ? ` (${input.reason})` : "";
-  const labelled = label === null ? "" : ` — ${label}`;
+  const labelled = `${faces ? " (player-rolled)" : ""}${label === null ? "" : ` — ${label}`}`;
   // whom it is about, by name: a player view's line keeps it only where one of its viewers
   // perceived them as it was made (log/perceived.ts)
   const about = target === null ? "" : ` about ${target.header.name}`;
@@ -847,13 +935,17 @@ export function decideRoll(
   };
   if (opposition) {
     const { rule: opposedRule, vs: other } = opposition;
-    const o = resolveOpposed(
-      rng,
-      opposedRule,
-      stats,
-      opposition.stats,
-      modifier.mod,
+    const o = rolledBy(faces, () =>
+      resolveOpposed(
+        own,
+        opposedRule,
+        stats,
+        opposition.stats,
+        modifier.mod,
+        rng,
+      ),
     );
+    if (isRefusal(o)) return o;
     const a = draftOf(
       0,
       input.who,
@@ -928,9 +1020,12 @@ export function decideRoll(
       warnings: [...warnings, ...(fx?.plan.warnings ?? [])],
     });
   }
-  const result = rule
-    ? resolveCheck(rng, rule, stats, modifier.mod)
-    : { roll: rollExpr(rng, expr, stats), band: null, natural: null };
+  const result = rolledBy(faces, () =>
+    rule
+      ? resolveCheck(own, rule, stats, modifier.mod)
+      : { roll: rollExpr(own, expr, stats), band: null, natural: null },
+  );
+  if (isRefusal(result)) return result;
   if (!Number.isSafeInteger(result.roll.total))
     return refuse("BAD_DICE", "The total is too large to record.");
   const draft = draftOf(

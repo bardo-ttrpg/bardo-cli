@@ -192,6 +192,8 @@ export interface SetupAnswerOutput {
   readonly limitReplaced?: Limit;
   /** The dice the game answer saved in bardo.json. */
   readonly dice?: string;
+  /** Who the dice answer said rolls, saved in bardo.json. */
+  readonly rolledBy?: "bardo" | "player";
 }
 
 const nextOf = (sz: SessionZero) => {
@@ -208,6 +210,9 @@ export const PARTY_QUESTION = "party";
 /** The question whose answer may name the game's dice (`--dice`). */
 export const GAME_QUESTION = "game";
 
+/** The question whose answer may say who rolls (`--rolled-by`). */
+export const DICE_QUESTION = "dice";
+
 /** The answers that fill bardo.json's style: the question and the style key it sets. */
 const STYLE_QUESTIONS = { tone: "tone", narration: "narration" } as const;
 
@@ -220,6 +225,8 @@ export function decideSetupAnswer(
     readonly players?: number | null;
     /** The dice the player named with the game answer, saved in bardo.json. */
     readonly dice?: string | null;
+    /** Who rolls the party's dice, said with the dice answer; saved in bardo.json. */
+    readonly rolledBy?: string | null;
   },
   sz: SessionZero,
   config: CampaignConfig | null = null,
@@ -252,6 +259,14 @@ export function decideSetupAnswer(
         "Give the dice as the player names them, for example 2d6, d20 or 4dF: bardo roll takes the same.",
       );
   }
+  const rolledBy = input.rolledBy ?? null;
+  if (rolledBy !== null && input.id !== DICE_QUESTION)
+    return refuse(
+      "USAGE",
+      `--rolled-by goes with the ${DICE_QUESTION} answer: who rolls the party's dice.`,
+    );
+  if (rolledBy !== null && rolledBy !== "bardo" && rolledBy !== "player")
+    return refuse("USAGE", "--rolled-by is bardo or player.");
   // more than one person plays: the players module comes on with the answer (ADR 0004)
   const seated =
     players !== null &&
@@ -311,8 +326,9 @@ export function decideSetupAnswer(
           },
         }
       : base;
-  const nextConfig =
-    styled !== null && dice !== null ? { ...styled, dice } : styled;
+  const diced = styled !== null && dice !== null ? { ...styled, dice } : styled;
+  const nextConfig: CampaignConfig | null =
+    diced !== null && rolledBy !== null ? { ...diced, rolledBy } : diced;
   const configChanged =
     nextConfig !== null &&
     (config === null ||
@@ -356,6 +372,7 @@ export function decideSetupAnswer(
       replaced: q.state !== "open",
       ...(players === null ? {} : { players }),
       ...(dice === null ? {} : { dice }),
+      ...(rolledBy === null ? {} : { rolledBy }),
       ...(seated === null ? {} : { modules: modulesOn(seated) }),
       ...(limitAdded === null ? {} : { limit: limitAdded }),
       ...(limitReplaced === null ? {} : { limitReplaced }),
@@ -375,6 +392,7 @@ export function decideSetupAnswer(
       ...(limitAdded === null ? {} : { limitAdded }),
       ...(limitReplaced === null ? {} : { limitReplaced }),
       ...(dice === null ? {} : { dice }),
+      ...(rolledBy === null ? {} : { rolledBy }),
     },
   });
 }

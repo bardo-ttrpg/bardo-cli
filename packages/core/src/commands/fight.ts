@@ -79,7 +79,7 @@ import { routineWhere, standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 import type { AppliedEffect } from "./effects.ts";
 import { partyPlace } from "./record.ts";
-import { addsSecretStat, statsOf } from "./stats.ts";
+import { addsSecretStat, poolRefusal, statsOf } from "./stats.ts";
 import { type FiredView, firedData, firedView, passedData } from "./time.ts";
 
 /**
@@ -469,6 +469,8 @@ export function decideFightStart(
     for (const [n, p] of people.entries()) {
       const stats = statsOf(names, p);
       if (isRefusal(stats)) return stats;
+      const pool = poolRefusal(parsed.expr, stats, p, false);
+      if (pool) return pool;
       const r = rollExpr(rng, parsed.expr, stats);
       if (!Number.isSafeInteger(r.total))
         return refuse("BAD_DICE", "The total is too large to record.");

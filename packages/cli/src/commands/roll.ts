@@ -63,7 +63,7 @@ const modLine = (d: ShownRoll) =>
     ? ""
     : ` ${d.mod >= 0 ? "+" : ""}${d.mod} (${d.modReason})`;
 const rollLine = (d: ShownRoll, who: string, about?: string) =>
-  `${d.id}: ${who} rolls ${d.terms.map(termText).join(" ").replace(/^\+/, "")}${about ? ` about ${about}` : ""}${modLine(d)} = ${d.total}${d.band ? ` (${d.band}${d.naturalBand ? `, natural ${d.naturalBand} face` : ""})` : ""}`;
+  `${d.id}: ${who} rolls ${d.terms.map(termText).join(" ").replace(/^\+/, "")}${about ? ` about ${about}` : ""}${modLine(d)} = ${d.total}${d.band ? ` (${d.band}${d.naturalBand ? `, natural ${d.naturalBand} face` : ""})` : ""}${d.source ? " (player-rolled)" : ""}`;
 
 /** The lines a check's effects add to its output: one per effect, then who was defeated. */
 const effectLines = (fx: EffectsView): string[] => [
@@ -112,6 +112,12 @@ export const roll = Command.make(
     vs: Flag.String("vs").pipe(
       Flag.withDescription(
         "An opposed check: this character or NPC rolls it too; the higher total wins",
+      ),
+      Flag.optional,
+    ),
+    faces: Flag.String("faces").pipe(
+      Flag.withDescription(
+        'The player\'s own dice, for a party character: what each die showed, in order ("4,2"), not the total',
       ),
       Flag.optional,
     ),
@@ -220,6 +226,7 @@ export const roll = Command.make(
                       mod: opt(input.mod),
                       modReason: opt(input.modReason),
                       force: input.force,
+                      faces: opt(input.faces),
                     },
                     {
                       roller,
@@ -227,6 +234,7 @@ export const roll = Command.make(
                       target,
                       rule: () => rule,
                       recorded: recordedApprovals(events.lines),
+                      playerDice: config.rolledBy === "player",
                       ...(leaks ? { leaks } : {}),
                       ...gmNames(lens),
                       effects: {

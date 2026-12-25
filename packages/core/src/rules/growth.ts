@@ -6,7 +6,7 @@ import { isIdShape } from "../campaign/path.ts";
  * Bardo validates them, rolls and applies; it holds no rulebook text.
  */
 
-import { canonicalExpr, parseExpr } from "../dice/expr.ts";
+import { canonicalExpr, parseExpr, statNames } from "../dice/expr.ts";
 import { isHeaderField, isManagedKey, validKey } from "../entity/entityFile.ts";
 import { groupAt } from "../guards.ts";
 import { utf8Length } from "../text.ts";
@@ -331,7 +331,7 @@ export function parseCreation(text: string): GrowthParse<CreationRule> {
       continue;
     }
     const p = parseExpr(how);
-    if (!p.ok || p.expr.terms.some((t) => t.kind === "stat"))
+    if (!p.ok || statNames(p.expr).length > 0)
       return { ok: false, issue: "BAD_ROLL", line: item.line };
     stats.push({ kind: "roll", name, roll: canonicalExpr(p.expr) });
   }

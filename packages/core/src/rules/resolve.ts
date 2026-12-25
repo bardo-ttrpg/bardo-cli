@@ -70,9 +70,10 @@ export function resolveOpposed(
   attackerStats: Readonly<Record<string, number>>,
   defenderStats: Readonly<Record<string, number>>,
   mod = 0,
+  defenderRng = rng,
 ): OpposedResult {
   const attacker = resolveCheck(rng, rule, attackerStats, mod);
-  const defender = resolveCheck(rng, rule, defenderStats);
+  const defender = resolveCheck(defenderRng, rule, defenderStats);
   const byBand = defender.rank - attacker.rank;
   const byTotal = attacker.roll.total - defender.roll.total;
   const by = byBand !== 0 ? byBand : byTotal;

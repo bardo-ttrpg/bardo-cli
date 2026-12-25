@@ -65,6 +65,8 @@ const NO_FREE_TEXT: readonly string[] = [
   "search <text>",
   "setup answer <question>",
   "setup answer --dice",
+  "setup answer --rolled-by",
+  "roll --faces",
   "module on <ids>",
   "module off <ids>",
   "guide <topic>",

@@ -56,6 +56,8 @@ export interface RollLine {
   readonly secretStat?: boolean;
   /** A GM-only roll: no player view shows it or its total. */
   readonly gm?: true;
+  /** The player rolled these dice (roll --faces). */
+  readonly source?: "player";
   readonly table?: string;
   readonly entry?: string;
   readonly effect?: string;
@@ -179,6 +181,7 @@ export function parseDiceLine(text: string): DiceLine | null {
   if (!(o.secretStat === undefined || typeof o.secretStat === "boolean"))
     return null;
   if (!(o.gm === undefined || o.gm === true)) return null;
+  if (!(o.source === undefined || o.source === "player")) return null;
   if (!(o.table === undefined || isStr(o.table))) return null;
   if (!(o.entry === undefined || isStr(o.entry))) return null;
   if (!(o.effect === undefined || isStr(o.effect))) return null;

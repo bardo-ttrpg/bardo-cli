@@ -95,10 +95,10 @@ export const SETUP_QUESTIONS: readonly SetupQuestion[] = [
   {
     id: "dice",
     title: "Dice visibility",
-    why: "Whether the player sees every roll, or the GM rolls some in secret.",
-    ask: "Do you want to see every roll, or may I roll some things in secret (what an NPC notices, a hidden trap)?",
+    why: "Whether the player sees every roll or the GM rolls some in secret, and who rolls the party's dice.",
+    ask: "Do you want to see every roll, or may I roll some things in secret (what an NPC notices, a hidden trap)? And do I roll your dice, or will you roll your own and tell me what each die shows?",
     youDecide:
-      "The GM shows the player's rolls and keeps rolls about hidden things secret.",
+      "Bardo rolls every die; the GM shows the player's rolls and keeps rolls about hidden things secret.",
   },
   {
     id: "goal",

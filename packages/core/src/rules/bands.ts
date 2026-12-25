@@ -12,7 +12,9 @@ export interface Band {
   readonly label: string;
 }
 
-const RANGE = /^(?:(\d{1,4})\+|(\d{1,4})-(\d{1,4})|-(\d{1,4})|(\d{1,4}))$/;
+// "N or less" is written -N or N-
+const RANGE =
+  /^(?:(\d{1,4})\+|(\d{1,4})-(\d{1,4})|-(\d{1,4})|(\d{1,4})|(\d{1,4})-)$/;
 
 /** "10+:success" (or "10+: success") -> a band; null when it is not one. */
 export function parseBand(text: string): Band | null {
@@ -30,7 +32,8 @@ export function parseBand(text: string): Band | null {
   if (m[1] !== undefined) [min, max] = [n(m[1]), null];
   else if (m[2] !== undefined) [min, max] = [n(m[2]), n(m[3])];
   else if (m[4] !== undefined) [min, max] = [null, n(m[4])];
-  else [min, max] = [n(m[5]), n(m[5])];
+  else if (m[5] !== undefined) [min, max] = [n(m[5]), n(m[5])];
+  else [min, max] = [null, n(m[6])];
   if ((min ?? 0) > MAX_BOUND || (max ?? 0) > MAX_BOUND) return null;
   if (min !== null && max !== null && min > max) return null;
   return { min, max, label };

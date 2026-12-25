@@ -42,7 +42,7 @@ import {
   mixedBandsRefusal,
 } from "./effects.ts";
 import { checkRule, type RollWorld } from "./roll.ts";
-import { statsOf } from "./stats.ts";
+import { poolRefusal, statsOf } from "./stats.ts";
 import {
   decideTimeAdvance,
   firedView,
@@ -303,6 +303,8 @@ export function decideDowntime(
     const self = entities.get(d0.header.id) ?? d0;
     const stats0 = statsOf(names, self);
     if (isRefusal(stats0)) return stats0;
+    const pool = poolRefusal(check.expr, stats0, self, !party);
+    if (pool) return pool;
     // every period's cost, paid from what there is now; every band's results, every period
     const all = effectsRefusal(
       asRule(check, a, periods),

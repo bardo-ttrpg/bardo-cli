@@ -1,7 +1,13 @@
 // The root skills: bardo-gm, the entry, and one skill per task. They are built from the guide's own
 // constants (guide.ts), so the rules and the commands they name cannot drift from the guide.
 // The Claude plugin folder keeps its own frozen entry, `skillGuide(INSTALL_POINTER)`.
-import { coreHardRules, coreLoop, INSTALL_COMMAND, role } from "./guide.ts";
+import {
+  coreHardRules,
+  coreLoop,
+  INSTALL_COMMAND,
+  PLAYER_DICE_RULE,
+  role,
+} from "./guide.ts";
 
 /** The five hard rules in one line each: the top of every task skill. guide.test pins each to its rule. */
 export const hardRulesDigest = `## Hard rules, short form
@@ -23,6 +29,7 @@ const ENTRY = "bardo-gm";
 
 /** The guide's hard rules, with the two pointers to guide sections the skill does not hold sent to their topics. */
 export const skillHardRules = coreHardRules
+  .replace(PLAYER_DICE_RULE, "")
   .replace('(see "Rules and checks")', "(`bardo guide rolls`)")
   .replace('see "Safety"', "`bardo guide safety`");
 

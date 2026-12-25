@@ -87,6 +87,7 @@ function gmHistoryView(
       ...(r.label === undefined ? {} : { label: lens.redact(r.label) }),
       check: r.check,
       ...(r.gm ? { gm: true } : {}),
+      ...(r.source === undefined ? {} : { source: r.source }),
       ...(r.table === undefined ? {} : { tableId: r.table }),
       ...(r.entry === undefined ? {} : { pickText: lens.redact(r.entry) }),
       ...(r.effect === undefined ? {} : { effect: lens.redact(r.effect) }),

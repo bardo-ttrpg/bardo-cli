@@ -4,6 +4,7 @@ import {
   type Expr,
   exprRange,
   parseExpr,
+  statNames,
 } from "../dice/expr.ts";
 import {
   ENCOUNTER_KEYS,
@@ -93,8 +94,7 @@ export function entryPieces(text: string): readonly Piece[] | string {
       continue;
     }
     const p = parseExpr(inner);
-    if (!p.ok || p.expr.terms.some((t) => t.kind === "stat"))
-      return "BAD_PLACEHOLDER";
+    if (!p.ok || statNames(p.expr).length > 0) return "BAD_PLACEHOLDER";
     pieces.push({
       kind: "dice",
       expr: p.expr,
@@ -130,9 +130,8 @@ const unquote = (v: string) => {
 export function tableDiceOf(text: string): TableDice | null {
   if (text === "d66") return { kind: "d66" };
   const p = parseExpr(text);
-  if (!p.ok) return null;
+  if (!p.ok || statNames(p.expr).length > 0) return null;
   for (const t of p.expr.terms) {
-    if (t.kind === "stat") return null;
     if (t.kind === "dice") {
       if (t.sign !== 1 || t.pool !== undefined) return null;
       if (t.spec.explode || t.spec.fudge) return null;

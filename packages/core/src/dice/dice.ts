@@ -38,7 +38,9 @@ export interface RollResult {
 }
 
 export function roll(rng: Rng, spec: DiceSpec): RollResult {
-  const face = () => (spec.fudge ? rng.int(3) - 1 : 1 + rng.int(spec.sides));
+  const face = () =>
+    rng.face?.(spec.sides, spec.fudge === true) ??
+    (spec.fudge ? rng.int(3) - 1 : 1 + rng.int(spec.sides));
   const dice: number[] = [];
   const rerolledAt: DieIndex[] = [];
   const explodedAt: DieIndex[] = [];
