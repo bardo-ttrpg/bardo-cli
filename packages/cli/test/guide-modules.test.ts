@@ -308,7 +308,9 @@ describe("AGENTS.md follows the modules", () => {
       "--json",
     );
     expect(forced.json).toMatchObject({ ok: true, warnings: [] });
-    const { guideKept } = forced.json?.data as { guideKept: string };
+    const { guideKept } = (forced.json?.data ?? {}) as {
+      guideKept: string;
+    };
     expect(guideOf(dir)).toBe(
       agentsGuide("Core", ["combat"], "The player hates spiders."),
     );
