@@ -198,7 +198,7 @@ export const PARTY_VIEWER = ":party";
  * An event's sights as stored on its line: the party as it was when the event was written (`of`),
  * and the sight of each viewer who perceived anything of it (`by`). A viewer missing from `by`
  * perceived nothing; a character not in `of`, or a party view of another party, reads the event
- * as an old one (sightLog.ts legacy).
+ * as an old one (perceive.ts sightLog, legacy).
  */
 export interface StoredSights {
   readonly of: readonly string[];
