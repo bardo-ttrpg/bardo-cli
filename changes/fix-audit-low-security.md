@@ -1,3 +1,7 @@
+### Changed
+
+- The task skills' command examples quote text in single quotes, so the shell runs nothing inside it; quote marks in the text become `ʼ`.
+
 ### Fixed
 
 - Downtime with several characters is refused before any die when their timed (or `--gm`-hidden) conditions together would pass the limit of 64.
