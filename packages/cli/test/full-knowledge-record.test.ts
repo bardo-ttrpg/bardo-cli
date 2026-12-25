@@ -46,7 +46,7 @@ describe("a full knowledge file", () => {
     expect(readFileSync(at(dir, "wren.md"), "utf8")).toBe(first);
     expect(readFileSync(at(dir, "wren.2.md"), "utf8")).toMatch(/bell rings/);
     await ok(dir, "check");
-    await ok(dir, "undo", "--gm");
+    expect(await ok(dir, "undo", "--gm")).toMatch(/knowledge of Wren[,.]/);
     expect(format(dir)).toBe(2);
     expect(existsSync(at(dir, "wren.2.md"))).toBe(false);
     await ok(dir, "check");
