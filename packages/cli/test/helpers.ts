@@ -224,6 +224,9 @@ export function bardoBinAsync(
     );
     let stdout = "";
     let stderr = "";
+    // decode across chunks: a character may be split between two
+    p.stdout.setEncoding("utf8");
+    p.stderr.setEncoding("utf8");
     p.stdout.on("data", (d) => {
       stdout += d;
     });

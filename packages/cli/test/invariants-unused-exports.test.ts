@@ -34,7 +34,11 @@ const consumers = [
   ...inRoot("tools"),
   ...inRoot("packages", "cli", "scripts"),
   join(ROOT, "packages/cli/test/golden/generate-golden.mts"),
-].filter((f) => !/[\\/]test[\\/]/.test(f) || f.endsWith("generate-golden.mts"));
+].filter(
+  (f) =>
+    !/(^|[\\/])test[\\/]/.test(relative(ROOT, f)) ||
+    f.endsWith("generate-golden.mts"),
+);
 
 /**
  * Exports kept although only tests name them, as `file: name`, each with the test that needs it.
