@@ -208,3 +208,43 @@ describe("fight and recap (audit, low)", () => {
     expect(sold).not.toContain("grain");
   });
 });
+
+describe("an id the party has not met reads as no id (audit, low)", () => {
+  it.each([
+    ["xp", ["xp", "ID", "5"]],
+    ["advance", ["advance", "ID"]],
+    ["downtime", ["downtime", "ID", "training", "--for", "1w"]],
+    ["route", ["route", "wren", "--to", "ID"]],
+    [
+      "time schedule",
+      ["time", "schedule", "a bell", "--in", "1h", "--at", "ID"],
+    ],
+  ])("%s", async (_, args) => {
+    const dir = campaign();
+    await ok(dir, "module", "on", "downtime");
+    await ok(dir, "module", "on", "exploration");
+    writeFileSync(
+      join(dir, "rules/growth.md"),
+      "---\nbardo: advancement\nid: growth\nlevels:\n  - 2 at 10: stat grit +1\n---\n",
+    );
+    writeFileSync(
+      join(dir, "rules/training.md"),
+      '---\nbardo: activity\nid: training\nname: "Training"\ncheck: notice\nevery: week\nresults:\n  - success: self skill +1\n---\n',
+    );
+    writeFileSync(
+      join(dir, "npcs/zed.md"),
+      '---\nbardo: npc\nid: zed\nname: "Zed"\nat: old-mill\n---\n',
+    );
+    await ok(dir, "check", "--accept");
+    await ok(dir, "rules", "approve", "notice");
+    const of = async (id: string) =>
+      (await reply(dir, ...args.map((a) => (a === "ID" ? id : a)))).replaceAll(
+        id,
+        "X",
+      );
+    // a place for the two that name one, a person for the rest
+    // something of the wrong kind that the party has not met
+    const hidden = args[0] === "time" ? "zed" : "ford";
+    expect(await of(hidden)).toBe(await of("nosuch"));
+  });
+});
