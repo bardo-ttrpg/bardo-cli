@@ -136,10 +136,11 @@ describe("an apostrophe lookalike in prose", () => {
       claims: [],
     },
   );
-  // U+2019, U+2018, U+02BC, U+02BB, U+02B9, U+2032, U+FF07
-  const marks = [0x2019, 0x2018, 0x2bc, 0x2bb, 0x2b9, 0x2032, 0xff07].map((c) =>
-    String.fromCodePoint(c),
-  );
+  // quotes, primes, modifier letters and accents drawn like an apostrophe
+  const marks = [
+    0x2019, 0x2018, 0x2bc, 0x2bb, 0x2b9, 0x2032, 0xff07, 0x60, 0xb4, 0x2ca,
+    0x2cb, 0x2be, 0x2bf, 0x2ee, 0x55a, 0x7f4,
+  ].map((c) => String.fromCodePoint(c));
   it.each(marks.flatMap((m) => [`Mara${m}s boat`, `O${m}Shea waits`]))(
     "%j is redacted and vetted",
     (text) => {
