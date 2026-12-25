@@ -27,7 +27,7 @@
     "bench": "pnpm build && node tools/bench/src/main.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",
     "@vitest/coverage-v8": "5.1.2",
