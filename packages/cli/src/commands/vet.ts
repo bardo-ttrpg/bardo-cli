@@ -40,15 +40,20 @@ export const vet = Command.make(
         if (checked.kind === "flagged")
           return yield* bardoError(
             "NARRATION_LEAK",
-            `The draft says what the party may not hear:\n${checked.findings.map(line).join("\n")}`,
+            `The draft says what the party may not hear:\n${[...checked.findings.map(line), ...checked.warnings.map((w) => `${w.code} ${w.message}`)].join("\n")}`,
             "Rewrite those and run bardo vet --gm again before you narrate. This reply is for you alone, never the player.",
           );
         return {
           command: "vet",
           revision: checked.revision,
           data: { view: "gm", clean: true, findings: [] },
-          warnings: [],
-          text: gmMark("gm", "Clean: nothing the party may not hear."),
+          warnings: checked.warnings,
+          text: gmMark(
+            "gm",
+            checked.warnings.length === 0
+              ? "Clean: nothing the party may not hear."
+              : "Nothing hidden from the party, but read the warning before you send it.",
+          ),
         };
       }),
       { gm: true },

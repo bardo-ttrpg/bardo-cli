@@ -67,6 +67,15 @@ const recordLine = (id: string) =>
       ? GAME_FORM
       : `Record it: bardo setup answer ${id} "<the player's answer>" (or --you-decide).`;
 
+const switchedLine = (way: "on" | "off", ids: unknown) =>
+  Array.isArray(ids) && ids.length > 0
+    ? [
+        way === "on"
+          ? `Switched on: ${ids.join(", ")}.`
+          : `Switched off: ${ids.join(", ")}. Their files are kept; bardo module on <id> brings one back.`,
+      ]
+    : [];
+
 function setupText(v: SetupView): string {
   const out: string[] = [];
   out.push(
@@ -238,6 +247,13 @@ const setupAnswer = Command.make(
                     `The earlier answer's limit is out of the list (${limitText(d.limitReplaced)}); the rest of the list stands.`,
                   ]
                 : []),
+            // mid-game, the answer switches modules: say which
+            ...("switchedOn" in d && d.status !== "setup"
+              ? switchedLine("on", d.switchedOn)
+              : []),
+            ...("switchedOff" in d && d.status !== "setup"
+              ? switchedLine("off", d.switchedOff)
+              : []),
             ...guideKeptLine(d.guideKept),
             d.nextQuestion
               ? `Next question: ${d.nextQuestion.questionId} (${d.nextQuestion.questionText}). Run bardo setup for its help.`

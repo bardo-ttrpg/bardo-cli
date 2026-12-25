@@ -386,6 +386,8 @@ export interface ModulesAnswerOutput extends SetupAnswerOutput {
   readonly moduleList: readonly ModuleLine[];
   /** The starter tables a module switched on brought into tables/. */
   readonly tablesCopied: readonly string[];
+  readonly switchedOn: readonly string[];
+  readonly switchedOff: readonly string[];
 }
 
 /**
@@ -448,6 +450,8 @@ export function decideModulesAnswer(
     nextQuestion: nextOf(after),
     status: sz.status,
     moduleList: moduleLines(next),
+    switchedOn: ordered.filter((id) => !modulesOn(config).includes(id)),
+    switchedOff: modulesOn(config).filter((id) => !chosen.includes(id)),
     tablesCopied: copiedTables(copies),
   };
   if (

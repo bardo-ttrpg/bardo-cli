@@ -130,6 +130,7 @@ Example: Wren's backpack is closed, with a letter inside. Tamsin, beside her, pe
 - A change to a value a view believed already, from a change it saw, is no news: its sight holds none, so it reads as if the change never was (a set or a bond that differs only from a truth the view never saw).
 - A deep world's polities, made factions by `bardo world seed` with the factions module on, are known to no player view until a character learns of one (as a `--gm` faction). Their ids name nothing, and their relations stay in the atlas: a faction file holds no bond the seed wrote, so a view that comes to know a polity knows none of its relations until a bond change it perceives. The atlas (lands, polities, faiths, peoples) is the GM's: no player view reads it. A faith's feast joins the festival calendar only where the faith is practised: a view reads it where its characters stand in a region whose polity follows the faith, or once they have been to one of its holy places.
 - With the factions module off, factions and every bond and membership toward one are hidden from the views that show bonds; their files are kept, and they come back when it is switched on. History keeps its lines.
+- A module switch (`module on|off`, the modules answer, and the undo of either) tells what is coming: no player view's history, brief or recap shows it, also in a log written before this rule, and the brief's module list is the GM's.
 
 ## Hidden ways
 

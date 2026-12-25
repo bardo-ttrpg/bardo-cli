@@ -129,7 +129,11 @@ export const play = Command.make(
         const verdictOf = (text: string) =>
           checkDraft(text).pipe(
             Effect.map((c): Verdict => {
-              if (c.kind === "clean") return { kind: "clean" };
+              if (c.kind === "clean")
+                return {
+                  kind: "clean",
+                  notices: c.warnings.map((w) => w.message),
+                };
               return {
                 kind: "flagged",
                 problems:
@@ -196,8 +200,10 @@ export const play = Command.make(
               line,
             );
             if (stopped || out.kind === "stopped") break;
-            if (out.kind === "shown") emitPlay(out.text);
-            else if (out.kind === "held") emitPlay(HELD);
+            if (out.kind === "shown") {
+              emitPlay(out.text);
+              for (const n of out.notices ?? []) emitPlayNotice(n);
+            } else if (out.kind === "held") emitPlay(HELD);
             else if (out.kind === "unchecked") {
               emitPlay(
                 "Bardo could not check the Game Master's reply, so it is not shown.",

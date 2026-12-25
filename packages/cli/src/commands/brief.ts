@@ -505,12 +505,14 @@ export const brief = Command.make(
                 ),
           priority: 8,
         });
-        const on = modulesOn(config);
-        sections.push({
-          title: "Modules",
-          lines: [on.length ? `On: ${on.join(", ")}` : "The core alone."],
-          priority: 9,
-        });
+        if (lens.kind === "gm") {
+          const on = modulesOn(config);
+          sections.push({
+            title: "Modules",
+            lines: [on.length ? `On: ${on.join(", ")}` : "The core alone."],
+            priority: 9,
+          });
+        }
         const b = composeBrief(
           lens.view,
           sections,
