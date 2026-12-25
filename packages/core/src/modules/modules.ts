@@ -9,6 +9,10 @@ export interface ModuleSpec {
   readonly name: string;
   /** One plain sentence: what a game gets from switching it on. */
   readonly goodFor: string;
+  /** A yes-or-no test on the rulebook or the answers: yes means switch it on. */
+  readonly useWhen: string;
+  /** What it needs before it works, or "nothing" (needs.ts checks the campaign). */
+  readonly needs: string;
   /** The CLI commands it owns, as typed after `bardo` (a group, or a group and a subcommand). */
   readonly commands: readonly string[];
   /** The event kinds it owns, as `command/action` (`*` for every action). */
@@ -136,6 +140,8 @@ export const CORE: ModuleSpec = {
   name: "Core",
   goodFor:
     "Every campaign: session zero, rules and dice, secrets and knowledge, the log, undo and check, the clock, quests, and characters, NPCs, places and things.",
+  useWhen: "always",
+  needs: "nothing",
   commands: [],
   events: [],
   views: [],
@@ -162,7 +168,7 @@ export const CORE: ModuleSpec = {
     "onrecord mainquest answeredcount questioncount nextquestion questionid questiontext whyask",
     "askas ifyoudecide limitstext everyquestion answerstate answertext gmown setuppending",
     // `bardo module` and the modules question; the module ids are its values.
-    "modulelist moduleid modulename goodfor ison switchedon switchedoff modulechoices",
+    "modulelist moduleid modulename goodfor usewhen moduleneeds stillneeded switchnotes ison switchedon switchedoff modulechoices",
     "upgraded core combat moduleson guidetext guideforced guidekept noteskept guidewritten guidetopic claudewritten geminiwritten",
     // check's counts, printed since check --fix ran in the leak test.
     "entities rerolls",
@@ -220,6 +226,9 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "World",
     goodFor:
       "A generated, living backdrop: seeded regions and settlements, the world pack's words, weather, festivals, prices and news, and daily routines made for NPCs (a routine an NPC has keeps moving it with the module off).",
+    useWhen:
+      "places, travel, weather or prices should exist beyond what you write by hand",
+    needs: "a seeded world (bardo world seed)",
     commands: [
       "world",
       "world seed",
@@ -251,6 +260,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Calendar",
     goodFor:
       "A calendar of the setting's own (months, weekdays, hours in a day) from rules/world/calendar.md, so the clock shows dates.",
+    useWhen: "the setting has its own months, or dates matter",
+    needs: "rules/world/calendar.md",
     commands: [],
     events: [],
     views: ["the clock: dates instead of Day N, HH:MM"],
@@ -263,6 +274,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Combat",
     goodFor:
       "Fights with a turn order and rounds (bardo fight), resolved by the combat rule bardo.json names.",
+    useWhen: "the rules have turn order or rounds",
+    needs: "a combat rule and a defeat rule (bardo fight settings)",
     commands: ["fight"],
     events: ["fight/*"],
     views: ["check: the combat rule's warnings"],
@@ -283,6 +296,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Factions",
     goodFor:
       "Good for intrigue and politics: the world's factions, who belongs to which (spies too), what each thinks of the party and of the others, and what they are working toward.",
+    useWhen: "groups with goals of their own matter to the story",
+    needs: "nothing: add factions as the story needs them",
     commands: ["faction", "faction join", "faction leave", "faction show"],
     events: ["faction/*"],
     views: [
@@ -302,6 +317,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Players",
     goodFor:
       "Good when more than one person plays: who plays which characters, a spotlight that names who has had the least of the session, and handouts for one player alone.",
+    useWhen: "more than one person plays",
+    needs: "who plays whom (bardo player add)",
     commands: ["player", "player add", "player remove", "spotlight", "handout"],
     events: ["player/*", "handout/*"],
     views: ["brief: the spotlight"],
@@ -317,6 +334,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Items",
     goodFor:
       "Good for loot and gear that matters: rarity, durability that wears down to broken, and items rolled from tables (bardo item roll).",
+    useWhen: "gear wears out, has rarity, or comes from loot tables",
+    needs: "nothing",
     commands: ["item", "item roll"],
     events: ["item/*"],
     views: ["counter and rule effects: durability wears down to broken"],
@@ -329,6 +348,9 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Economy",
     goodFor:
       "Good when money matters: the setting's currencies and their coins, a purse for each character, paying, and buying and selling at a market's prices (bardo buy, bardo sell).",
+    useWhen: "prices or coins are tracked",
+    needs:
+      "the setting's currencies in a world pack (default coins until then)",
     commands: ["purse", "pay", "buy", "sell", "market"],
     events: ["pay/*", "buy/*", "sell/*"],
     views: ["purse", "market"],
@@ -352,6 +374,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Languages",
     goodFor:
       "Good when tongues matter in the story: each people's own words for flavour (bardo lang), who speaks which language, and speech the party cannot follow.",
+    useWhen: "some speech must be unintelligible to part of the party",
+    needs: "nothing",
     commands: ["lang"],
     events: [],
     views: [
@@ -370,6 +394,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Exploration",
     goodFor:
       "Good for journeys, wilderness and dungeons: hidden ways and secret places the party discovers, travel slowed by the kind of road and the weather, supplies spent on the road, and a map of what the party knows.",
+    useWhen: "journeys, hidden places or supplies matter",
+    needs: "nothing",
     commands: ["discover", "hide", "map", "weather", "weather set"],
     events: ["discover/*", "hide/*", "weather/*"],
     views: [
@@ -396,6 +422,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Oracle",
     goodFor:
       "Good for solo play, or when nobody at the table knows the answer: a yes-or-no question put to the dice at odds chosen from the fiction (bardo oracle).",
+    useWhen: "one person plays with nobody to ask, or chance should answer",
+    needs: "nothing",
     commands: ["oracle"],
     events: ["oracle/*"],
     views: [],
@@ -411,6 +439,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Encounters",
     goodFor:
       "Good for journeys and dangerous places: encounter tables that fit the terrain, region, time of day, season and weather, rolled by hand (bardo encounter roll) or checked by chance on each leg of travel and as time passes, for the GM alone.",
+    useWhen: "the road or the wilds should throw up events by chance",
+    needs: "encounter tables (bardo encounter add)",
     commands: ["encounter", "encounter add", "encounter roll"],
     events: [],
     views: [
@@ -428,6 +458,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Downtime",
     goodFor:
       "Good for games with time between adventures: a week of training, crafting or recovery as one step (bardo downtime), its check rolled each day or week, its cost paid and its results applied as the activity's rule states.",
+    useWhen: "weeks of training, crafting or recovery pass between adventures",
+    needs: "an activity rule (bardo rules put activity)",
     commands: ["downtime"],
     events: ["downtime/*"],
     views: [],
@@ -440,6 +472,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Puzzles",
     goodFor:
       "Good for riddles, locks and ciphers: a puzzle with its solution kept from the players, hints given in order, every answer they try logged and checked, and a quest step it can complete when solved.",
+    useWhen: "riddles, locks or ciphers have one solution",
+    needs: "nothing",
     commands: [
       "puzzle",
       "puzzle add",
@@ -465,6 +499,8 @@ export const MODULES: readonly ModuleSpec[] = [
     name: "Simulation",
     goodFor:
       "Good for a sandbox or a long campaign: the world moves on its own as days pass, by Bardo's rules and dice. Factions work toward their goals, NPCs pursue theirs, prices follow stock, exchange rates drift, and rumours travel the roads; the GM sees it all, and the party learns of it by being there or hearing it.",
+    useWhen: "the world should change while the party is away",
+    needs: "the world module, seeded; economy for prices",
     commands: ["tick", "world log", "overrule"],
     events: ["overrule/*"],
     views: [

@@ -67,18 +67,12 @@ export const currencyIn = (pack: WorldPack, id: string): Currency | null =>
  * per mille off it (the world's drift, module simulation): a shift of +20 makes its coins worth
  * 2% more of the base.
  */
-export function rateOf(
-  pack: WorldPack,
-  engine: EngineState,
-  id: string,
-  /** The simulation module is on: its drift counts. Off, the pack's rates stand (its shifts are kept). */
-  simulating = true,
-): Rate {
+export function rateOf(pack: WorldPack, engine: EngineState, id: string): Rate {
   const base = currenciesOf(pack)[0];
   if (base?.id === id) return [1, 1];
   const c = currencyIn(pack, id);
   const [a, b] = c ? packRate(c) : [1, 1];
-  const shift = simulating ? (own(engine.shifts ?? {}, id) ?? 0) : 0;
+  const shift = own(engine.shifts ?? {}, id) ?? 0;
   if (shift === 0) return [a, b];
   // in lowest terms, so the exchange line reads as a rate, not a thousandfold one
   const x = a * 1000;
@@ -667,11 +661,9 @@ export function decideTrade(
   // a market price is in the market's currency; a given one in the currency paid in
   const priceC = input.price !== null ? paidC : marketC;
   const total = lotTotal ?? unit * input.qty;
-  // the world's drift counts while it simulates (a seeded world with the module on: stock set)
-  const simulatingNow = world.world?.stock !== undefined;
   const rates = {
-    price: rateOf(world.pack, world.engine, priceC.id, simulatingNow),
-    paid: rateOf(world.pack, world.engine, paidC.id, simulatingNow),
+    price: rateOf(world.pack, world.engine, priceC.id),
+    paid: rateOf(world.pack, world.engine, paidC.id),
   };
   const paid =
     priceC.id === paidC.id

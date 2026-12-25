@@ -14,7 +14,7 @@ It also lets your agent run `bardo` commands without asking each time, and nothi
 
 ## Play Session Zero
 
-Every new campaign starts with Session Zero: your agent asks twelve questions, one at a time. They cover the game and its rules, the setting, the modules you want, the tone, your limits, the party, how characters are made, how dangerous it gets, whether dice are rolled in the open, the goal and length, how the story is told, and the opening scene.
+Every new campaign starts with Session Zero: your agent asks thirteen questions, one at a time. They cover the game and its rules, the setting, the modules you want, the tone, your limits, a content rating, the party, how characters are made, how dangerous it gets, whether dice are rolled in the open, the goal and length, how the story is told, and the opening scene.
 
 Play starts once every question is answered and the story has a main quest. You can still build the world and make characters while you set up. For the modules question, give the ids of the modules your game needs (`bardo setup` lists them; `none` keeps just the core).
 
@@ -26,7 +26,7 @@ To try Bardo without an agent, or without answering every Session Zero question 
 bardo init the-lost-bell --name "The Lost Bell"
 cd the-lost-bell
 bardo setup answer modules none
-for q in game setting tone limits party characters danger dice goal narration opening; do
+for q in game setting tone limits content party characters danger dice goal narration opening; do
   bardo setup answer "$q" --you-decide
 done
 bardo quest add "The lost bell" --kind main --goal "Find the chapel bell and ring it again." --step "Search the inn"

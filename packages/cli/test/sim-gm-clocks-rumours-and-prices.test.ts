@@ -328,7 +328,7 @@ describe("P3", () => {
       t.replace(/"modules[^\]]*\]/g, "").replace(/"revision":\d+/, "");
     expect(same(after)).toBe(same(before));
   });
-  it("with the module off the pack's rates stand; on, the exchange line reads in lowest terms", async () => {
+  it("with the module off the last rates stand; the exchange line reads in lowest terms", async () => {
     const dir = copyOf(seeded);
     await ok(
       dir,
@@ -344,8 +344,9 @@ describe("P3", () => {
     const on = await out(dir, "market");
     expect(on).toMatch(/Exchange:/);
     expect(on).not.toMatch(/\d{3,}r = /);
+    const rates = (t: string) => t.slice(t.indexOf("Exchange:"));
     await ok(dir, "module", "off", "simulation");
-    expect(await out(dir, "market")).toMatch(/Hill rings: 4c = 5b/);
+    expect(rates(await out(dir, "market"))).toBe(rates(on));
   });
   it("an overrule refused where the party stands names nobody in the plain reply", async () => {
     const dir = copyOf(seeded);

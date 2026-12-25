@@ -1,1 +1,1 @@
-{"v":1,"seq":24,"files":[{"path":"npcs/brannoc.md","before":null,"after":"6ffe4d2ac1c1b562a1d61185e34b1f26870c9bb590564026d6e1db1ce9a5dc81"}]}
+{"v":1,"seq":24,"files":[{"path":"characters/pell.md","before":"---\nbardo: character\nid: pell\nname: \"Pell\"\nat: greyford-crossing\nfacts:\n  charm: 1\n  grit: 0\n  wits: 2\ncounters:\n  hp: 8\n---\n\nA thin clerk who counts everything twice.\n","after":"3e47de6602d80b6fcd2b3f16eb5e66ab784327601decce19993786e4bbeb1e81"}]}

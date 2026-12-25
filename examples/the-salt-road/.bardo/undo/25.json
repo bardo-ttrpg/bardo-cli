@@ -1,1 +1,1 @@
-{"v":1,"seq":25,"files":[{"path":"npcs/brannoc.md","before":"---\nbardo: npc\nid: brannoc\nname: \"Brannoc\"\nat: greyford-crossing\nsecret:\n  debt: \"forty marks to the Grey Lanterns\"\n---\n\nThe tollkeeper: bald, broad, never without his tally stick.\n","after":"00c3ba3f763681efa691c1acd99ba1c19cfe2a447db087155e31e1e15ac70173"}]}
+{"v":1,"seq":25,"files":[{"path":"npcs/brannoc.md","before":null,"after":"6ffe4d2ac1c1b562a1d61185e34b1f26870c9bb590564026d6e1db1ce9a5dc81"}]}

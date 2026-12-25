@@ -308,13 +308,13 @@ describe("AGENTS.md follows the modules", () => {
       "--json",
     );
     expect(forced.json).toMatchObject({ ok: true, warnings: [] });
-    const seq = forced.json?.revision as number;
+    const { guideKept } = (forced.json?.data ?? {}) as {
+      guideKept: string;
+    };
     expect(guideOf(dir)).toBe(
       agentsGuide("Core", ["combat"], "The player hates spiders."),
     );
-    expect(
-      readFileSync(join(dir, `.bardo/guide-before-force-${seq}.md`), "utf8"),
-    ).toBe(edited);
+    expect(readFileSync(join(dir, guideKept), "utf8")).toBe(edited);
   });
   it("a forced switch says where it kept the hand-edited file, in text and --json", async () => {
     const dir = await fresh();
@@ -328,10 +328,13 @@ describe("AGENTS.md follows the modules", () => {
       "--force",
       "--json",
     );
-    const seq = forced.json?.revision as number;
     expect(forced.json).toMatchObject({
       ok: true,
-      data: { guideKept: `.bardo/guide-before-force-${seq}.md` },
+      data: {
+        guideKept: expect.stringMatching(
+          /^\.bardo\/guide-before-force-\d+\.md$/,
+        ),
+      },
     });
     writeFileSync(join(dir, "AGENTS.md"), edited);
     const text = await bardoIn(

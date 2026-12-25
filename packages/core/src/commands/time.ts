@@ -51,7 +51,8 @@ import {
   metOnArrival,
 } from "../time/timers.ts";
 import type { Lens } from "../views/lens.ts";
-import { routineWhere } from "../world/whereabouts.ts";
+import { fightSeenBy } from "../world/perception.ts";
+import { routineWhere, standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity, Knowledge } from "../world.ts";
 
 export interface TimeAdvanceOutput {
@@ -409,7 +410,25 @@ export function decideTimeAdvance(
       },
       passed.sim,
     ),
-    warnings: passed.warnings,
+    warnings: [
+      ...passed.warnings,
+      ...(engine.fight &&
+      (input.gm ||
+        fightSeenBy(
+          world.config.party,
+          engine.fight,
+          standingAt(world.entities, world.calendar, engine.clock),
+          world.config.party,
+        ))
+        ? [
+            {
+              code: "FIGHT_RUNNING",
+              message:
+                "A fight is running: time skipped this way ends no round of it. Count rounds with bardo fight turn, or end it with bardo fight end first.",
+            },
+          ]
+        : []),
+    ],
   });
 }
 

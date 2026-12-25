@@ -56,6 +56,8 @@ export interface RollLine {
   readonly secretStat?: boolean;
   /** A GM-only roll: no player view shows it or its total. */
   readonly gm?: true;
+  /** The player rolled these dice (roll --faces). */
+  readonly source?: "player";
   readonly table?: string;
   readonly entry?: string;
   readonly effect?: string;
@@ -179,6 +181,7 @@ export function parseDiceLine(text: string): DiceLine | null {
   if (!(o.secretStat === undefined || typeof o.secretStat === "boolean"))
     return null;
   if (!(o.gm === undefined || o.gm === true)) return null;
+  if (!(o.source === undefined || o.source === "player")) return null;
   if (!(o.table === undefined || isStr(o.table))) return null;
   if (!(o.entry === undefined || isStr(o.entry))) return null;
   if (!(o.effect === undefined || isStr(o.effect))) return null;
@@ -199,13 +202,21 @@ export function parseDiceLine(text: string): DiceLine | null {
     reason: o.reason,
     check: o.check,
     // a hand-edited line may hold anything as a term: keep only those of a known kind
-    terms: o.terms.filter(
-      (t): t is RolledTerm =>
-        isObj(t) && ["dice", "number", "stat"].includes(String(t.kind)),
-    ),
+    terms: o.terms.filter(isRolledTerm),
     total: o.total,
   };
 }
+
+/** A term of a known kind whose lists, which output walks, are lists. */
+const isRolledTerm = (t: unknown): t is RolledTerm =>
+  isObj(t) &&
+  (t.kind === "number" ||
+    (t.kind === "stat" && isStr(t.name)) ||
+    (t.kind === "dice" &&
+      Array.isArray(t.dice) &&
+      [t.rerolledAt, t.explodedAt].every(
+        (a) => a === undefined || Array.isArray(a),
+      )));
 
 export interface ParsedLog<T> {
   readonly lines: readonly T[];

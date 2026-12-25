@@ -65,6 +65,8 @@ const NO_FREE_TEXT: readonly string[] = [
   "search <text>",
   "setup answer <question>",
   "setup answer --dice",
+  "setup answer --rolled-by",
+  "roll --faces",
   "module on <ids>",
   "module off <ids>",
   "guide <topic>",
@@ -207,6 +209,7 @@ const NO_FREE_TEXT: readonly string[] = [
   "name --parent",
   // the draft narration vet checks is read and never written
   "vet --text",
+  "record --narration",
   // the model name is handed to the agent and never written to the campaign
   "play --model",
   // M17: a language id; a phrase only the GM's own bardo lang --gm prints, never logged
@@ -329,6 +332,8 @@ const PUBLIC: Readonly<Record<string, string>> = {
     "a party character's own discovery shows the reason, as their own move does; an NPC's is swept",
   "init --name": "the campaign's name, chosen with the player",
   "setup answer <answer>": "the player's own answer in session zero",
+  "setup answer --why":
+    "the evidence for the module choice, kept in the modules answer",
   "setup ask <question>": "a session-zero question put to the player",
   "session start --title": "the session's title, which every player view shows",
   "session end --recap":

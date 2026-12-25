@@ -97,6 +97,7 @@ import {
   POINTER_FILES,
   readGuideFile,
 } from "../templates/guide.ts";
+import { needsOf, switchStateOf } from "./needsLines.ts";
 import { limitsOfCampaign } from "./safetyLines.ts";
 import {
   calendarOf,
@@ -270,6 +271,7 @@ const campaignReport = (store: Store, gm: boolean) =>
           })
         : list;
     const logSize = gm ? yield* logIssues(store) : [];
+    const moduleState = gm ? yield* moduleIssues(store) : [];
     return {
       ...report,
       counts: party ? party.counts : report.counts,
@@ -288,6 +290,7 @@ const campaignReport = (store: Store, gm: boolean) =>
         ...state,
         ...secret,
         ...logSize,
+        ...moduleState,
         ...(yield* guideIssues(store, configText)),
         ...(yield* pointerIssues(store)),
       ]),
@@ -569,6 +572,38 @@ const guideIssues = (store: Store, configText: string | null) =>
  * read (`files`), an entity file that does not (refused, or one that does not parse) being there
  * unread, as checkCampaign has it: nothing is said of what names it, and the rest is checked.
  */
+/** The GM's: what the modules that are on still need, and what went stale while one was off. */
+const moduleIssues = (store: Store) =>
+  Effect.gen(function* () {
+    const loaded = yield* Effect.result(
+      Effect.gen(function* () {
+        const config = yield* store.config;
+        const on = modulesOn(config);
+        return {
+          needs: yield* needsOf(store, config, true),
+          // days not simulated is a note of the switch, and items warns a broken thing equipped
+          stale: yield* switchStateOf(
+            store,
+            true,
+            on.filter((id) => id !== "simulation"),
+          ),
+        };
+      }),
+    );
+    // what cannot be read is one of the report's errors already
+    if (loaded._tag === "Failure") return [];
+    return [
+      ...loaded.success.needs.map((message) => ({
+        code: "MODULE_NEEDS",
+        message,
+      })),
+      ...loaded.success.stale.map((message) => ({
+        code: "MODULE_STALE",
+        message,
+      })),
+    ];
+  });
+
 const storyIssues = (
   store: Store,
   files: CheckInput["files"],

@@ -661,6 +661,7 @@ export const commitOf = (deps: {
             ? {}
             : { naturalBand: r.naturalBand }),
           ...(r.gm === undefined ? {} : { gm: r.gm }),
+          ...(r.source === undefined ? {} : { source: r.source }),
           ...(r.table === undefined ? {} : { table: r.table }),
           ...(r.entry === undefined ? {} : { entry: r.entry }),
           ...(r.effect === undefined ? {} : { effect: r.effect }),

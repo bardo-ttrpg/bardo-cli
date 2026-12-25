@@ -71,7 +71,7 @@ describe("bardo profile", () => {
         (await bardoIn(dir, "scene", "--gm", "--as", "hollis")).stdout,
       ).toContain("Profile: motive:");
       expect((await bardoIn(dir, "brief", "--gm")).stdout).toMatch(
-        /- Hollis: .*\. Profile: motive: He smuggles nightshade through the cellar\./,
+        /- Hollis \[hollis\]: .*\. Profile: motive: He smuggles nightshade through the cellar\./,
       );
       expect((await bardoIn(dir, "history", "--gm")).stdout).toContain(
         "profile: Hollis's profile: motive set, voice set",

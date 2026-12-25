@@ -78,6 +78,7 @@ const world = (every: string, coin: number) => ({
   rule: () => lookup,
   recorded: new Set([`practice:${ruleHash(RULE)}`]),
   combatOn: false,
+  currency: null,
 });
 const ctx: CommitContext = {
   seq: 4,

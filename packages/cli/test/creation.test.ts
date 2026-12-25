@@ -308,13 +308,25 @@ describe("bardo create", () => {
     made.push(dir);
     await bardoIn(dir, "init", "--name", "Made");
     writeFileSync(join(dir, "rules/making.md"), RULE);
-    for (const id of ["game", "setting", "modules", "tone", "limits", "party"])
+    for (const id of [
+      "game",
+      "setting",
+      "modules",
+      "tone",
+      "limits",
+      "content",
+      "party",
+    ])
       await bardoIn(
         dir,
         "setup",
         "answer",
         id,
-        ...(answerIds(id).length ? answerIds(id) : ["x"]),
+        ...(id === "content"
+          ? ["none"]
+          : answerIds(id).length
+            ? answerIds(id)
+            : ["x"]),
       );
     const s = await bardoIn(dir, "setup");
     expect(s.stdout).toContain("Next question: characters");

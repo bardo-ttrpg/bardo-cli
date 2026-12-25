@@ -17,7 +17,7 @@ Bardo is free and open source under the MIT licence, with no account, subscripti
 
 ## Before the game: Session Zero
 
-- **A game built around your table:** Before the first scene, your agent asks how you want to play: the game and its rules, the setting, the modules you need, the tone, your limits, the party, how characters are made, how dangerous it gets, whether dice are rolled in the open, the length and goal, how the story is told and the opening scene.
+- **A game built around your table:** Before the first scene, your agent asks how you want to play: the game and its rules, the setting, the modules you need, the tone, your limits, a content rating (violence, sex, horror, language, drugs and cruelty, each off, faded, shown or explicit; your model provider's own policy still applies), the party, how characters are made, how dangerous it gets, whether dice are rolled in the open, the length and goal, how the story is told and the opening scene.
 - **One question at a time:** Your agent can add questions of its own. You can answer any of them with "you decide" (`--you-decide` on the command line) and leave it to the Game Master. Answers are saved with `bardo setup answer`. If you name dice for the game, your agent adds `--dice` and Bardo keeps them in `bardo.json`; the tone and narration answers are kept there too.
 - **Play waits:** The game starts only when every question is answered and there's a main quest. Until `bardo setup done`, Bardo refuses anything that plays the game: checks and other rolls, records, learning and telling, moving and travel, passing time and scheduling, fights, and changes to counters, facts and things. Bardo tracks this in its own log, so deleting or editing a file doesn't skip it. You can still build the world and make characters during setup: roll dice for a player character (`bardo roll 3d6 --who wren --reason "Character creation: strength"`), set a player character's counter (`=n`), condition or fact (`bardo set`), and give them their starting things (`bardo give`).
 - **Your choices, kept:** Answers are saved in `story/session-zero.md` and limits in `story/limits.md`. Your limits show at the top of every scene and every session brief. A campaign made before Session Zero existed counts as already set up; see [`docs/adr/0002`](https://github.com/bardo-ttrpg/bardo-cli/blob/main/docs/adr/0002-play-waits-for-session-zero.md).
@@ -64,7 +64,8 @@ The guide for your agent stays short. It holds what's needed on every turn and a
 
 ## Fair dice
 
-- Bardo rolls every die, never your agent, and writes down who rolled, why and every face.
+- Bardo rolls every die, never your agent, and writes down who rolled, why and every face. If you prefer to roll your own physical dice, say so in session zero: your agent records what each die showed, marked as player-rolled.
+- A pool can be sized by a character's stat (`{agi}d6`).
 - It handles sums, keeping the highest or lowest dice, counting successes, exploding on the highest face (rolling again), Fudge dice (dice marked plus, minus or blank) and re-rolling low faces once.
 - It adds the roller's stats and tells you the outcome band. A rule can make a natural roll, such as a 20 on a d20, count as the best or worst band.
 - Game Master rolls can be secret and don't show in player views.

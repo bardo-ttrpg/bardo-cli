@@ -92,7 +92,7 @@ describe("P1: the gate's state is the event log, not the file", () => {
     expect(c.code).toBe(2);
     expect(JSON.stringify(c.json)).toContain('"code":"SESSION_ZERO_MISSING"');
     expect(JSON.stringify(c.json)).not.toMatch(/remove it/i);
-    expect((await bardoIn(dir, "setup")).stdout).toContain("0 of 12");
+    expect((await bardoIn(dir, "setup")).stdout).toContain("0 of 13");
     // check --accept adopts the deletion, and the gate still holds
     await bardoIn(dir, "check", "--accept");
     expect(await code(dir, "record", "Ash walks in")).toBe("SETUP_PENDING");

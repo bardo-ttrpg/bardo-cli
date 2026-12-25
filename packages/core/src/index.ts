@@ -76,6 +76,7 @@ export * from "./log/perceived.ts";
 export * from "./log/registry.ts";
 export * from "./modules/enabled.ts";
 export * from "./modules/modules.ts";
+export * from "./modules/needs.ts";
 export * from "./oracle/oracle.ts";
 export * from "./plan.ts";
 export * from "./players/players.ts";

@@ -2,12 +2,12 @@
   "npcs/zed.md and places/zed.md": [
     {
       "code": 0,
-      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 1, rolls 0, voided 0, rerolls 0\n",
       "stderr": ""
     },
     {
       "code": 0,
-      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":1,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":1,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
       "stderr": ""
     },
     {
@@ -24,12 +24,12 @@
   "npcs/hollis2.md with id hollis": [
     {
       "code": 0,
-      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 1, rolls 0, voided 0, rerolls 0\n",
       "stderr": ""
     },
     {
       "code": 0,
-      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":1,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":1,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
       "stderr": ""
     },
     {
@@ -46,12 +46,12 @@
   "npcs/hollis-copy.md with id hollis": [
     {
       "code": 0,
-      "stdout": "check: 0 error(s), 0 warning(s). entities 5, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stdout": "check: 0 error(s), 0 warning(s). entities 5, claims 0, events 1, rolls 0, voided 0, rerolls 0\n",
       "stderr": ""
     },
     {
       "code": 0,
-      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":5,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":1,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":5,\"claims\":0,\"events\":1,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
       "stderr": ""
     },
     {
@@ -68,12 +68,12 @@
   "characters/lantern-inn.md as a place": [
     {
       "code": 2,
-      "stdout": "check: 1 error(s), 1 warning(s). entities 5, claims 0, events 2, rolls 0, voided 0, rerolls 0\nerror ENTITY_FILE_ISSUE: A campaign file has a problem: bardo check --gm names it. (characters/lantern-inn.md)\nwarning HAND_EDIT: Bardo did not write this file. (characters/lantern-inn.md)\n",
+      "stdout": "check: 1 error(s), 1 warning(s). entities 5, claims 0, events 1, rolls 0, voided 0, rerolls 0\nerror ENTITY_FILE_ISSUE: A campaign file has a problem: bardo check --gm names it. (characters/lantern-inn.md)\nwarning HAND_EDIT: Bardo did not write this file. (characters/lantern-inn.md)\n",
       "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
     },
     {
       "code": 2,
-      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[{\"code\":\"ENTITY_FILE_ISSUE\",\"message\":\"A campaign file has a problem: bardo check --gm names it.\",\"path\":\"characters/lantern-inn.md\"}],\"warnings\":[{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"characters/lantern-inn.md\"}],\"counts\":{\"entities\":5,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":1,\"data\":{\"errors\":[{\"code\":\"ENTITY_FILE_ISSUE\",\"message\":\"A campaign file has a problem: bardo check --gm names it.\",\"path\":\"characters/lantern-inn.md\"}],\"warnings\":[{\"code\":\"HAND_EDIT\",\"message\":\"Bardo did not write this file.\",\"path\":\"characters/lantern-inn.md\"}],\"counts\":{\"entities\":5,\"claims\":0,\"events\":1,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
       "stderr": ""
     },
     {
@@ -90,12 +90,12 @@
   "a readable npcs/wren.md": [
     {
       "code": 0,
-      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 1, rolls 0, voided 0, rerolls 0\n",
       "stderr": ""
     },
     {
       "code": 0,
-      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":1,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":1,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
       "stderr": ""
     },
     {
@@ -112,12 +112,12 @@
   "a broken npcs/wren.md": [
     {
       "code": 2,
-      "stdout": "check: 1 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\nerror ENTITY_FILE_ISSUE: A campaign file has a problem: bardo check --gm names it. (npcs/wren.md)\n",
+      "stdout": "check: 1 error(s), 0 warning(s). entities 6, claims 0, events 1, rolls 0, voided 0, rerolls 0\nerror ENTITY_FILE_ISSUE: A campaign file has a problem: bardo check --gm names it. (npcs/wren.md)\n",
       "stderr": "error CHECK_FAILED: check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\n"
     },
     {
       "code": 2,
-      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[{\"code\":\"ENTITY_FILE_ISSUE\",\"message\":\"A campaign file has a problem: bardo check --gm names it.\",\"path\":\"npcs/wren.md\"}],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
+      "stdout": "{\"ok\":false,\"command\":\"check\",\"revision\":1,\"data\":{\"errors\":[{\"code\":\"ENTITY_FILE_ISSUE\",\"message\":\"A campaign file has a problem: bardo check --gm names it.\",\"path\":\"npcs/wren.md\"}],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":1,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[],\"error\":{\"code\":\"CHECK_FAILED\",\"message\":\"check found errors (its report lists them); --accept adopts hand edits only when every file is valid.\",\"hint\":null}}\n",
       "stderr": ""
     },
     {
@@ -134,12 +134,12 @@
   "two broken copies of zed": [
     {
       "code": 0,
-      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 2, rolls 0, voided 0, rerolls 0\n",
+      "stdout": "check: 0 error(s), 0 warning(s). entities 6, claims 0, events 1, rolls 0, voided 0, rerolls 0\n",
       "stderr": ""
     },
     {
       "code": 0,
-      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":2,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":2,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
+      "stdout": "{\"ok\":true,\"command\":\"check\",\"revision\":1,\"data\":{\"errors\":[],\"warnings\":[],\"counts\":{\"entities\":6,\"claims\":0,\"events\":1,\"rolls\":0,\"voided\":0,\"rerolls\":0}},\"warnings\":[]}\n",
       "stderr": ""
     },
     {

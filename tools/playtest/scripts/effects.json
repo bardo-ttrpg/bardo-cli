@@ -12,6 +12,7 @@
         ["setup", "answer", "modules", "combat"],
         ["setup", "answer", "tone", "Grim but not cruel."],
         ["setup", "answer", "limits", "None."],
+        ["setup", "answer", "content", "--you-decide"],
         ["setup", "answer", "party", "Kestrel, a ranger."],
         ["setup", "answer", "characters", "--you-decide"],
         ["setup", "answer", "danger", "--you-decide"],
