@@ -264,7 +264,7 @@ const tick = Command.make(
           warnings: noop ? r.warnings : r.plan.warnings,
           text: (d) =>
             d.clockLine === null
-              ? noop
+              ? noop && lens.kind === "gm"
                 ? "Unchanged: the clock is at its end."
                 : "Unchanged as far as the party knows. bardo history --gm shows the truth (never to the player)."
               : `${d.clockLine}${lens.kind === "gm" && out.filled ? "\nThe clock is full." : ""}${input.gm ? "\nNobody saw it (--gm): every view keeps the value it knew." : ""}`,

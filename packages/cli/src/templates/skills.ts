@@ -6,7 +6,7 @@ import { coreHardRules, coreLoop, INSTALL_COMMAND, role } from "./guide.ts";
 /** The five hard rules in one line each: the top of every task skill. guide.test pins each to its rule. */
 export const hardRulesDigest = `## Hard rules, short form
 
-1. Change state only with plain \`bardo\` commands, one at a time: no shell loops, chains or variables. Read campaign files with your own file tools, not \`ls\`, \`find\` or \`cat\`.
+1. Change state only with plain \`bardo\` commands, one at a time: no shell loops, chains or variables. Single-quote text, \`'\` as \`ʼ\`. Read campaign files with your own file tools, not \`ls\`, \`find\` or \`cat\`.
 2. Narrate dice only from \`bardo roll\`; where the game has no rule, ask the player. Use a named check only after the player said yes to its exact rule.
 3. Keep hidden what the party has not learned. Never quote \`--gm\` or \`--gm-reply\` output, and name an unlearned NPC only by its \`shown_as\`.
 4. Never act, speak or think for the player's characters.
@@ -103,7 +103,7 @@ const newCampaign = `## Steps
 
 1. Run \`bardo --version\`. Done when it prints a version; if there is no \`bardo\` command, do step 2 first.
 2. Install Bardo: ${INSTALL_COMMAND.replace("tell the player", "Tell the player")}
-3. Ask the player what the campaign is called. Clean the name: drop any newline, turn each \`'\` into \`’\`. Make the slug from it with lowercase letters, digits and hyphens only; if it is empty, ask again.
+3. Ask the player what the campaign is called. Clean the name: drop any newline, turn any quote mark in it into \`ʼ\`. Make the slug from it with lowercase letters, digits and hyphens only; if it is empty, ask again.
 4. Run \`bardo init <slug> --name '<name>'\` with the name in single quotes. It makes a new subfolder named <slug>. Done when it says it created the campaign. Then \`cd\` into that folder and keep working there.
 5. Tell the player the folder's full path: the guide and skills apply there, so next time they open their agent in that folder.
 6. Hold session zero: skill \`bardo-session-zero\`, or \`bardo guide session-zero\`. Done when the player has the first setup question.`;
@@ -114,11 +114,11 @@ Until \`bardo setup done\`, Bardo refuses the commands that play (\`SETUP_PENDIN
 
 1. Run \`bardo setup\`. Done when it prints a question, or none is left.
 2. Ask the player that ONE question, in plain words, with its suggestion, then end your reply and wait. Never answer for the player, even when you cannot ask through a tool: ask in your reply.
-3. Record the answer in the player's words: \`bardo setup answer <id> "<answer>"\`. Only when the player's own message leaves it to you, add \`--you-decide\`, decide as the help says and say what you chose. When the game answer names dice, add \`--dice <dice>\` (\`--dice 2d6\`). Back to step 1.
-4. Record each limit once: the limits answer already lists it. Run \`bardo limits\` before \`bardo limits add line|veil "<a few words>"\`.
+3. Record the answer in the player's words: \`bardo setup answer <id> '<answer>'\`. Only when the player's own message leaves it to you, add \`--you-decide\`, decide as the help says and say what you chose. When the game answer names dice, add \`--dice <dice>\` (\`--dice 2d6\`). Back to step 1.
+4. Record each limit once: the limits answer already lists it. Run \`bardo limits\` before \`bardo limits add line|veil '<a few words>'\`.
 5. Build from the answers, reading only the topic the step needs:
    - \`bardo guide building\` before \`bardo add\`
-   - \`bardo guide story\` before the main quest (\`bardo quest add "<title>" --kind main --goal "<goal>"\`)
+   - \`bardo guide story\` before the main quest (\`bardo quest add '<title>' --kind main --goal '<goal>'\`)
    - \`bardo guide session-zero\` before \`bardo create\`
    - \`bardo guide tables\` before \`bardo table add\`
 6. Show the player the character; wait for their yes.
@@ -141,8 +141,8 @@ Do these once, in order.
 
 1. **Look.** Run \`bardo scene\` (\`--as <character>\` for what one character knows). Add \`--gm\` only when hidden material decides what happens. Unclear aim: ask one short question. Done when you know what the party sees.
 2. **Roll** only when the outcome is uncertain and failing would matter; a question or an easy action needs no roll. Skill \`bardo-rolls-and-rules\`. Done when you hold a printed total, or no roll was needed.
-3. **Record** each outcome before you narrate it: \`bardo record "<what happened>"\`, with \`--who a,b\` for those who saw it. When one character alone learns something, run \`bardo learn <who> "<fact>"\`. Done when every outcome has been recorded.
-4. **Vet** your narration: \`bardo vet --gm --text="<your narration>"\`. Fix what it flags until it reads Clean. Its reply is for you alone. Done when it reads Clean.
+3. **Record** each outcome before you narrate it: \`bardo record '<what happened>'\`, with \`--who a,b\` for those who saw it. When one character alone learns something, run \`bardo learn <who> '<fact>'\`. Done when every outcome is recorded.
+4. **Vet** your narration: \`bardo vet --gm --text='<your narration>'\`. Fix what it flags. Its reply is for you alone. Done when it reads Clean.
 5. **Narrate** from the totals and recorded facts only, in the second person and the present tense unless \`bardo.json\` \`style\` says otherwise.\n   While a GM-only consequence is pending (\`bardo time schedule --list --gm\`), add \`--gm-reply\` to every \`time advance\`, \`move\`, \`travel\` and \`fight turn\`, and never show that reply to the player.
 6. **End** on the situation the party faces now. Done when the last line leaves the player a choice.
 
@@ -158,14 +158,14 @@ const rolls = `## Steps
 1. **Find the dice.** Use \`dice\` in \`bardo.json\` (for example \`2d6\`) or the dice the player named. Done when you know them. None set at all: ask the player.
    Then take step 2 or step 3, never both for one roll.
 2. **Plain roll**, when no rule in \`rules/\` covers it.
-   Run \`bardo roll <dice> --who <character> --reason "<why>"\`. Done when it prints a roll with a total; narrate from that total alone, and tell the player the dice and the total, unless the session zero dice answer keeps that roll secret (then roll with \`--gm\`).
+   Run \`bardo roll <dice> --who <character> --reason '<why>'\`. Done when it prints a roll with a total; narrate from that total alone, and tell the player the dice and the total, unless the session zero dice answer keeps that roll secret (then roll with \`--gm\`).
 3. **Or a named check.** A check is a rule in \`rules/\`, in your own words.
-   1. Draft it: \`bardo rules add <id> --roll <dice> --band "<band>" --text "<the rule>"\`.
+   1. Draft it: \`bardo rules add <id> --roll <dice> --band '<band>' --text '<the rule>'\`.
    2. Show the player the exact rule and wait for their yes. Never approve for them.
-   3. Run \`bardo rules approve <id>\`, then \`bardo roll --check <id> --who <character> --reason "<why>"\`.
+   3. Run \`bardo rules approve <id>\`, then \`bardo roll --check <id> --who <character> --reason '<why>'\`.
    Done when \`bardo rules list\` shows the check approved and the roll printed its band. A check that changed since approval needs a new yes. The player wants to roll now: make a plain roll with the campaign's dice.
 4. **No rule for it.** Ask the player for one, or at least for the dice; until then roll plain. Done when the player has answered.
-5. **Keep the first result.** Never roll again for the same thing because you dislike it: that is a re-roll, and undo does not make it a fresh roll. A separate roll (a second attack, on someone else) takes \`--label "<what it is>"\`. Done when each roll has its own reason or label.
+5. **Keep the first result.** Never roll again for the same thing because you dislike it: that is a re-roll, and undo does not make it a fresh roll. A separate roll (a second attack, on someone else) takes \`--label '<what it is>'\`. Done when each roll has its own reason or label.
 6. **Leave effects to Bardo.** An approved rule that states effects (damage, conditions, a cost) applies them with the roll; never apply them by hand.
 7. **Hidden roll.** \`bardo roll <dice> --gm\`: no player view shows it. Never quote it.
 
@@ -174,19 +174,19 @@ Write rules in your own words, never the rulebook's. \`bardo guide rolls\` has d
 const secrets = `## Steps
 
 1. **Put the secret where it hides.** Use \`--gm-text\`, \`--secret key=value\` or a \`## GM only\` part of a file, never \`--text\`. A secret value needs at least 2 characters. Done when \`bardo scene\` does not show it.
-2. **Name a new NPC.** Run \`bardo name --gm\` and pick one of its names. Add the NPC with an id that names nothing and a \`--shown-as\`: \`bardo add npc "<name>" --shown-as "<what the party sees>"\`.\n   Make each \`--shown-as\` tell the NPC apart from the others (\`a heavy-set thug\`, never two \`a thug\`). Done when \`bardo scene\` shows only the shown-as.
+2. **Name a new NPC.** Run \`bardo name --gm\` and pick one of its names. Add the NPC with an id that names nothing and a \`--shown-as\`: \`bardo add npc '<name>' --shown-as '<what the party sees>'\`.\n   Make each \`--shown-as\` tell the NPC apart from the others (\`a heavy-set thug\`, never two \`a thug\`). Done when \`bardo scene\` shows only the shown-as.
 3. **Read hidden views with care.** Add \`--gm\` to a view only when hidden material decides what happens (\`--gm --as <npc>\` shows what an NPC knows). A \`--gm\` view shows an unlearned name as its shown-as and id: use the id in commands, say only the shown-as.
 4. **Choose the right flag on a change.** \`--gm\` means the change is your secret and nobody sees it. \`--gm-reply\` gives you the whole reply and hides nothing from anyone. Never quote the output of either to the player. \`bardo guide secrets\` lists which changes take which.
-5. **Record what is learned.** \`bardo learn <who> "<fact>"\`; with \`--name <npc>\` when one learns an NPC's real name; with \`--secret <entity>:<key>\` for each character who learned a secret.\n   Until then players see \`[hidden]\`; do not tell it. Done when learn ran for each character who learned it. If \`learn\` warns \`SECRET_STILL_HIDDEN\`, the fact is recorded but the value stays hidden: keep it from the player too.
-6. **Vet before you send.** Run \`bardo vet --gm --text="<your narration>"\` until it reads Clean. In rule explanations, tables and asides too, call an unlearned NPC by its shown-as; for a name you made up a moment ago, say it has a hidden name, never what you named it.
+5. **Record what is learned.** \`bardo learn <who> '<fact>'\`; with \`--name <npc>\` when one learns an NPC's real name; with \`--secret <entity>:<key>\` for each character who learned a secret.\n   Until then players see \`[hidden]\`; do not tell it. Done when learn ran for each character who learned it. If \`learn\` warns \`SECRET_STILL_HIDDEN\`, the fact is recorded but the value stays hidden: keep it from the player too.
+6. **Vet before you send.** Run \`bardo vet --gm --text='<your narration>'\` until it reads Clean. In rule explanations, tables and asides too, call an unlearned NPC by its shown-as; for a name you made up a moment ago, say it has a hidden name, never what you named it.
 7. A refusal about something the party does not know of is yours alone: tell the player only what their characters notice.`;
 
 const endSession = `## Steps
 
 1. Run \`bardo session draft\`: what happened, as the party saw it. Done when you have read it.
-2. Close each quest that ended: \`bardo quest close <id> --done|--failed|--abandoned "<how it ended>"\` (\`bardo quest list\` shows them). Keep one main quest open. Done when \`bardo quest list\` shows only quests still in play.
+2. Close each quest that ended: \`bardo quest close <id> --done|--failed|--abandoned '<how it ended>'\` (\`bardo quest list\` shows them). Keep one main quest open. Done when \`bardo quest list\` shows only quests still in play.
 3. Write the recap in your own words from the draft. Done when it holds only what the party saw.
-4. Run \`bardo session end --recap "<recap>"\`. Keep what only you know for \`--gm-recap "<text>"\`. Done when it reports the session ended.
+4. Run \`bardo session end --recap '<recap>'\`. Keep what only you know for \`--gm-recap '<text>'\`. Done when it reports the session ended.
 5. If it refuses with \`RECAP_LEAK\`, the refusal is for you alone: never show it to the player. Rewrite the recap and run the command again. A session title and a roll's \`--label\` are checked the same way. Done when the command is accepted.
 6. Show the player the recap, then tell them in a sentence where things stand, and that next time they open their agent in the campaign folder (give its full path).`;
 

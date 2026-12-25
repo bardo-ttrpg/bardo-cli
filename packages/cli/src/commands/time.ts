@@ -22,6 +22,7 @@ import {
   type TimeAdvanceView,
   timeAdvanceView,
   timeChecks,
+  veil,
   type WithEncounters,
   type WithSim,
   withEncounters,
@@ -36,6 +37,7 @@ import {
   encountersShown,
   encounterWorld,
 } from "./encounterLines.ts";
+import { veiled } from "./people.ts";
 import {
   anyShown,
   beliefsBefore,
@@ -338,19 +340,27 @@ const timeSchedule = Command.make(
         if (text === null || when === null)
           return yield* bardoError("INTERNAL", "Checked above.");
         const { map } = yield* store.entities;
-        const r = yield* store.commit((ctx) =>
-          decideSchedule(
-            {
-              text,
-              in: when,
-              at: opt(input.at),
-              gm: input.gm,
-              every,
-              until,
-              count,
-            },
-            { entities: map, calendar },
-            ctx,
+        // --at an id the party has not met reads as one nothing has
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commit((ctx) =>
+            veil(
+              (entities) =>
+                decideSchedule(
+                  {
+                    text,
+                    in: when,
+                    at: opt(input.at),
+                    gm: input.gm,
+                    every,
+                    until,
+                    count,
+                  },
+                  { entities, calendar },
+                  ctx,
+                ),
+              map,
+              unmet,
+            ),
           ),
         );
         return anyShown({

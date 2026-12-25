@@ -42,6 +42,8 @@ const patternOf = (glob: string) =>
       .replace(/\*\*\/|\*\*|\*/g, (w) =>
         w === "**/" ? "(?:.*/)?" : w === "**" ? ".*" : "[^/]*",
       )}$`,
+    // a name may hold U+2028 or U+2029
+    "s",
   );
 
 export const runsFor = (path: string) => {

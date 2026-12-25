@@ -108,6 +108,9 @@ export function watchedProcess(value: string, watch: RegExp): string | null {
   return null;
 }
 
+/** The most an agent may print in one run, in characters. */
+export const MAX_OUTPUT = 32 * 1024 * 1024;
+
 // Processes running now, so an interrupted harness can kill them on its way out.
 const active = new Map<number, string | null>();
 
@@ -161,12 +164,30 @@ export function run(
     let exited: { code: number | null; signal: string | null } | null = null;
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (d: string) => {
-      stdout += d;
-    });
-    child.stderr.on("data", (d: string) => {
-      stderr += d;
-    });
+    // an agent's output is held in memory: past the cap the run is stopped
+    let flooded = false;
+    const take = (keep: (d: string) => void) => (d: string) => {
+      if (flooded) return;
+      if (stdout.length + stderr.length + d.length <= MAX_OUTPUT)
+        return keep(d);
+      flooded = true;
+      stderr += "\nThe output passed the size limit, so the run was stopped.\n";
+      killAll(child.pid, marker);
+      // Windows has no process groups: killAll reaches nothing there
+      child.kill("SIGKILL");
+    };
+    child.stdout.on(
+      "data",
+      take((d) => {
+        stdout += d;
+      }),
+    );
+    child.stderr.on(
+      "data",
+      take((d) => {
+        stderr += d;
+      }),
+    );
     let hardKill: NodeJS.Timeout | undefined;
     let watched: string | null = null;
     const timer = setTimeout(() => {

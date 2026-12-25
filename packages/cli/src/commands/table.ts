@@ -15,7 +15,7 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError, fromRefusal } from "../errors.ts";
-
+import { unmetOf } from "./people.ts";
 import {
   anyShown,
   calendarOf,
@@ -231,7 +231,14 @@ const tableRoll = Command.make(
         });
         if (who !== null) {
           const e = yield* store.entity(who);
-          if (!e)
+          // one the party has not met is no one either way, whatever it is
+          if (
+            !e ||
+            (e.header.kind !== "character" &&
+              e.header.kind !== "npc" &&
+              !(input.gm || input.gmReply) &&
+              (yield* unmetOf(store, false)).has(who))
+          )
             return yield* bardoError(
               "UNKNOWN_ENTITY",
               `No character or NPC has the id “${who}”.`,

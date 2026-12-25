@@ -182,7 +182,9 @@ export function recapSources(
       ...(q.outcome ? [q.outcome] : []),
       ...q.steps.map((s) => s.text),
     );
-    for (const c of q.clues) if (c.kind === "text" && c.gm) prose.push(c.text);
+    for (const c of q.clues)
+      if (c.kind === "text" && (c.gm || !questVisible(q, lens, world.claims)))
+        prose.push(c.text);
   }
   for (const e of world.entities.values()) {
     const h = e.header;
@@ -201,6 +203,7 @@ export function recapSources(
     // an entity the party has not met: its prose exempts nothing, and its name and aliases count
     if (!met) {
       unmet.push(h.name, ...(h.aliases ?? []));
+      prose.push(stripGmOnly(e.body));
       continue;
     }
     if (lens.knows(h.id)) party.push(h.name, ...(h.aliases ?? []));

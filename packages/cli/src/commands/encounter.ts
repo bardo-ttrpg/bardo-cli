@@ -17,6 +17,7 @@ import {
   TIMES_OF_DAY,
   tablePath,
   undoneSeqs,
+  viewKnowsPlace,
   type Warning,
 } from "@bardo/core";
 import { Effect, type Option } from "effect";
@@ -254,7 +255,19 @@ const encounterRoll = Command.make(
         const r = yield* store.commit((ctx) =>
           decideEncounterRoll(
             { at: opt(input.at), reason: opt(input.reason), gm: input.gm },
-            { ...w, party: config.party },
+            {
+              ...w,
+              party: config.party,
+              ...(party
+                ? {
+                    knowsPlace: viewKnowsPlace(
+                      truth.entities,
+                      party.lens.viewers,
+                      () => party.claims,
+                    ),
+                  }
+                : {}),
+            },
             ctx,
             cryptoRng,
           ),

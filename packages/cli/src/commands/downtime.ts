@@ -12,10 +12,12 @@ import {
   recordedApprovals,
   type SimView,
   storedSight,
+  veil,
   withoutSim,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+import { veiled } from "./people.ts";
 import {
   anyShown,
   calendarOf,
@@ -84,34 +86,41 @@ export const downtime = Command.make(
         const check = parsed?.ok ? parsed.rule.check : null;
         const rule = check === null ? null : yield* lookupRule(store, check);
         const sim = yield* simWorldOf(store);
-        const r = yield* store.commitWitnessed(
-          ({ ctx, session, knowledge, events }) =>
-            decideDowntime(
-              {
-                who: input.who,
-                with: splitList(input.with),
-                activity: input.activity,
-                duration: input.for,
-                reason: opt(input.reason),
-              },
-              {
-                config,
-                entities: map,
-                calendar,
-                knowledge,
-                session,
-                activity: (): ActivityLookup =>
-                  text === null ? null : { text },
-                rule: () => rule,
-                recorded: recordedApprovals(events),
-                combatOn: isModuleOn(config, "combat"),
-                sim,
-                ...gmNames(lens),
-              },
-              ctx,
-              cryptoRng,
-            ),
-          { events: true },
+        const r = yield* veiled(store, lens.kind === "gm", (unmet) =>
+          store.commitWitnessed(
+            ({ ctx, session, knowledge, events }) =>
+              veil(
+                (entities) =>
+                  decideDowntime(
+                    {
+                      who: input.who,
+                      with: splitList(input.with),
+                      activity: input.activity,
+                      duration: input.for,
+                      reason: opt(input.reason),
+                    },
+                    {
+                      config,
+                      entities,
+                      calendar,
+                      knowledge,
+                      session,
+                      activity: (): ActivityLookup =>
+                        text === null ? null : { text },
+                      rule: () => rule,
+                      recorded: recordedApprovals(events),
+                      combatOn: isModuleOn(config, "combat"),
+                      sim,
+                      ...gmNames(lens),
+                    },
+                    ctx,
+                    cryptoRng,
+                  ),
+                map,
+                unmet,
+              ),
+            { events: true },
+          ),
         );
         // the reply is the party's sight of it; the GM's is the whole of it
         const { events } = yield* store.logs;
