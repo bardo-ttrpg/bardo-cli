@@ -19,8 +19,10 @@ Full text: skill `bardo-gm`, or run `bardo guide`.
 ## Steps
 
 1. **Find the dice.** Use `dice` in `bardo.json` (for example `2d6`) or the dice the player named. Done when you know them. None set at all: ask the player.
-2. **Plain roll.** Run `bardo roll <dice> --who <character> --reason "<why>"`. Done when it prints a roll with a total; narrate from that total alone, and tell the player the dice and the total, unless the session zero dice answer keeps that roll secret (then roll with `--gm`).
-3. **Named check.** A check is a rule in `rules/`, in your own words.
+   Then take step 2 or step 3, never both for one roll.
+2. **Plain roll**, when no rule in `rules/` covers it.
+   Run `bardo roll <dice> --who <character> --reason "<why>"`. Done when it prints a roll with a total; narrate from that total alone, and tell the player the dice and the total, unless the session zero dice answer keeps that roll secret (then roll with `--gm`).
+3. **Or a named check.** A check is a rule in `rules/`, in your own words.
    1. Draft it: `bardo rules add <id> --roll <dice> --band "<band>" --text "<the rule>"`.
    2. Show the player the exact rule and wait for their yes. Never approve for them.
    3. Run `bardo rules approve <id>`, then `bardo roll --check <id> --who <character> --reason "<why>"`.
