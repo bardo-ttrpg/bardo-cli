@@ -588,7 +588,7 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
 | Command | What it does |
 | --- | --- |`,
     `| \`bardo init [<dir>] [--name '<name>'] [--here]\` | Make a campaign folder; \`--here\` in a folder that already holds files. |`,
-    `| \`bardo setup [--all]\` | Session zero: the next question to ask, with its help; \`--all\` every question and answer. |`,
+    `| \`bardo setup [--all] [--gm]\` | Session zero: the next question to ask, with its help; \`--all\` every question and answer, \`--gm\` with the module choice's evidence. |`,
     `| \`bardo setup answer <id> "<answer>"\` / \`--you-decide\` [\`--players <n>\`] [\`--dice <dice>\`] [\`--rolled-by bardo|player\`] [\`--why "<evidence>"\`] [\`--force\`] | Record the player's answer to one question (again to replace it); with the party answer, \`--players\` says how many people play; with the game answer, \`--dice\` saves the dice the player named; with the dice answer, \`--rolled-by\` saves who rolls. |`,
     `| \`bardo limits\` / \`bardo limits add line\\|veil "<text>"\` / \`bardo limits remove <id>\` | The table's limits: lines never appear, veils stay off-screen; change them at any time. |`,
     `| \`bardo pause [--reason "<what they said>"]\` / \`bardo resume\` | A safety stop anyone may call: nothing changes but undo and the limits until resume. |`,

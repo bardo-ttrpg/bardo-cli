@@ -379,6 +379,7 @@ const SWEEP: Readonly<Record<string, Case>> = {
   },
   "clue --gm": { kind: "view", args: ["clue", "--gm"] },
   "clue list --gm": { kind: "view", args: ["clue", "list", "--gm"] },
+  "setup --gm": { kind: "view", args: ["setup", "--all", "--gm"] },
   "scene --gm": { kind: "view", args: ["scene", "--gm"] },
   "rules show --gm": {
     kind: "view",

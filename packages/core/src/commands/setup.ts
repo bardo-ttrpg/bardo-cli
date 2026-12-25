@@ -497,6 +497,8 @@ export function decideModulesAnswer(
       state: answer.state,
       replaced: q.state !== "open",
       modules: ordered,
+      // switchedOffAt reads this: what the answer switched off
+      switchedOff: output.switchedOff,
       ...(input.force ? { force: true } : {}),
     },
     changes: [

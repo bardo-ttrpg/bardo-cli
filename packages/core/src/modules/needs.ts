@@ -64,21 +64,26 @@ export function stillNeeded(
   return out;
 }
 
-/** The minute `bardo module off` last switched the module off; null when it never did. */
+/** The minute `module off` or the modules answer last switched the module off; else null. */
 export function switchedOffAt(
   events: readonly EventLine[],
   id: string,
 ): number | null {
   const undone = undoneSeqs(events);
-  const off = events.findLast(
-    (e) =>
-      e.command === "module" &&
-      e.data.action === "off" &&
+  const off = events.findLast((e) => {
+    const ids =
+      e.command === "setup"
+        ? e.data.switchedOff
+        : e.command === "module" && e.data.action === "off"
+          ? e.data.modules
+          : null;
+    return (
       e.undoes === null &&
       !undone.has(e.seq) &&
-      Array.isArray(e.data.modules) &&
-      e.data.modules.includes(id),
-  );
+      Array.isArray(ids) &&
+      ids.includes(id)
+    );
+  });
   return off?.minute ?? null;
 }
 

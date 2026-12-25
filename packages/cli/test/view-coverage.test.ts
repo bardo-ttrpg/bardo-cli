@@ -12,7 +12,6 @@ const READS_WITHOUT_GM = [
   "rules",
   "rules list",
   "time",
-  "setup",
   "module",
   "guide",
   "limits",
