@@ -736,12 +736,16 @@ export const role =
 export const PLAYER_DICE_RULE =
   " Player-rolled dice go in with `bardo roll … --faces`, exactly as the player said them.";
 
+/** The hard rules an agent with a terminal alone needs: the MCP server leaves them out. */
+export const SHELL_ONLY = [
+  "\n   - Run each `bardo` command as its own command, one at a time, waiting for each to finish (two at once can be refused `STALE`).",
+  "\n   - Keep each command plain, with no shell loops, chains or variables: many setups allow only plain `bardo` commands.",
+  "\n   - Read and list campaign files with your own file tools, not shell commands such as `ls`, `find` or `cat`, which such a setup refuses.",
+];
+
 export const coreHardRules = `## Hard rules
 
-1. Change state only with \`bardo\` commands: they make every roll, move and piece of knowledge. Never edit the campaign files to change state when a command exists for it.
-   - Run each \`bardo\` command as its own command, one at a time, waiting for each to finish (two at once can be refused \`STALE\`).
-   - Keep each command plain, with no shell loops, chains or variables: many setups allow only plain \`bardo\` commands.
-   - Read and list campaign files with your own file tools, not shell commands such as \`ls\`, \`find\` or \`cat\`, which such a setup refuses.
+1. Change state only with \`bardo\` commands: they make every roll, move and piece of knowledge. Never edit the campaign files to change state when a command exists for it.${SHELL_ONLY.join("")}
 2. Never invent a dice result or a rule: narrate dice from \`bardo roll\` alone (a roll exists only when \`bardo roll\` made it, and the total it printed is the result), and when the game has no rule, ask the player.${PLAYER_DICE_RULE}
    - Use a named check only after the player has said yes to its exact rule, and ask again when it changes (see "Rules and checks"); never approve one for them.
 3. Keep hidden what the party has not learned: \`## GM only\` material, \`secret:\` facts and unlearned names.
