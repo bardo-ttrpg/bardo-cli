@@ -107,7 +107,7 @@ function classify(lines: readonly string[]): Span[] {
       fence = {
         char: run.charAt(0),
         len: run.length,
-        lead: /^(?:[ \t]*>)*[ \t]*/.exec(line)?.[0] ?? "",
+        lead: /^(?:[ \t]*>)+[ \t]*/.exec(line)?.[0] ?? "",
       };
       out.push({ line: i, gm: gmLevel !== null });
       continue;
