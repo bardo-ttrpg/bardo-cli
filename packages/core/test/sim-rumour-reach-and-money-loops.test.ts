@@ -216,7 +216,7 @@ describe("a witness's rumours, bounded by what a view shows", () => {
     claims,
   });
   const visible = (r: ReturnType<typeof witnessWrite>) => {
-    const w = r.write;
+    const w = r;
     if (w === null || !("content" in w)) return String(w);
     return w.content
       .split("\n")
@@ -236,17 +236,11 @@ describe("a witness's rumours, bounded by what a view shows", () => {
     expect(visible(plain)).toMatch(/thing 900/);
     expect(visible(plain)).not.toMatch(/thing 0\./);
   });
-  it("a consequence witnessed by a full holder is not written, never refused", () => {
+  it("a holder full of claims still learns a consequence and a rumour", () => {
     const full = Array.from({ length: 400 }, (_, i) => gmLine(i));
     const { gmOnly: _, ...open } = gmLine(999);
     const consequence: Claim = { ...open, asserts: "The bell tolls." };
-    const w = witnessWrite(k(full), [consequence]);
-    expect(w).toEqual({ write: null, unwritten: true });
-    // a rumour to a holder full of what views show is simply not written, and is no unwritten
-    const shown = full.map(({ gmOnly: _, ...c }) => c);
-    expect(witnessWrite(k(shown), [rumour(5)])).toEqual({
-      write: null,
-      unwritten: false,
-    });
+    expect(witnessWrite(k(full), [consequence])).toHaveProperty("content");
+    expect(visible(witnessWrite(k(full), [rumour(5)]))).toMatch(/thing 5/);
   });
 });

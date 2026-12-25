@@ -22,13 +22,11 @@ import {
   isRefusedPath,
   itemWarnings,
   kindForFolder,
-  knowledgePath,
+  knowledgePartOf,
   lastSeq,
   lastTouches,
   limitsNotices,
   lineWarnings,
-  MAX_CLAIMS_PER_HOLDER,
-  MAX_KNOWLEDGE_FILE_BYTES,
   minutesPerDay,
   modulesOn,
   NOTES_HEADING,
@@ -469,7 +467,7 @@ const pathShown = (path: string, ctx: PartyContext) =>
   PARTY_SAFE_FILE.test(path) ||
   (path.startsWith("knowledge/") &&
     path.endsWith(".md") &&
-    ctx.ids.has(path.slice("knowledge/".length, -".md".length)));
+    ctx.ids.has(knowledgePartOf(path).holder));
 
 /**
  * A party view shows an issue only when its path is none or a file the party may know (pathShown).
@@ -744,17 +742,6 @@ const storyIssues = (
           beliefs.push(
             ...beliefWithoutTruthWarnings(e.header.id, k.success.claims, map),
           );
-          // a full file learns nothing more of what it witnesses: the GM's alone
-          if (
-            k.success.claims.length >= MAX_CLAIMS_PER_HOLDER ||
-            Buffer.byteLength(k.success.text ?? "", "utf8") >=
-              MAX_KNOWLEDGE_FILE_BYTES - 1024
-          )
-            beliefs.push({
-              code: "KNOWLEDGE_FULL",
-              message: `${e.header.id}'s knowledge file is full: what they witness is no longer written. Have them forget what no longer matters (bardo learn ${e.header.id} --forget <claim>), or trim knowledge/${e.header.id}.md by hand and run bardo check --accept.`,
-              path: knowledgePath(e.header.id),
-            });
         }
       }
     if (gm) {

@@ -410,7 +410,7 @@ export const ERROR_CODES = {
   ],
   TOO_MANY_CLAIMS: [
     "refusal",
-    "A knowledge file holds at most 400 claims (48 KB).",
+    "A knowledge file holds at most 400 claims (64 KB); Bardo goes on in the next one.",
   ],
   NOTHING_TO_UNDO: ["refusal", "There is no event left that undo can restore."],
   BAD_UNDO: [

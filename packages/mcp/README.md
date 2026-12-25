@@ -36,7 +36,7 @@ Leave out `env` to keep your campaigns in `Bardo` in your home folder. Each app 
 
 Each campaign is a folder directly inside your campaigns folder. The server never reads or writes a campaign anywhere else. A call that names no campaign (the guide, help) runs where no campaign can be found. (Node keeps its compile cache in the system's temporary folder.)
 
-Your secrets are as safe as with the `bardo` command: the AI sees them only when it asks Bardo for the Game Master's view, and the player views never show them. The campaign files are yours, and anyone who opens the folder can see everything in them.
+Your secrets are as safe as with the `bardo` command: the AI sees them only when it asks Bardo for the Game Master's view, and the player views never show them. Many chat apps let you open a tool call and read what it returned, the Game Master's view included: leave those closed if you want no spoilers. The campaign files are yours, and anyone who opens the folder can see everything in them.
 
 ## Licence
 

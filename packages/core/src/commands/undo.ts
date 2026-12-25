@@ -5,6 +5,7 @@ import { type Refusal, refuse } from "../errors.ts";
 import { isRecord } from "../guards.ts";
 import { isSha256, type Sha256, sha256Hex } from "../hash.ts";
 import type { Claim } from "../knowledge/knowledge.ts";
+import { knowledgePartOf } from "../knowledge/knowledge.ts";
 import type { EventLine } from "../log/events.ts";
 import { isSeq, undoTarget } from "../log/events.ts";
 import { engineOf, type FileWrite, type Plan, plan } from "../plan.ts";
@@ -47,7 +48,7 @@ export function restoredFile(
   if (view === null) return { name: "a file" };
   const { lens, entities } = view;
   if (path.startsWith("knowledge/")) {
-    const s = lens.display(path.slice("knowledge/".length, -".md".length));
+    const s = lens.display(knowledgePartOf(path).holder);
     const name = `knowledge of ${s.name}`;
     return s.id === undefined ? { name } : { name, id: s.id, path };
   }

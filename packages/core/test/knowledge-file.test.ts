@@ -166,7 +166,7 @@ describe("knowledge file format", () => {
       ok: false,
       issues: ["TOO_MANY_CLAIMS"],
     });
-    expect(parseKnowledge("x".repeat(48 * 1024 + 1))).toEqual({
+    expect(parseKnowledge("x".repeat(64 * 1024 + 1))).toEqual({
       ok: false,
       issues: ["TOO_LARGE"],
     });

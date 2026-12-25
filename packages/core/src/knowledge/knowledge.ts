@@ -187,11 +187,23 @@ export const claimId = (
 export const isHandoutClaim = (c: Pick<Claim, "source">) =>
   c.source.kind === "handout";
 
-export const knowledgePath = (holder: string) => {
+/** A holder's knowledge file; once it fills, it goes on in `<id>.2.md`, `.3.md` (ADR 0009). */
+export const knowledgePath = (holder: string, part = 1) => {
   if (!NAME.test(holder)) throw new Error("BAD_HOLDER");
-  return `knowledge/${holder}.md`;
+  return `knowledge/${holder}${part > 1 ? `.${part}` : ""}.md`;
 };
-export const MAX_KNOWLEDGE_FILE_BYTES = 48 * 1024;
+/** The holder a knowledge file is for, and which part of theirs it is. Ids hold no dot. */
+export const knowledgePartOf = (path: string) => {
+  const stem = path.slice("knowledge/".length, -".md".length);
+  const m = /^(.+)\.([2-9]|[1-9]\d{1,5})$/.exec(stem);
+  return m
+    ? { holder: groupAt(m, 1), part: Number(m[2]) }
+    : { holder: stem, part: 1 };
+};
+/** The largest part read. A part takes no new claim past KNOWLEDGE_PART_BYTES, which leaves a
+ * full one room for claims to be marked forgotten or distrusted where they lie. */
+export const MAX_KNOWLEDGE_FILE_BYTES = 64 * 1024;
+export const KNOWLEDGE_PART_BYTES = 44 * 1024;
 export const MAX_CLAIMS_PER_HOLDER = 400;
 const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
 export const eventId = (seq: number) => `ev-${seq}`;
@@ -211,7 +223,7 @@ export function describeClaim(c: Pick<Claim, "about" | "aware">): string {
   return c.aware ? `Knows ${what}.` : `Does not know ${what}.`;
 }
 
-const sortClaims = (claims: readonly Claim[]) =>
+export const sortClaims = (claims: readonly Claim[]) =>
   [...claims].sort((a, b) => a.at - b.at || cmp(a.id, b.id));
 
 export function serializeClaimLine(c: Claim): string {
@@ -336,8 +348,9 @@ function parseClaimLine(line: string, holder: string): Claim | null {
   return validateClaim(claim).length === 0 ? claim : null;
 }
 
-export function parseKnowledge(text: string): KnowledgeParse {
-  if (utf8Length(text) > MAX_KNOWLEDGE_FILE_BYTES)
+/** `whole`: all of a holder's claims as one text, which the part caps do not bound. */
+export function parseKnowledge(text: string, whole = false): KnowledgeParse {
+  if (!whole && utf8Length(text) > MAX_KNOWLEDGE_FILE_BYTES)
     return { ok: false, issues: ["TOO_LARGE"] };
   const issues = new Set<string>();
   let holder = "";
@@ -370,7 +383,8 @@ export function parseKnowledge(text: string): KnowledgeParse {
     claims.push(claim);
   }
   if (!holder) issues.add("BAD_HEADER");
-  if (claims.length > MAX_CLAIMS_PER_HOLDER) issues.add("TOO_MANY_CLAIMS");
+  if (!whole && claims.length > MAX_CLAIMS_PER_HOLDER)
+    issues.add("TOO_MANY_CLAIMS");
   return issues.size > 0
     ? { ok: false, issues: [...issues].sort() }
     : { ok: true, holder, claims: sortClaims(claims) };
