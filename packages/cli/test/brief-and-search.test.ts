@@ -71,7 +71,7 @@ describe("bardo brief", () => {
     expect(b).toContain(": Hollis promised a free room.");
     expect(b).toContain("record: Tamsin asks about the bell.");
     expect(b).not.toContain("Hollis pours the ale.");
-    expect(b).toContain("## Modules\n- On: world, calendar, combat");
+    expect(b).not.toContain("## Modules");
     for (const hidden of [
       "smugglers",
       "abbot",
