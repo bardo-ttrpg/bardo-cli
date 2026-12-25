@@ -33,8 +33,6 @@ const CHANGES_WITHOUT_GM = [
   "setup done",
   "session start",
   "session end",
-  "module on",
-  "module off",
   "quest add",
   "quest step",
   "quest deadline",

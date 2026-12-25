@@ -64,9 +64,15 @@ export const loadWorld = (
     );
     // while the world simulates its markets (the economy module on too), their prices follow their
     // stock (the engine state's); without the economy, markets keep their old news and prices
-    if (!isModuleOn(config, "simulation") || !isModuleOn(config, "economy"))
-      return read;
+    if (!isModuleOn(config, "economy")) return read;
     const engine = parseEngine(yield* store.state) ?? defaultEngine;
+    // simulation switched off again keeps the stock and rates it left, never the pack's anew
+    if (
+      !isModuleOn(config, "simulation") &&
+      engine.sim?.stock === undefined &&
+      engine.shifts === undefined
+    )
+      return read;
     return {
       ...read,
       world: { ...read.world, stock: engine.sim?.stock ?? {} },

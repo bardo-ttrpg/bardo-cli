@@ -417,6 +417,8 @@ export function decideModulesAnswer(
   input: {
     readonly ids: readonly string[];
     readonly youDecide: boolean;
+    /** The evidence for the choice, kept with the answer. */
+    readonly why?: string | null;
     /** Write AGENTS.md again over hand edits, keeping a copy (EventSpec.guide "switch"). */
     readonly force?: boolean;
   },
@@ -442,7 +444,13 @@ export function decideModulesAnswer(
       `Session zero has no question “${MODULES_QUESTION}”.`,
     );
   const ordered = MODULE_IDS.filter((id) => chosen.includes(id));
-  const text = ordered.length ? ordered.join(", ") : "none";
+  const why = input.why?.trim();
+  const text = `${ordered.length ? ordered.join(", ") : "none"}${why ? ` (why: ${why})` : ""}`;
+  if (!validAnswer(text))
+    return refuse(
+      "BAD_TEXT",
+      `--why is up to ${MAX_ANSWER} characters with the ids, without control characters, HTML comment markers or lines starting with #.`,
+    );
   const answer: Answer = {
     ...q,
     state: input.youDecide ? "you-decide" : "answered",

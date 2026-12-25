@@ -5,6 +5,7 @@ import {
   bondsIn,
   bondText,
   briefText,
+  type CampaignConfig,
   type Claim,
   clockView,
   clueList,
@@ -26,9 +27,11 @@ import {
   hiddenFactions,
   isModuleOn,
   isPerson,
+  isRefusal,
   knownSets,
   LONG_BRIEF_WORDS,
   lastRecapped,
+  lastTouches,
   MAX_SEARCH_TEXT,
   minutesPerDay,
   misconceptionsOf,
@@ -45,14 +48,18 @@ import {
   playerFight,
   playerNow,
   profileLine,
+  profileWarnings,
+  questIssues,
   questLine,
   questList,
+  readSessionZero,
   runningSession,
   SEARCH_KINDS,
   type SearchDoc,
   search,
   seenBondFacts,
   seenHistory,
+  seenSince,
   seenSinceLines,
   shownEvent,
   sightLogOf,
@@ -72,6 +79,7 @@ import { erased, type Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { clocksSeen, clockText } from "./clockLines.ts";
 import { fightLines } from "./fightLines.ts";
+import { needsOf } from "./needsLines.ts";
 import { peopleView } from "./people.ts";
 import { limitsShown, PAUSED_LINE, pausedNow } from "./safetyLines.ts";
 import { sessionsOf, spotlightNow } from "./sessionLines.ts";
@@ -206,6 +214,8 @@ export const brief = Command.make(
         ];
         // on every line that names them: the cap may leave any one of them out
         const name = (id: string) => lens.display(id).name;
+        // the GM's brief writes each person's id beside the name, for commands
+        const tagged = (id: string) => (gm ? `${name(id)} [${id}]` : name(id));
         const present = [...standing.values()]
           .filter(
             (e) =>
@@ -275,7 +285,7 @@ export const brief = Command.make(
         }
         for (const h of seen.here)
           now.push(
-            `Here: ${name(h.id)}${h.conditions.length ? ` [${h.conditions.join(", ")}]` : ""}${h.bonds?.length ? `, ${h.bonds.map((b) => bondText(b, (t) => (t === PARTY_KEY ? "the party" : name(t)))).join("; ")}` : ""}`,
+            `Here: ${tagged(h.id)}${h.conditions.length ? ` [${h.conditions.join(", ")}]` : ""}${h.bonds?.length ? `, ${h.bonds.map((b) => bondText(b, (t) => (t === PARTY_KEY ? "the party" : name(t)))).join("; ")}` : ""}`,
           );
         // what the factions the view knows think of the party: its reputation
         if (isModuleOn(config, FACTIONS)) {
@@ -370,6 +380,18 @@ export const brief = Command.make(
           (e) => e.seq >= since && e.undoes === null && !undone.has(e.seq),
         );
         if (gm) {
+          sections.push({
+            title: "Table (GM)",
+            lines: [yield* tableLine(store, config)],
+            priority: 1,
+          });
+          sections.push({
+            title: "Nudges (GM)",
+            lines: yield* nudges(store, v),
+            priority: 3,
+          });
+        }
+        if (gm) {
           // the people here: their profile, what they know that matters, what they believe wrongly
           const facts = factHistory(v.gate.events);
           const people: string[] = [];
@@ -413,7 +435,7 @@ export const brief = Command.make(
             const notes = gmOnlyProse(e.body).replace(/\s+/g, " ").trim();
             const plays = profileLine(e.header.profile, PRESENT_PROFILE);
             people.push(
-              `${name(e.header.id)}${profile ? `: ${profile}` : ""}${plays ? `. Profile: ${plays}` : ""}${notes ? `. GM notes: ${notes}` : ""}${known.length ? `. Knows: ${known.join(" ")}` : ""}`,
+              `${tagged(e.header.id)}${profile ? `: ${profile}` : ""}${plays ? `. Profile: ${plays}` : ""}${notes ? `. GM notes: ${notes}` : ""}${known.length ? `. Knows: ${known.join(" ")}` : ""}`,
             );
             for (const m of misconceptionsOf(
               e.header.id,
@@ -485,6 +507,8 @@ export const brief = Command.make(
           lines:
             lens.kind === "gm"
               ? sinceStart
+                  // session zero's answers are on `setup --all`; the Table line sums them up
+                  .filter((e) => e.command !== "setup")
                   .flatMap((e) => {
                     const s = shownEvent(lens, e, context);
                     return s === null
@@ -532,6 +556,54 @@ export const brief = Command.make(
     "Your brief: limits, now, the fight, the last recap, quests, threads and what happened, capped in words; --gm adds what the party does not know",
   ),
 );
+
+/** The session-zero answers the GM plays by at every turn, in one line. */
+const tableLine = (store: Store, config: CampaignConfig) =>
+  Effect.gen(function* () {
+    const { phase, sessionZeroText } = yield* store.setupWorld;
+    const sz = readSessionZero(sessionZeroText, phase);
+    const answer = (id: string) => {
+      const a = isRefusal(sz) ? undefined : sz.answers.find((q) => q.id === id);
+      return a?.text ?? (a?.state === "you-decide" ? "the GM's call" : null);
+    };
+    return [
+      `tone ${answer("tone") ?? config.style.tone ?? "not set"}`,
+      `narration ${config.style.narration ?? "not set"}`,
+      `danger ${answer("danger") ?? "not set"}`,
+      `dice ${answer("dice") ?? "not set"}`,
+    ].join("; ");
+  });
+
+/** What the GM would else learn only from check: stalled quests, full clocks, unprofiled NPCs. */
+const nudges = (store: Store, v: Effect.Success<ReturnType<typeof viewed>>) =>
+  Effect.gen(function* () {
+    const quests = questIssues(v.quests, {
+      setUp: v.gate.phase !== "setup",
+      eventsSince: seenSince(v.events, () => true),
+      touched: lastTouches(v.events, () => true).quest,
+      engine: v.engine,
+      calendar: v.calendar,
+      config: v.config,
+      entities: v.entities,
+    }).filter(
+      (i) => i.code === "QUEST_STALLED" || i.code === "QUEST_NO_NEXT_STEP",
+    );
+    const full = (yield* clocksSeen(store, v.spec)).clocks.filter(
+      (c) => c.clockFull,
+    );
+    const unprofiled = profileWarnings(v.entities, v.events).filter(
+      (w) => w.code === "NO_PROFILE",
+    );
+    return [
+      ...quests.map((i) => i.message),
+      ...full.map(
+        (c) =>
+          `Clock ${c.clockId} (${c.clockName}) is full: play what it leads to.`,
+      ),
+      ...unprofiled.map((w) => w.message),
+      ...(yield* needsOf(store, v.config, true)),
+    ];
+  });
 
 /** Every piece of text the view may see, as search reads it (redacted for a player view). */
 const docsOf = (store: Store, v: Effect.Success<ReturnType<typeof viewed>>) =>

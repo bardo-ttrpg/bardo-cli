@@ -111,8 +111,9 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   "session start": NONE,
   "session end": NONE,
   module: NONE,
-  "module on": NONE,
-  "module off": NONE,
+  // --gm-reply adds what the switch leaves stale or stranded, which may be hidden things
+  "module on": REPLY,
+  "module off": REPLY,
   guide: NONE,
   "quest add": NONE,
   "quest step": NONE,

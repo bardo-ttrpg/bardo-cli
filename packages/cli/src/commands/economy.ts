@@ -12,6 +12,7 @@ import {
   type Entity,
   eventContext,
   factHistory,
+  isModuleOn,
   knownSets,
   marketCurrency,
   marketLot,
@@ -25,6 +26,7 @@ import {
   seenCounters,
   sellsGood,
   standingAt,
+  switchedOffAt,
   veil,
   viewKnowsPlace,
   type WorldData,
@@ -503,12 +505,18 @@ export const market = Command.make(
         // while the world simulates, a market's prices move by the world's ticks, which are the GM's
         // until perceived: a player view knows the prices where its characters stand, today, alone
         const simulating = world?.stock !== undefined;
-        const knownAt = (id: string): number | null =>
-          v.gm || here.has(id)
-            ? minute
-            : simulating
-              ? null
-              : (seen.get(id) ?? null);
+        // switched off, the stock stands still: what was seen since then is still what is there
+        const stillSince = isModuleOn(v.config, "simulation")
+          ? null
+          : switchedOffAt(v.logs.events.lines, "simulation");
+        const knownAt = (id: string): number | null => {
+          if (v.gm || here.has(id)) return minute;
+          const at = seen.get(id) ?? null;
+          return !simulating ||
+            (stillSince !== null && at !== null && at >= stillSince)
+            ? at
+            : null;
+        };
         const wanted = opt(input.id);
         const list = markets.filter(
           (m) =>
@@ -594,14 +602,13 @@ export const market = Command.make(
             destPlace,
             believedOf(destPlace),
           );
-          const simulatingNow = world.stock !== undefined;
           const inFrom = (amount: number) =>
             dc.id === c.id
               ? amount
               : convert(
                   amount,
-                  rateOf(v.pack, v.engine, dc.id, simulatingNow),
-                  rateOf(v.pack, v.engine, c.id, simulatingNow),
+                  rateOf(v.pack, v.engine, dc.id),
+                  rateOf(v.pack, v.engine, c.id),
                   "down",
                 );
           quoteTo = quotesBetween(world.geography, from, dest, v.pack)
@@ -624,7 +631,7 @@ export const market = Command.make(
           .slice(1)
           .map(
             (c) =>
-              `${c.name}: ${rateText(rateOf(v.pack, v.engine, c.id, simulating), c, base)}`,
+              `${c.name}: ${rateText(rateOf(v.pack, v.engine, c.id), c, base)}`,
           );
         const data: MarketShown = {
           view: v.lens.view,

@@ -26,6 +26,7 @@ import {
   moduleLinesText,
   tablesCopiedLine,
 } from "./moduleLines.ts";
+import { needsOf } from "./needsLines.ts";
 import { limitsRead, limitsShown } from "./safetyLines.ts";
 import { open, run } from "./shared.ts";
 import { hasOpenMainQuest } from "./storyFiles.ts";
@@ -101,7 +102,7 @@ function setupText(v: SetupView): string {
       ...("moduleChoices" in n && n.moduleChoices
         ? [
             "The modules (the core is always on):",
-            ...moduleLinesText(n.moduleChoices),
+            ...moduleLinesText(n.moduleChoices, true),
             `Record it: bardo setup answer ${n.questionId} <ids...> (or none), with --you-decide when the player left it to you. It switches those modules on and the others off.`,
           ]
         : [recordLine(n.questionId)]),
@@ -182,6 +183,12 @@ const setupAnswer = Command.make(
       ),
       Flag.optional,
     ),
+    why: Flag.String("why").pipe(
+      Flag.withDescription(
+        "With the modules answer: what in the rulebook or the answers asks for each one",
+      ),
+      Flag.optional,
+    ),
     force: guideForce,
   },
   (input) =>
@@ -190,6 +197,11 @@ const setupAnswer = Command.make(
         const store = yield* open;
         const { sz } = yield* sessionZero(store);
         const main = yield* hasOpenMainQuest(store);
+        if (input.id !== MODULES_QUESTION && Option.isSome(input.why))
+          return yield* bardoError(
+            "USAGE",
+            "--why goes with the modules answer alone.",
+          );
         if (input.id !== MODULES_QUESTION && input.answer.length > 1)
           return yield* bardoError(
             "USAGE",
@@ -202,6 +214,7 @@ const setupAnswer = Command.make(
                   {
                     ids: input.answer.flatMap((a) => a.split(/[\s,]+/)),
                     youDecide: input.youDecide,
+                    why: Option.getOrNull(input.why),
                     force: input.force,
                   },
                   sz,
@@ -325,15 +338,22 @@ const setupDone = Command.make("done", {}, () =>
       const { sz } = yield* sessionZero(store);
       const main = yield* hasOpenMainQuest(store);
       const r = yield* store.commit(() => decideSetupDone(sz, main));
+      const o = {
+        ...("noop" in r ? r.output : r.plan.output),
+        stillNeeded: yield* needsOf(store, yield* store.config, false),
+      };
       return {
         command: "setup",
         revision: r.seq,
         warnings: "noop" in r ? r.warnings : r.plan.warnings,
-        text:
-          "noop" in r
-            ? "Session zero was already done."
-            : "Session zero is done: play can begin. Start the first scene from the opening answer.",
-        data: "noop" in r ? r.output : r.plan.output,
+        ...erased(o, (d) =>
+          [
+            "noop" in r
+              ? "Session zero was already done."
+              : "Session zero is done: play can begin. Start the first scene from the opening answer.",
+            ...d.stillNeeded,
+          ].join("\n"),
+        ),
       } satisfies Success;
     }),
   ),

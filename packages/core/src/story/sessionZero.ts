@@ -49,7 +49,7 @@ export const SETUP_QUESTIONS: readonly SetupQuestion[] = [
     id: "modules",
     title: "Modules",
     why: "Bardo has a core every game gets and optional modules (bardo setup lists each with what it is good for). The game needs the ones that fit it, and no more.",
-    ask: `Bardo also has these optional modules: ${MODULES.map((m) => m.name).join(", ")}. From the game we chose, I suggest these: (your suggestion). Shall I switch those on?`,
+    ask: `Bardo also has these optional modules: ${MODULES.map((m) => m.name).join(", ")}. From the game we chose, I suggest these: (your suggestion). Shall I switch those on? Without a rulebook, ask instead: will there be fights with turns? Do travel and places matter? Money and gear? Politics and a world that moves? Riddles, tongues, time off, solo or several players?`,
     youDecide:
       "The GM picks the modules the game and its rulebook need, switches them on and tells the player which.",
   },
