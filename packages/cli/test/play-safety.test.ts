@@ -57,9 +57,19 @@ describe("the content rating", () => {
       expect(list).toContain("sex (rating)");
       expect(list).toMatch(/veil \d+: violence \(rating\)/);
       expect(list).not.toContain("horror");
-      await run(dir, "setup", "answer", "content", "violence=off");
+      const changed = await run(
+        dir,
+        "setup",
+        "answer",
+        "content",
+        "violence=off",
+      );
+      expect(changed).toContain("Out of the limits list: veil");
+      // a topic the new answer does not name keeps its limit
+      await run(dir, "setup", "answer", "content", "--you-decide");
       const after = await run(dir, "limits");
-      expect(after).not.toContain("sex");
+      expect(after).toMatch(/line \d+: sex \(rating\)/);
+      expect(after).not.toMatch(/veil \d+: violence/);
       expect(after).toContain("spiders");
       expect(after).toMatch(/line \d+: violence \(rating\)/);
       expect(

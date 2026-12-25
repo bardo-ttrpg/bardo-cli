@@ -60,9 +60,34 @@ describe("what a module still needs", () => {
         "--why",
         "combat: chapter 4 has initiative",
       );
-      expect(await run(dir, "setup", "--all")).toContain(
+      expect(await run(dir, "setup", "--all", "--gm")).toContain(
         "combat (why: combat: chapter 4 has initiative)",
       );
+      for (const view of [["--all"], ["--all", "--json"]])
+        expect(await run(dir, "setup", ...view)).not.toContain("chapter 4");
+      const again = await run(
+        dir,
+        "setup",
+        "answer",
+        "modules",
+        "combat",
+        "--why",
+        "combat: chapter 4 has initiative",
+        "--json",
+      );
+      expect(again).not.toContain("chapter 4");
+    },
+    60_000 * SLOW,
+  );
+  it(
+    "counts the days not simulated when setup answer switched the simulation off",
+    async () => {
+      const dir = await example();
+      await run(dir, "module", "on", "world", "simulation");
+      await run(dir, "setup", "answer", "modules", "world");
+      await run(dir, "time", "advance", "3d");
+      const on = await run(dir, "module", "on", "simulation", "--gm-reply");
+      expect(on).toContain("3 day(s) were not simulated");
     },
     60_000 * SLOW,
   );

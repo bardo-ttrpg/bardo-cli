@@ -194,6 +194,8 @@ export interface SetupAnswerOutput {
   readonly limitAdded?: Limit;
   /** The line the earlier limits answer had put in the list, which this one replaced or took out. */
   readonly limitReplaced?: Limit;
+  /** The rating's lines and veils this answer took out of the list. */
+  readonly ratingRemoved?: readonly Limit[];
   /** The lines and veils the content rating put in the list. */
   readonly ratingLimits?: readonly Limit[];
   /** The dice the game answer saved in bardo.json. */
@@ -303,8 +305,8 @@ export function decideSetupAnswer(
     );
   let text = input.answer === null ? null : normalAnswer(input.answer);
   const rating =
-    q.id !== CONTENT_QUESTION ? null : text === null ? [] : parseRating(text);
-  if (q.id === CONTENT_QUESTION && rating === null)
+    q.id !== CONTENT_QUESTION || text === null ? null : parseRating(text);
+  if (q.id === CONTENT_QUESTION && text !== null && rating === null)
     return refuse("USAGE", RATING_HELP);
   if (rating !== null && text !== null) text = ratingText(rating);
   if (text !== null && !validAnswer(text))
@@ -418,6 +420,7 @@ export function decideSetupAnswer(
       ...(dice === null ? {} : { dice }),
       ...(rolledBy === null ? {} : { rolledBy }),
       ...(rated?.added.length ? { ratingLimits: rated.added } : {}),
+      ...(rated?.removed.length ? { ratingRemoved: rated.removed } : {}),
     },
   });
 }
@@ -522,6 +525,8 @@ export function decideModulesAnswer(
       state: answer.state,
       replaced: q.state !== "open",
       modules: ordered,
+      // switchedOffAt reads this: what the answer switched off
+      switchedOff: output.switchedOff,
       ...(input.force ? { force: true } : {}),
     },
     changes: [

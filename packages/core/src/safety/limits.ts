@@ -427,32 +427,40 @@ export const ratingText = (r: Rating) =>
 
 export const RATING_HELP = `Rate each topic as topic=level, such as violence=faded sex=off, or "none". Topics: ${[...RATING_TOPICS.keys()].join(", ")}. Levels: ${RATING_LEVELS.join(", ")}.`;
 
-/** The list after a rating: its lines (off) and veils (faded) in place of the earlier rating's. */
+/**
+ * The list after a rating. A topic it names gets that level's line, veil or nothing; a topic it
+ * does not name keeps what it has. "none" (an empty rating) takes every rating limit out.
+ */
 export function limitsWithRating(now: Limits, rating: Rating) {
-  const kept = now.limits.filter((l) => !l.text.endsWith(RATED));
-  const top = Math.max(0, ...now.limits.map((l) => l.id));
-  const added: Limit[] = rating
+  const named = new Set(
+    (rating.length ? rating.map(([t]) => t) : [...RATING_TOPICS.keys()]).map(
+      (t) => `${RATING_TOPICS.get(t)}${RATED}`,
+    ),
+  );
+  const want = rating
     .filter(([, level]) => level === "off" || level === "faded")
-    .map(([topic, level], i) => ({
-      id: top + i + 1,
+    .map(([topic, level]) => ({
       kind: level === "off" ? ("line" as const) : ("veil" as const),
-      text: `${RATING_TOPICS.get(topic) ?? topic}${RATED}`,
+      text: `${RATING_TOPICS.get(topic)}${RATED}`,
     }));
-  const same =
-    ratedKey(now.limits.filter((l) => l.text.endsWith(RATED))) ===
-    ratedKey(added);
+  const same = (a: Pick<Limit, "kind" | "text">, b: typeof a) =>
+    a.kind === b.kind && a.text === b.text;
+  const removed = now.limits.filter(
+    (l) => named.has(l.text) && !want.some((w) => same(w, l)),
+  );
+  const top = Math.max(0, ...now.limits.map((l) => l.id));
+  const added: Limit[] = want
+    .filter((w) => !now.limits.some((l) => same(w, l)))
+    .map((w, i) => ({ id: top + i + 1, ...w }));
+  const list = [...now.limits.filter((l) => !removed.includes(l)), ...added];
   return {
-    list: same ? now.limits : [...kept, ...added],
-    added: same ? [] : added,
-    changed: !same,
-    full: kept.length + added.length > MAX_LIMITS,
+    list,
+    added,
+    removed,
+    changed: added.length + removed.length > 0,
+    full: list.length > MAX_LIMITS,
   };
 }
-const ratedKey = (l: readonly Limit[]) =>
-  l
-    .map((x) => `${x.kind} ${x.text}`)
-    .sort()
-    .join();
 
 /** The content words of a line, as the check compares them: no function word, none under 3 letters. */
 export const lineWords = (l: Limit): readonly string[] => [
