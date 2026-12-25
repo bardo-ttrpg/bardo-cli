@@ -591,6 +591,20 @@ describe("world seed: a deep world (M17) and an older one", () => {
     expect(cal.ok && cal.calendar.moons).toBeUndefined();
   });
 
+  it("refuses the seed when a polity's faction file is already taken", () => {
+    const state = () => ({ ...stateOf(campaign()), factions: true });
+    const over = input({ regions: 8, seed: "0a1b2c3d" });
+    const first = decideWorldSeed(over, state());
+    if (isRefusal(first)) throw new Error(first.code);
+    const taken = first.changes.find((c) => c.path.startsWith("factions/"));
+    if (!taken) throw new Error("no polity");
+    const r = decideWorldSeed(over, {
+      ...state(),
+      paths: new Set([...state().paths, taken.path]),
+    });
+    expect(isRefusal(r) && r.code).toBe("WORLD_CONFLICT");
+  });
+
   it("with the factions module on, each polity is a faction with a neutral id, and its relations stay in the atlas", () => {
     const files = campaign();
     const state = { ...stateOf(files), factions: true };

@@ -415,13 +415,6 @@ export function decideWorldSeed(
     }
   }
 
-  if (conflicts.length)
-    return refuse(
-      "WORLD_CONFLICT",
-      `world seed would contradict what is there: ${conflicts.slice(0, 8).join("; ")}${conflicts.length > 8 ? `; and ${conflicts.length - 8} more` : ""}.`,
-      "Nothing was changed. Rename or move what is in the way, or seed with another --regions count.",
-    );
-
   const geoChanged =
     places.length !== (world.geography?.places.length ?? -1) ||
     routes.length !== (world.geography?.routes.length ?? -1);
@@ -500,6 +493,13 @@ export function decideWorldSeed(
         factionPaths.set(p.id, path);
       }
   }
+  if (conflicts.length)
+    return refuse(
+      "WORLD_CONFLICT",
+      `world seed would contradict what is there: ${conflicts.slice(0, 8).join("; ")}${conflicts.length > 8 ? `; and ${conflicts.length - 8} more` : ""}.`,
+      "Nothing was changed. Rename or move what is in the way, or seed with another --regions count.",
+    );
+
   for (const [id, h] of headers) {
     const e = world.entities.get(id);
     writes.set(
