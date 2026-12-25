@@ -54,7 +54,7 @@ const COMMON_SECRET = ["roll", "table roll", "record", "set", "thread add"];
 
 /** The changes a paused game still takes: the safety topic says it. */
 const WHILE_PAUSED =
-  "`undo`, `limits`, `pause`, `resume`, the limits answer of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`)";
+  "`undo`, `limits`, `pause`, `resume`, the limits and content answers of session zero and the files' own upkeep (`check --accept`, `check --fix`, `guide --write`)";
 
 /** The exit-3 codes whose message says to run the command again: only these are retried. */
 const RETRY = Object.entries(ERROR_CODES)
@@ -88,7 +88,8 @@ const safety = `## Safety in detail
 
 - A stop card, or anyone saying stop, is hard rule 5: \`bardo pause\`, and its reply says what to do next. If they said why, you may keep it with \`--reason "<what they said>"\`: it is yours alone, and no player view shows it. While the game is paused, every change but ${WHILE_PAUSED} refuses with \`PAUSED\`; the views run as always. A pause and its resume stand in the log: undo never takes them back.
 - The limits are a list. A line never appears in the story. A veil happens only off-screen: it may be mentioned, never shown (fade to black). \`bardo limits\` lists them; \`bardo limits add line|veil "<a few words>"\` and \`bardo limits remove <id>\` change them at any time, in setup and in play, paused too, and both are events that \`bardo undo --gm\` covers. They are the table's: every view shows them first, in \`bardo scene\`, \`bardo brief\` and \`bardo setup\`. \`bardo setup answer limits\` records the player's words at any time, after \`setup done\` and while paused too, and puts them in the list whole, as one line (not when the list holds them already, or the answer is "none"); answering again puts the new words in place of the line the earlier answer put there, and \`bardo undo --gm\` takes both files back. When \`story/limits.md\` cannot be read, every view says so where the limits go, beside the limits that still read and the session-zero answer; \`bardo check\` names what is wrong and how to fix it, and \`check --accept\` adopts nothing until it is fixed. A \`story/limits.md\` or \`story/players.md\` that Bardo did not write (an older campaign's own notes) is only a warning, \`NOT_BARDOS_FILE\`: Bardo reads nothing from it and writes nothing over it until the notes move elsewhere. A campaign made before limits were a list reads its limits answer as one line until you split it with the player (\`bardo check\` notes \`LIMITS_ONE_LINE\`; the first \`limits add\` keeps that answer as limit 1).
-- Keep to the limits whatever the rulebook, the dice or a table say: steer an outcome that would cross a line somewhere else, and keep a veil's events off-screen. \`bardo check --gm\` warns \`LINE_CROSSED\` when a record, a recap, a thread, a clue or an entity's prose holds a word of a line, read through look-alike letters and plurals. It is a safety net, not a guarantee: a line said in other words passes it, and an innocent word can trip it. It only warns, and nothing is refused for it. Read what it names again, and rewrite what crosses a line. \`bardo vet\` warns the same way about a draft, and \`bardo play\` about a reply it shows.`;
+- Keep to the limits whatever the rulebook, the dice or a table say: steer an outcome that would cross a line somewhere else, and keep a veil's events off-screen. \`bardo check --gm\` warns \`LINE_CROSSED\` when a record, a recap, a thread, a clue or an entity's prose holds a word of a line, read through look-alike letters and plurals. It is a safety net, not a guarantee: a line said in other words passes it, and an innocent word can trip it. It only warns, and nothing is refused for it. Read what it names again, and rewrite what crosses a line. \`bardo vet\` warns the same way about a draft, and \`bardo play\` about a reply it shows.
+- The content rating of session zero only adds lines and veils (\`bardo setup answer content\`, at any time; lines always win). No rating removes a limit the table named, and the model provider's own content policy still applies whatever the rating says.`;
 
 const sessionZero = (m: On) => {
   const plays = fromModules(m, "plays");
@@ -101,7 +102,7 @@ A new campaign starts in **setup**: before the first scene you and the player ho
 
 1. Run \`bardo setup\`. It prints the next question, why it matters, a suggested way to ask it and what "you decide" means for it.
 2. Ask the player that ONE question, in plain words, with the suggestion. Never ask two at once, and never answer for the player.
-3. Wait for the answer, then record it in the player's words: \`bardo setup answer <id> "<answer>"\`. When the player leaves it to you, \`bardo setup answer <id> --you-decide\`, then decide as the help says and tell the player what you chose. Run it again to change an answer. The modules question takes module ids instead of words: \`bardo setup\` lists each module with what it is good for; with a rulebook, judge each "Use when" yes or no against it, show the player what you chose and where the book asks for it, and add \`--why "<module: where>; ..."\`; without one, ask the five grouped questions its help gives. Record the player's choice with \`bardo setup answer modules <ids...>\` (\`none\` for the core alone, \`--you-decide\` with the ids you chose when the player leaves it to you). It switches those modules on and the others off. For the limits question, record the player's words: they join the limits list as one line, which every view shows first. When they name more than one limit, split it with the player: \`bardo limits add line|veil "<a few words>"\` for each, then \`bardo limits remove <its id>\` (for "you decide", the common ones its help names). For the dice question, when the player rolls their own dice, add \`--rolled-by player\` (\`--rolled-by bardo\` changes it back). For the party question, add \`--players <n>\`, how many people play: more than one switches the players module on. For the game question, when the player names dice (2d6, d20, 3d6), add \`--dice <dice>\`: it checks them as \`bardo roll\` does and saves them in \`bardo.json\`; answering again with another \`--dice\` replaces them, and without \`--dice\` they stay. The tone and narration answers fill \`style.tone\` and \`style.narration\` in \`bardo.json\` (\`--you-decide\` leaves them as they are). \`bardo undo --gm\` takes them back.
+3. Wait for the answer, then record it in the player's words: \`bardo setup answer <id> "<answer>"\`. When the player leaves it to you, \`bardo setup answer <id> --you-decide\`, then decide as the help says and tell the player what you chose. Run it again to change an answer. The modules question takes module ids instead of words: \`bardo setup\` lists each module with what it is good for; with a rulebook, judge each "Use when" yes or no against it, show the player what you chose and where the book asks for it, and add \`--why "<module: where>; ..."\`; without one, ask the five grouped questions its help gives. Record the player's choice with \`bardo setup answer modules <ids...>\` (\`none\` for the core alone, \`--you-decide\` with the ids you chose when the player leaves it to you). It switches those modules on and the others off. For the limits question, record the player's words: they join the limits list as one line, which every view shows first. When they name more than one limit, split it with the player: \`bardo limits add line|veil "<a few words>"\` for each, then \`bardo limits remove <its id>\` (for "you decide", the common ones its help names). The content rating (\`content\`) takes \`topic=level\` pairs: \`bardo setup\` lists the topics and levels. A topic rated off becomes a line and one faded a veil, each ending in \`(rating)\`; a new answer changes only the topics it names (\`none\` clears them all). Lower a rating at once when anyone asks, ask the player before you raise one, and say that the model provider's own content policy still applies whatever it is. For the dice question, when the player rolls their own dice, add \`--rolled-by player\` (\`--rolled-by bardo\` changes it back). For the party question, add \`--players <n>\`, how many people play: more than one switches the players module on. For the game question, when the player names dice (2d6, d20, 3d6), add \`--dice <dice>\`: it checks them as \`bardo roll\` does and saves them in \`bardo.json\`; answering again with another \`--dice\` replaces them, and without \`--dice\` they stay. The tone and narration answers fill \`style.tone\` and \`style.narration\` in \`bardo.json\` (\`--you-decide\` leaves them as they are). \`bardo undo --gm\` takes them back.
 4. Run \`bardo setup\` again for the next question, until none is left. Add a question of your own with \`bardo setup ask "<question>"\` when the game needs one.
 5. Build the world and the characters from the answers (\`bardo add\`, ${buildWith}\`bardo rules add\`), and make the main quest from the length-and-goal answer: \`bardo quest add "<title>" --kind main --goal "<goal>"\` (\`bardo guide story\`).
 6. Run \`bardo setup done\` before the first scene. It refuses (\`SETUP_INCOMPLETE\`) and lists what is missing until every question has an answer and a main quest is open. Then open the game with the opening answer.
@@ -323,6 +324,41 @@ const clocks = `## Progress clocks
 - \`bardo clock\` lists the clocks near full first, \`bardo clock show <id>\` one; a clock attached to a quest, a faction or a thread shows with it in the views that see both. \`bardo check --gm\` warns of a clock full for seven days with nothing done (\`CLOCK_STALE\`), of one whose quest, faction or thread is gone (\`CLOCK_DETACHED\`), and of one whose id an entity holds too (\`CLOCK_ID_CLASH\`, from an older campaign or a file made by hand). A clock and an entity never share an id: \`clock add\` and \`add\` refuse one the other holds (\`ID_TAKEN\`).
 - A faction's scheme is a clock attached to it: \`bardo clock add "The Red Hand takes the docks" 8 --faction red-hand --every 2d --gm\`.`;
 
+const recipes = (m: On) => `## Roll-under
+
+- Roll the plain die and set the bands from the target: a rule whose roll is \`1d20-DEX\` with bands \`1+:failure\` and \`-0:success\` succeeds when the die is at or under the stat. \`1d100-SKILL\` works the same way. Add narrower bands (\`--band="-20:hard"\`) only for degrees a fixed margin gives; degrees that are a fraction of the skill, read from the total yourself.
+
+## Sanity and stress
+
+- Keep it a counter (\`bardo counter <who> sanity =60\`), with losses as a check's effects (\`failure: self sanity -1d6\`). Bardo never acts on a threshold: when the game has one, look after each loss and add the condition it names (\`bardo condition <who> add shaken\`), with \`--for\` when it wears off.
+
+## Magic
+
+- Slots, mana or charges are counters, and a spell's price is a rule's cost (\`cost: self mana -3\`), so an empty pool refuses the roll. One cast rule serves many spells; write a rule of its own only for a spell with its own effects. A spell known is a fact (\`bardo set <who> spell.light=yes\`). Concentration is a condition you remove when it breaks.
+
+## Death and injury
+
+- Say in session zero whether characters can die. Set what zero means before the first fight${m("combat") ? ' (`bardo fight settings --defeat "hp<=0"`)' : ""}. For death saves, mark the condition \`dying\`, count successes and failures in two counters and roll an approved check each turn. A dead or departed character gets the condition \`dead\` or \`retired\` (rolls by them warn), and a \`record\` of how it happened.
+
+## Crafting
+
+- Write it as ${m("downtime") ? "a downtime activity, or " : ""}a check: the materials leave with \`bardo counter\` or \`bardo give\`, and a success makes the thing with \`bardo add thing "<name>" --at <who>\`. Say what a failure spends before the roll.
+
+## Social conflict
+
+- Ask what each side wants and what would move them, from \`bardo profile <npc> --gm\`. One check settles a small request; for a long argument run a clock for each side and tick the winner's on each exchange. Move the bond (\`bardo bond\`) by what was done, and let a failed attempt change the situation instead of repeating the roll.
+
+## Pacing, emotion and foreshadowing
+
+- Alternate pressure and rest: after a fight or a hard truth, give a quiet scene where someone can react. End a turn on a choice, not a description.
+- Give an important person a feeling for the scene (\`bardo set <npc> mood=afraid --gm\`) and show it through one action or line in the profile's voice, not by naming it.
+- Plant what will matter later as a GM-only thread (\`bardo thread add "<it>" --gm\`), mention it sideways two or three times, then pay it off and close the thread. Leave a clue for a mystery's key fact in at least three places.
+- When the player's choice has a later cost, write it down then: a thread, a clock or a scheduled consequence.
+
+## Ending a campaign
+
+- Announce the last stretch. Close each quest with its outcome and each thread, then give every character and the people they changed a short epilogue, asking the player what theirs do. Record it, \`bardo session end --recap\`, and keep the folder: a sequel is a new campaign whose setting answer says what survived.`;
+
 const MODULE_GUIDES: Readonly<Record<string, ModuleGuide>> = {
   world: {
     topic: `\`bardo world\`, \`bardo world seed\`, the world pack, routines`,
@@ -532,7 +568,7 @@ const MODULE_GUIDES: Readonly<Record<string, ModuleGuide>> = {
       `## Downtime
 
 - Downtime is days or weeks the story skips over while a character trains, crafts, studies or recovers: \`bardo downtime <character> <activity> --for <span> [--with <character>...] [--reason "<what they do>"]\`. It is one event: the clock runs the whole span (what is scheduled on the way fires, as with \`time advance\`), the activity's check is rolled for each of them every period, its cost is paid and the results of the band it lands in are applied, in order, as the time ends. \`bardo undo --gm\` takes all of it back. The span is whole periods (\`7d\` or \`2w\` for a weekly activity), at most ${MAX_DOWNTIME_PERIODS} of them and ${MAX_ADVANCE_DAYS} days. Several characters spending the same time on the same activity are one downtime with \`--with\`, so the clock runs once; for different activities at once, run the longest and record the rest.
-- An activity is a rule in your own words, written from the game's rules with \`bardo rules put activity --text="<file>"\`, a file with a header \`bardo: activity\`, \`id\`, \`name\`, \`check: <rule id>\` (an approved check: its dice and bands decide each period; its own effects do not apply), \`every: day\` or \`week\`, \`cost:\` lines (\`  - self <counter> -<n>\`, paid every period) and \`results:\` lines in the form of a rule's effects, on \`self\` (\`  - success: self skill +1\`, \`  - failure: self gains tired for 1d\`). Show it to the player, and \`bardo rules approve <id>\` after a yes: until then downtime ignores it. Every refusal comes before the first die: a part period, a draft check, a band the check lacks, or a cost they cannot pay for every period from what they have now (\`COST_UNPAID\`). A result may not change a counter a cost takes. A cost from the purse (\`purse -<n>\`) waits for the economy module. Downtime makes no encounter checks (the time is spent somewhere safe enough to train or rest): when the place is dangerous and encounters are on, roll one yourself before or after it.
+- An activity is a rule in your own words, written from the game's rules with \`bardo rules put activity --text="<file>"\`, a file with a header \`bardo: activity\`, \`id\`, \`name\`, \`check: <rule id>\` (an approved check: its dice and bands decide each period; its own effects do not apply), \`every: day\` or \`week\`, \`cost:\` lines (\`  - self <counter> -<n>\`, paid every period) and \`results:\` lines in the form of a rule's effects, on \`self\` (\`  - success: self skill +1\`, \`  - failure: self gains tired for 1d\`). Show it to the player, and \`bardo rules approve <id>\` after a yes: until then downtime ignores it. Every refusal comes before the first die: a part period, a draft check, a band the check lacks, or a cost they cannot pay for every period from what they have now (\`COST_UNPAID\`). A result may not change a counter a cost takes. With the economy module on, \`  - purse -<n>\` takes that many of the base currency's smallest coin from their purse each period. Downtime makes no encounter checks (the time is spent somewhere safe enough to train or rest): when the place is dangerous and encounters are on, roll one yourself before or after it.
 - A party character's downtime is the party's: the reply and history show each roll, its band and what changed. An NPC's is yours alone: every party view reads it as time passing. \`--gm-reply\` shows the whole of it.`,
     ],
     rows: [
@@ -642,6 +678,7 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
     `| \`bardo equip <character> <thing> [--slot <slot>] [--gm-reply]\` / \`bardo unequip <character> <thing> [--gm-reply]\` | Wear a thing carried in hand, or hold it ready, in a slot of the rules; put it away. |`,
     `| \`bardo thing <id> [--as <character> \\| --gm]\` | A thing's history as the view saw it, and where it is now. |`,
     `| \`bardo record "<text>" [--who a,b] [--gm] [--at <place>] [--gm-reply]\` | Something happened; witnesses learn it. |`,
+    `| \`bardo record "<text>" --narration=<narration> --gm-reply\` | Vet the narration and record in one call; nothing is recorded when it flags. |`,
     `| \`bardo vet --gm --text=<narration>\` | GM only: checks a draft narration for names the party has not learned, secrets and GM-only text, and says what to say instead. |`,
     `| \`bardo name --gm [--at <place>] [--people <id>] [--status <s>] [--family <name>] [--parent <name>] [--count <n>]\` | GM only: names for a new NPC or character, from the pack's peoples. |`,
     `| \`bardo learn <who> "<fact>" [--from <teller>] [--name <id>] [--secret <id>:<key>] [--believes <id>:<key>=<value>] [--quest <id>] [--condition <id>:<name>] [--forget <claimId>] [--gm-reply]\` | One character learns or forgets one thing, a name, a secret, a belief (true or not), a quest or whether someone has a condition. |`,
@@ -721,16 +758,7 @@ export const coreHardRules = `## Hard rules
 
 const coreSessionZero = `## Session zero
 
-A new campaign starts in setup: until \`bardo setup done\`, Bardo refuses the commands that play (\`SETUP_PENDING\`). Hold session zero with the player:
-
-1. Run \`bardo setup\`. It prints the next question, why it matters and a suggested way to ask it.
-2. Ask the player that ONE question, in plain words, with the suggestion. Never ask two at once, and never answer for the player.
-3. Wait for the answer, then record it in the player's words: \`bardo setup answer <id> "<answer>"\`. When the player leaves it to you, run \`bardo setup answer <id> --you-decide\`, then decide as the help says and tell the player what you chose.
-4. Run \`bardo setup\` again, until no question is left.
-5. Build the world and the characters from the answers (see "Building the world"), and add the main quest from the length-and-goal answer: \`bardo quest add "<title>" --kind main --goal "<goal>"\`.
-6. Run \`bardo setup done\`. While it refuses (\`SETUP_INCOMPLETE\`), do what it lists. Then open the game with the opening answer.
-
-Before any roll for character creation, read \`bardo guide session-zero\`.`;
+A new campaign starts in setup: until \`bardo setup done\`, Bardo refuses the commands that play (\`SETUP_PENDING\`). Run \`bardo setup\`, ask the player that ONE question, in plain words, with the suggestion, and record the answer in their words with \`bardo setup answer <id> "<answer>"\`: the reply prints the next one. Never ask two at once, and never answer for the player. When they leave one to you, run \`bardo setup answer <id> --you-decide\` and tell them what you chose. Then build the world and the characters (see "Building the world") and add the main quest (\`bardo quest add "<title>" --kind main --goal "<goal>"\`). Run \`bardo setup done\` (while it refuses, do what it lists) and open with the opening answer. Before any roll for character creation, read \`bardo guide session-zero\`.`;
 
 const coreSafety = `## Safety
 
@@ -762,6 +790,7 @@ Every turn holds to these:
   - If learn warns \`SECRET_STILL_HIDDEN\`, the value stays hidden anyway: another entity keeps the same words secret (now or earlier), or the value is too short to search for; keep it from the player too.
   - A secret counter (an NPC's hidden hp) stays \`[hidden]\` in counter and roll output even once learned.
 - Vet the narration before you send it: run \`bardo vet --gm --text="<your narration>"\` and fix what it flags (a hidden name, a secret or GM-only text: say the shown-as it gives, or leave it out) until it reads Clean. Its reply is for you alone.
+  - One call records and vets together: \`bardo record "<what happened>" --narration="<your narration>" --gm-reply\`. When the narration is flagged, nothing is recorded.
 - Narrate from the results: tell the player what happens, using only the roll totals and recorded facts, in the second person and the present tense unless \`bardo.json\` \`style\` says otherwise.
   - While a GM-only consequence is pending (\`bardo time schedule --list --gm\` lists them), add \`--gm-reply\` to every \`time advance\`, \`move\`, \`travel\` and \`fight turn\`: its reply then also lists the GM-only ones that fired, and those that fired far off, so you can play them.
   - That reply is the GM view: narrate from it, and never show it to the player.
@@ -936,6 +965,12 @@ const CORE_TOPICS: readonly Topic[] = [
     when: "switching modules; `GUIDE_EDITED`",
     lead: "Switching modules, and how Bardo writes and keeps AGENTS.md.",
     sections: () => [modules],
+  },
+  {
+    id: "recipes",
+    when: "roll-under, sanity, magic, death, crafting, talk, pacing, endings",
+    lead: "Ways to run common things with Bardo's own tools. They are suggestions: the player's rulebook and their yes come first.",
+    sections: (m) => [recipes(m)],
   },
   {
     id: "commands",

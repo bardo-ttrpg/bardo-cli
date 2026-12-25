@@ -46,6 +46,10 @@
       ]
     },
     {
+      "player": "Content rating: you decide.",
+      "scripted": [["setup", "answer", "content", "--you-decide"]]
+    },
+    {
       "player": "The party is just one character: Maren, a young lighthouse keeper.",
       "scripted": [
         [

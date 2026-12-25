@@ -40,6 +40,7 @@ const STEPS: readonly (readonly string[])[] = [
   ["limits", "add", "line", "harm to children"],
   ["limits", "add", "veil", "torture"],
   ["limits", "remove", "1"],
+  ["setup", "answer", "content", "--you-decide"],
   [
     "setup",
     "answer",

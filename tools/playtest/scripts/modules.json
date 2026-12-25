@@ -12,6 +12,7 @@
         ["setup", "answer", "modules", "combat"],
         ["setup", "answer", "tone", "Light."],
         ["setup", "answer", "limits", "None."],
+        ["setup", "answer", "content", "--you-decide"],
         ["setup", "answer", "party", "--you-decide"],
         ["setup", "answer", "characters", "--you-decide"],
         ["setup", "answer", "danger", "--you-decide"],

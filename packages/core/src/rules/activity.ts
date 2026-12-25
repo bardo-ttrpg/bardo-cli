@@ -15,9 +15,8 @@ export const ACTIVITY_PERIODS: readonly ActivityPeriod[] = ["day", "week"];
 export const MAX_ACTIVITY_COSTS = 4;
 
 /**
- * What one period of an activity costs. A counter of the one doing it, by a fixed amount; the
- * purse (module economy) is a kind of cost this Bardo reads but cannot pay yet, so an activity
- * that names one refuses until money comes.
+ * What one period of an activity costs. A counter of the one doing it, by a fixed amount, or an
+ * amount of the base currency from their purse (module economy).
  */
 export type ActivityCost =
   | { readonly kind: "counter"; readonly action: EffectAction }

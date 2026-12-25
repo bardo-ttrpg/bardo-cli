@@ -1,1 +1,1 @@
-{"v":1,"seq":36,"files":[{"path":"story/sessions/s1.md","before":null,"after":"47b22e1cb37966fee3cfd2aa792006e26ecd20e13577bdb09676de8082bc1b26"}]}
+{"v":1,"seq":36,"files":[],"state":{"before":{"clock":0,"clocks":[{"id":"lanterns-hold","name":"The Lanterns' hold on Greyford","segments":6,"value":0,"made":29,"faction":"grey-lanterns"},{"id":"lanterns-toll","name":"The Lanterns buy the toll","segments":8,"value":0,"made":35,"gm":true,"faction":"grey-lanterns","toward":"greyford-crossing"}]},"after":"8023d11da04e6ff89d00c68111c42c68c578e8142b16340be215b7235c0d134d"}}

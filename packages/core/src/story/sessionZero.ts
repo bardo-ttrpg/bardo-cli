@@ -26,7 +26,7 @@ export interface SetupQuestion {
  * Questions added after session zero first shipped: a file written before one was added lacks
  * it, and reads with it open rather than as damaged.
  */
-const LATER_QUESTIONS: ReadonlySet<string> = new Set(["modules"]);
+const LATER_QUESTIONS: ReadonlySet<string> = new Set(["modules", "content"]);
 
 /** The setup questions of ADR 0002 and 0004, in the order session zero asks them. */
 export const SETUP_QUESTIONS: readonly SetupQuestion[] = [
@@ -67,6 +67,14 @@ export const SETUP_QUESTIONS: readonly SetupQuestion[] = [
     ask: "Is there anything that must never appear in our story (lines), or that may happen only off-screen (veils)? 'None' is a fine answer.",
     youDecide:
       "The GM keeps to common limits: no sexual content, no harm to children, no cruelty in detail.",
+  },
+  {
+    id: "content",
+    title: "Content rating",
+    why: "How far each kind of content goes. Off becomes a line, faded a veil; shown and explicit add no limit. The model provider's own content policy still applies, whatever the rating.",
+    ask: "For violence, sex, horror, strong language, drugs and cruelty: should each be off, faded (only off-screen), shown or explicit?",
+    youDecide:
+      "The GM adds no rating of its own and keeps to the table's limits.",
   },
   {
     id: "party",
@@ -339,9 +347,16 @@ export function parseSessionZero(text: string): SessionZeroParse {
     : { ok: true, value: { status, answers: ordered(answers) } };
 }
 
+/** The questions this campaign counts: a finished one is not reopened by a later question. */
+export const askedQuestions = (sz: SessionZero): readonly Answer[] =>
+  sz.answers.filter(
+    (a) =>
+      sz.status !== "done" || a.state !== "open" || !LATER_QUESTIONS.has(a.id),
+  );
+
 /** The question session zero asks next: the first one without an answer, or null. */
 export const nextQuestion = (sz: SessionZero): Answer | null =>
-  sz.answers.find((a) => a.state === "open") ?? null;
+  askedQuestions(sz).find((a) => a.state === "open") ?? null;
 
 export const answerOf = (sz: SessionZero, id: string) =>
   sz.answers.find((a) => a.id === id) ?? null;

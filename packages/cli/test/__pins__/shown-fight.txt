@@ -42,6 +42,7 @@ struggle: r-7: wren rolls 2d6[4,4] +GRIT(0) = 8 (trade) (Hit)
 $ bardo roll --check struggle --who hooded-pilgrim
 exit 0
 struggle: r-8: hooded-pilgrim rolls 2d6[4,4] +GRIT(1) = 9 (trade)
+warning OUT_OF_TURN: A fight is running and it is not this roller's turn. A defence or a save is fine; an action of their own waits for bardo fight turn.
 
 $ bardo roll 2d6 --reason Plain
 exit 0

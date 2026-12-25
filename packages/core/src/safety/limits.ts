@@ -392,10 +392,87 @@ const forms = (w: string): string[] => [
   ...(/(?:s|x|z|ch|sh|o)es$/.test(w) ? [w.slice(0, -2)] : []),
 ];
 
+/** Marks a limit the content rating made: a new rating replaces those and no other. */
+const RATED = " (rating)";
+
+/** The rating's topics, each with the word its limit holds. */
+const RATING_TOPICS: ReadonlyMap<string, string> = new Map([
+  ["violence", "violence"],
+  ["sex", "sex"],
+  ["horror", "horror"],
+  ["language", "swearing"],
+  ["drugs", "drugs"],
+  ["cruelty", "cruelty"],
+]);
+const RATING_LEVELS = ["off", "faded", "shown", "explicit"];
+
+export type Rating = readonly (readonly [topic: string, level: string])[];
+
+/** `violence=faded sex=off` (or "none", no topic rated); null when it does not read. */
+export function parseRating(text: string): Rating | null {
+  const parts = text
+    .toLowerCase()
+    .split(/[\s,;]+/)
+    .filter(Boolean);
+  if (parts.length === 1 && parts[0] === "none") return [];
+  const out = new Map<string, string>();
+  for (const part of parts) {
+    const [topic = "", level = "", more] = part.split(/[=:]/);
+    if (
+      more !== undefined ||
+      !RATING_TOPICS.has(topic) ||
+      !RATING_LEVELS.includes(level)
+    )
+      return null;
+    out.set(topic, level);
+  }
+  return out.size === 0 ? null : [...out];
+}
+
+export const ratingText = (r: Rating) =>
+  r.length === 0 ? "none" : r.map(([t, l]) => `${t}=${l}`).join(", ");
+
+export const RATING_HELP = `Rate each topic as topic=level, such as violence=faded sex=off, or "none". Topics: ${[...RATING_TOPICS.keys()].join(", ")}. Levels: ${RATING_LEVELS.join(", ")}.`;
+
+/**
+ * The list after a rating. A topic it names gets that level's line, veil or nothing; a topic it
+ * does not name keeps what it has. "none" (an empty rating) takes every rating limit out.
+ */
+export function limitsWithRating(now: Limits, rating: Rating) {
+  const named = new Set(
+    (rating.length ? rating.map(([t]) => t) : [...RATING_TOPICS.keys()]).map(
+      (t) => `${RATING_TOPICS.get(t)}${RATED}`,
+    ),
+  );
+  const want = rating
+    .filter(([, level]) => level === "off" || level === "faded")
+    .map(([topic, level]) => ({
+      kind: level === "off" ? ("line" as const) : ("veil" as const),
+      text: `${RATING_TOPICS.get(topic)}${RATED}`,
+    }));
+  const same = (a: Pick<Limit, "kind" | "text">, b: typeof a) =>
+    a.kind === b.kind && a.text === b.text;
+  const removed = now.limits.filter(
+    (l) => named.has(l.text) && !want.some((w) => same(w, l)),
+  );
+  const top = Math.max(0, ...now.limits.map((l) => l.id));
+  const added: Limit[] = want
+    .filter((w) => !now.limits.some((l) => same(w, l)))
+    .map((w, i) => ({ id: top + i + 1, ...w }));
+  const list = [...now.limits.filter((l) => !removed.includes(l)), ...added];
+  return {
+    list,
+    added,
+    removed,
+    changed: added.length + removed.length > 0,
+    full: list.length > MAX_LIMITS,
+  };
+}
+
 /** The content words of a line, as the check compares them: no function word, none under 3 letters. */
 const lineWords = (l: Limit): readonly string[] => [
   ...new Set(
-    wordsOf(l.text).filter(
+    wordsOf(l.text.replace(RATED, "")).filter(
       (w) => w.length >= 3 && !forms(w).some((f) => STOP.has(f)),
     ),
   ),

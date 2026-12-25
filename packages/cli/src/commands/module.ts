@@ -81,7 +81,6 @@ const switchCommand = (on: boolean) =>
                 : [
                     `bardo module ${on ? "on" : "off"} <ids> --gm-reply also shows what ${on ? "went stale while off" : "is left stranded"}.`,
                   ]),
-              ...moduleLinesText(d.moduleList),
             ].join("\n");
           };
           return {

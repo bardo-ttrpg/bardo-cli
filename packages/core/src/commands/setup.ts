@@ -15,12 +15,17 @@ import {
   type Limit,
   type Limits,
   limitsWithAnswer,
+  limitsWithRating,
   MAX_LIMITS,
+  parseRating,
+  RATING_HELP,
+  ratingText,
   serializeLimits,
 } from "../safety/limits.ts";
 import {
   type Answer,
   answerOf,
+  askedQuestions,
   builtInQuestion,
   MAX_ANSWER,
   MAX_OWN_QUESTIONS,
@@ -190,6 +195,10 @@ export interface SetupAnswerOutput {
   readonly limitAdded?: Limit;
   /** The line the earlier limits answer had put in the list, which this one replaced or took out. */
   readonly limitReplaced?: Limit;
+  /** The rating's lines and veils this answer took out of the list. */
+  readonly ratingRemoved?: readonly Limit[];
+  /** The lines and veils the content rating put in the list. */
+  readonly ratingLimits?: readonly Limit[];
   /** The dice the game answer saved in bardo.json. */
   readonly dice?: string;
   /** Who the dice answer said rolls, saved in bardo.json. */
@@ -203,6 +212,9 @@ const nextOf = (sz: SessionZero) => {
 
 /** The question whose answer joins the limits list. */
 export const LIMITS_QUESTION = "limits";
+
+/** The question whose answer rates the content, as lines and veils. */
+export const CONTENT_QUESTION = "content";
 
 /** The question whose answer may say how many people play (`--players`). */
 export const PARTY_QUESTION = "party";
@@ -292,7 +304,12 @@ export function decideSetupAnswer(
       `Session zero has no question “${input.id}”.`,
       "bardo setup --all lists the questions and their ids.",
     );
-  const text = input.answer === null ? null : normalAnswer(input.answer);
+  let text = input.answer === null ? null : normalAnswer(input.answer);
+  const rating =
+    q.id !== CONTENT_QUESTION || text === null ? null : parseRating(text);
+  if (q.id === CONTENT_QUESTION && text !== null && rating === null)
+    return refuse("USAGE", RATING_HELP);
+  if (rating !== null && text !== null) text = ratingText(rating);
   if (text !== null && !validAnswer(text))
     return refuse(
       "BAD_TEXT",
@@ -340,7 +357,18 @@ export function decideSetupAnswer(
     nextConfig !== null &&
     (config === null ||
       serializeConfig(nextConfig) !== serializeConfig(config));
-  if (q.state === answer.state && q.text === answer.text && !configChanged)
+  const listed = limits !== null && !isRefusal(limits) ? limits : null;
+  const rated =
+    rating !== null && listed !== null
+      ? limitsWithRating(listed, rating)
+      : null;
+  // a list that lost the rating's lines gets them back from the same answer
+  if (
+    q.state === answer.state &&
+    q.text === answer.text &&
+    !configChanged &&
+    !rated?.changed
+  )
     return { noop: true, output };
   // the limits answer joins the list, which every view shows first
   const joined =
@@ -348,18 +376,20 @@ export function decideSetupAnswer(
       ? limitsWithAnswer(limits, answer, q.state === "open" ? null : q)
       : null;
   // a full list refuses the answer whole: it is never recorded without showing where limits go
-  if (joined?.full)
+  if (joined?.full || rated?.full)
     return refuse(
       "TOO_LARGE",
       `The list holds ${MAX_LIMITS} limits, so the answer cannot join it.`,
       "Remove one with the player (bardo limits remove <id>), then record the answer again.",
     );
   const warnings: Warning[] =
-    q.id === LIMITS_QUESTION && limits !== null && isRefusal(limits)
+    (q.id === LIMITS_QUESTION || q.id === CONTENT_QUESTION) &&
+    limits !== null &&
+    isRefusal(limits)
       ? [
           {
             code: "LIMITS_UNREADABLE",
-            message: `${LIMITS_PATH} cannot be read, so the answer is not in the list: run bardo check, fix the file as it says, then bardo setup answer limits again.`,
+            message: `${LIMITS_PATH} cannot be read, so the answer is not in the list: run bardo check, fix the file as it says, then bardo setup answer ${q.id} again.`,
           },
         ]
       : [];
@@ -392,6 +422,9 @@ export function decideSetupAnswer(
       ...(!listChanged || joined === null
         ? []
         : [{ path: LIMITS_PATH, content: serializeLimits(joined.list) }]),
+      ...(rated?.changed
+        ? [{ path: LIMITS_PATH, content: serializeLimits(rated.list) }]
+        : []),
     ],
     warnings,
     output: {
@@ -400,6 +433,8 @@ export function decideSetupAnswer(
       ...(limitReplaced === null ? {} : { limitReplaced }),
       ...(dice === null ? {} : { dice }),
       ...(rolledBy === null ? {} : { rolledBy }),
+      ...(rated?.added.length ? { ratingLimits: rated.added } : {}),
+      ...(rated?.removed.length ? { ratingRemoved: rated.removed } : {}),
     },
   });
 }
@@ -438,7 +473,7 @@ export function decideModulesAnswer(
   if (ids.length === 0 || (ids.includes("none") && !none))
     return refuse(
       "USAGE",
-      `Name the modules the game needs (${MODULE_IDS.join(", ")}), or none for the core alone${input.youDecide ? "; with --you-decide you still name the ones you chose" : ""}.`,
+      `Type setup answer ${MODULES_QUESTION} <ids...>${input.youDecide ? " --you-decide" : ""} with the modules the game needs (${MODULE_IDS.join(", ")}), or none for the core alone${input.youDecide ? "; with --you-decide you still name the ones you chose" : ""}.`,
       "bardo setup lists each module with what it is good for.",
     );
   const chosen = none ? [] : ids;
@@ -593,7 +628,9 @@ export function decideSetupDone(
     return refuse(
       "SETUP_INCOMPLETE",
       `Session zero is not finished. Missing: ${missing.join("; ")}.`,
-      "Ask the player each open question, one at a time, and record the answers with bardo setup answer.",
+      open.length
+        ? "Ask the player each open question, one at a time, and record the answers with bardo setup answer."
+        : "Add the main quest, then run bardo setup done again.",
     );
   const after: SessionZero = { ...sz, status: "done" };
   return plan({
@@ -628,7 +665,7 @@ export function setupView(
     onRecord: recorded,
     mainQuest,
     answeredCount: sz.answers.filter((a) => a.state !== "open").length,
-    questionCount: sz.answers.length,
+    questionCount: askedQuestions(sz).length,
     nextQuestion: next
       ? {
           questionId: next.id,
