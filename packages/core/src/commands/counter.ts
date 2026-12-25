@@ -49,7 +49,7 @@ import {
   endTimed,
 } from "../time/timers.ts";
 import { partyHolder } from "../views/held.ts";
-import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
+import { HIDDEN, type Hidden, type Lens, witnessed } from "../views/lens.ts";
 import { presentAt } from "../world/perception.ts";
 import type { CommitContext, Entity } from "../world.ts";
 
@@ -113,7 +113,7 @@ export function counterView(
             atOrBelowZero: null,
           }
         : { before };
-  const there = !player || present.some((p) => lens.viewers.includes(p));
+  const there = witnessed(lens, present);
   const defeated = o.defeated && there;
   const { defeated: _d, broke, mended, ...shown } = rest;
   return {
@@ -171,7 +171,7 @@ export function conditionView(
     // the hidden end a public add dropped is the GM's to read
     ...(gm && replacedEnd !== undefined ? { replacedEnd } : {}),
     conditions: gm ? o.conditions : known,
-    partySaw: gm || present.some((p) => lens.viewers.includes(p)),
+    partySaw: witnessed(lens, present),
     id: who.id,
     name: who.name,
   };

@@ -43,7 +43,12 @@ import {
 } from "../plan.ts";
 import { utf8Length } from "../text.ts";
 import type { CalendarDef } from "../time/calendar.ts";
-import { type Lens, MIN_REDACTED, secretFit } from "../views/lens.ts";
+import {
+  type Lens,
+  MIN_REDACTED,
+  secretFit,
+  witnessed,
+} from "../views/lens.ts";
 import { carrierOf, presentAt } from "../world/perception.ts";
 import {
   type CommitContext,
@@ -375,8 +380,7 @@ export function setView(
   const who = lens.display(o.id);
   // the view saw it when one of its viewers was there, whatever it changed: a secret change,
   // or none, reads like a change they saw nothing of
-  const saw =
-    lens.kind === "gm" || o.present.some((w) => lens.viewers.includes(w));
+  const saw = witnessed(lens, o.present);
   return {
     id: who.id,
     name: who.name,
