@@ -49,12 +49,13 @@ export function poolRefusal(
   stats: Readonly<Record<string, number>>,
   roller: Entity | null,
   gm: boolean,
+  way = "Roll it with --gm.",
 ): Refusal | null {
   const names = poolNames(expr);
   if (!gm && addsSecretStat(names, roller))
     return refuse(
       "BAD_DICE",
-      `A secret stat sizes this pool (${names.join(", ")}), and the number of dice would show it. Roll it with --gm.`,
+      `A secret stat sizes this pool (${names.join(", ")}), and the number of dice would show it. ${way}`,
     );
   if (sizeExpr(expr, stats) === null)
     return refuse(

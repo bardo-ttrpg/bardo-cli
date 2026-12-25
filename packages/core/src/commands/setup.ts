@@ -328,7 +328,14 @@ export function decideSetupAnswer(
       : base;
   const diced = styled !== null && dice !== null ? { ...styled, dice } : styled;
   const nextConfig: CampaignConfig | null =
-    diced !== null && rolledBy !== null ? { ...diced, rolledBy } : diced;
+    diced !== null && rolledBy !== null
+      ? { ...diced, rolledBy }
+      : // leaving the dice to the GM takes an earlier "the player rolls" back
+        diced?.rolledBy === "player" &&
+          input.id === DICE_QUESTION &&
+          input.youDecide
+        ? { ...diced, rolledBy: "bardo" }
+        : diced;
   const configChanged =
     nextConfig !== null &&
     (config === null ||

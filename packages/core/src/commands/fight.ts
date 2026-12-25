@@ -476,7 +476,13 @@ export function decideFightStart(
     for (const [n, p] of people.entries()) {
       const stats = statsOf(names, p);
       if (isRefusal(stats)) return stats;
-      const pool = poolRefusal(parsed.expr, stats, p, false);
+      const pool = poolRefusal(
+        parsed.expr,
+        stats,
+        p,
+        false,
+        "Give the turn order with --order instead.",
+      );
       if (pool) return pool;
       const r = rollExpr(rng, parsed.expr, stats);
       if (!Number.isSafeInteger(r.total))
