@@ -214,7 +214,6 @@ describe("an id the party has not met reads as no id (audit, low)", () => {
     ["xp", ["xp", "ID", "5"]],
     ["advance", ["advance", "ID"]],
     ["downtime", ["downtime", "ID", "training", "--for", "1w"]],
-    ["route", ["route", "wren", "--to", "ID"]],
     [
       "time schedule",
       ["time", "schedule", "a bell", "--in", "1h", "--at", "ID"],

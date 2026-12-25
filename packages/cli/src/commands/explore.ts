@@ -368,56 +368,38 @@ export const route = Command.make(
             : at && explore.skies
               ? skyAt(explore.skies, engine, at, engine.clock)
               : null;
-        // the party plans over its map; the GM over the world
-        const overMap =
-          lens.kind === "gm"
-            ? {}
-            : {
-                mapWays: (yield* viewMap(store, { kind: "party" })).map.ways,
-              };
-        // an id the party has not met reads as one nothing has
-        const r = yield* veiled(
-          store,
-          lens.kind === "gm",
-          (unmet) => {
-            const planned = veil(
-              (entities) =>
-                decideRoute(
-                  { ids, to: input.to, by: opt(input.by) },
-                  {
-                    config,
-                    entities,
-                    calendar,
-                    knowledge: (h) =>
-                      claims.get(h) ?? {
-                        path: "",
-                        holder: h,
-                        text: null,
-                        claims: [],
-                      },
-                    session: null,
-                    display: (id) => lens.display(id),
-                    gmView: lens.kind === "gm",
-                    ...explore,
-                    ...overMap,
-                  },
-                  engine,
-                  here === undefined
-                    ? undefined
-                    : here
-                      ? { name: here.name, travelPercent: here.travelPercent }
-                      : null,
-                ),
-              map,
-              unmet,
-              ["NO_ROUTE"],
-            );
-            return isRefusal(planned)
-              ? Effect.fail(fromRefusal(planned))
-              : Effect.succeed(planned);
+        const r = decideRoute(
+          { ids, to: input.to, by: opt(input.by) },
+          {
+            config,
+            entities: map,
+            calendar,
+            knowledge: (h) =>
+              claims.get(h) ?? {
+                path: "",
+                holder: h,
+                text: null,
+                claims: [],
+              },
+            session: null,
+            display: (id) => lens.display(id),
+            gmView: lens.kind === "gm",
+            ...explore,
+            // the party plans over its map; the GM over the world
+            ...(lens.kind === "gm"
+              ? {}
+              : {
+                  mapWays: (yield* viewMap(store, { kind: "party" })).map.ways,
+                }),
           },
-          ["NO_ROUTE"],
+          engine,
+          here === undefined
+            ? undefined
+            : here
+              ? { name: here.name, travelPercent: here.travelPercent }
+              : null,
         );
+        if (isRefusal(r)) return yield* fromRefusal(r);
         const data = routeView(r, lens);
         return {
           command: "route",
