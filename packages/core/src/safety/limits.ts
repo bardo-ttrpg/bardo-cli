@@ -143,7 +143,8 @@ export const limitsUnreadableLine = (
 ) =>
   [
     ...readable.map(limitText),
-    ...(answer !== null && !readable.some((l) => l.text === answer.text)
+    ...(answer !== null &&
+    !readable.some((l) => l.kind === "line" && l.text === answer.text)
       ? [`the session-zero answer: ${answer.text}`]
       : []),
     `${LIMITS_PATH} cannot be read, so these may not be all the limits: keep to every limit the table named, and run bardo check.`,
