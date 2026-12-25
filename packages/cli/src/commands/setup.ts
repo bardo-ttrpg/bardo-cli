@@ -26,8 +26,9 @@ import {
   moduleLinesText,
   tablesCopiedLine,
 } from "./moduleLines.ts";
+import { needsOf } from "./needsLines.ts";
 import { limitsRead, limitsShown } from "./safetyLines.ts";
-import { open, run } from "./shared.ts";
+import { gmFlag, open, run } from "./shared.ts";
 import { hasOpenMainQuest } from "./storyFiles.ts";
 import { tableFiles } from "./tableLines.ts";
 
@@ -101,7 +102,7 @@ function setupText(v: SetupView): string {
       ...("moduleChoices" in n && n.moduleChoices
         ? [
             "The modules (the core is always on):",
-            ...moduleLinesText(n.moduleChoices),
+            ...moduleLinesText(n.moduleChoices, true),
             `Record it: bardo setup answer ${n.questionId} <ids...> (or none), with --you-decide when the player left it to you. It switches those modules on and the others off.`,
           ]
         : [recordLine(n.questionId)]),
@@ -119,27 +120,37 @@ function setupText(v: SetupView): string {
   return out.join("\n");
 }
 
-const setupShow = (all: boolean) =>
+// The modules answer's evidence is the GM's: it quotes the rulebook.
+const withoutWhy = (text: string) => text.replace(/ \(why: [\s\S]*\)$/, "");
+
+const setupShow = (all: boolean, gm: boolean) =>
   run(
     Effect.gen(function* () {
       const store = yield* open;
       const { sz, phase } = yield* sessionZero(store);
       const main = yield* hasOpenMainQuest(store);
       const modules = moduleLines(yield* store.config);
+      const view = setupView(
+        sz,
+        all,
+        phase !== "legacy",
+        main,
+        modules,
+        creationHintOf(yield* creationRuleIds(store)),
+      );
+      const everyQuestion = view.everyQuestion?.map((a) =>
+        gm || a.questionId !== MODULES_QUESTION || a.answerText === null
+          ? a
+          : { ...a, answerText: withoutWhy(a.answerText) },
+      );
       return {
         command: "setup",
         revision: (yield* store.state).revision,
         warnings: [],
         ...erased(
           {
-            ...setupView(
-              sz,
-              all,
-              phase !== "legacy",
-              main,
-              modules,
-              creationHintOf(yield* creationRuleIds(store)),
-            ),
+            ...view,
+            ...(everyQuestion ? { everyQuestion } : {}),
             limitsText: yield* limitsShown(store),
           },
           setupText,
@@ -182,6 +193,12 @@ const setupAnswer = Command.make(
       ),
       Flag.optional,
     ),
+    why: Flag.String("why").pipe(
+      Flag.withDescription(
+        "With the modules answer: what in the rulebook or the answers asks for each one",
+      ),
+      Flag.optional,
+    ),
     force: guideForce,
   },
   (input) =>
@@ -190,6 +207,11 @@ const setupAnswer = Command.make(
         const store = yield* open;
         const { sz } = yield* sessionZero(store);
         const main = yield* hasOpenMainQuest(store);
+        if (input.id !== MODULES_QUESTION && Option.isSome(input.why))
+          return yield* bardoError(
+            "USAGE",
+            "--why goes with the modules answer alone.",
+          );
         if (input.id !== MODULES_QUESTION && input.answer.length > 1)
           return yield* bardoError(
             "USAGE",
@@ -202,6 +224,7 @@ const setupAnswer = Command.make(
                   {
                     ids: input.answer.flatMap((a) => a.split(/[\s,]+/)),
                     youDecide: input.youDecide,
+                    why: Option.getOrNull(input.why),
                     force: input.force,
                   },
                   sz,
@@ -230,8 +253,12 @@ const setupAnswer = Command.make(
                 );
               }),
         );
+        const out = "noop" in r ? r.output : r.plan.output;
         const o = {
-          ...("noop" in r ? r.output : r.plan.output),
+          ...out,
+          ...(out.questionId === MODULES_QUESTION && out.answerText !== null
+            ? { answerText: withoutWhy(out.answerText) }
+            : {}),
           guideKept: guideKeptBy(r),
         };
         const text = (d: typeof o) =>
@@ -325,15 +352,22 @@ const setupDone = Command.make("done", {}, () =>
       const { sz } = yield* sessionZero(store);
       const main = yield* hasOpenMainQuest(store);
       const r = yield* store.commit(() => decideSetupDone(sz, main));
+      const o = {
+        ...("noop" in r ? r.output : r.plan.output),
+        stillNeeded: yield* needsOf(store, yield* store.config, false),
+      };
       return {
         command: "setup",
         revision: r.seq,
         warnings: "noop" in r ? r.warnings : r.plan.warnings,
-        text:
-          "noop" in r
-            ? "Session zero was already done."
-            : "Session zero is done: play can begin. Start the first scene from the opening answer.",
-        data: "noop" in r ? r.output : r.plan.output,
+        ...erased(o, (d) =>
+          [
+            "noop" in r
+              ? "Session zero was already done."
+              : "Session zero is done: play can begin. Start the first scene from the opening answer.",
+            ...d.stillNeeded,
+          ].join("\n"),
+        ),
       } satisfies Success;
     }),
   ),
@@ -350,8 +384,9 @@ export const setup = Command.make(
       Flag.withDescription("List every question, its status and the answer"),
       Flag.withDefault(false),
     ),
+    gm: gmFlag,
   },
-  (input) => setupShow(input.all),
+  (input) => setupShow(input.all, input.gm),
 ).pipe(
   Command.withDescription(
     "Session zero: the next setup question to ask the player; --all lists every question and answer",

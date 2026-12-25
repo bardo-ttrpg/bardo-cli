@@ -331,6 +331,8 @@ const PUBLIC: Readonly<Record<string, string>> = {
     "a party character's own discovery shows the reason, as their own move does; an NPC's is swept",
   "init --name": "the campaign's name, chosen with the player",
   "setup answer <answer>": "the player's own answer in session zero",
+  "setup answer --why":
+    "the evidence for the module choice, kept in the modules answer",
   "setup ask <question>": "a session-zero question put to the player",
   "session start --title": "the session's title, which every player view shows",
   "session end --recap":

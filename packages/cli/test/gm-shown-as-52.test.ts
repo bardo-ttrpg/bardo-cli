@@ -155,17 +155,17 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
       ["brief", "--gm", "--long"],
     ]) {
       const t = await text(dir, ...args);
-      expect(t).toContain("- Here: a hooded pilgrim\n");
-      expect(t).toContain("- Here: Brother Cole\n");
-      expect(t).toContain("- Here: Hollis\n");
+      expect(t).toContain("- Here: a hooded pilgrim [hooded-pilgrim]\n");
+      expect(t).toContain("- Here: Brother Cole [scarred-monk]\n");
+      expect(t).toContain("- Here: Hollis [hollis]\n");
       // every line that names her: the cap may leave any one of them out
-      expect(t).toContain("- a hooded pilgrim: grit 1");
+      expect(t).toContain("- a hooded pilgrim [hooded-pilgrim]: grit 1");
       expect(t).not.toContain("Sister Ide");
       const lines = (await data(dir, ...args)).briefSections.flatMap(
         (s: { briefLines: string[] }) => s.briefLines,
       );
-      expect(lines).toContain("Here: a hooded pilgrim");
-      expect(lines).toContain("Here: Brother Cole");
+      expect(lines).toContain("Here: a hooded pilgrim [hooded-pilgrim]");
+      expect(lines).toContain("Here: Brother Cole [scarred-monk]");
     }
   });
 
@@ -261,7 +261,7 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
   it("a name the party learns shows as usual", async () => {
     const dir = await campaign();
     expect(await text(dir, "brief", "--gm")).toContain(
-      "- Here: a hooded pilgrim\n",
+      "- Here: a hooded pilgrim [hooded-pilgrim]\n",
     );
     await ok(
       dir,
@@ -278,7 +278,9 @@ describe("the GM's views name by the party's shown-as beside a hidden name (issu
         (p: { id: string }) => p.id === "hooded-pilgrim",
       ),
     ).not.toHaveProperty("shownAs");
-    expect(await text(dir, "brief", "--gm")).toContain("- Here: Sister Ide\n");
+    expect(await text(dir, "brief", "--gm")).toContain(
+      "- Here: Sister Ide [hooded-pilgrim]\n",
+    );
   });
 
   it("no player view changes: the party's brief and scene are those of before (snapshot)", async () => {

@@ -80,6 +80,8 @@ export interface ModuleLine {
   readonly moduleId: string;
   readonly moduleName: string;
   readonly goodFor: string;
+  readonly useWhen: string;
+  readonly moduleNeeds: string;
   readonly isOn: boolean;
 }
 
@@ -89,6 +91,8 @@ export const moduleLines = (config: CampaignConfig): readonly ModuleLine[] => {
     moduleId: m.id,
     moduleName: m.name,
     goodFor: m.goodFor,
+    useWhen: m.useWhen,
+    moduleNeeds: m.needs,
     isOn: on.has(m.id),
   }));
 };

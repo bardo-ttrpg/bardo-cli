@@ -9,10 +9,11 @@ export const tablesCopiedLine = (ids: readonly string[]) =>
         `Copied Bardo's starter ${ids.join(" and ")} into tables/ for the oracle's twist: edit ${ids.length > 1 ? "them" : "it"} to fit the setting, then run bardo check --accept.`,
       ];
 
-export const moduleLinesText = (lines: readonly ModuleLine[]) =>
+/** With `how`: when to choose each and what it needs, where the GM is choosing. */
+export const moduleLinesText = (lines: readonly ModuleLine[], how = false) =>
   lines.map(
     (m) =>
-      `  [${m.isOn ? "on" : "off"}] ${m.moduleId} (${m.moduleName}): ${m.goodFor}`,
+      `  [${m.isOn ? "on" : "off"}] ${m.moduleId} (${m.moduleName}): ${m.goodFor}${how ? `\n      Use when ${m.useWhen}. Needs: ${m.moduleNeeds}.` : ""}`,
   );
 
 /** For a command that switches modules: write AGENTS.md again over hand edits, keeping a copy. */

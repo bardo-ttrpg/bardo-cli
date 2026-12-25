@@ -320,7 +320,14 @@ describe("the modules question of session zero", () => {
       ),
     };
     const v = setupView(atModules, false, true, false, [
-      { moduleId: "world", moduleName: "World", goodFor: "g.", isOn: false },
+      {
+        moduleId: "world",
+        moduleName: "World",
+        goodFor: "g.",
+        useWhen: "u",
+        moduleNeeds: "n",
+        isOn: false,
+      },
     ]);
     expect(v.nextQuestion).toMatchObject({
       questionId: "modules",

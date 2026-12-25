@@ -59,6 +59,9 @@ const GUIDE_TOPIC_WORDS = "guidetopic claudewritten geminiwritten";
 // The words M17 (a deep world) added: each moon's phase in the date.
 const M17_WORLD_WORDS = "moons";
 
+// The keys of what modules need and what a switch leaves (module-needs).
+const NEEDS_WORDS = "moduleneeds stillneeded switchnotes usewhen";
+
 describe("protocol words", () => {
   it("are the pinned set and the words added since, none dropped", () => {
     expect([...PROTOCOL_WORDS].sort()).toEqual(
@@ -75,6 +78,7 @@ describe("protocol words", () => {
         ...M17_WORDS.split(" "),
         ...M14_WORDS.split(" "),
         ...M17_WORLD_WORDS.split(" "),
+        ...NEEDS_WORDS.split(" "),
         ...M14_ENCOUNTERS_WORDS.split(" "),
         ...M16_WORDS.split(" "),
         ...GUIDE_TOPIC_WORDS.split(" "),
