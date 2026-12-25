@@ -36,6 +36,7 @@ import {
 import type { HeldChange } from "../log/heldChanges.ts";
 import { rollPerceives, SOMEONE } from "../log/perceived.ts";
 import { eventSpecOf, isStoryEvent } from "../log/registry.ts";
+import { switchesModules } from "../log/specs/coreSession.ts";
 import { BOND_PREFIX } from "../playerView/bonds.ts";
 import { firedKey } from "../playerView/reply.ts";
 import type { SuppliesRule } from "../rules/supplies.ts";
@@ -946,13 +947,18 @@ export const sightLog = (
   viewer: SightViewer,
   party: readonly string[],
   legacy: Perceiver,
-): SeenEvent[] =>
-  events.flatMap((e) => {
+): SeenEvent[] => {
+  // sights stored before module switches became the GM's alone still hold their lines
+  const switched = new Set(events.filter(switchesModules).map((e) => e.seq));
+  return events.flatMap((e) => {
+    if (switched.has(e.seq) || (e.undoes !== null && switched.has(e.undoes)))
+      return [];
     const sight = sightFor(e, viewer, party, legacy);
     return sight === null
       ? []
       : [{ seq: e.seq, id: e.id, ts: e.ts, minute: e.minute, sight }];
   });
+};
 
 /**
  * The sight log of the player view `lens` reads (its viewer's: the party's, or one character's):

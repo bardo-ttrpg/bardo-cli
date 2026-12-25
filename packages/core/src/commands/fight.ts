@@ -525,7 +525,7 @@ export function decideFightStart(
     warnings.push({
       code: "COMBAT_RULES_UNSET",
       message:
-        'bardo.json does not say how fights are resolved ("combat": null). Ask the player, then set "combat" to a rule id or "none".',
+        'bardo.json does not say how fights are resolved ("combat": null). Ask the player, then set it: bardo fight settings --rule <rule id|none>.',
     });
   const first = elementAt(ordered, 0).id;
   return plan({

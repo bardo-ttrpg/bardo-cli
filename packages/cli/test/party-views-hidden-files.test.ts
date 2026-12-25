@@ -395,7 +395,8 @@ describe("party views read past a GM-only file that cannot be read", () => {
         "characters/lantern-inn.md as a place",
         "a broken npcs/wren.md",
       ]);
-      // what the build before this change gives for each campaign (party check, then --gm, text then --json)
+      // what the build before this change gives for each campaign (party check, then --gm, text then --json),
+      // the party's counts since lowered by one: the module switch of the campaign is no line of theirs
       const PINS: Record<string, unknown> = JSON.parse(
         readFileSync(
           new URL(

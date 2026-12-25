@@ -191,8 +191,11 @@ describe.skipIf(noBinUnderStryker)("a forged journal", () => {
 describe("a forged undo image", () => {
   it("cannot write agent instructions into AGENTS.md through the campaign name", async () => {
     const dir = campaign();
-    const r = await bardoIn(dir, "module", "off", "combat", "--json");
-    const seq = r.json?.revision as number;
+    await bardoIn(dir, "module", "off", "combat", "--json");
+    // the reply's revision counts what the party saw, and they see no module switch
+    const { revision: seq } = JSON.parse(
+      readFileSync(join(dir, ".bardo/state.json"), "utf8"),
+    ) as { revision: number };
     const image = join(dir, `.bardo/undo/${seq}.json`);
     const blob = JSON.parse(readFileSync(image, "utf8"));
     for (const f of blob.files)
