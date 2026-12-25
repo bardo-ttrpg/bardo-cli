@@ -81,6 +81,9 @@ export const KILL_AFTER_MS = 5_000;
 // far under the 10 MB a client reads as one message (#72). Only a rare call passes it, such
 // as a thousand long history entries at once, and the answer then says to ask for less.
 export const MAX_OUTPUT = 1024 * 1024;
+// the words of one call: the system's own limit differs (Linux's grows with the stack limit), so
+// the server refuses at one size everywhere, under macOS's even where each character is 3 bytes
+const MAX_WORDS = 256 * 1024;
 
 /**
  * What a call answers for a finished bardo process. A process stopped by the server (too slow,
@@ -128,6 +131,7 @@ export const run = (
     const { BARDO_CAMPAIGN: _, ...env } = process.env;
     let kill: NodeJS.Timeout | undefined;
     try {
+      if (args.reduce((n, a) => n + a.length, 0) > MAX_WORDS) throw new Error();
       const child = execFile(
         process.execPath,
         [bin, ...args],
@@ -140,7 +144,7 @@ export const run = (
       // a process that ignores SIGTERM would hold the call open and outlive it
       kill = setTimeout(() => child.kill("SIGKILL"), timeout + KILL_AFTER_MS);
     } catch {
-      // execFile throws at once for a null byte or a command line over the system's limit
+      // over MAX_WORDS, or execFile throwing at once: a null byte, or Windows's shorter limit
       const message =
         "These words cannot be passed to bardo: they are too long, or hold a null byte. Send less text at once, as plain text.";
       resolve(
