@@ -76,6 +76,8 @@ describe("world messages (issue #77)", () => {
     const asserts = readFileSync(join(dir, "knowledge/oda.md"), "utf8")
       .split("\n")
       .filter((l) => /Cave/.test(l));
+    // the way and the secret place: with neither, the line below holds for nothing
+    expect(asserts.length).toBeGreaterThanOrEqual(2);
     expect(asserts.length).toBe(
       new Set(asserts.map((l) => l.split("<!--", 1)[0]?.trim())).size,
     );

@@ -260,9 +260,10 @@ describe("the MCP server's release", () => {
     expect(here).toBeGreaterThanOrEqual(wait + 15);
   });
   it("pins every action to the commit SHA CI uses", () => {
-    const used = pins(WORKFLOW);
-    expect(used.size).toBe(4);
-    for (const [action, ref] of used) {
+    // every use, not one per action: a second, unpinned one must not hide behind the first
+    const used = [...WORKFLOW.matchAll(/uses: ([\w./-]+)@(\S+)/g)];
+    expect(new Set(used.map((m) => m[1])).size).toBe(4);
+    for (const [, action = "", ref] of used) {
       expect(ref, action).toMatch(/^[0-9a-f]{40}$/);
       // CI attests nothing: standalone.yml holds the other pin of attest
       const same =

@@ -87,6 +87,7 @@ describe("a clue's GM-only link", () => {
         "wren",
         "--json",
       );
+      expect(found.code, found.stdout).toBe(0);
       const out = [found.stdout];
       for (const v of [
         ["clue"],

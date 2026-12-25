@@ -83,7 +83,7 @@ export function markedProcesses(value: string): number[] {
   for (const name of entries) {
     if (!/^\d+$/.test(name) || Number(name) === process.pid) continue;
     try {
-      const env = `\0${readFileSync(`/proc/${name}/environ`, "latin1")}`;
+      const env = `\0${readFileSync(`/proc/${name}/environ`, "utf8")}`;
       if (env.includes(needle)) out.push(Number(name));
     } catch {
       // gone, or not ours
@@ -96,7 +96,7 @@ export function markedProcesses(value: string): number[] {
 export function watchedProcess(value: string, watch: RegExp): string | null {
   for (const pid of markedProcesses(value)) {
     try {
-      const line = readFileSync(`/proc/${pid}/cmdline`, "latin1")
+      const line = readFileSync(`/proc/${pid}/cmdline`, "utf8")
         .split("\0")
         .join(" ")
         .trim();
