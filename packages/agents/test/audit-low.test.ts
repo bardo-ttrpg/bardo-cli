@@ -2,11 +2,26 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { describe, expect, it } from "vitest";
 import { MARKER, markedProcesses } from "../src/proc.ts";
-import { classifyCommand, parseCodex, parseOpencode } from "../src/streams.ts";
+import {
+  classifyCommand,
+  parseCodex,
+  parseOpencode,
+  printsToPlayer,
+} from "../src/streams.ts";
 
 const lines = (...e: unknown[]) => e.map((x) => JSON.stringify(x)).join("\n");
 
 describe("low audit findings", () => {
+  it.each([
+    String.raw`/bin/bash -lc "bardo show \"The Mill\" --gm"`,
+    String.raw`/bin/bash -lc "bardo note \"a\" --gm"`,
+    String.raw`bardo show "a \"b" --gm "c d"`,
+    String.raw`bardo show O\'Brien --gm --note 'x'`,
+    String.raw`bardo note x\" --gm \"`,
+  ])("an escaped quote does not hide --gm: %s", (command) => {
+    expect(printsToPlayer(command)).toBe(false);
+  });
+
   it("does not read a GM flag in quoted text", () => {
     expect(classifyCommand('bardo note add "never pass --gm to them"')).toBe(
       "player",
