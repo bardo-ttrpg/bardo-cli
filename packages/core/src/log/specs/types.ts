@@ -55,7 +55,8 @@ export interface PlayerSummary<D> {
  * One kind of event: a command and, for a command with several, its action. It says what its
  * data holds, which module owns it, which files it may write, whether it waits for session
  * zero and what a player view's history shows of it. A module adds its events here and its
- * files to FILE_KINDS; nothing else switches on an event's command.
+ * files to FILE_KINDS; what each viewer perceives of it is also decided per command in
+ * sight/perceive.ts.
  */
 export interface EventSpec<D = Data> {
   readonly command: string;
