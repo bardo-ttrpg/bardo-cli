@@ -208,7 +208,7 @@ export function parseDiceLine(text: string): DiceLine | null {
 const isRolledTerm = (t: unknown): t is RolledTerm =>
   isObj(t) &&
   (t.kind === "number" ||
-    t.kind === "stat" ||
+    (t.kind === "stat" && isStr(t.name)) ||
     (t.kind === "dice" &&
       Array.isArray(t.dice) &&
       [t.rerolledAt, t.explodedAt].every(

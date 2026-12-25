@@ -22,6 +22,7 @@ const roll = (term: object) =>
 describe("a hand-damaged dice term", () => {
   it.each([
     { kind: "dice" },
+    { kind: "stat" },
     { kind: "dice", dice: 4 },
     { kind: "dice", dice: [4], rerolledAt: 1 },
     { kind: "dice", dice: [4], explodedAt: {} },
