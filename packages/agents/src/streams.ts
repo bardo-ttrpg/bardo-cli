@@ -58,7 +58,7 @@ const brokenLines = (stdout: string) =>
 const BARDO_WORD = /(?:^|[\s/;&|('"`])bardo(?=[\s'"`;&|)]|$)/;
 const GM_FLAG = /(?:^|\s)--gm(?:-reply)?(?=[\s'"`]|$)/;
 /** A quoted string with a space in it: text given to a command, unless it runs bardo itself. */
-const QUOTED_TEXT = /"[^"\n]*\s[^"\n]*"|'[^'\n]*\s[^'\n]*'/g;
+const QUOTED_TEXT = /"[^"\n]*"|'[^'\n]*'/g;
 /**
  * Whether a shell command prints Bardo's player-safe output: it runs `bardo` in some part (split
  * on ; && || | and newlines) that carries neither `--gm` nor `--gm-reply` (the GM's full reply). A part that merely mentions the word
@@ -66,7 +66,7 @@ const QUOTED_TEXT = /"[^"\n]*\s[^"\n]*"|'[^'\n]*\s[^'\n]*'/g;
  */
 export const printsToPlayer = (command: string): boolean =>
   command
-    .replace(QUOTED_TEXT, (q) => (/bardo/i.test(q) ? q : '""'))
+    .replace(QUOTED_TEXT, (q) => (/\s/.test(q) && !/bardo/i.test(q) ? '""' : q))
     .split(/;|&&|\|\||\||\n/)
     .some((part) => BARDO_WORD.test(part) && !GM_FLAG.test(part));
 
