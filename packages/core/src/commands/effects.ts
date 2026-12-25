@@ -389,11 +389,20 @@ function runRefusal(
         c.sign === 1
           ? { lo: start.lo + lo, hi: start.hi + hi }
           : { lo: start.lo - hi, hi: start.hi - lo };
-      if (e.band === COST && next.lo < 0)
+      if (e.band === COST && next.lo < 0) {
+        // an NPC's or a secret counter's value is the GM's (docs/perception.md, refusals)
+        // (names: a --gm or --gm-reply reply; world.gm is also set for an NPC's party reply)
+        const shows =
+          world.names !== undefined ||
+          ((world.party ?? []).includes(id) &&
+            !Object.hasOwn(holder.header.secret, a.counter));
         return refuse(
           "COST_UNPAID",
-          `${holderName} has ${start.lo} ${a.counter}, and the check costs ${c.kind === "by" ? c.amount : "more"}.`,
+          shows
+            ? `${holderName} has ${start.lo} ${a.counter}, and the check costs ${c.kind === "by" ? c.amount : "more"}.`
+            : `${holderName} cannot pay the check's cost in ${a.counter}.`,
         );
+      }
     }
     if (Math.abs(next.lo) > MAX_COUNTER || Math.abs(next.hi) > MAX_COUNTER)
       return refuse(

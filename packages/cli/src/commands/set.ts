@@ -214,7 +214,7 @@ const giveText = (d: GiveView) => {
   const how = !d.splitFrom
     ? ""
     : d.joinedStack
-      ? `, joining ${named(d.thing)} (${d.stackNow} now)`
+      ? `, joining ${named(d.thing)}${d.stackNow === null ? "" : ` (${d.stackNow} now)`}`
       : `, as ${named(d.thing)}`;
   return [
     `${what} went ${d.intoContainer ? "into" : "to"} ${d.givenTo.name}${how}${d.forced ? " [forced]" : ""}.`,
