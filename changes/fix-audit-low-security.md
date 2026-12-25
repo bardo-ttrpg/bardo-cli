@@ -5,6 +5,7 @@
 - A party refusal of `xp`, `advance`, `downtime`, `route --to` or `time schedule --at` no longer tells whether an id it has not met exists.
 - A broken GM-only file or table, and a fenced block in a list or quote inside a GM-only section, keep their text hidden.
 - A hidden name or secret of several words is redacted when prose wraps it or doubles a space.
+- `bardo play` stops an agent that prints more than 32 MB, and a very long chain of causes in `history.md` no longer overflows.
 - The limit lines check matches the singular and plural of words ending in -e.
 - `brief` shows a bond note with its names, not the stored name tokens.
 - The recap check reads unmet entities' descriptions and a secret quest's clues.

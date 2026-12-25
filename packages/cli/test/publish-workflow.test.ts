@@ -268,6 +268,8 @@ describe("the CI path filter", () => {
       "packages/cli/test/fixtures/x.md",
       "changes/a-branch.md",
       "LICENSE",
+      `packages/a${String.fromCharCode(0x2028)}b.ts`,
+      `packages/a${String.fromCharCode(0x2029)}b.ts`,
     ])
       expect(runsFor(p), p).toBe(true);
     for (const p of [
