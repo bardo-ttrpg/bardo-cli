@@ -425,7 +425,11 @@ export interface EncounterRollOutput extends TableRollOutput {
  */
 export function decideEncounterRoll(
   input: EncounterRollInput,
-  w: EncounterWorld & { readonly party: readonly string[] },
+  w: EncounterWorld & {
+    readonly party: readonly string[];
+    /** Whether a public roll may name a place (viewKnowsPlace); absent: every one. */
+    readonly knowsPlace?: (id: string) => boolean;
+  },
   ctx: CommitContext,
   rng: Rng,
 ): Plan<EncounterRollOutput> | Refusal {
@@ -449,7 +453,11 @@ export function decideEncounterRoll(
     at = [...places][0] ?? "";
   }
   const place = w.entities.get(at);
-  if (place?.header.kind !== "place")
+  // a secret place the party has not found is an id nothing has
+  if (
+    place?.header.kind !== "place" ||
+    (!input.gm && input.at !== null && w.knowsPlace?.(at) === false)
+  )
     return refuse("UNKNOWN_ENTITY", `No place has the id “${at}”.`);
   const s = situationAt(at, minute, w);
   const t = pickEncounterTable(w.files, s, input.gm);

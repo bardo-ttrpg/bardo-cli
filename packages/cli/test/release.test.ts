@@ -96,6 +96,9 @@ describe("the release check", () => {
         [],
       ),
     ).toEqual([expect.stringContaining("Unreleased")]);
+    expect(
+      problems(done.replace("## [1.2.0] –", "## [1x2x0] –"), "1.2.0", []),
+    ).toEqual([expect.stringContaining("heading")]);
     expect(problems(done, "1.2.0", ["changes/a.md"])).toEqual([
       expect.stringContaining("changes/ still holds 1"),
     ]);

@@ -706,6 +706,9 @@ describe("a secret quest never reaches a player view before someone learns of it
             if (p.state) engine = p.state;
             seq++;
           };
+          // a public quest that shares a word with a secret one would read as its leak
+          const all = drafts.flatMap((d) => d.words);
+          fc.pre(new Set(all).size === all.length);
           for (const d of drafts) {
             const [title = "", goal = "", step = "", doom = ""] = d.words;
             const kind =

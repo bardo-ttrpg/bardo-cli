@@ -285,6 +285,10 @@ describe("turns-exit-0: the sandbox is Bardo's side", () => {
 });
 
 describe("what Bardo printed to the agent, read from each turn's event stream", () => {
+  it("printsToPlayer: an unclosed quote does not stall", () => {
+    expect(printsToPlayer(`bardo scene "${"\t".repeat(100_000)}`)).toBe(true);
+  }, 2_000);
+
   it("printsToPlayer: a bardo command without --gm", () => {
     for (const yes of [
       "bardo scene",

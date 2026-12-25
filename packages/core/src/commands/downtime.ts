@@ -313,18 +313,18 @@ export function decideDowntime(
       effectWorld,
     );
     if (all) return all;
-    // one period lands in one band, which the line above covers
-    if (periods > 1) {
-      const mixed = mixedBandsRefusal(
-        asRule(check, a, periods),
-        asRule(check, a, 1),
-        periods,
-        self,
-        { self, target: null },
-        effectWorld,
-      );
-      if (mixed) return mixed;
-    }
+  }
+  // one doer's one period lands in one band, which the line above covers; together the doers
+  // share the engine's limits
+  if (periods > 1 || doers.length > 1) {
+    const mixed = mixedBandsRefusal(
+      asRule(check, a, periods),
+      asRule(check, a, 1),
+      periods,
+      doers.map((d0) => entities.get(d0.header.id) ?? d0),
+      effectWorld,
+    );
+    if (mixed) return mixed;
   }
   const one = asRule(check, a, 1);
   const rolls: RollDraft[] = [];

@@ -28,6 +28,24 @@ function canonFor(seed: string): Canon {
 const ERAS = P.eras.map((e) => e.name);
 
 describe("history", () => {
+  it("validates a very long chain of causes without overflowing", () => {
+    const c = canonFor("chain");
+    const [first] = regionHistory(dna("chain"), c);
+    if (!first) throw new Error("no history");
+    const events = Array.from({ length: 20_000 }, (_, i) => ({
+      ...first,
+      id: `e${i}`,
+      causes: i < 19_999 ? [`e${i + 1}`] : [],
+    }));
+    expect(validateHistory(c, events).map((i) => i.code)).not.toContain(
+      "CYCLE",
+    );
+    const looped = events.map((e, i) =>
+      i === 19_999 ? { ...e, causes: ["e0"] } : e,
+    );
+    expect(validateHistory(c, looped).map((i) => i.code)).toContain("CYCLE");
+  });
+
   it("is causally consistent and deterministic for many seeds", () => {
     let conflicts = 0;
     for (let i = 0; i < 100; i++) {

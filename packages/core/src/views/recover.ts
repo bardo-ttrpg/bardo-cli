@@ -2,7 +2,6 @@ import { headerText, utf8Length } from "../text.ts";
 import { normalProtected, type Protected } from "./lens.ts";
 
 const MAX_SCAN = 64 * 1024;
-const MAX_LINES = 400;
 const BARE_ID = /^[a-z][a-z0-9_.-]{0,79}$/;
 
 const KEYS: ReadonlySet<string> = new Set([
@@ -87,10 +86,7 @@ const keyed = (line: string): { key: string; value: string } | null => {
  * hides nothing or is not an entity file.
  */
 export function recoverProtected(text: string): Protected | null {
-  const lines = text
-    .slice(0, MAX_SCAN)
-    .replace(/\r\n?/g, "\n")
-    .split("\n", MAX_LINES);
+  const lines = text.slice(0, MAX_SCAN).replace(/\r\n?/g, "\n").split("\n");
   const first = lines.findIndex((l) => l.trim() !== "");
   if (first < 0 || (lines[first] ?? "").trim() !== "---") return null;
   const names: string[] = [];
@@ -101,10 +97,16 @@ export function recoverProtected(text: string): Protected | null {
   let inSecret = false;
   let bareSecret = false;
   let base = -1;
+  // the key with no value on its line, whose `- item` lines follow
+  let listed: string[] | null = null;
   for (const line of lines.slice(first + 1)) {
     const rest = line.trimStart();
     if (rest.trimEnd() === "---") break;
-    if (rest === "") continue;
+    if (rest === "" || (rest.startsWith("#") && inSecret)) continue;
+    if (listed && rest.startsWith("- ")) {
+      listed.push(looseText(rest.slice(2)));
+      continue;
+    }
     const indent = line.length - rest.length;
     if (base < 0) base = indent;
     if (indent > base) {
@@ -117,6 +119,7 @@ export function recoverProtected(text: string): Protected | null {
       continue;
     }
     inSecret = false;
+    listed = null;
     const field = keyed(rest);
     const afterSecret = bareSecret;
     bareSecret = false;
@@ -127,18 +130,21 @@ export function recoverProtected(text: string): Protected | null {
     }
     switch (field.key) {
       case "secret":
+        if (field.value.trim() !== "") secrets.push(looseText(field.value));
         inSecret = field.value.trim() === "";
         bareSecret = inSecret;
         break;
       case "name":
-        names.push(looseText(field.value));
+        if (field.value.trim() === "") listed = names;
+        else names.push(looseText(field.value));
         break;
       case "shown_as":
         if (shownAs === undefined && looseText(field.value) !== "")
           shownAs = looseText(field.value);
         break;
       case "aliases":
-        aliases.push(...looseList(field.value));
+        if (field.value.trim() === "") listed = aliases;
+        else aliases.push(...looseList(field.value));
         break;
       case "id":
         if (BARE_ID.test(looseText(field.value))) id = looseText(field.value);
@@ -201,7 +207,11 @@ export function skippedProtection(
     if (top === null) {
       if (/^\s/.test(raw)) {
         bareSecret = false;
-        if (!inSecret) continue;
+        if (!inSecret) {
+          // an indented line that hides something: not read as certain
+          if (/^\s+(name|shown_as|aliases|secret)\s*:/.test(raw)) return null;
+          continue;
+        }
         const m = /^ {2}([^:\s][^:]*): ?(.*)$/.exec(raw);
         const value = m === null ? null : exactScalar(m[2] ?? "");
         if (value === null) return null;

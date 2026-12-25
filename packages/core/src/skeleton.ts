@@ -153,6 +153,13 @@ const FOLD_LOOKALIKES: ReadonlyMap<string, string> = (() => {
 })();
 
 /**
+ * What reads as an apostrophe: ‘ ’ ‛ ′ and the modifier letters drawn like one (ʹ ʻ ʼ ʽ ˈ ꞌ), which
+ * would else join a name to the letters after it (`Maraʼs`).
+ */
+const APOSTROPHES =
+  /[\u{2018}\u{2019}\u{201B}\u{2032}\u{2B9}\u{2BB}-\u{2BD}\u{2C8}\u{A78C}]/gu;
+
+/**
  * Latin letters that NFKD does not take apart, by the plain ASCII a reader writes for them
  * (`Bjorn` for `Bjørn`, `Lodz` for `Łódź`). Lower case: the fold is blind to case, and `ß`, `ı` and
  * `œ` read so already through `caseless` or this table. Applied to the hidden name and to the
@@ -177,7 +184,7 @@ export const LATIN_ASCII: Readonly<Record<string, string>> = {
 /** `text` with each letter of LATIN_ASCII written as its plain ASCII spelling, in the letter's case. */
 export const foldLatin = (text: string): string => {
   let out = "";
-  for (const ch of text) {
+  for (const ch of text.replace(APOSTROPHES, "'")) {
     const low = ch.toLowerCase();
     const plain = LATIN_ASCII[low];
     out +=
@@ -288,7 +295,10 @@ const readingOf = (cp: string): Reading => {
       continue;
     }
     base = ACCENTED.test(ch);
-    folded += LATIN_ASCII[ch] ?? FOLD_LOOKALIKES.get(ch) ?? ch;
+    folded +=
+      LATIN_ASCII[ch] ??
+      FOLD_LOOKALIKES.get(ch) ??
+      ch.replace(APOSTROPHES, "'");
   }
   // composed again, as the text it is met in is (Hangul jamo, `㈒` read as `(마)`)
   seen = seen.normalize("NFC");

@@ -276,6 +276,7 @@ export const brief = Command.make(
               }),
               viewers,
               config.party,
+              lens,
             );
         for (const p of seen.party) {
           const cs = p.conditions;

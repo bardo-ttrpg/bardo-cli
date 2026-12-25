@@ -131,29 +131,40 @@ export const xp = Command.make(
       Effect.gen(function* () {
         const { store, lens } = yield* view;
         const rule = yield* advancementRule(store);
-        const entity = yield* store.entity(input.id);
         const config = yield* store.config;
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
-        const r = yield* store.commit((ctx) =>
-          decideXp(
-            {
-              id: input.id,
-              amount: input.amount,
-              reason: opt(input.reason),
-            },
-            {
-              rule,
-              entity,
-              defeat: isModuleOn(config, "combat")
-                ? combatSettings(config).defeat
-                : null,
-              party: config.party,
-              entities: map,
-              calendar,
-            },
-            ctx,
-          ),
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commit((ctx) =>
+              veil(
+                (entities) =>
+                  decideXp(
+                    {
+                      id: input.id,
+                      amount: input.amount,
+                      reason: opt(input.reason),
+                    },
+                    {
+                      rule,
+                      entity: entities.get(input.id) ?? null,
+                      defeat: isModuleOn(config, "combat")
+                        ? combatSettings(config).defeat
+                        : null,
+                      party: config.party,
+                      entities,
+                      calendar,
+                    },
+                    ctx,
+                  ),
+                map,
+                unmet,
+                ["USAGE"],
+              ),
+            ),
+          ["USAGE"],
         );
         return yield* counterReply(store, lens, r);
       }),
@@ -208,33 +219,47 @@ export const advance = Command.make(
       Effect.gen(function* () {
         const { store, lens } = yield* view;
         const rule = yield* advancementRule(store);
-        const entity = yield* store.entity(input.id);
         const config = yield* store.config;
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
-        const r = yield* store.commitWitnessed(
-          ({ ctx, knowledge, events }) =>
-            decideAdvance(
-              {
-                id: input.id,
-                reason: opt(input.reason),
-                gm: lens.kind === "gm",
-              },
-              {
-                entity,
-                rule,
-                party: config.party,
-                entities: map,
-                calendar,
-                beliefs: {
-                  facts: factHistory(events),
-                  claims: config.party.flatMap((p) => knowledge(p).claims),
-                },
-                ...gmNames(lens),
-              },
-              ctx,
+        const also = ["USAGE", "TOP_LEVEL", "NOT_ENOUGH_XP"] as const;
+        const r = yield* veiled(
+          store,
+          lens.kind === "gm",
+          (unmet) =>
+            store.commitWitnessed(
+              ({ ctx, knowledge, events }) =>
+                veil(
+                  (entities) =>
+                    decideAdvance(
+                      {
+                        id: input.id,
+                        reason: opt(input.reason),
+                        gm: lens.kind === "gm",
+                      },
+                      {
+                        entity: entities.get(input.id) ?? null,
+                        rule,
+                        party: config.party,
+                        entities,
+                        calendar,
+                        beliefs: {
+                          facts: factHistory(events),
+                          claims: config.party.flatMap(
+                            (p) => knowledge(p).claims,
+                          ),
+                        },
+                        ...gmNames(lens),
+                      },
+                      ctx,
+                    ),
+                  map,
+                  unmet,
+                  also,
+                ),
+              { events: true },
             ),
-          { events: true },
+          also,
         );
         const line = yield* sightLine(
           store,

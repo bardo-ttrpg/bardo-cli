@@ -200,7 +200,8 @@ export function playerNow(
   present: PresentSight,
   log: readonly SeenEvent[],
   members: readonly string[],
-  party: readonly string[] = members,
+  party: readonly string[],
+  namer: Namer,
 ) {
   const conditionsOf = seenConditions(log, members);
   const here = new Map<string, PresentScene["present"][number]>();
@@ -221,7 +222,12 @@ export function playerNow(
         id,
         conditions: conditionsOf(id, h.own).conditions,
         ...(() => {
-          const bonds = towardParty(bondsIn(h.bonds ?? {}, party), party);
+          const bonds = towardParty(bondsIn(h.bonds ?? {}, party), party).map(
+            (b) =>
+              b.note === undefined
+                ? b
+                : { ...b, note: readLine(b.note, namer) },
+          );
           return bonds.length ? { bonds } : {};
         })(),
       })),

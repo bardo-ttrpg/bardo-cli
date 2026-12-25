@@ -386,6 +386,13 @@ const trading = (op: "buy" | "sell") =>
                             lens.kind === "gm" ? null : lens.viewers,
                             (id) => knowledge(id).claims,
                           ),
+                          believedGood: (thing, who) =>
+                            believedFacts(
+                              thing,
+                              [who],
+                              factHistory(events),
+                              knowledge(who).claims,
+                            ).good,
                           believedPeople: (place, who) =>
                             believedFacts(
                               place,
