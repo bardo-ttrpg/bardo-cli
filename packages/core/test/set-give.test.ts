@@ -637,7 +637,11 @@ describe("the before a player view shows: what its viewers believed", () => {
 });
 
 describe("bardo give", () => {
-  const give = (over: Record<string, unknown>, w = world()) =>
+  const give = (
+    over: Record<string, unknown>,
+    w = world(),
+    party?: readonly string[],
+  ) =>
     decideGive(
       {
         thing: "torch",
@@ -652,9 +656,37 @@ describe("bardo give", () => {
         paths: new Set([...w.values()].map((e) => e.path)),
         display: (id) => ({ id, name: w.get(id)?.header.name ?? id }),
         knowsPlace: () => true,
+        ...(party ? { party } : {}),
       },
       ctx(),
     );
+  it("says neither the stack nor the closed container the party does not perceive", () => {
+    // ash is the whole party, on the road: the torch at the inn is out of their sight
+    const w = world();
+    const many = give({ count: 9 }, w, ["ash"]);
+    expect(isRefusal(many) && many.message).toBe(
+      "--count takes no more than there are.",
+    );
+    const t = w.get("torch") as Entity;
+    w.set("torch-9", {
+      ...t,
+      path: "things/torch-9.md",
+      header: { ...t.header, id: "torch-9", at: "hollis", quantity: 1 },
+    });
+    expect(ok(give({ count: 2 }, w, ["ash"])).output).toMatchObject({
+      merged: true,
+      stackNow: null,
+    });
+    w.set(
+      "coffer",
+      entity(
+        '---\nbardo: thing\nid: coffer\nname: "Coffer"\nat: inn\ncapacity: 9\nconditions:\n  - closed\n---\n',
+        "things/coffer.md",
+      ),
+    );
+    w.set("torch", { ...t, header: { ...t.header, at: "coffer" } });
+    expect(code(give({}, w, ["ash"]))).toBe("UNKNOWN_ENTITY");
+  });
   it("hands a whole thing over at the same place; witnesses learn it", () => {
     const p = ok(give({}));
     expect(header(p)).toMatchObject({ id: "torch", at: "hollis", quantity: 5 });

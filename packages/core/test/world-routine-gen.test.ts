@@ -52,6 +52,7 @@ describe("generated routines", () => {
     expect(starts.size).toBeGreaterThan(3);
     const a = generateRoutine("one", "x", "worker", "h", "w", cal(24));
     const b = generateRoutine("two", "x", "worker", "h", "w", cal(24));
+    expect([a.ok, b.ok]).toEqual([true, true]);
     expect(a).not.toEqual(b);
   });
 

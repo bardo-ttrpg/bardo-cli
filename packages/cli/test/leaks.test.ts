@@ -42,12 +42,11 @@ const both = async (args: string[], fails?: string) => {
       expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
   }
 };
+/** Commands that only read when no sub-command follows: flags change nothing about that. */
+const READS = ["time", "history", "scene", "fight"];
 const mutating = (args: string[]) =>
-  !["rules list", "rules show", "time", "history", "scene", "fight"].includes(
-    args.slice(0, 2).join(" "),
-  ) &&
-  !(args[0] === "fight" && args.length === 1) &&
-  !(args[0] === "time" && args.length === 1) &&
+  !["rules list", "rules show"].includes(args.slice(0, 2).join(" ")) &&
+  !(READS.includes(args[0] ?? "") && (args[1] ?? "-").startsWith("-")) &&
   !args.includes("--list");
 
 beforeAll(async () => {

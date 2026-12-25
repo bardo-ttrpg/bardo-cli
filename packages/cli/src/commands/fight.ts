@@ -112,6 +112,16 @@ const shownFired = (
 ): FightOutput =>
   "fired" in o && o.fired !== undefined ? { ...o, fired: shown(o.fired) } : o;
 
+/** A player view is warned of one side left only when the fight it is shown says so. */
+const sideWarnings = <W extends { readonly code: string }>(
+  lens: Lens,
+  shown: object,
+  warnings: readonly W[],
+) =>
+  lens.kind === "gm" || "standing" in shown
+    ? warnings
+    : warnings.filter((w) => w.code !== "ONE_SIDE_LEFT");
+
 const fightCommitted = (
   store: Store,
   lens: Lens,
@@ -132,24 +142,25 @@ const fightCommitted = (
       lens.kind === "gm"
         ? null
         : ((yield* partySightOf(store, r.seq))?.fight ?? null);
+    const data =
+      seen.unseen ??
+      withTicks(
+        fightView(
+          lens,
+          map,
+          shownFired(r.plan.output, shown),
+          knew,
+          count,
+          sawOutIn(events.lines, lens, fightStartAt(events.lines, r.seq)),
+        ),
+        yield* tickLinesIn(store, lens, r.seq),
+      );
     return {
       command: r.plan.command,
       revision: r.seq,
-      data:
-        seen.unseen ??
-        withTicks(
-          fightView(
-            lens,
-            map,
-            shownFired(r.plan.output, shown),
-            knew,
-            count,
-            sawOutIn(events.lines, lens, fightStartAt(events.lines, r.seq)),
-          ),
-          yield* tickLinesIn(store, lens, r.seq),
-        ),
+      data,
       // an unseen reply shows nothing but the clock: no warning of what it did either
-      warnings: seen.unseen ? [] : r.plan.warnings,
+      warnings: seen.unseen ? [] : sideWarnings(lens, data, r.plan.warnings),
       text: (v) =>
         isUnseen(v)
           ? unseenText(v)
@@ -610,7 +621,7 @@ export const fight = Command.make("fight", { gm: gmFlag }, (input) =>
         revision: st.revision,
         data,
         // one side standing: the guide says `bardo fight` warns it
-        warnings: oneSideLeft(engine.fight),
+        warnings: sideWarnings(lens, data, oneSideLeft(engine.fight)),
         text: (v) => fightLines(v).join("\n"),
       } satisfies Shown<FightStatusView>;
     }),

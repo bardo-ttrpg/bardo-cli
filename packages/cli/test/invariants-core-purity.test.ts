@@ -37,7 +37,10 @@ export const commandImporters = (files: Record<string, string>) =>
 
 const BANNED: [string, RegExp][] = [
   ["Math.random", /\bMath\.random\b/],
-  ["the clock", /\bDate\.now\b|\bnew Date\b|\bperformance\.now\b/],
+  [
+    "the clock",
+    /\bDate\.now\b|\bnew Date\b|(?<![.\w])Date\(|\bperformance\.now\b/,
+  ],
   ["Node globals", /\bprocess\.(env|argv|stdout|stderr|exit|cwd)\b/],
   [
     "crypto",
@@ -78,6 +81,12 @@ describe("packages/core is pure", () => {
       commandImporters(files),
       "Put what a command and another module share in that module's own folder (story/, knowledge/, sight/, ...) and have the command import it from there.",
     ).toEqual([]);
+  });
+
+  it("sees the clock read through a bare Date()", () => {
+    expect(
+      BANNED.filter(([, re]) => re.test("const s = Date();")),
+    ).toHaveLength(1);
   });
 
   for (const [what, re] of BANNED)

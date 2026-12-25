@@ -69,7 +69,15 @@ const deltaLines = (src: string) => {
 const unguardedLines = (src: string) => {
   const lines = src.split("\n");
   return deltaLines(src)
-    .filter(({ i }) => !GUARD.test(lines.slice(i, i + WINDOW).join("\n")))
+    .filter(
+      ({ i }) =>
+        !GUARD.test(
+          lines
+            .slice(i, i + WINDOW)
+            .join("\n")
+            .replace(/(^|\s)\/\/.*|\/\*[\s\S]*?\*\//g, ""),
+        ),
+    )
     .map(({ line }) => line);
 };
 
@@ -90,6 +98,10 @@ describe("wall-clock assertions go through the shared timing helpers", () => {
     ])
       expect(unguardedLines(src), src).toHaveLength(1);
     expect(unguardedLines("new Date(Date.now() - ageMs)")).toEqual([]);
+    // a comment that names a helper guards nothing
+    expect(
+      unguardedLines("const t = Date.now();\nx(Date.now() - t); // budget"),
+    ).toHaveLength(1);
   });
 
   it("a helper guards only the assertion near it", () => {

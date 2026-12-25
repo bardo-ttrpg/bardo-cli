@@ -79,6 +79,13 @@ const views = async (dir: string) => {
   for (const v of PLAYER_VIEWS)
     for (const j of [[], ["--json"]]) {
       const r = await bardoIn(dir, ...v, ...j);
+      // `fight` alone may find none running; anything else a view refuses hides the difference
+      expect(
+        r.code === 0 ||
+          (v[0] === "fight" && r.stderr.includes("NO_FIGHT")) ||
+          (v[0] === "fight" && r.stdout.includes("NO_FIGHT")),
+        `${v.join(" ")}: ${r.stdout}${r.stderr}`,
+      ).toBe(true);
       out.push(`$ ${[...v, ...j].join(" ")}\n${norm(r.stdout + r.stderr)}`);
     }
   return out;

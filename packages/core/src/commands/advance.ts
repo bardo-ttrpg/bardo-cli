@@ -231,7 +231,13 @@ export function decideAdvance(
     facts[key] = after;
   };
   for (const g of next.gains) {
-    const fail = applyGain(g, { counters, facts, secret }, setCounter, setFact);
+    const fail = applyGain(
+      g,
+      { counters, facts, secret },
+      setCounter,
+      setFact,
+      input.gm === true,
+    );
     if (fail !== null) return refuse(fail.code, fail.message);
   }
   if (Object.values(counters).some((v) => Math.abs(v) > MAX_COUNTER))
@@ -323,6 +329,7 @@ function applyGain(
   },
   setCounter: (name: string, after: number) => void,
   setFact: (key: string, after: Scalar) => void,
+  gm: boolean,
 ): { code: "STAT_NOT_NUMBER"; message: string } | null {
   if (g.kind === "counter") {
     setCounter(g.name, step(g.op, own(now.counters, g.name) ?? 0, g.n));
@@ -338,7 +345,10 @@ function applyGain(
   if (v !== undefined && typeof v !== "number")
     return {
       code: "STAT_NOT_NUMBER",
-      message: `The rule changes ${g.name} by a number, but it holds ${valueText(v)}.`,
+      // the value may be a secret or a changed truth: the GM's
+      message: gm
+        ? `The rule changes ${g.name} by a number, but it holds ${valueText(v)}.`
+        : `The rule changes ${g.name} by a number, but it does not hold one: --gm-reply shows it (never to the player).`,
     };
   setFact(g.name, step(g.op, v ?? 0, g.n));
   return null;

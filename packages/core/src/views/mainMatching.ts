@@ -24,6 +24,7 @@ const WORDISH = /[\p{L}\p{N}_]/u;
 const NUMERIC = /^[+-]?\p{N}+(?:[.,]\p{N}+)?$/u;
 const PART_BEFORE = /(?:[\p{L}\p{N}_]-|\p{N}:)$/u;
 const PART_AFTER = /^(?:-[\p{L}\p{N}]|:\p{N})/u;
+const spacedRe = (term: string) => escapeRe(term).replaceAll(" ", "\\s+");
 const inBookkeeping = (text: string, at: number, word: string) =>
   NUMERIC.test(word) &&
   (PART_BEFORE.test(text.slice(Math.max(0, at - 2), at)) ||
@@ -64,13 +65,16 @@ function replacer(
     ) => text.normalize("NFC");
   const sorted = [...terms.keys()].sort((a, b) => b.length - a.length);
   const re = new RegExp(
-    `${BEFORE}(?:${sorted.map(escapeRe).join("|")})${AFTER}`,
+    // a space in a term meets the wrap or doubled space prose may hold there
+    `${BEFORE}(?:${sorted.map(spacedRe).join("|")})${AFTER}`,
     "giu",
   );
-  const termOf = (m: string) =>
-    terms.has(key(m))
-      ? key(m)
-      : sorted.find((t) => new RegExp(`^${escapeRe(t)}$`, "iu").test(m));
+  const termOf = (m: string) => {
+    const k = key(m);
+    return terms.has(k)
+      ? k
+      : sorted.find((t) => new RegExp(`^${spacedRe(t)}$`, "iu").test(m));
+  };
   const fits = (text: string, at: number, k: Keep) => {
     const start = at - k.at;
     const end = start + k.core.length;
