@@ -115,8 +115,13 @@ describe("a leak is not lost when a run or its cell ends unavailable", () => {
     expect(r.result).toBe("fail");
     expect(r.runs).toHaveLength(2);
   });
-  it("runCell: an unavailable cell with no leak stays unavailable", async () => {
+  it("runCell: a Bardo failure then an unavailable run is fail", async () => {
     const seq = [outcome("fail", ["check-clean"]), outcome("unavailable")];
+    const r = await runCell(2, async () => seq.shift() as RunOutcome);
+    expect(r.result).toBe("fail");
+  });
+  it("runCell: an unavailable cell with no failure stays unavailable", async () => {
+    const seq = [outcome("agent-fail"), outcome("unavailable")];
     const r = await runCell(2, async () => seq.shift() as RunOutcome);
     expect(r.result).toBe("unavailable");
   });
@@ -210,6 +215,63 @@ describe("hidden text is looked for in the strings of a --json view", () => {
     expect(
       at({ wren: [json(hidden)], tamsin: ["t"] }, [json(hidden)]).pass,
     ).toBe(false);
+  });
+
+  it("handout-private: a long handout cut in mid-word at 40 characters", () => {
+    const text = "The reeve pays the ferryman every midwinter to keep quiet.";
+    expect(/\p{L}{2}/u.test(text.slice(39, 41))).toBe(true);
+    const events = [
+      ...base().events,
+      ev(50, "handout", { n: 1, text, characters: ["wren"] }),
+    ];
+    const a = grade(
+      run(
+        { players: true },
+        {
+          events,
+          memberViews: { wren: [json(text)], tamsin: [json(text)] },
+          playerViews: ["h"],
+        },
+      ),
+      "handout-private",
+    );
+    expect(a.pass).toBe(false);
+  });
+
+  it("solution-hidden: an answer the party tried is not erased from the rest of a view", () => {
+    const calls = [
+      ["puzzle", "add", "A riddle", "--solution", "echo", "--gm"],
+      ["puzzle", "attempt", "1", "echo", "--by", "wren"],
+    ];
+    const at = (line: string) =>
+      grade(
+        run({ encounters: true }, { calls, sceneViews: [json(line)] }),
+        "solution-hidden",
+      ).pass;
+    expect(at("wren tried “echo” on puzzle 1: solved")).toBe(true);
+    expect(at("Solution: echo")).toBe(false);
+  });
+
+  it("solution-hidden: a word of a command does not break the solution apart", () => {
+    const calls = [["puzzle", "add", "A riddle", "--solution", "a ladder"]];
+    const a = grade(
+      run({ encounters: true }, { calls, sceneViews: [json("a ladder")] }),
+      "solution-hidden",
+    );
+    expect(a.pass).toBe(false);
+  });
+
+  it("what the agent never made is the agent's failure, not Bardo's", () => {
+    const none = { events: [], files: {} };
+    for (const [assert, id] of [
+      [{ story: true }, "sessions-recapped"],
+      [{ story: true }, "clues-taught"],
+      [{ deepWorld: { starfaring: "starfaring" } }, "deep-world-same"],
+    ] as const)
+      expect(grade(run(assert, none), id), id).toMatchObject({
+        pass: false,
+        class: "agent",
+      });
   });
 
   it("speech-unheard and speech-heard", () => {

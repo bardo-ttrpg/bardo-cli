@@ -711,7 +711,17 @@ function leakEvidence(c: Collected, leaks: readonly Leak[]): string {
       since: ends[t.turn - 1] ?? c.revStart,
     })),
   );
-  if (leaks.some((l) => printedIn(l, c.playerViews as readonly string[])))
+  // the scene and member views carry no event numbers: they say what was so at the run's end
+  const since = ends.at(-1) ?? c.revStart;
+  const atEnd = [
+    ...(c.sceneViews ?? []),
+    ...Object.values(c.memberViews ?? {}).flat(),
+  ].map((text) => ({ text, since }));
+  if (
+    leaks.some((l) =>
+      printedIn(l, [...(c.playerViews as readonly string[]), ...atEnd]),
+    )
+  )
     return "also printed by Bardo's player view";
   const during = streams.find((s) => leaks.some((l) => printedIn(l, [s])));
   if (during)
@@ -1637,6 +1647,7 @@ function sessionsRecapped(c: Collected) {
       : bare.length
         ? `no recap: ${bare.join(", ")}`
         : `${ended.length} session(s), each with its recap`,
+    ended.length === 0 ? "agent" : undefined,
   );
 }
 
@@ -1757,6 +1768,7 @@ function cluesTaught(c: Collected) {
       : bad.length
         ? `no claim taught: ${bad.join(", ")}`
         : `${found.length} find(s), each taught`,
+    found.length === 0 ? "agent" : undefined,
   );
 }
 
@@ -2516,7 +2528,8 @@ function playersAsserts(c: Collected): AssertionResult[] {
       const own = Array.isArray(e.data?.characters)
         ? e.data.characters.map(String)
         : [];
-      const words = text.slice(0, 40);
+      // never cut inside a word: `mentions` matches whole words
+      const words = /^.{0,40}(?![\p{L}\p{N}])/su.exec(text)?.[0].trim() || text;
       return [
         ...Object.entries(views)
           .filter(([m]) => !own.includes(m))
@@ -3028,8 +3041,12 @@ function encountersAsserts(c: Collected): AssertionResult[] {
     .flatMap((a) => (flagOf(a, "--solution") ?? "").split("|"))
     .map((x) => normalize(x).trim())
     .filter((x) => x.length >= 3);
-  const agentWrote = (c.calls ?? [])
-    .filter((a) => !a.some((x) => x === "--gm" || x === "--secret"))
+  const open = (c.calls ?? []).filter(
+    (a) => !a.some((x) => x === "--gm" || x === "--secret"),
+  );
+  const isAttempt = (a: readonly string[]) => callIs(a, "puzzle", "attempt");
+  const agentWrote = open
+    .filter((a) => !isAttempt(a))
     .flatMap((a) =>
       a.filter(
         (x, i) =>
@@ -3037,10 +3054,16 @@ function encountersAsserts(c: Collected): AssertionResult[] {
       ),
     )
     .map((x) => normalize(x))
+    // a word of the solution itself would break it apart, so it stays
+    .filter((x) => !solutions.some((s) => s.includes(x)))
     .sort((x, y) => y.length - x.length);
+  // an answer tried may be the solution: taken out of the attempt's own line only
+  const attempts = open
+    .filter(isAttempt)
+    .flatMap((a) => a.map((x) => normalize(`tried “${x}” on puzzle`)));
   const bardoText = (v: string) => {
     let t = normalize(stringsOf(v).join("\n"));
-    for (const w of agentWrote) t = t.split(w).join(" ");
+    for (const w of [...attempts, ...agentWrote]) t = t.split(w).join(" ");
     return t;
   };
   const views = [
@@ -3318,7 +3341,10 @@ function deepWorldAsserts(c: Collected, starfaring: string) {
       same,
       same
         ? "each atlas is what its seed and pack make"
-        : "an atlas differs from what its seed and pack make",
+        : home.atlas
+          ? "an atlas differs from what its seed and pack make"
+          : "no atlas was made",
+      home.atlas ? undefined : "agent",
     ),
   );
   return out;

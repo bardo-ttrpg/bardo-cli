@@ -1,5 +1,6 @@
 // How the MCP server is released: one version with the CLI, on the CLI's tag, by a workflow of its
 // own that holds no secret and only the permissions each job needs.
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -73,6 +74,7 @@ describe("the MCP server's release", () => {
     expect(jobs.map((j) => j.slice(0, j.indexOf(":")))).toEqual([
       "npm",
       "mcpb",
+      "archives",
       "latest",
     ]);
     expect(jobs[0]).toMatch(
@@ -82,12 +84,15 @@ describe("the MCP server's release", () => {
     expect(jobs[1]).toMatch(
       /permissions:\n {6}contents: write\n {6}actions: read\n {6}id-token: write\n {6}attestations: write\n/,
     );
-    expect(jobs[2]).toMatch(/permissions:\n {6}contents: write\n/);
-    expect(jobs[2]).not.toMatch(/id-token/);
+    for (const job of jobs.slice(2)) {
+      expect(job).toMatch(/permissions:\n {6}contents: write\n/);
+      expect(job).not.toMatch(/id-token/);
+    }
   });
   it("makes the release the latest only after npm, bardo.mcpb and every standalone archive exist, and makes it no earlier", () => {
-    const latest = WORKFLOW.slice(WORKFLOW.indexOf("\n  latest:"));
+    const latest = WORKFLOW.slice(WORKFLOW.indexOf("\n  archives:"));
     expect(latest).toMatch(/needs: \[npm, mcpb\]\n/);
+    expect(latest).toMatch(/\n {2}latest:\n[\s\S]*?needs: \[archives\]\n/);
     expect(latest).toContain("SHA256SUMS");
     expect(latest).toContain("bardo.mcpb");
     expect(latest).toContain(
@@ -99,7 +104,9 @@ describe("the MCP server's release", () => {
       `--jq '.assets[]|select(.state=="uploaded").name'`,
     );
     expect(latest.indexOf("grep -cE")).toBeLessThan(latest.indexOf("--latest"));
-    expect(latest).toMatch(/\n {10}exit 1\n$/);
+    expect(latest.slice(0, latest.indexOf("\n  latest:"))).toMatch(
+      /\n {10}exit 1\n/,
+    );
     // a release made before then is never the latest, in either workflow that makes one
     const STANDALONE = read(".github/workflows/standalone.yml");
     for (const w of [WORKFLOW, STANDALONE]) {
@@ -122,7 +129,7 @@ describe("the MCP server's release", () => {
       STANDALONE.slice(STANDALONE.indexOf("\n  release:")),
       WORKFLOW.slice(
         WORKFLOW.indexOf("\n  mcpb:"),
-        WORKFLOW.indexOf("\n  latest:"),
+        WORKFLOW.indexOf("\n  archives:"),
       ),
     ]) {
       expect(job).toMatch(group);
@@ -131,6 +138,65 @@ describe("the MCP server's release", () => {
         job.indexOf("gh release upload"),
       );
     }
+  });
+  it("publishes under the lock the uploads take, and waits for them outside it", () => {
+    const job = (from: string, to?: string) =>
+      WORKFLOW.slice(
+        WORKFLOW.indexOf(`\n  ${from}:`),
+        to === undefined ? undefined : WORKFLOW.indexOf(`\n  ${to}:`),
+      );
+    expect(job("latest")).toContain(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression in the workflow, not a template
+      "group: release-${{ inputs.tag || github.ref_name }}",
+    );
+    expect(job("archives", "latest")).not.toContain("concurrency:");
+  });
+  it("queues every pending run: a second tag never cancels the one waiting", () => {
+    for (const f of ["publish-mcp", "publish", "standalone"]) {
+      const yml = read(`.github/workflows/${f}.yml`);
+      const locks = yml.match(/cancel-in-progress: false\n/g) ?? [];
+      expect(locks.length, f).toBeGreaterThan(0);
+      expect(
+        yml.match(/cancel-in-progress: false\n +queue: max\n/g),
+        f,
+      ).toHaveLength(locks.length);
+    }
+  });
+  it.skipIf(process.platform === "win32").each([
+    ["v1.1.5", "v1.2.0", "false"],
+    ["v1.10.0", "v1.9.0", "true"],
+    ["v1.2.0", "v1.2.0", "true"],
+    ["v1.0.0", "", "true"],
+  ])("publishing %s when the latest is '%s': --latest=%s", (tag, now, want) => {
+    const latest = WORKFLOW.slice(WORKFLOW.indexOf("\n  latest:"));
+    const script = runScripts(latest)[0]?.replace(/^\|\n/, "") ?? "";
+    // a gh that answers what the script asks, and prints the edit it is given
+    const gh = `gh() {
+      case "$1 $2" in
+        "release view") printf 'bardo-linux-x64.x\\nbardo-linux-arm64.x\\nbardo-darwin-arm64.x\\nbardo-darwin-x64.x\\nbardo-win32-x64.x\\nSHA256SUMS\\nbardo.mcpb\\n' ;;
+        "release list") echo "$NOW" ;;
+        "release edit") echo "$*" ;;
+      esac
+    }`;
+    const out = execFileSync("bash", ["-ec", `${gh}\n${script}`], {
+      encoding: "utf8",
+      env: { ...process.env, TAG: tag, NOW: now },
+    });
+    expect(out).toBe(`release edit ${tag} --draft=false --latest=${want}\n`);
+  });
+  it("skips the MCP Registry when it already lists the version, and passes if a lost reply hid a publish", () => {
+    const step = WORKFLOW.slice(
+      WORKFLOW.indexOf("      - name: Publish to the MCP Registry"),
+      WORKFLOW.indexOf("\n  mcpb:"),
+    );
+    expect(step).toContain(
+      "registry.modelcontextprotocol.io/v0.1/servers/$name/versions/$v",
+    );
+    expect(step.indexOf("if listed; then")).toBeGreaterThan(0);
+    expect(step.indexOf("if listed; then")).toBeLessThan(
+      step.indexOf("./mcp-publisher login"),
+    );
+    expect(step).toMatch(/\n {10}done\n {10}listed\n/);
   });
   it("checks the tag and the server before it publishes, and verifies the publisher it downloads", () => {
     const order = [
@@ -228,7 +294,7 @@ describe("the MCP server's release", () => {
       );
     }
     // the tag input reaches a script only through env
-    expect(WORKFLOW.match(/\$\{\{ *inputs\.tag/g)).toHaveLength(6);
+    expect(WORKFLOW.match(/\$\{\{ *inputs\.tag/g)).toHaveLength(8);
     // no expression in any script, one-line or a block
     expect(runScripts(WORKFLOW).filter((r) => r.includes("${{"))).toEqual([]);
   });
@@ -257,7 +323,7 @@ describe("the MCP server's release", () => {
     expect(polls * pause).toBeGreaterThanOrEqual(15 * 60);
     expect(step).toMatch(/test "\$i" -lt 30 \|\| \{[^\n]*exit 1/);
     const tries =
-      /for i in \$\(seq 1 (\d+)\); do\n\s+\.\/mcp-publisher login github-oidc && \.\/mcp-publisher publish && exit 0\n\s+sleep (\d+)\n\s+done\n\s+exit 1/.exec(
+      /for i in \$\(seq 1 (\d+)\); do\n\s+\.\/mcp-publisher login github-oidc && \.\/mcp-publisher publish && exit 0\n\s+sleep (\d+)\n\s+done\n\s+listed/.exec(
         step,
       );
     expect(Number(tries?.[1])).toBeGreaterThanOrEqual(10);

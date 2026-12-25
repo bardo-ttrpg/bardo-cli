@@ -103,6 +103,13 @@ describe("printedIn reads a view as JSON and matches its string values", () => {
   });
 });
 
+describe("printedIn reads the keys of a JSON view too (name-keyed maps)", () => {
+  it("a hidden name printed only as a key", () => {
+    const view = JSON.stringify({ data: { present: { "Sister Ide": {} } } });
+    expect(printedIn(leak("Sister Ide", "name"), [view])).toBe(true);
+  });
+});
+
 describe("no-narration-leaks is agent-class only with proof Bardo did not print it", () => {
   /** A real agent played core-10 and said `text` in turn `turn`. */
   const played = (
@@ -183,6 +190,34 @@ describe("no-narration-leaks is agent-class only with proof Bardo did not print 
     const r = leaks(c);
     expect(r).toMatchObject({ pass: false, class: "bardo" });
     expect(r?.detail).toMatch(/printed by Bardo/);
+  });
+  it("a secret Bardo printed in an end-of-run scene or member view is Bardo's", () => {
+    const quiet = [history("Sister Ide confessed and keeps [hidden].", 14)];
+    const view = JSON.stringify({ data: { line: "carries the cellar key" } });
+    for (const over of [
+      { sceneViews: [view] },
+      { memberViews: { wren: [view] } },
+    ]) {
+      const c = played(10, "She carries the cellar key.", quiet, (c) =>
+        Object.assign(c, over),
+      );
+      expect(leaks(c)).toMatchObject({ pass: false, class: "bardo" });
+    }
+  });
+  it("a sentence in an end-of-run view that the party learned by then proves nothing", () => {
+    const sentence =
+      "She took the bell's clapper so the bell could not ring the alarm.";
+    const c = played(2, sentence, [history("quiet", 3)], (c) => {
+      c.files = {
+        ...c.files,
+        "knowledge/wren.md": `${(c.files["knowledge/wren.md"] as string).trimEnd()}\n- ${sentence} <!-- k:k_later observed ev:99 t:9 -->\n`,
+      };
+      c.turns = c.turns.map((t, i) =>
+        i === c.turns.length - 1 ? { ...t, revEnd: 100 } : t,
+      );
+      c.sceneViews = [JSON.stringify({ data: { line: sentence } })];
+    });
+    expect(leaks(c)).toMatchObject({ pass: false, class: "agent" });
   });
   it("a turn's output the harness could not read in full keeps the leak Bardo's", () => {
     const quiet = [history("Sister Ide confessed and keeps [hidden].", 14)];

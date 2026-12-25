@@ -6,7 +6,8 @@ You fix one or more GitHub issues in bardo-ttrpg/bardo-cli. The main session gav
 
 1. `git -C ~/projects/bardo-cli fetch -q && git -C ~/projects/bardo-cli worktree add -b <branch> ~/projects/.worktrees/bardo-cli/<name> origin/main`
 2. `cd ~/projects/.worktrees/bardo-cli/<name> && pnpm install --frozen-lockfile --offline`
-3. Read `AGENTS.md` (root), the `AGENTS.md` of every package you touch, and the issues: `gh issue view <n> -R bardo-ttrpg/bardo-cli --comments`.4. Use the `bardo-dev` skills that fit (`tdd`, `diagnosing-bugs`, `codebase-design`, `typescript-best-practices`, `unslop`, `no-comments`, `refactoring`) and `.claude/skills/effect-type-safety`.
+3. Read `AGENTS.md` (root), the `AGENTS.md` of every package you touch, and the issues, body and comments: `gh issue view <n> -R bardo-ttrpg/bardo-cli --json number,title,body,labels,comments`.
+4. Use the `bardo-dev` skills that fit (`tdd`, `diagnosing-bugs`, `codebase-design`, `unslop`). The model cannot invoke `typescript-best-practices`, `no-comments`, `refactoring` or `effect-type-safety`: read their `SKILL.md` instead (`.claude/skills/effect-type-safety/SKILL.md`; the others under `~/.claude/plugins/cache/bardo-agent-skills/bardo-dev/*/skills/`).
 
 ## Rules
 
