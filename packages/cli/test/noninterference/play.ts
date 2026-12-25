@@ -2327,6 +2327,26 @@ const VARIED: Partial<Record<UnseenStep["kind"] | UnseenEvent, string>> = {
   "amulet-glow": "amulet",
   "charm-glow": "charm",
 };
+/**
+ * Whether the party holds a varied thing whose conditions differ between the twins (changed
+ * while an NPC carried it, then handed over): a move of the party then perceives them.
+ */
+const partyHoldsDiffering = (a: string, b: string) =>
+  ["amulet", "charm"].some((id) => {
+    const conditions = (dir: string) =>
+      /\nconditions:\n((?: {2}.*\n)+)/.exec(
+        readFileSync(join(dir, "things", `${id}.md`), "utf8"),
+      )?.[1];
+    return withParty(b, id) && conditions(a) !== conditions(b);
+  });
+const PARTY_MOVES = new Set([
+  "wren-in",
+  "wren-back",
+  "travel",
+  "move",
+  "trapdoor",
+  "climbout",
+]);
 /** Whether a party character holds the thing now: its details are then the party's to see. */
 const withParty = (dir: string, id: string) => {
   const at = /\nat: ([a-z0-9_-]+)\n/.exec(
@@ -3273,6 +3293,11 @@ const unseenPlay = async (play: readonly Mixed[]) => {
           if (FAR_PAIR.has(h)) moorChanged = true;
         }
       }
+      if (
+        PARTY_MOVES.has(m.step?.kind ?? m.unseen?.kind ?? "") &&
+        partyHoldsDiffering(a.dir, b.dir)
+      )
+        continue;
       const label = `p${i}`;
       if (m.step?.kind === "undo") {
         for (const r of [a, b]) await unwind(r, `un-${i}`);
@@ -3533,6 +3558,15 @@ const UNSEEN_EXAMPLES: [Mixed[]][] = [
       unseen("charm-to-wren"),
       seenStep({ kind: "time", span: "15m" }),
       seenStep(TIME),
+    ],
+  ],
+  // Orla's charm glows while she carries it, in the second twin alone, then she hands it to
+  // Wren: the party now holds two things that differ, so its next move is not one to compare
+  [
+    [
+      unseen("wren-in"),
+      unseen("charm-to-wren", "charm-glow"),
+      unseen("wren-back"),
     ],
   ],
   // a fight far off, its start and a turn, in the second twin alone, between steps of play;
