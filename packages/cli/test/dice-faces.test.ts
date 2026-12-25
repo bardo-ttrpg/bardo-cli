@@ -133,6 +133,31 @@ describe("bardo roll --faces", () => {
 });
 
 describe("a pool sized by a stat", () => {
+  it("points fight initiative at --order, and you-decide takes player dice back", async () => {
+    const dir = fresh();
+    await ok(dir, "counter", "wren", "omen", "=4");
+    await ok(dir, "set", "wren", "--secret", "omen=4");
+    const out = await refused(
+      dir,
+      "fight",
+      "start",
+      "wren",
+      "hollis",
+      "--initiative",
+      "{omen}d6",
+      "--force",
+      "--reason",
+      "test",
+    );
+    expect(out).toContain("--order");
+    expect(out).not.toContain("--gm");
+    await playerRolls(dir);
+    await ok(dir, "setup", "answer", "dice", "--you-decide");
+    expect(
+      await refused(dir, "roll", "2d6", "--who", "wren", "--faces", "4,2"),
+    ).toContain("--rolled-by player");
+  });
+
   it("rolls that many dice, and refuses a secret stat unless --gm", async () => {
     const dir = fresh();
     await ok(dir, "counter", "wren", "agi", "=3");

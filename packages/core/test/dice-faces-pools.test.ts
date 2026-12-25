@@ -19,6 +19,8 @@ const expr = (t: string) => {
 };
 const fives: Rng = { int: () => 4 };
 
+import { naturalIssue } from "../src/rules/rule.ts";
+
 describe("a pool sized by a stat", () => {
   it("rolls as many dice as the stat says, and keeps its notation", () => {
     const e = expr("{agi}d6>=5+1");
@@ -47,6 +49,17 @@ describe("a pool sized by a stat", () => {
 });
 
 describe('"N-" bands', () => {
+  it("cannot carry natural faces: the number of dice varies", () => {
+    const parsed = parseExpr("{agi}d6");
+    if (!parsed.ok) throw new Error("bad");
+    expect(
+      naturalIssue(parsed.expr, [{ min: 1, max: 6, label: "hit" }], {
+        top: 6,
+        bottom: null,
+      }),
+    ).toContain("not a pool");
+  });
+
   it('reads "6-" as 6 or less, as "-6" does', () => {
     expect(parseBand("6-:miss")).toEqual(parseBand("-6:miss"));
     expect(parseBand("6-:miss")).toEqual({ min: null, max: 6, label: "miss" });
