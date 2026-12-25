@@ -459,7 +459,7 @@ export function decideModulesAnswer(
   if (ids.length === 0 || (ids.includes("none") && !none))
     return refuse(
       "USAGE",
-      `Name the modules the game needs (${MODULE_IDS.join(", ")}), or none for the core alone${input.youDecide ? "; with --you-decide you still name the ones you chose" : ""}.`,
+      `Type setup answer ${MODULES_QUESTION} <ids...>${input.youDecide ? " --you-decide" : ""} with the modules the game needs (${MODULE_IDS.join(", ")}), or none for the core alone${input.youDecide ? "; with --you-decide you still name the ones you chose" : ""}.`,
       "bardo setup lists each module with what it is good for.",
     );
   const chosen = none ? [] : ids;

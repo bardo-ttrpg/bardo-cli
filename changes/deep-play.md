@@ -8,5 +8,7 @@
 
 ### Changed
 
+- `setup`'s help for the dice question names `--rolled-by player`, and a modules answer without ids says what to type.
+
 - A `setup answer` reply prints the next question's help, and `module on|off` no longer lists every module.
 - The session zero steps in the campaign guide are shorter.

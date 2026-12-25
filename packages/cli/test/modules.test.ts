@@ -200,9 +200,16 @@ describe("session zero's modules question", () => {
     );
     expect(gm.stdout).toMatch(/left to the GM, who chose: calendar/);
     expect(modules(dir)).toEqual(["calendar"]);
-    expect(
-      await codeOf(dir, "setup", "answer", "modules", "--you-decide"),
-    ).toBe("USAGE");
+    const bare = await bardoIn(
+      dir,
+      "setup",
+      "answer",
+      "modules",
+      "--you-decide",
+      "--json",
+    );
+    expect(bare.json).toMatchObject({ error: { code: "USAGE" } });
+    expect(bare.stdout).toContain("setup answer modules <ids...> --you-decide");
     expect(
       await codeOf(dir, "setup", "answer", "modules", "none", "world"),
     ).toBe("USAGE");

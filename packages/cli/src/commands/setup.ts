@@ -64,6 +64,8 @@ const GAME_FORM =
   'Record it: bardo setup answer game "<the player\'s answer>" (or --you-decide). When the player names dice (2d6, d20, 3d6), add --dice <dice>: bardo saves them in bardo.json, and answering again with another --dice replaces them.';
 const CONTENT_FORM =
   'Record it: bardo setup answer content violence=faded sex=off (or "none", or --you-decide). Topics: violence, sex, horror, language, drugs, cruelty; levels: off, faded, shown, explicit. Off becomes a line, faded a veil; lowering applies at once, and ask the player before you raise one.';
+const DICE_FORM =
+  'Record it: bardo setup answer dice "<the player\'s answer>" (or --you-decide). When the player rolls their own dice, add --rolled-by player (--rolled-by bardo changes it back).';
 const recordLine = (id: string) =>
   id === "content"
     ? CONTENT_FORM
@@ -71,7 +73,9 @@ const recordLine = (id: string) =>
       ? PARTY_FORM
       : id === "game"
         ? GAME_FORM
-        : `Record it: bardo setup answer ${id} "<the player's answer>" (or --you-decide).`;
+        : id === "dice"
+          ? DICE_FORM
+          : `Record it: bardo setup answer ${id} "<the player's answer>" (or --you-decide).`;
 
 const switchedLine = (way: "on" | "off", ids: unknown) =>
   Array.isArray(ids) && ids.length > 0
@@ -178,7 +182,9 @@ const setupAnswer = Command.make(
       Argument.atLeast(0),
     ),
     youDecide: Flag.Boolean("you-decide").pipe(
-      Flag.withDescription("The player left this question to the GM"),
+      Flag.withDescription(
+        "The player left this question to the GM (for modules, still give the ids you chose)",
+      ),
       Flag.withDefault(false),
     ),
     players: Flag.Int("players").pipe(

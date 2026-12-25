@@ -4,7 +4,13 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SETUP_QUESTIONS } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
-import { bardoIn, cleanup, copyExample, tempDir } from "./helpers.ts";
+import {
+  answerIds,
+  bardoIn,
+  cleanup,
+  copyExample,
+  tempDir,
+} from "./helpers.ts";
 
 const made: string[] = [];
 afterAll(() => {
@@ -147,6 +153,23 @@ describe("bardo setup", () => {
     expect(
       (await bardoIn(dir, "setup", "answer", "party", "one friend")).code,
     ).toBe(0);
+  });
+  it("the dice question's help names --rolled-by player", async () => {
+    const dir = await fresh();
+    let r = await bardoIn(dir, "setup");
+    for (let i = 0; i < 20 && !r.stdout.includes("Next question: dice"); i++) {
+      const id = /Next question: ([a-z0-9-]+)/.exec(r.stdout)?.[1] ?? "";
+      await bardoIn(
+        dir,
+        "setup",
+        "answer",
+        id,
+        ...answerIds(id),
+        "--you-decide",
+      );
+      r = await bardoIn(dir, "setup");
+    }
+    expect(r.stdout).toContain("--rolled-by player");
   });
   it("--all lists every question, its status and the answer", async () => {
     const dir = await fresh();
