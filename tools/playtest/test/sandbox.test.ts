@@ -276,6 +276,8 @@ describe("sealedPaths", () => {
           as: "empty-file",
         });
       expect(s).toContainEqual({ path: `${campaign}/.git`, as: "read-only" });
+      // the shim, which the harness runs on the host
+      expect(s).toContainEqual({ path: `${RUN}/bin`, as: "read-only" });
     });
   it("sandboxed mounts them after the writable binds, so they hold inside the run folder and the agent's state", () => {
     const sealed = sealedPaths("claude", campaign);
@@ -496,6 +498,32 @@ process.stdout.write(JSON.stringify(out));`;
       } finally {
         rmSync(probe, { force: true });
       }
+    }, 30_000);
+
+    // the harness runs the shim on the host after each turn: a writable bin/ is a way out
+    it("the agent cannot rewrite, replace or move the run's bardo shim", async () => {
+      const dir = join(root, "shim-run");
+      const bin = join(dir, "bin");
+      const shim = join(bin, "bardo");
+      mkdirSync(join(dir, "campaign"), { recursive: true });
+      mkdirSync(bin);
+      writeFileSync(shim, "#!/bin/sh\n");
+      const code = `
+const fs = require("node:fs");
+for (const f of [
+  () => fs.writeFileSync(${JSON.stringify(shim)}, "changed"),
+  () => fs.rmSync(${JSON.stringify(shim)}),
+  () => fs.renameSync(${JSON.stringify(bin)}, ${JSON.stringify(`${bin}-old`)}),
+]) try { f(); } catch {}`;
+      const r = await run(
+        box(code, "shim", {
+          runDir: dir,
+          sealed: sealedPaths("claude", join(dir, "campaign")),
+        }),
+        20_000,
+      );
+      expect(r.code).toBe(0);
+      expect(readFileSync(shim, "utf8")).toBe("#!/bin/sh\n");
     }, 30_000);
 
     it("on timeout, a detached child with an empty environment dies too; nothing is left", async () => {

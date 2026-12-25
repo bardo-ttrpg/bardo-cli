@@ -340,6 +340,8 @@ const CAMPAIGN_CONFIG = {
 export function sealedPaths(agent: RealAgent, campaign: string): Sealed[] {
   const inCampaign: Sealed[] = [
     { path: campaign, as: "pinned" },
+    // the run's shim (beside the campaign), which the harness runs on the host after each turn
+    { path: join(dirname(campaign), "bin"), as: "read-only" },
     ...CAMPAIGN_CONFIG.dirs.map((d) => ({
       path: join(campaign, d),
       as: "empty-dir" as const,
