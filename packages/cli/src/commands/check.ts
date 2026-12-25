@@ -710,14 +710,20 @@ const storyIssues = (
             ...beliefWithoutTruthWarnings(e.header.id, k.success.claims, map),
           );
           // a full file learns nothing more of what it witnesses: the GM's alone
+          const claims = k.success.claims.length;
+          const bytes = Buffer.byteLength(k.success.text ?? "", "utf8");
+          const full =
+            claims >= MAX_CLAIMS_PER_HOLDER ||
+            bytes >= MAX_KNOWLEDGE_FILE_BYTES - 1024;
+          // a forgotten claim stays in the file and counts, so only a hand edit makes room
           if (
-            k.success.claims.length >= MAX_CLAIMS_PER_HOLDER ||
-            Buffer.byteLength(k.success.text ?? "", "utf8") >=
-              MAX_KNOWLEDGE_FILE_BYTES - 1024
+            full ||
+            claims >= 0.8 * MAX_CLAIMS_PER_HOLDER ||
+            bytes >= 0.8 * MAX_KNOWLEDGE_FILE_BYTES
           )
             beliefs.push({
-              code: "KNOWLEDGE_FULL",
-              message: `${e.header.id}'s knowledge file is full: what they witness is no longer written. Have them forget what no longer matters (bardo learn ${e.header.id} --forget <claim>), or trim knowledge/${e.header.id}.md by hand and run bardo check --accept.`,
+              code: full ? "KNOWLEDGE_FULL" : "KNOWLEDGE_NEARLY_FULL",
+              message: `${e.header.id}'s knowledge file is ${full ? "full: what they witness is no longer written" : `nearly full (${claims} of ${MAX_CLAIMS_PER_HOLDER} claims, ${Math.ceil(bytes / 1024)} of ${MAX_KNOWLEDGE_FILE_BYTES / 1024} KB)`}. To make room, delete old lines from knowledge/${e.header.id}.md by hand and run bardo check --accept.`,
               path: knowledgePath(e.header.id),
             });
         }
