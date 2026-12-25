@@ -70,6 +70,27 @@ describe.skipIf(underStryker && !existsSync(bin))("bardo bin", () => {
     },
   );
 
+  it("writes no compile cache into the current folder when HOME is empty", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "bardo-nohome-"));
+    try {
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        HOME: "",
+        USERPROFILE: "",
+      };
+      delete env.NODE_COMPILE_CACHE;
+      delete env.NODE_DISABLE_COMPILE_CACHE;
+      const out = spawnBounded(process.execPath, [bin, "--version"], {
+        cwd: tmp,
+        env,
+      });
+      expect(out.status, out.stderr).toBe(0);
+      expect(readdirSync(tmp)).toEqual([]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it("leaves the test seams out", () => {
     const dir = mkdtempSync(join(tmpdir(), "bardo-seams-"));
     try {

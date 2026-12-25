@@ -49,6 +49,7 @@ describe("playInvocation", () => {
             ".mcp.json",
             "CLAUDE.md",
             "CLAUDE.local.md",
+            "AGENTS.override.md",
             "GEMINI.md",
             "opencode.json",
             "opencode.jsonc",

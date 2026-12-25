@@ -1,7 +1,10 @@
 import module from "node:module";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 
 // Node's default is in the temp folder, which other users of the machine may share.
-module.enableCompileCache?.(join(homedir(), ".cache", "bardo"));
+// An empty HOME would put the cache in the current folder.
+const home = homedir();
+if (isAbsolute(home))
+  module.enableCompileCache?.(join(home, ".cache", "bardo"));
 await import("./main.ts");

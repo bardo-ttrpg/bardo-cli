@@ -57,7 +57,7 @@ describe("Node builtins in Bardo's own code", () => {
     const bin = readFileSync(join(PACKAGES, "cli/src/bin.ts"), "utf8");
     expect(bin.match(/\bmodule\b(?!")\S*/g)).toEqual([
       "module",
-      "module.enableCompileCache?.(join(homedir(),",
+      "module.enableCompileCache?.(join(home,",
     ]);
   });
 

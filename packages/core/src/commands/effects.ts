@@ -154,20 +154,120 @@ function withStats(expr: Expr, stats: Readonly<Record<string, number>>): Expr {
 const whoOf = (a: EffectAction, s: Sides) =>
   a.who === "self" ? s.self : s.target;
 
+interface Item {
+  readonly e: Effect;
+  readonly sides: Sides;
+}
+
+/** The least and most a counter could be; null: the holder has none. */
+type Range = { lo: number; hi: number } | null;
+
+interface Reach {
+  readonly counters: Map<string, Range>;
+  readonly conditions: Map<string, Set<string>>;
+  timers: number;
+  // a --gm check's conditions can each leave the party's world otherwise (time/masks.ts)
+  masks: number;
+}
+
+const copyReach = (r: Reach): Reach => ({
+  counters: new Map(r.counters),
+  conditions: new Map([...r.conditions].map(([id, c]) => [id, new Set(c)])),
+  timers: r.timers,
+  masks: r.masks,
+});
+
+/** What is within reach after any one of two ways: the most of each, one by one. */
+function eitherReach(a: Reach, b: Reach): Reach {
+  for (const [key, range] of b.counters) {
+    const other = a.counters.get(key) ?? null;
+    a.counters.set(
+      key,
+      range && other
+        ? { lo: Math.min(range.lo, other.lo), hi: Math.max(range.hi, other.hi) }
+        : (range ?? other),
+    );
+  }
+  // shortcut: with more bands than periods this may count more conditions than any mix adds.
+  for (const [id, held] of b.conditions)
+    a.conditions.set(id, new Set([...held, ...(a.conditions.get(id) ?? [])]));
+  a.timers = Math.max(a.timers, b.timers);
+  a.masks = Math.max(a.masks, b.masks);
+  return a;
+}
+
 /**
- * Why the effects cannot be applied for one way the check can come out (its band, its sides), or
- * null: every refusal comes here, before any die is rolled.
+ * Why the effects cannot be applied, or null: every refusal comes here, before any die is rolled.
+ * Each step happens in turn, as any one of its ways (a band's effects).
  */
-function bandRefusal(
-  items: readonly { readonly e: Effect; readonly sides: Sides }[],
+function stepsRefusal(
+  steps: readonly (readonly (readonly Item[])[])[],
   world: EffectWorld,
 ): Refusal | null {
-  const counters = new Map<string, { lo: number; hi: number } | null>();
-  const conditions = new Map<string, Set<string>>();
+  let reach: Reach = {
+    counters: new Map(),
+    conditions: new Map(),
+    timers: world.engine.timers?.length ?? 0,
+    masks: world.engine.masks?.length ?? 0,
+  };
   const startOf = new Map<string, number | null>();
-  let timers = world.engine.timers?.length ?? 0;
-  // a --gm check's conditions can each leave the party's world otherwise (time/masks.ts)
-  let masks = world.engine.masks?.length ?? 0;
+  for (const { e, sides } of steps.flat(2)) {
+    const a = e.action;
+    const holder = whoOf(a, sides);
+    if (holder === null) continue;
+    const id = holder.header.id;
+    if (a.kind === "condition") {
+      reach.conditions.set(id, new Set(holder.header.conditions));
+      continue;
+    }
+    const key = `${id}\u0000${a.counter}`;
+    const v = Object.hasOwn(holder.header.counters, a.counter)
+      ? (own(holder.header.counters, a.counter) ?? 0)
+      : null;
+    startOf.set(key, v);
+    reach.counters.set(key, v === null ? null : { lo: v, hi: v });
+  }
+  for (const ways of steps) {
+    let after: Reach | null = null;
+    for (const items of ways) {
+      const next = copyReach(reach);
+      const r = runRefusal(items, next, world);
+      if (r) return r;
+      after = after ? eitherReach(after, next) : next;
+    }
+    reach = after ?? reach;
+  }
+  const d = world.defeat;
+  const fight = world.engine.fight;
+  if (world.gm && d && fight) {
+    const inIt = new Set(inFight(fight).map((c) => c.id));
+    for (const [key, range] of reach.counters) {
+      const [id, counter] = key.split("\u0000") as [string, string];
+      const start = startOf.get(key) ?? null;
+      if (
+        counter === d.counter &&
+        inIt.has(id) &&
+        range !== null &&
+        range.lo <= d.atMost &&
+        (start === null || start > d.atMost)
+      )
+        return refuse(
+          "GM_DEFEAT",
+          `This --gm check could bring ${id}'s ${counter} to the defeat rule's ${counter}<=${d.atMost} and take them out of the fight, which every view of it shows.`,
+          "Roll it without --gm, or leave the fight out of it.",
+        );
+    }
+  }
+  return null;
+}
+
+/** One way's effects in order, moving `reach` on. */
+function runRefusal(
+  items: readonly Item[],
+  reach: Reach,
+  world: EffectWorld,
+): Refusal | null {
+  const { counters, conditions } = reach;
   for (const { e, sides } of items) {
     const a = e.action;
     const holder = whoOf(a, sides);
@@ -181,7 +281,7 @@ function bandRefusal(
     const id = holder.header.id;
     const holderName = world.names?.(id) ?? holder.header.name;
     if (a.kind === "condition") {
-      if (world.gm && ++masks > MAX_MASKS)
+      if (world.gm && ++reach.masks > MAX_MASKS)
         return refuse(
           "TOO_LARGE",
           `At most ${MAX_MASKS} conditions a --gm change leaves hidden at once.`,
@@ -228,7 +328,7 @@ function bandRefusal(
             `The check's effect “${effectText(e)}” has a duration this calendar cannot hold.`,
           );
       }
-      if (a.duration && ++timers > MAX_TIMERS)
+      if (a.duration && ++reach.timers > MAX_TIMERS)
         return refuse(
           "TOO_LARGE",
           `At most ${MAX_TIMERS} conditions with a duration at once.`,
@@ -236,15 +336,7 @@ function bandRefusal(
       continue;
     }
     const key = `${id}\u0000${a.counter}`;
-    const has = Object.hasOwn(holder.header.counters, a.counter);
-    const start = counters.has(key)
-      ? (counters.get(key) ?? null)
-      : has
-        ? {
-            lo: own(holder.header.counters, a.counter) ?? 0,
-            hi: own(holder.header.counters, a.counter) ?? 0,
-          }
-        : null;
+    const start = counters.get(key) ?? null;
     const c = a.change;
     let next: { lo: number; hi: number };
     if (c.kind === "set") next = { lo: c.value, hi: c.value };
@@ -287,32 +379,6 @@ function bandRefusal(
         `The check's effect “${effectText(e)}” could take ${a.counter} beyond -1,000,000,000 to 1,000,000,000.`,
       );
     counters.set(key, next);
-    if (!startOf.has(key))
-      startOf.set(
-        key,
-        has ? (own(holder.header.counters, a.counter) ?? null) : null,
-      );
-  }
-  const d = world.defeat;
-  const fight = world.engine.fight;
-  if (world.gm && d && fight) {
-    const inIt = new Set(inFight(fight).map((c) => c.id));
-    for (const [key, range] of counters) {
-      const [id, counter] = key.split("\u0000") as [string, string];
-      const start = startOf.get(key) ?? null;
-      if (
-        counter === d.counter &&
-        inIt.has(id) &&
-        range !== null &&
-        range.lo <= d.atMost &&
-        (start === null || start > d.atMost)
-      )
-        return refuse(
-          "GM_DEFEAT",
-          `This --gm check could bring ${id}'s ${counter} to the defeat rule's ${counter}<=${d.atMost} and take them out of the fight, which every view of it shows.`,
-          "Roll it without --gm, or leave the fight out of it.",
-        );
-    }
   }
   return null;
 }
@@ -332,43 +398,37 @@ export function effectsRefusal(
   const labels = rule.bands.map((b) => b.label);
   for (const sides of outcomes)
     for (const band of labels.length ? labels : [null]) {
-      const r = bandRefusal(
-        [
-          ...costsOf(rule).map((e) => ({
-            e,
-            sides: { ...sides, self: payer },
-          })),
-          ...bandEffects(rule, band).map((e) => ({ e, sides })),
-        ],
-        world,
-      );
+      const way = [
+        ...costsOf(rule).map((e) => ({ e, sides: { ...sides, self: payer } })),
+        ...bandEffects(rule, band).map((e) => ({ e, sides })),
+      ];
+      const r = stepsRefusal([[way]], world);
       if (r) return r;
     }
   return null;
 }
 
 /**
- * Why a check rolled several times could not apply its effects when the rolls land in different
- * bands, or null: the cost, then every band's effects together. Removals are left out, as a mix
- * may never reach them.
+ * Why a check rolled `periods` times could not apply its effects when the rolls land in different
+ * bands, or null: the cost of all of them (`paid`), then each period as any one band of `one`.
  */
 export function mixedBandsRefusal(
-  rule: Rule,
+  paid: Rule,
+  one: Rule,
+  periods: number,
   payer: Entity | null,
   sides: Sides,
   world: EffectWorld,
 ): Refusal | null {
-  return bandRefusal(
-    [
-      ...costsOf(rule).map((e) => ({ e, sides: { ...sides, self: payer } })),
-      ...rule.effects
-        .filter(
-          (e) =>
-            e.band !== COST &&
-            !(e.action.kind === "condition" && e.action.op === "remove"),
-        )
-        .map((e) => ({ e, sides })),
-    ],
+  const cost = costsOf(paid).map((e) => ({
+    e,
+    sides: { ...sides, self: payer },
+  }));
+  const bands = one.bands.map((b) =>
+    bandEffects(one, b.label).map((e) => ({ e, sides })),
+  );
+  return stepsRefusal(
+    [[cost], ...Array.from({ length: periods }, () => bands)],
     world,
   );
 }

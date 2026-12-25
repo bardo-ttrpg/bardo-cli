@@ -5,7 +5,7 @@
 - When the limits file cannot be read, the session-zero answer now shows even if a readable veil holds the same words.
 - `bardo world seed` now refuses a faction conflict instead of going ahead.
 - `bardo downtime` now refuses, before rolling, effects that a mix of results over several periods could not hold.
-- The playtest and `bardo play` report a log file that cannot be written instead of stopping with an unhandled error.
+- The playtest reports a log file that cannot be written instead of stopping with an unhandled error.
 
 ### Changed
 

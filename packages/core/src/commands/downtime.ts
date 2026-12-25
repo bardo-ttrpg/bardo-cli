@@ -315,6 +315,8 @@ export function decideDowntime(
     if (periods > 1) {
       const mixed = mixedBandsRefusal(
         asRule(check, a, periods),
+        asRule(check, a, 1),
+        periods,
         self,
         { self, target: null },
         effectWorld,
