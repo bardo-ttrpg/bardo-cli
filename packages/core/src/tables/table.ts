@@ -484,10 +484,10 @@ export const GM_TABLE = "a GM-only table";
 export function isGmTableText(text: string): boolean {
   const p = parseTableFile(text);
   if (p.ok) return p.table.gm;
-  const head =
-    /^---\r?\n([\s\S]*?)\r?\n---/.exec(text.replace(/^\uFEFF?\s*/, ""))?.[1] ??
-    "";
-  return /^gm:\s*true\s*$/m.test(head);
+  const whole = text.replace(/^\uFEFF?\s*/, "");
+  // a header that does not close is read to the end of the file
+  const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(whole)?.[1] ?? whole;
+  return /^gm:\s*true(\s+#.*)?\s*$/m.test(head);
 }
 
 /** A table file in the format parseTableFile reads. */
