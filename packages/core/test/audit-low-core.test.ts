@@ -1,8 +1,11 @@
 // The 2026-12 audit's low secrecy findings in core.
 import { describe, expect, it } from "vitest";
+import { defaultConfig } from "../src/campaign/config.ts";
+import { parseEntityFile } from "../src/entity/entityFile.ts";
 import { lineWords } from "../src/safety/limits.ts";
 import { stripGmOnly } from "../src/secrets.ts";
 import { isGmTableText } from "../src/tables/table.ts";
+import { makeLens } from "../src/views/lens.ts";
 import { recoverProtected, skippedProtection } from "../src/views/recover.ts";
 
 describe("a fence inside a GM-only section (audit, low)", () => {
@@ -65,5 +68,27 @@ describe("a line matches singular and plural (audit, low)", () => {
   ])("%s and %s", (one, many) => {
     const words = (text: string) => lineWords({ id: 1, kind: "line", text });
     expect(words(one)).toEqual(words(many));
+  });
+});
+
+describe("a hidden name or secret wrapped in prose (audit, low)", () => {
+  const { header, body } = parseEntityFile(
+    '---\nbardo: npc\nid: a\nname: "Sister Ide"\nshown_as: "a pilgrim"\nsecret:\n  carries: "the cellar key"\n---\n',
+  );
+  if (!header) throw new Error("no header");
+  const lens = makeLens(
+    { kind: "party" },
+    {
+      config: { ...defaultConfig("T"), party: [] },
+      entities: new Map([["a", { path: "npcs/a.md", header, body }]]),
+      claims: [],
+    },
+  );
+  it.each([
+    ["sister\nide waits", /ide/],
+    ["she holds the cellar  key now", /cellar/],
+    ["she holds the cellar\nkey now", /cellar/],
+  ])("%j", (text, hidden) => {
+    expect(lens.redact(text)).not.toMatch(hidden);
   });
 });
