@@ -202,13 +202,23 @@ export function validateHistory(
       issues.push({ code: "BAD_CONFLICT", id: e.id });
   }
   const state = new Map<string, 1 | 2>();
-  const visit = (id: string): boolean => {
-    if (state.get(id) === 2) return false;
-    if (state.get(id) === 1) return true;
-    state.set(id, 1);
-    for (const c of byId.get(id)?.causes ?? [])
-      if (byId.has(c) && visit(c)) return true;
-    state.set(id, 2);
+  // a stack of its own: a long chain of causes in history.md would overflow the call stack
+  const visit = (start: string): boolean => {
+    const path = [start];
+    for (let id = path.at(-1); id !== undefined; id = path.at(-1)) {
+      if (state.get(id) === 2) {
+        path.pop();
+        continue;
+      }
+      state.set(id, 1);
+      const causes = (byId.get(id)?.causes ?? []).filter((c) => byId.has(c));
+      if (causes.some((c) => state.get(c) === 1)) return true;
+      const next = causes.find((c) => state.get(c) !== 2);
+      if (next === undefined) {
+        state.set(id, 2);
+        path.pop();
+      } else path.push(next);
+    }
     return false;
   };
   for (const e of [...events].sort((a, b) => (a.id < b.id ? -1 : 1)))

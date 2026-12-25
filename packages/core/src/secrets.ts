@@ -59,7 +59,8 @@ const fenceRun = (re: RegExp, rs: readonly string[]): string | null => {
 function classify(lines: readonly string[]): Span[] {
   const out: Span[] = [];
   let gmLevel: HeadingLevel | null = null;
-  let fence: { char: string; len: number } | null = null;
+  // lead: the quote marks the fence opened under, which its closing line carries too
+  let fence: { char: string; len: number; lead: string } | null = null;
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? "").replace(/\r$/, "");
     const next = (lines[i + 1] ?? "").replace(/\r$/, "");
@@ -86,13 +87,16 @@ function classify(lines: readonly string[]): Span[] {
       continue;
     }
     if (fence) {
-      const m = FENCE.exec(line);
+      const under = line.startsWith(fence.lead)
+        ? line.slice(fence.lead.length)
+        : line;
+      const m = FENCE.exec(under);
       const run = m ? groupAt(m, 1) : "";
       if (
         run !== "" &&
         run.charAt(0) === fence.char &&
         run.length >= fence.len &&
-        line.slice(line.indexOf(run) + run.length).trim() === ""
+        under.slice(under.indexOf(run) + run.length).trim() === ""
       )
         fence = null;
       out.push({ line: i, gm: gmLevel !== null });
@@ -100,12 +104,23 @@ function classify(lines: readonly string[]): Span[] {
     }
     const run = fenceRun(gmLevel !== null ? LOOSE_FENCE : FENCE, reads);
     if (run !== null) {
-      fence = { char: run.charAt(0), len: run.length };
+      fence = {
+        char: run.charAt(0),
+        len: run.length,
+        lead: /^(?:[ \t]*>)+[ \t]*/.exec(line)?.[0] ?? "",
+      };
       out.push({ line: i, gm: gmLevel !== null });
       continue;
     }
     const level = atxLevel(line);
-    if (gmLevel !== null && level !== null && level <= gmLevel) gmLevel = null;
+    // only a heading at the margin ends the section: an indented one may be a list item's code
+    if (
+      level !== null &&
+      gmLevel !== null &&
+      level <= gmLevel &&
+      line[0] === "#"
+    )
+      gmLevel = null;
     out.push({ line: i, gm: gmLevel !== null });
   }
   return out;

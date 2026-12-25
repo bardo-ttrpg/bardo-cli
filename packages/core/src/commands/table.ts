@@ -9,6 +9,7 @@ import {
   countLimitedWarning,
   isGmTableFile,
   MAX_TABLE_COUNT,
+  reachedName,
   readTables,
   type TableFiles,
   tableCountLimit,
@@ -291,12 +292,16 @@ export function tableShow(
       `That is ${GM_TABLE}.`,
       "Add --gm to show it, and never show that output to the player.",
     );
+  // a player table may name a GM-only one, whose id a player view does not say
+  const reached = reachedName(files, gm);
+  const veiledIds = (text: string) =>
+    text.replace(/\{table:([^}]*)\}/g, (_, to: string) => reached(to));
   return {
     ...summaryOf(t),
-    tableText: gm ? t.body.trim() : playerBody(t),
+    tableText: gm ? t.body.trim() : veiledIds(playerBody(t)),
     tableEntries: t.entries.map((e) => ({
       entryKey: entryKey(t, e),
-      entryText: e.text,
+      entryText: veiledIds(e.text),
     })),
   };
 }

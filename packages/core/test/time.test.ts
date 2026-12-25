@@ -236,7 +236,7 @@ describe("calendar dates stay bounded", () => {
           }),
         ),
         hoursPerDay: fc.integer({ min: 1, max: 100 }),
-        year: fc.integer({ min: 1, max: 1_000_000 }),
+        year: fc.integer({ min: 1, max: 200_000 }),
         month: fc.nat(),
         day: fc.nat(),
       })
@@ -261,15 +261,17 @@ describe("calendar dates stay bounded", () => {
         }),
       );
     fc.assert(
-      fc.property(calendar, fc.nat({ max: 2 ** 40 }), (c, minute) => {
+      // these bounds keep both dates under the 700,000,000-day limit (time/calendar.ts)
+      fc.property(calendar, fc.nat({ max: 2 ** 30 }), (c, minute) => {
         const d = toDate(c, minute);
+        expect(d).not.toBeNull();
         if (d === null) return;
         expect(d.month).toBeGreaterThanOrEqual(0);
         expect(d.month).toBeLessThan(c.months.length);
         expect(d.day).toBeGreaterThanOrEqual(1);
         expect(d.year).toBeGreaterThanOrEqual(c.start.year);
         const next = toDate(c, minute + c.hoursPerDay * 60);
-        if (next) expect(next.absoluteDay).toBe(d.absoluteDay + 1);
+        expect(next?.absoluteDay).toBe(d.absoluteDay + 1);
       }),
       { numRuns: 500 },
     );

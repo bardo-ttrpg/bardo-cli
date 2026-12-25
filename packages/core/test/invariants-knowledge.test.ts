@@ -38,6 +38,7 @@ describe("tell: the listener gets a new claim of their own", () => {
         fc.constantFrom("active", "distrusted"),
         (mode, state) => {
           const r = tell(claim({ mode, state }), "tomas", "ev-9", 9, "t1");
+          expect(r.ok, `${mode} ${state}`).toBe(true);
           if (!r.ok) return;
           expect(r.claim.mode).not.toBe("observed");
           const hearsay = ["rumor", "belief", "inferred"].includes(mode);

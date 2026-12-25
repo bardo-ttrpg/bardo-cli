@@ -125,14 +125,14 @@ describe("weather at the largest clocks (fix 5)", () => {
       )?.places;
       expect(places?.length, `${clock}`).toBeGreaterThan(0);
       for (const p of places ?? [])
-        expect(p.weather, `${clock}`).not.toBeNull();
+        expect(p.weather, `${clock}`).toEqual(expect.anything());
       const gm = await bardoIn(dir, "world", "--gm", "--json");
       const forecast = (
         gm.json?.data as { forecast?: { weather: unknown }[] } | undefined
       )?.forecast;
       expect(forecast?.length, `${clock}`).toBeGreaterThan(0);
       for (const f of forecast ?? [])
-        expect(f.weather, `${clock}`).not.toBeNull();
+        expect(f.weather, `${clock}`).toEqual(expect.anything());
     }
   });
 });

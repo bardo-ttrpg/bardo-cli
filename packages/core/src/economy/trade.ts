@@ -485,6 +485,8 @@ export function decideTrade(
     /** The world data while the world module is on and the world is seeded; else null. */
     readonly world: WorldData | null;
     readonly engine: EngineState;
+    /** A thing's `good` as a party character believes it (believedFacts). */
+    readonly believedGood?: (thing: Entity, who: string) => Scalar | undefined;
     /** A place's `people` as a party character believes it (believedFacts). */
     readonly believedPeople?: (
       place: Entity,
@@ -574,7 +576,15 @@ export function decideTrade(
   const good =
     input.op === "buy"
       ? input.good.trim()
-      : String(sold?.header.facts[GOOD_KEY] ?? sold?.header.id ?? input.good);
+      : String(
+          (sold &&
+          world.believedGood &&
+          (world.party ?? []).includes(who.header.id)
+            ? world.believedGood(sold, who.header.id)
+            : sold?.header.facts[GOOD_KEY]) ??
+            sold?.header.id ??
+            input.good,
+        );
   if (input.op === "buy" && (!validLine(good, 30) || good === ""))
     return refuse("BAD_TEXT", badLine("A good", good, 30));
   if (sold && input.qty > quantityOf(sold.header))

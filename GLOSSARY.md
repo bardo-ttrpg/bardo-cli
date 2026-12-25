@@ -33,7 +33,7 @@ Several of the same thing kept as one, shown as "3 × Torch", which can be split
 _Avoid_: pile, quantity
 
 **Check**:
-A named roll the player approved, with its dice and its outcome bands. Changing its rule asks for approval again.
+A named roll the player approved, with its dice and its outcome bands. Changing its rule asks for approval again. (`bardo check`, which looks for problems in the campaign files, is always written as the command.)
 _Avoid_: test, skill roll, saving throw
 
 **Band**:
@@ -222,7 +222,7 @@ _Avoid_: lie, false claim
 ## Modules
 
 **Core**:
-The part of Bardo every campaign has: session zero, rules and dice, secrets and knowledge, the log, undo and check, the clock, quests, and characters, NPCs, places and things.
+The part of Bardo every campaign has: session zero, rules and dice, secrets and knowledge, the log, undo and `bardo check`, the clock, quests, and characters, NPCs, places and things.
 _Avoid_: base game, kernel
 
 **Module**:
@@ -448,7 +448,7 @@ _Avoid_: cache, database
 ## Simulation
 
 **Tick**:
-One step of the world moving on its own, run by Bardo for each day that passes in the game.
+One step of the world moving on its own, run by Bardo for each day that passes in the game. Ticking a clock (`bardo clock tick`) is something else: filling one of its segments.
 _Avoid_: turn, update, cycle
 
 **Result**:

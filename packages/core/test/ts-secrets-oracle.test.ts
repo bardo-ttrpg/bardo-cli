@@ -1,5 +1,7 @@
 // The GM-only span classifier was reshaped from a 0 sentinel to null.
 // This keeps the pre-reshape algorithm as an oracle: secrecy depends on every line agreeing.
+// Two deliberate changes since: a quoted fence closes under the same quote marks, and only a
+// heading at the margin ends a GM-only section.
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { gmOnlyLines } from "../src/secrets.ts";
@@ -33,7 +35,7 @@ const setextText = (line: string) => line.replace(/^[ \t>]*/, "");
 function oracle(lines: readonly string[]): boolean[] {
   const out: boolean[] = [];
   let gmLevel = 0;
-  let fence: { char: string; len: number } | null = null;
+  let fence: { char: string; len: number; lead: string } | null = null;
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] as string).replace(/\r$/, "");
     const next = (lines[i + 1] ?? "").replace(/\r$/, "");
@@ -55,13 +57,16 @@ function oracle(lines: readonly string[]): boolean[] {
       continue;
     }
     if (fence) {
-      const m = FENCE.exec(line);
+      const under = line.startsWith(fence.lead)
+        ? line.slice(fence.lead.length)
+        : line;
+      const m = FENCE.exec(under);
       if (
         m &&
         (m[1] as string)[0] === fence.char &&
         (m[1] as string).length >= fence.len &&
-        line
-          .slice(line.indexOf(m[1] as string) + (m[1] as string).length)
+        under
+          .slice(under.indexOf(m[1] as string) + (m[1] as string).length)
           .trim() === ""
       )
         fence = null;
@@ -73,12 +78,14 @@ function oracle(lines: readonly string[]): boolean[] {
       fence = {
         char: (f[1] as string)[0] as string,
         len: (f[1] as string).length,
+        lead: /^(?:[ \t]*>)+[ \t]*/.exec(line)?.[0] ?? "",
       };
       out.push(gmLevel > 0);
       continue;
     }
     const level = atxLevel(line);
-    if (gmLevel > 0 && level > 0 && level <= gmLevel) gmLevel = 0;
+    if (gmLevel > 0 && level > 0 && level <= gmLevel && line[0] === "#")
+      gmLevel = 0;
     out.push(gmLevel > 0);
   }
   return out;
@@ -103,6 +110,7 @@ const piece = fc.constantFrom(
   "```js",
   "  ```",
   "> ```",
+  "  # Title",
   "## Back to the party",
   "#### deeper",
   "",
