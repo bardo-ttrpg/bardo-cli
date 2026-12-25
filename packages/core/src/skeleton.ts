@@ -153,11 +153,11 @@ const FOLD_LOOKALIKES: ReadonlyMap<string, string> = (() => {
 })();
 
 /**
- * What reads as an apostrophe: ‘ ’ ‛ ′ and the modifier letters drawn like one (ʹ ʻ ʼ ʽ ˈ ꞌ), which
+ * What reads as an apostrophe: ‘ ’ ‛ ′ and the modifier letters drawn like one (ʹ ʻ ʼ ʽ ʾ ʿ ˈ ˊ ˋ ˮ ߴ ꞌ), which
  * would else join a name to the letters after it (`Maraʼs`).
  */
 const APOSTROPHES =
-  /[\u{2018}\u{2019}\u{201B}\u{2032}\u{2B9}\u{2BB}-\u{2BD}\u{2C8}\u{A78C}]/gu;
+  /[\u{2018}\u{2019}\u{201B}\u{2032}\u{2B9}\u{2BB}-\u{2BF}\u{2C8}\u{2CA}\u{2CB}\u{2EE}\u{7F4}\u{A78C}]/gu;
 
 /**
  * Latin letters that NFKD does not take apart, by the plain ASCII a reader writes for them
