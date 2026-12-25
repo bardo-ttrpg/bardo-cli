@@ -165,17 +165,27 @@ type Range = { lo: number; hi: number } | null;
 interface Reach {
   readonly counters: Map<string, Range>;
   readonly conditions: Map<string, Set<string>>;
+  // each is bounded twice: by the additions one path makes, and by the holders' conditions
+  // that could get one at all (periods of downtime add the same ones again)
   timers: number;
+  readonly timed: Set<string>;
   // a --gm check's conditions can each leave the party's world otherwise (time/masks.ts)
   masks: number;
+  readonly masked: Set<string>;
 }
 
 const copyReach = (r: Reach): Reach => ({
   counters: new Map(r.counters),
   conditions: new Map([...r.conditions].map(([id, c]) => [id, new Set(c)])),
   timers: r.timers,
+  timed: new Set(r.timed),
   masks: r.masks,
+  masked: new Set(r.masked),
 });
+
+/** One holder's condition: an id holds no space. */
+const holding = (id: string, c: { readonly condition: string }) =>
+  `${id} ${c.condition}`;
 
 /** What is within reach after any one of two ways: the most of each, one by one. */
 function eitherReach(a: Reach, b: Reach): Reach {
@@ -193,6 +203,8 @@ function eitherReach(a: Reach, b: Reach): Reach {
     a.conditions.set(id, new Set([...held, ...(a.conditions.get(id) ?? [])]));
   a.timers = Math.max(a.timers, b.timers);
   a.masks = Math.max(a.masks, b.masks);
+  for (const k of b.timed) a.timed.add(k);
+  for (const k of b.masked) a.masked.add(k);
   return a;
 }
 
@@ -208,7 +220,9 @@ function stepsRefusal(
     counters: new Map(),
     conditions: new Map(),
     timers: world.engine.timers?.length ?? 0,
+    timed: new Set(world.engine.timers?.map((t) => holding(t.holder, t))),
     masks: world.engine.masks?.length ?? 0,
+    masked: new Set(world.engine.masks?.map((m) => holding(m.holder, m))),
   };
   const startOf = new Map<string, number | null>();
   for (const { e, sides } of steps.flat(2)) {
@@ -281,7 +295,11 @@ function runRefusal(
     const id = holder.header.id;
     const holderName = world.names?.(id) ?? holder.header.name;
     if (a.kind === "condition") {
-      if (world.gm && ++reach.masks > MAX_MASKS)
+      if (
+        world.gm &&
+        Math.min(++reach.masks, reach.masked.add(holding(id, a)).size) >
+          MAX_MASKS
+      )
         return refuse(
           "TOO_LARGE",
           `At most ${MAX_MASKS} conditions a --gm change leaves hidden at once.`,
@@ -328,7 +346,11 @@ function runRefusal(
             `The check's effect “${effectText(e)}” has a duration this calendar cannot hold.`,
           );
       }
-      if (a.duration && ++reach.timers > MAX_TIMERS)
+      if (
+        a.duration &&
+        Math.min(++reach.timers, reach.timed.add(holding(id, a)).size) >
+          MAX_TIMERS
+      )
         return refuse(
           "TOO_LARGE",
           `At most ${MAX_TIMERS} conditions with a duration at once.`,
@@ -416,19 +438,18 @@ export function mixedBandsRefusal(
   paid: Rule,
   one: Rule,
   periods: number,
-  payer: Entity | null,
-  sides: Sides,
+  doers: readonly Entity[],
   world: EffectWorld,
 ): Refusal | null {
-  const cost = costsOf(paid).map((e) => ({
-    e,
-    sides: { ...sides, self: payer },
-  }));
-  const bands = one.bands.map((b) =>
-    bandEffects(one, b.label).map((e) => ({ e, sides })),
-  );
   return stepsRefusal(
-    [[cost], ...Array.from({ length: periods }, () => bands)],
+    doers.flatMap((self) => {
+      const sides: Sides = { self, target: null };
+      const cost = costsOf(paid).map((e) => ({ e, sides }));
+      const bands = one.bands.map((b) =>
+        bandEffects(one, b.label).map((e) => ({ e, sides })),
+      );
+      return [[cost], ...Array.from({ length: periods }, () => bands)];
+    }),
     world,
   );
 }
