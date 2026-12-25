@@ -49,8 +49,6 @@ export interface RecordOutput {
   readonly place: string | null;
   readonly witnesses: readonly string[];
   readonly session: string;
-  /** Witnesses whose knowledge file is full: they did not learn it. No view prints this as it is. */
-  readonly unwritten?: readonly string[];
   readonly inLanguage?: string;
   readonly languageName?: string;
 }
@@ -139,12 +137,11 @@ export function decideRecord(
   // Speech in a language teaches only those who follow it, which may be a --gm fact; the event
   // still writes every witness's knowledge file, so the files it touches (what undo lists) are
   // the witnesses', whoever followed it.
-  // A full file never blocks the record (as with time's witnesses): the claim goes unwritten.
-  const unwritten: string[] = [];
   for (const holder of w.holders) {
     if (hearing !== null && !hearing.understood.includes(holder)) {
       const same = knowledgeWrite(world.knowledge(holder), []);
-      if (!("_tag" in same)) changes.push(same);
+      if ("_tag" in same) return same;
+      changes.push(same);
       continue;
     }
     const claim: Claim = {
@@ -162,9 +159,8 @@ export function decideRecord(
       secret: false,
     };
     const write = knowledgeWrite(world.knowledge(holder), [claim]);
-    if (!("_tag" in write)) changes.push(write);
-    else if (write.code === "TOO_MANY_CLAIMS") unwritten.push(holder);
-    else return write;
+    if ("_tag" in write) return write;
+    changes.push(write);
   }
   const session = sessionPath(ctx.today);
   const said = hearing ? `[in ${hearing.languageName}] ` : "";
@@ -198,7 +194,6 @@ export function decideRecord(
       place,
       witnesses: w.holders,
       session,
-      ...(unwritten.length ? { unwritten } : {}),
       ...(hearing
         ? { inLanguage: hearing.language, languageName: hearing.languageName }
         : {}),

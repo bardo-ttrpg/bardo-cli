@@ -1,6 +1,5 @@
-// A witness's full knowledge file never blocks record: the claim goes unwritten, and only the
-// GM's side (or the player, for their own character) is told.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// A character never stops learning: a full knowledge file goes on in a new one, at format 3.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -14,63 +13,106 @@ const ok = async (dir: string, ...args: string[]) => {
   expect(r.code, `${args.join(" ")}: ${r.stdout}${r.stderr}`).toBe(0);
   return r.stdout + r.stderr;
 };
+const format = (dir: string) =>
+  JSON.parse(readFileSync(join(dir, "bardo.json"), "utf8")).bardo;
+const at = (dir: string, name: string) => join(dir, "knowledge", name);
 
-/** A campaign where `id` holds `n` claims. */
-const holding = async (id: string, n: number) => {
+/** A campaign where `id` holds 400 claims, its file as an earlier Bardo left it. */
+const full = async (id: string) => {
   const dir = copyExample();
   made.push(join(dir, ".."));
   await ok(dir, "setup", "done");
   await ok(dir, "add", "npc", "Bram", "--id", "bram", "--at", "ford");
   mkdirSync(join(dir, "knowledge"), { recursive: true });
-  const file = join(dir, `knowledge/${id}.md`);
   writeFileSync(
-    file,
+    at(dir, `${id}.md`),
     `# What ${id} knows\n<!-- bardo:knowledge v1 holder:${id} -->\n\n${Array.from(
-      { length: n },
+      { length: 400 },
       (_, i) =>
         `- Saw thing ${i}. <!-- k:k_${String(i).padStart(24, "0")} observed ev:2 t:0 about:event:ev-2 rev:2 -->`,
     ).join("\n")}\n`,
   );
   await ok(dir, "check", "--accept");
-  return { dir, file };
+  return dir;
 };
 
-describe("record with a full knowledge file", () => {
-  it("records, leaves the file alone, tells only the GM of an NPC, and undoes", async () => {
-    const { dir, file } = await holding("bram", 400);
-    const before = readFileSync(file, "utf8");
-    const reply = await ok(dir, "record", "The bell rings.", "--who", "bram");
-    expect(reply).not.toMatch(/full|bram|Bram/);
-    const json = await ok(
-      dir,
-      "record",
-      "The bell rings twice.",
-      "--who",
-      "bram,wren",
-      "--json",
-    );
-    expect(json).not.toMatch(/full|bram|Bram|unwritten/);
-    expect(readFileSync(file, "utf8")).toBe(before);
-    const gm = await ok(dir, "record", "Again.", "--who", "bram", "--gm-reply");
-    expect(gm).toMatch(/KNOWLEDGE_FULL.*Bram/);
+describe("a full knowledge file", () => {
+  it("goes on in a new part; undo takes the part and the format back", async () => {
+    const dir = await full("wren");
+    const first = readFileSync(at(dir, "wren.md"), "utf8");
+    expect(format(dir)).toBe(2);
+    await ok(dir, "record", "The bell rings.", "--who", "wren");
+    expect(format(dir)).toBe(3);
+    expect(readFileSync(at(dir, "wren.md"), "utf8")).toBe(first);
+    expect(readFileSync(at(dir, "wren.2.md"), "utf8")).toMatch(/bell rings/);
+    await ok(dir, "check");
     await ok(dir, "undo", "--gm");
+    expect(format(dir)).toBe(2);
+    expect(existsSync(at(dir, "wren.2.md"))).toBe(false);
     await ok(dir, "check");
   });
 
-  it("tells the player when their own character's file is full", async () => {
-    const { dir } = await holding("wren", 400);
-    const reply = await ok(dir, "record", "The bell rings.", "--who", "wren");
-    expect(reply).toMatch(/KNOWLEDGE_FULL.*Wren/);
+  it("is read whole by search, brief and scene, and written by tell, learn and time", async () => {
+    const dir = await full("wren");
+    await ok(dir, "record", "The bell rings.", "--who", "wren");
+    await ok(dir, "learn", "wren", "The miller lies.");
+    await ok(dir, "record", "A crow watches.", "--who", "bram");
+    await ok(dir, "move", "wren", "--to", "ford", "--force", "--reason", "x");
+    await ok(dir, "tell", "bram", "wren", "--about", "bram");
+    await ok(dir, "set", "bram", "mood=sour");
+    await ok(
+      dir,
+      "time",
+      "schedule",
+      "The ford floods.",
+      "--in",
+      "1d",
+      "--at",
+      "ford",
+    );
+    await ok(dir, "time", "advance", "2d");
+    expect(await ok(dir, "search", "bell")).toMatch(/bell rings/);
+    expect(await ok(dir, "search", "thing 399")).toMatch(/thing 399/);
+    expect(await ok(dir, "brief", "--gm")).toBeTruthy();
+    expect(await ok(dir, "scene", "--as", "wren")).toBeTruthy();
+    // a claim of the first part is forgotten where it lies
+    await ok(dir, "learn", "wren", "--forget", `k_${"0".repeat(24)}`);
+    expect(readFileSync(at(dir, "wren.md"), "utf8")).toMatch(
+      /Saw thing 0\. .* forgotten/,
+    );
+    await ok(dir, "check");
   });
 
-  it("check --gm warns before a file is full, and offers no forget", async () => {
-    const near = await holding("bram", 320);
-    const soon = await ok(near.dir, "check", "--gm");
-    expect(soon).toMatch(/KNOWLEDGE_NEARLY_FULL/);
-    expect(await ok(near.dir, "check")).not.toMatch(/KNOWLEDGE_/);
-    const full = await holding("bram", 400);
-    const said = await ok(full.dir, "check", "--gm");
-    expect(said).toMatch(/KNOWLEDGE_FULL/);
-    expect(said).not.toMatch(/--forget/);
+  it("names nobody hidden, whether their file rolled over or not", async () => {
+    const dir = await full("bram");
+    const json = await ok(dir, "record", "Again.", "--who", "bram", "--json");
+    expect(json).not.toMatch(/bram|Bram|format|full/);
+    for (const v of ["scene", "history", "check"])
+      expect(await ok(dir, v)).not.toMatch(/bram\.2|format 3/);
+  });
+
+  it("switching a module keeps format 3, and a newer format is refused", async () => {
+    const dir = await full("wren");
+    await ok(dir, "record", "The bell rings.", "--who", "wren");
+    await ok(dir, "module", "on", "oracle");
+    expect(format(dir)).toBe(3);
+    const config = readFileSync(join(dir, "bardo.json"), "utf8");
+    writeFileSync(
+      join(dir, "bardo.json"),
+      config.replace('"bardo": 3', '"bardo": 4'),
+    );
+    const r = await bardoIn(dir, "record", "x");
+    expect(r.code).not.toBe(0);
+    expect(r.stdout + r.stderr).toMatch(/newer Bardo/);
+  });
+
+  it("check finds a missing part", async () => {
+    const dir = await full("wren");
+    writeFileSync(
+      at(dir, "wren.3.md"),
+      "# What wren knows\n<!-- bardo:knowledge v1 holder:wren -->\n",
+    );
+    const r = await bardoIn(dir, "check", "--gm");
+    expect(r.stdout + r.stderr).toMatch(/wren\.2\.md is missing/);
   });
 });

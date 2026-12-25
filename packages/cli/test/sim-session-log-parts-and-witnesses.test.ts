@@ -52,7 +52,7 @@ describe("a day's session log goes on in a new part before its readers would ref
   });
 });
 
-describe("a witness's full knowledge file never stops time, and no player reply names them", () => {
+describe("a witness's full knowledge file goes on, and no player reply tells of it", () => {
   // the reviewer's twins: Bram's file holds 400 claims; his hidden goal walks him to the ford
   // where a public consequence fires, or he has none and stays at the mill
   const twin = async (goal: boolean) => {
@@ -113,38 +113,9 @@ describe("a witness's full knowledge file never stops time, and no player reply 
     );
     expect(goal.reply).toBe(still.reply);
     expect(goal.views).toEqual(still.views);
-    // the GM's side says so
-    const gm = await out(goal.dir, "check", "--gm");
-    expect(gm).toMatch(/KNOWLEDGE_FULL/);
-    expect(gm).toMatch(/bram/);
-  });
-  it("the GM's reply names who did not learn what they witnessed", async () => {
-    const dir = fresh();
-    await ok(dir, "setup", "done");
-    await ok(dir, "add", "npc", "Bram", "--id", "bram", "--at", "ford");
-    await ok(
-      dir,
-      "time",
-      "schedule",
-      "The ford floods.",
-      "--in",
-      "1d",
-      "--at",
-      "ford",
-    );
-    mkdirSync(join(dir, "knowledge"), { recursive: true });
-    writeFileSync(
-      join(dir, "knowledge/bram.md"),
-      `# What bram knows\n<!-- bardo:knowledge v1 holder:bram -->\n\n${Array.from(
-        { length: 400 },
-        (_, i) =>
-          `- Bram saw thing ${i}. <!-- k:k_${String(i).padStart(24, "0")} observed ev:2 t:0 about:event:ev-2 rev:2 -->`,
-      ).join("\n")}\n`,
-    );
-    await ok(dir, "check", "--accept");
-    const r = await ok(dir, "time", "advance", "2d", "--gm-reply");
-    expect(r.stdout).toMatch(/Not learned \(their knowledge file is full/);
-    expect(existsSync(join(dir, "knowledge/bram.md"))).toBe(true);
+    // what he saw went on in a second file
+    expect(existsSync(join(goal.dir, "knowledge/bram.2.md"))).toBe(true);
+    expect(existsSync(join(still.dir, "knowledge/bram.2.md"))).toBe(false);
   });
 });
 

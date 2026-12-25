@@ -1,4 +1,5 @@
 import {
+  type Claim,
   deepFreeze,
   ENTITY_FOLDERS,
   type Entity,
@@ -34,6 +35,7 @@ import {
   shardNumber,
   shardPath,
   skippedProtection,
+  sortClaims,
   splitPartyFiles,
   strictHeaderId,
   undoBlobPath,
@@ -771,28 +773,30 @@ export const readerOf = (
 
   const knowledge = (holder: string) =>
     Effect.gen(function* () {
-      const rel = knowledgePath(holder);
-      const text = yield* read(rel);
-      if (text === null)
-        return {
-          path: rel,
-          holder,
-          text: null,
-          claims: [],
-        } satisfies Knowledge;
-      const k = parsedKnowledge(abs(rel), text);
-      if (!k.ok)
-        return yield* bardoError(
-          "BAD_FILE",
-          `${rel} does not parse (${k.issues.join(", ")}).`,
-          "Run bardo check.",
-          rel,
-        );
+      const path = knowledgePath(holder);
+      let first: string | null = null;
+      const parts: (readonly Claim[])[] = [];
+      for (let part = 1; ; part++) {
+        const rel = knowledgePath(holder, part);
+        const text = yield* read(rel);
+        if (text === null) break;
+        const k = parsedKnowledge(abs(rel), text);
+        if (!k.ok)
+          return yield* bardoError(
+            "BAD_FILE",
+            `${rel} does not parse (${k.issues.join(", ")}).`,
+            "Run bardo check.",
+            rel,
+          );
+        first ??= text;
+        parts.push(k.claims);
+      }
+      const [only = []] = parts;
       return {
-        path: rel,
+        path,
         holder,
-        text,
-        claims: k.claims,
+        text: first,
+        claims: parts.length > 1 ? sortClaims(parts.flat()) : only,
       } satisfies Knowledge;
     });
 

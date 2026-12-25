@@ -26,7 +26,12 @@ import { MAX_NESTING, usedOf } from "../entity/inventory.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { isMember } from "../guards.ts";
 import type { Sha256 } from "../hash.ts";
-import { type Claim, parseKnowledge } from "../knowledge/knowledge.ts";
+import {
+  type Claim,
+  knowledgePartOf,
+  knowledgePath,
+  parseKnowledge,
+} from "../knowledge/knowledge.ts";
 import { decidesFollowing } from "../languages/speakers.ts";
 import {
   bardoWritten,
@@ -668,7 +673,14 @@ export function checkCampaign(input: CheckInput): CheckReport {
   const allClaims: Claim[] = [];
   for (const f of files) {
     if (!f.path.startsWith("knowledge/")) continue;
-    const holder = f.path.slice("knowledge/".length, -".md".length);
+    const { holder, part } = knowledgePartOf(f.path);
+    const before = knowledgePath(holder, part - 1);
+    if (part > 1 && !files.some((o) => o.path === before))
+      err(
+        "BAD_FILE",
+        `${before} is missing, so Bardo reads nothing from this file or past it: put it back.`,
+        f.path,
+      );
     const k = parseKnowledge(f.text);
     if (!k.ok) {
       err(
@@ -693,6 +705,17 @@ export function checkCampaign(input: CheckInput): CheckReport {
       warn("UNKNOWN_HOLDER", "Its holder is not a character or NPC.", f.path);
     claims += k.claims.length;
     allClaims.push(...k.claims);
+  }
+  const claimed = new Set<string>();
+  for (const c of allClaims) {
+    const key = `${c.holder} ${c.id}`;
+    if (claimed.has(key))
+      err(
+        "BAD_FILE",
+        `Claim ${c.id} is in two of ${c.holder}'s knowledge files.`,
+        knowledgePath(c.holder),
+      );
+    claimed.add(key);
   }
   for (const c of allClaims)
     if (

@@ -24,6 +24,7 @@ import {
   isTrackedPath,
   isWritablePath,
   type Knowledge,
+  knowledgePartOf,
   knowledgePath,
   LOG_VERSION,
   type LogRead,
@@ -32,6 +33,7 @@ import {
   moduleOffRefusal,
   type Noop,
   nextMirror,
+  PARTED_FORMAT,
   type PerceiveWorld,
   type Plan,
   type Protected,
@@ -49,11 +51,14 @@ import {
   SESSION_PART_BYTES,
   SETUP_STATE_KEY,
   SHARED_FOLDER,
+  serializeConfig,
   sessionPartPath,
   sessionPath,
   settleTold,
   setupGate,
+  sortClaims,
   specWrites,
+  splitKnowledge,
   stateObject,
   TRACKED_FOLDERS,
   UNDO_KEEP,
@@ -95,6 +100,9 @@ const LOG_RESERVE = 1 / 64;
  * Whether appending `added` lines to a log of `size` bytes would take it past `cap`, the limit
  * Bardo reads: before the journal is written, because replaying a journal appends its event too.
  */
+/** The largest knowledge file a format-2 Bardo reads. */
+const FORMAT_2_KNOWLEDGE = 48 * 1024;
+
 export const logOverflows = (
   size: number,
   added: readonly string[],
@@ -277,10 +285,15 @@ export const commitOf = (deps: {
       const entities = files.map;
       const claims = new Map<string, readonly Claim[]>();
       for (const id of c.config.party) {
-        const text = yield* textOf(knowledgePath(id));
-        const k =
-          text === null ? null : parsedKnowledge(abs(knowledgePath(id)), text);
-        claims.set(id, k?.ok ? k.claims : []);
+        const held: Claim[] = [];
+        for (let part = 1; ; part++) {
+          const rel = knowledgePath(id, part);
+          const text = yield* textOf(rel);
+          if (text === null) break;
+          const k = parsedKnowledge(abs(rel), text);
+          if (k.ok) held.push(...k.claims);
+        }
+        claims.set(id, sortClaims(held));
       }
       const events = [...before, event];
       const calendar = readCalendar(
@@ -396,6 +409,60 @@ export const commitOf = (deps: {
   };
 
   /**
+   * The plan with each holder's knowledge laid out in its parts (splitKnowledge), and bardo.json
+   * moved to format 3 with the first write that needs more than a format-2 campaign holds. In
+   * the same event, so undo takes both back; undo itself writes the files it kept.
+   */
+  const inParts = <O>(plan: Plan<O>) =>
+    Effect.gen(function* () {
+      if (plan.command === "undo") return { plan, moved: null };
+      const changes: Plan<O>["changes"][number][] = [];
+      let parted = false;
+      for (const c of plan.changes) {
+        const holder = c.path.startsWith("knowledge/")
+          ? knowledgePartOf(c.path).holder
+          : null;
+        if (holder === null || isRemoval(c)) {
+          changes.push(c);
+          continue;
+        }
+        const disk: string[] = [];
+        for (let part = 1; ; part++) {
+          const text = yield* readRaw(knowledgePath(holder, part));
+          if (text === null) break;
+          disk.push(text);
+        }
+        for (const p of splitKnowledge(holder, c.content, disk)) {
+          parted ||=
+            p.part > 1 || Buffer.byteLength(p.content) > FORMAT_2_KNOWLEDGE;
+          changes.push({
+            path: knowledgePath(holder, p.part),
+            content: p.content,
+          });
+        }
+      }
+      const at = changes.findIndex((c) => c.path === "bardo.json");
+      const planned = changes[at];
+      const text = !parted
+        ? null
+        : planned === undefined
+          ? yield* readRaw("bardo.json")
+          : isRemoval(planned)
+            ? null
+            : planned.content;
+      const config = text === null ? null : parseConfig(text);
+      if (!config?.ok || config.config.bardo !== 2)
+        return { plan: { ...plan, changes }, moved: null };
+      const moved = {
+        path: "bardo.json",
+        content: serializeConfig({ ...config.config, bardo: PARTED_FORMAT }),
+      };
+      if (at < 0) changes.push(moved);
+      else changes[at] = moved;
+      return { plan: { ...plan, changes }, moved: at < 0 ? moved : null };
+    });
+
+  /**
    * Writes one decided plan as event `seq`, under the lock: the gates (registry, module, setup),
    * the read-back and path checks, the journal, then the roll forward. `upgraded`: bardo.json
    * was upgraded to format 2 earlier in this commit, so a bardo.json this plan decided from the
@@ -422,7 +489,9 @@ export const commitOf = (deps: {
           }
         : decided;
       // a learner who witnesses a change of what learn --condition told them leaves its told time
-      const plan = settleTold(upgradedPlan, ctx.state);
+      const { plan, moved } = yield* inParts(
+        settleTold(upgradedPlan, ctx.state),
+      );
       if (plan.state && !readableEngine(plan.state))
         return yield* bardoError(
           "INTERNAL_STATE",
@@ -486,7 +555,7 @@ export const commitOf = (deps: {
         if (unreadable) return yield* fromRefusal(unreadable);
         if (!isWritablePath(c.path))
           return yield* bardoError("INTERNAL", `Unsafe path ${c.path}.`);
-        if (!specWrites(spec, fileKindOf(c.path)?.id ?? null))
+        if (c !== moved && !specWrites(spec, fileKindOf(c.path)?.id ?? null))
           return yield* bardoError(
             "INTERNAL",
             `A ${plan.command} event may not write ${c.path}.`,

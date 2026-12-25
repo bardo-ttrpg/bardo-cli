@@ -77,7 +77,7 @@ campaign/
 ├── rules/              # Rules in your own words and world data
 │   └── world/          # World pack, calendar and generated world
 ├── tables/             # Campaign random tables
-├── knowledge/          # What each character knows
+├── knowledge/          # What each character knows (ADR 0009)
 ├── sessions/           # Session logs, one per day of play
 ├── handouts/           # Player handouts (players module)
 ├── story/              # Session Zero, limits, players, quests, threads and clues

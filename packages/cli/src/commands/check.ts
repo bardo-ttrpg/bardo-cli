@@ -22,13 +22,11 @@ import {
   isRefusedPath,
   itemWarnings,
   kindForFolder,
-  knowledgePath,
+  knowledgePartOf,
   lastSeq,
   lastTouches,
   limitsNotices,
   lineWarnings,
-  MAX_CLAIMS_PER_HOLDER,
-  MAX_KNOWLEDGE_FILE_BYTES,
   minutesPerDay,
   modulesOn,
   NOTES_HEADING,
@@ -466,7 +464,7 @@ const pathShown = (path: string, ctx: PartyContext) =>
   PARTY_SAFE_FILE.test(path) ||
   (path.startsWith("knowledge/") &&
     path.endsWith(".md") &&
-    ctx.ids.has(path.slice("knowledge/".length, -".md".length)));
+    ctx.ids.has(knowledgePartOf(path).holder));
 
 /**
  * A party view shows an issue only when its path is none or a file the party may know (pathShown).
@@ -709,23 +707,6 @@ const storyIssues = (
           beliefs.push(
             ...beliefWithoutTruthWarnings(e.header.id, k.success.claims, map),
           );
-          // a full file learns nothing more of what it witnesses: the GM's alone
-          const claims = k.success.claims.length;
-          const bytes = Buffer.byteLength(k.success.text ?? "", "utf8");
-          const full =
-            claims >= MAX_CLAIMS_PER_HOLDER ||
-            bytes >= MAX_KNOWLEDGE_FILE_BYTES - 1024;
-          // a forgotten claim stays in the file and counts, so only a hand edit makes room
-          if (
-            full ||
-            claims >= 0.8 * MAX_CLAIMS_PER_HOLDER ||
-            bytes >= 0.8 * MAX_KNOWLEDGE_FILE_BYTES
-          )
-            beliefs.push({
-              code: full ? "KNOWLEDGE_FULL" : "KNOWLEDGE_NEARLY_FULL",
-              message: `${e.header.id}'s knowledge file is ${full ? "full: what they witness is no longer written" : `nearly full (${claims} of ${MAX_CLAIMS_PER_HOLDER} claims, ${Math.ceil(bytes / 1024)} of ${MAX_KNOWLEDGE_FILE_BYTES / 1024} KB)`}. To make room, delete old lines from knowledge/${e.header.id}.md by hand and run bardo check --accept.`,
-              path: knowledgePath(e.header.id),
-            });
         }
       }
     if (gm) {

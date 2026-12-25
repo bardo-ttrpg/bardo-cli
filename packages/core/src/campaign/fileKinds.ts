@@ -6,6 +6,7 @@ import {
 } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import {
+  knowledgePartOf,
   MAX_KNOWLEDGE_FILE_BYTES,
   parseKnowledge,
 } from "../knowledge/knowledge.ts";
@@ -238,7 +239,8 @@ export const FILE_KINDS: readonly FileKind[] = [
     id: "knowledge",
     module: "core",
     holds: inFolder("knowledge"),
-    writable: idIn("knowledge"),
+    writable: (p) =>
+      inFolder("knowledge")(p) && isValidId(knowledgePartOf(p).holder),
     cap: { bytes: MAX_KNOWLEDGE_FILE_BYTES, parsed: true },
     validate: (path, content) => {
       const k = parseKnowledge(content);
@@ -248,7 +250,7 @@ export const FILE_KINDS: readonly FileKind[] = [
         )
           ? refuse("TOO_MANY_CLAIMS", `${path} would pass its cap.`)
           : bad(path, k.issues.join(", "));
-      return k.holder === path.slice("knowledge/".length, -".md".length)
+      return k.holder === knowledgePartOf(path).holder
         ? null
         : bad(path, "its holder does not match");
     },

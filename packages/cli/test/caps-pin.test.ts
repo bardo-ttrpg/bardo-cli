@@ -9,7 +9,7 @@ const CAPS: readonly (readonly [string, number, boolean])[] = [
   ["npcs/x.md", 64 * 1024, true],
   ["places/a.md", 64 * 1024, true],
   ["things/b.md", 64 * 1024, true],
-  ["knowledge/wren.md", 48 * 1024, true],
+  ["knowledge/wren.md", 64 * 1024, true],
   ["rules/notice.md", 64 * 1024, true],
   ["rules/world/calendar.md", 8 * 1024, true],
   ["rules/world/pack.json", 32 * 1024, true],
