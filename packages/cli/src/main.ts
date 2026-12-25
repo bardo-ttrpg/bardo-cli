@@ -9,13 +9,13 @@ import {
   GlobalFlag,
 } from "effect/cli";
 import pkg from "../package.json" with { type: "json" };
-import { jsonMode } from "./argv.ts";
+import { joinSigned, jsonMode } from "./argv.ts";
 import { emission } from "./boundary.ts";
 import { command } from "./commands.ts";
 import { invocationOf } from "./typed.ts";
 import { takesGmReply, usageMessage } from "./usage.ts";
 
-const argv = process.argv.slice(2);
+const argv = joinSigned(process.argv.slice(2));
 const wantsJson = jsonMode(argv);
 
 /**

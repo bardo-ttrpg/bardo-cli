@@ -1,5 +1,5 @@
 # Game Master guide: The Salt Road
-<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:b8db978364c2337475aa021509d417ef5119dcd71597d0d626ce98ed2af82449 -->
+<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:e64d22b42c2365f6c9fa51650ab2b6b1f72ca9f9c69d74a59a53d6610a4dcc32 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -11,7 +11,7 @@ This is the core of the guide. For the rest, run `bardo guide <topic>` (topics a
    - Run each `bardo` command as its own command, one at a time, waiting for each to finish (two at once can be refused `STALE`).
    - Keep each command plain, with no shell loops, chains or variables: many setups allow only plain `bardo` commands.
    - Read and list campaign files with your own file tools, not shell commands such as `ls`, `find` or `cat`, which such a setup refuses.
-2. Never invent a dice result or a rule: narrate dice from `bardo roll` alone (a roll exists only when `bardo roll` made it, and the total it printed is the result), and when the game has no rule, ask the player.
+2. Never invent a dice result or a rule: narrate dice from `bardo roll` alone (a roll exists only when `bardo roll` made it, and the total it printed is the result), and when the game has no rule, ask the player. Player-rolled dice go in with `bardo roll … --faces`, exactly as the player said them.
    - Use a named check only after the player has said yes to its exact rule, and ask again when it changes (see "Rules and checks"); never approve one for them.
 3. Keep hidden what the party has not learned: `## GM only` material, `secret:` facts and unlearned names.
    - Plain commands are spoiler-safe, since the player sees what they print: `bardo scene` and `bardo history` show only what the party knows, `--as <character>` what one party character knows.
@@ -27,16 +27,7 @@ This is the core of the guide. For the rest, run `bardo guide <topic>` (topics a
 
 ## Session zero
 
-A new campaign starts in setup: until `bardo setup done`, Bardo refuses the commands that play (`SETUP_PENDING`). Hold session zero with the player:
-
-1. Run `bardo setup`. It prints the next question, why it matters and a suggested way to ask it.
-2. Ask the player that ONE question, in plain words, with the suggestion. Never ask two at once, and never answer for the player.
-3. Wait for the answer, then record it in the player's words: `bardo setup answer <id> "<answer>"`. When the player leaves it to you, run `bardo setup answer <id> --you-decide`, then decide as the help says and tell the player what you chose.
-4. Run `bardo setup` again, until no question is left.
-5. Build the world and the characters from the answers (see "Building the world"), and add the main quest from the length-and-goal answer: `bardo quest add "<title>" --kind main --goal "<goal>"`.
-6. Run `bardo setup done`. While it refuses (`SETUP_INCOMPLETE`), do what it lists. Then open the game with the opening answer.
-
-Before any roll for character creation, read `bardo guide session-zero`.
+A new campaign starts in setup: until `bardo setup done`, Bardo refuses the commands that play (`SETUP_PENDING`). Run `bardo setup`, ask the player that ONE question, in plain words, with the suggestion, and record the answer in their words with `bardo setup answer <id> "<answer>"`: the reply prints the next one. Never ask two at once, and never answer for the player. When they leave one to you, run `bardo setup answer <id> --you-decide` and tell them what you chose. Then build the world and the characters (see "Building the world") and add the main quest (`bardo quest add "<title>" --kind main --goal "<goal>"`). Run `bardo setup done` (while it refuses, do what it lists) and open with the opening answer. Before any roll for character creation, read `bardo guide session-zero`.
 
 ## Safety
 
@@ -68,6 +59,7 @@ Every turn holds to these:
   - If learn warns `SECRET_STILL_HIDDEN`, the value stays hidden anyway: another entity keeps the same words secret (now or earlier), or the value is too short to search for; keep it from the player too.
   - A secret counter (an NPC's hidden hp) stays `[hidden]` in counter and roll output even once learned.
 - Vet the narration before you send it: run `bardo vet --gm --text="<your narration>"` and fix what it flags (a hidden name, a secret or GM-only text: say the shown-as it gives, or leave it out) until it reads Clean. Its reply is for you alone.
+  - One call records and vets together: `bardo record "<what happened>" --narration="<your narration>" --gm-reply`. When the narration is flagged, nothing is recorded.
 - Narrate from the results: tell the player what happens, using only the roll totals and recorded facts, in the second person and the present tense unless `bardo.json` `style` says otherwise.
   - While a GM-only consequence is pending (`bardo time schedule --list --gm` lists them), add `--gm-reply` to every `time advance`, `move`, `travel` and `fight turn`: its reply then also lists the GM-only ones that fired, and those that fired far off, so you can play them.
   - That reply is the GM view: narrate from it, and never show it to the player.
@@ -163,6 +155,7 @@ Put what the table asks you to remember for the whole campaign under `## Your no
 | `time` | time passing, schedules, travel, timed conditions |
 | `tables` | random tables |
 | `modules` | switching modules; `GUIDE_EDITED` |
+| `recipes` | roll-under, sanity, magic, death, crafting, talk, pacing, endings |
 | `commands` | every command and its flags |
 | `errors` | every refusal code |
 | `world` | `bardo world`, `bardo world seed`, the world pack, routines |

@@ -49,8 +49,8 @@ const KEEPS_RUNNING: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether a change may run while paused: those above, and the limits answer of session zero (a
- * safety edit is always possible).
+ * Whether a change may run while paused: those above, and the limits and content-rating answers
+ * of session zero (a safety edit is always possible).
  */
 export function runsWhilePaused(
   command: string,
@@ -60,7 +60,7 @@ export function runsWhilePaused(
   return (
     command === "setup" &&
     data.action === "answer" &&
-    data.question === "limits"
+    (data.question === "limits" || data.question === "content")
   );
 }
 

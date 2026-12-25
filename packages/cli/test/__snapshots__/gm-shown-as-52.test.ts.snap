@@ -17,11 +17,8 @@ exports[`the GM's views name by the party's shown-as beside a hidden name (issue
 - ev-2 learn: Wren learned something.
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --json
-{"ok":true,"command":"brief","revision":2,"data":{"view":"party","wordCap":400,"briefWords":80,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":2,"data":{"view":"party","wordCap":400,"briefWords":76,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo brief --long
 ## Now
@@ -39,11 +36,8 @@ $ bardo brief --long
 - ev-2 learn: Wren learned something.
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --long --json
-{"ok":true,"command":"brief","revision":2,"data":{"view":"party","wordCap":1500,"briefWords":80,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":2,"data":{"view":"party","wordCap":1500,"briefWords":76,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo brief --for tamsin
 ## Now
@@ -59,11 +53,8 @@ $ bardo brief --for tamsin
 ## Since the campaign began
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --for tamsin --json
-{"ok":true,"command":"brief","revision":1,"data":{"view":"character","wordCap":400,"briefWords":67,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: a scarred monk"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":1,"data":{"view":"character","wordCap":400,"briefWords":63,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: a scarred monk"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo scene
 Party view (player-safe). Party: Wren [wren] at lantern-inn, Tamsin [tamsin] at lantern-inn
@@ -151,11 +142,8 @@ exports[`the GM's views name by the party's shown-as beside a hidden name (issue
 - ev-2 learn: Wren learned something.
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --json
-{"ok":true,"command":"brief","revision":3,"data":{"view":"party","wordCap":400,"briefWords":105,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-3 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":3,"data":{"view":"party","wordCap":400,"briefWords":101,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-3 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo brief --long
 ## Now
@@ -178,11 +166,8 @@ $ bardo brief --long
 - ev-2 learn: Wren learned something.
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --long --json
-{"ok":true,"command":"brief","revision":3,"data":{"view":"party","wordCap":1500,"briefWords":105,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-3 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":3,"data":{"view":"party","wordCap":1500,"briefWords":101,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Wren at The Lantern Inn: hp 8, stress 0","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: Brother Cole"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-3 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo brief --for tamsin
 ## Now
@@ -203,11 +188,8 @@ $ bardo brief --for tamsin
 - ev-2 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --for tamsin --json
-{"ok":true,"command":"brief","revision":2,"data":{"view":"character","wordCap":400,"briefWords":92,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: a scarred monk"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-2 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":2,"data":{"view":"character","wordCap":400,"briefWords":88,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:00 (Spring). No play session is running: bardo session start.","Tamsin at The Lantern Inn: hp 10, stress 0","Here: Hollis","Here: a hooded pilgrim","Here: a scarred monk"]},{"briefSection":"The fight","briefLines":["Round 1: a hooded pilgrim's turn.","Order: a hooded pilgrim, Wren"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-2 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo scene
 Party view (player-safe). Party: Wren [wren] at lantern-inn, Tamsin [tamsin] at lantern-inn
@@ -290,11 +272,8 @@ exports[`the GM's views name by the party's shown-as beside a hidden name (issue
 - ev-2 learn: Wren learned something.
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --json
-{"ok":true,"command":"brief","revision":5,"data":{"view":"party","wordCap":400,"briefWords":104,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Wren (nowhere): hp 8, stress 0","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-5 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-4 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-3 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":5,"data":{"view":"party","wordCap":400,"briefWords":100,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Wren (nowhere): hp 8, stress 0","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-5 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-4 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-3 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo brief --long
 ## Now
@@ -312,11 +291,8 @@ $ bardo brief --long
 - ev-2 learn: Wren learned something.
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --long --json
-{"ok":true,"command":"brief","revision":5,"data":{"view":"party","wordCap":1500,"briefWords":104,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Wren (nowhere): hp 8, stress 0","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-5 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-4 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-3 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":5,"data":{"view":"party","wordCap":1500,"briefWords":100,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Wren (nowhere): hp 8, stress 0","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-5 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-4 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-3 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-2 learn: Wren learned something.","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo brief --for tamsin
 ## Now
@@ -332,11 +308,8 @@ $ bardo brief --for tamsin
 - ev-2 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn
 - ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)
 
-## Modules
-- On: world, calendar, combat
-
 $ bardo brief --for tamsin --json
-{"ok":true,"command":"brief","revision":4,"data":{"view":"character","wordCap":400,"briefWords":93,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-4 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-3 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-2 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]},{"briefSection":"Modules","briefLines":["On: world, calendar, combat"]}],"omittedLines":0},"warnings":[]}
+{"ok":true,"command":"brief","revision":4,"data":{"view":"character","wordCap":400,"briefWords":89,"briefSections":[{"briefSection":"Now","briefLines":["Restday 14 Sowing, year 412, 00:10 (Spring). No play session is running: bardo session start.","Tamsin (nowhere): hp 10, stress 0"]},{"briefSection":"Open quests","briefLines":["Main quest q0: The silent bell (next: Learn what happened to the bell)"]},{"briefSection":"Since the campaign began","briefLines":["ev-4 move: Wren, Tamsin moved from The Lantern Inn to a mossy hollow (10m)","ev-3 fight: Fight ended after 1 round(s), 0 turn(s); no checks","ev-2 fight: Fight started: a hooded pilgrim, Wren. Round 1: a hooded pilgrim's turn","ev-1 exit: The way from The Lantern Inn now leads to a mossy hollow (10 min)"]}],"omittedLines":0},"warnings":[]}
 
 $ bardo scene
 Party view (player-safe). Party: Wren [wren] (nowhere), Tamsin [tamsin] (nowhere)

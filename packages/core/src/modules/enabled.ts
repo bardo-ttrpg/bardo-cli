@@ -46,7 +46,7 @@ export const withModules = (
   return {
     // switching the languages module on freezes the seed its words grow from
     ...(want.has("languages") ? withLanguageSeed(config) : config),
-    bardo: 2,
+    bardo: config.bardo === 3 ? 3 : 2,
     modules: [
       ...MODULE_IDS.filter((id) => want.has(id)),
       ...unknownModules(config),

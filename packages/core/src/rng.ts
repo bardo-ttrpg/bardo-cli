@@ -2,6 +2,8 @@
  * `crypto.randomInt`; tests pass a scripted sequence. Core never makes its own randomness. */
 export interface Rng {
   readonly int: (n: number) => number;
+  /** Set for a player's own dice (roll --faces): the next face they rolled, instead of `int`. */
+  readonly face?: (sides: number, fudge: boolean) => number;
 }
 
 /** A test Rng that returns the given values in order, then fails loudly. */

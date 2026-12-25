@@ -7,9 +7,14 @@ import { isIdShape, isValidId } from "./path.ts";
  * if every module were on; the first command that changes the campaign upgrades it (commands/module.ts upgradedConfigText).
  */
 export const CAMPAIGN_FORMAT = 2;
+/**
+ * Format 2 with a holder's knowledge going on in more than one file (ADR 0009). A campaign moves
+ * to it with the first write that needs it, so an older Bardo refuses it rather than read part.
+ */
+export const PARTED_FORMAT = 3;
 /** The oldest format this Bardo reads. */
 export const OLDEST_FORMAT = 1;
-export type CampaignFormat = 1 | 2;
+export type CampaignFormat = 1 | 2 | 3;
 /** How many modules bardo.json may name. */
 export const MAX_CONFIG_MODULES = 64;
 export const MAX_CAMPAIGN_NAME = 200;
@@ -36,6 +41,8 @@ export interface CampaignConfig {
   readonly name: string;
   readonly party: readonly string[];
   readonly dice: string | null;
+  /** Who rolls the party's dice; absent: Bardo. "player" lets roll --faces take their results. */
+  readonly rolledBy?: "bardo" | "player";
   /** The combat rule ("none", a rule id, or null), alone or with the combat module's settings. */
   readonly combat?: string | null | CombatSettingsText;
   readonly travel?: { readonly modes: Readonly<Record<string, number>> };
@@ -186,14 +193,14 @@ export function parseConfig(text: string): ConfigParse {
   if (
     typeof o.bardo === "number" &&
     Number.isSafeInteger(o.bardo) &&
-    o.bardo > CAMPAIGN_FORMAT
+    o.bardo > PARTED_FORMAT
   )
     return {
       ok: false,
       newer: true,
-      message: `bardo.json is campaign format ${o.bardo}, from a newer Bardo; this one reads formats ${OLDEST_FORMAT} to ${CAMPAIGN_FORMAT}.`,
+      message: `bardo.json is campaign format ${o.bardo}, from a newer Bardo; this one reads formats ${OLDEST_FORMAT} to ${PARTED_FORMAT}.`,
     };
-  if (o.bardo !== 1 && o.bardo !== 2)
+  if (o.bardo !== 1 && o.bardo !== 2 && o.bardo !== PARTED_FORMAT)
     return {
       ok: false,
       message: `bardo.json needs "bardo": ${CAMPAIGN_FORMAT}.`,
@@ -206,7 +213,7 @@ export function parseConfig(text: string): ConfigParse {
     };
   const modules = o.modules;
   if (
-    format === 2 &&
+    format !== 1 &&
     (!isStringArray(modules) ||
       modules.length > MAX_CONFIG_MODULES ||
       modules.some((m) => !/^[a-z][a-z0-9-]{0,31}$/.test(m)) ||
@@ -234,6 +241,12 @@ export function parseConfig(text: string): ConfigParse {
   const dice = o.dice ?? null;
   if (!nullableString(dice))
     return { ok: false, message: '"dice" must be text or null.' };
+  if (
+    o.rolledBy !== undefined &&
+    o.rolledBy !== "bardo" &&
+    o.rolledBy !== "player"
+  )
+    return { ok: false, message: '"rolledBy" must be "bardo" or "player".' };
   const combat = o.combat ?? null;
   if (!isCombatSetting(combat))
     return {

@@ -324,7 +324,7 @@ describe("the guide (M6 story)", () => {
     ])
       expect(s).toContain(`\`${c}\``);
     expect(g).toContain("| `SETUP_PENDING` | 2 |");
-    expect(g).toContain("| `bardo setup [--all]` |");
+    expect(g).toContain("| `bardo setup [--all] [--gm]` |");
   });
   it("quests: one main quest, steps, clues, deadlines, outcomes, secret quests kept secret", () => {
     const s = section("Quests");

@@ -14,7 +14,7 @@ import {
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { AGENT_MARKS } from "../src/play.ts";
-import { cleanup, copyExample, ENTRY } from "./helpers.ts";
+import { bardoIn, cleanup, copyExample, ENTRY } from "./helpers.ts";
 import { SLOW } from "./slow.ts";
 
 const posix = process.platform !== "win32";
@@ -199,6 +199,17 @@ describe.skipIf(!posix)("bardo play", () => {
     // a line that starts with a dash is still the message, never a flag
     expect(second?.some((a) => a.trim() === "-5 gold, then I sit.")).toBe(true);
     expect(second?.[1]?.startsWith("-")).toBe(false);
+  });
+
+  it("shows a reply that holds a word of a line, with a notice", async () => {
+    const g = game(["A spider drops from the rafters."]);
+    expect(
+      (await bardoIn(g.dir, "limits", "add", "line", "spiders")).code,
+    ).toBe(0);
+    const r = await play(g, "I look up.\n");
+    expect(r.stdout).toContain("A spider drops");
+    expect(r.stderr).toContain("line 1 (spiders)");
+    expect(g.calls()).toHaveLength(1);
   });
 
   it("sends a flagged reply back to be rewritten and shows only the clean rewrite", async () => {

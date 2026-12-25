@@ -126,7 +126,7 @@ describe("the campaign format", () => {
     expect(modulesOn(defaultConfig("X"))).toEqual([]);
   });
   it("refuses a newer format clearly, and bad modules", () => {
-    const newer = parseConfig(JSON.stringify({ bardo: 3, name: "Future" }));
+    const newer = parseConfig(JSON.stringify({ bardo: 4, name: "Future" }));
     expect(newer).toMatchObject({ ok: false, newer: true });
     if (!newer.ok) expect(newer.message).toMatch(/newer Bardo/);
     for (const bad of [
@@ -320,7 +320,14 @@ describe("the modules question of session zero", () => {
       ),
     };
     const v = setupView(atModules, false, true, false, [
-      { moduleId: "world", moduleName: "World", goodFor: "g.", isOn: false },
+      {
+        moduleId: "world",
+        moduleName: "World",
+        goodFor: "g.",
+        useWhen: "u",
+        moduleNeeds: "n",
+        isOn: false,
+      },
     ]);
     expect(v.nextQuestion).toMatchObject({
       questionId: "modules",

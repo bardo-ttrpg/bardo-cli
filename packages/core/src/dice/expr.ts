@@ -21,6 +21,8 @@ export type Term =
       readonly kind: "dice";
       readonly spec: DiceSpec;
       readonly pool?: number;
+      /** The stat that sizes the pool (`{agi}d6`): `spec.count` is 1 until sizeExpr sets it. */
+      readonly countStat?: string;
     }
   | { readonly sign: 1 | -1; readonly kind: "number"; readonly value: number }
   | { readonly sign: 1 | -1; readonly kind: "stat"; readonly name: string };
@@ -47,7 +49,8 @@ export type ParseExpr =
 
 // numbers of any length parse (the whole expression is at most MAX_EXPR_CHARS), so an
 // out-of-range one is refused by its range, naming the limit, never as "not understood" (#75)
-const DICE = /^(\d*)d(\d+|F)(!)?(?:r(\d+))?(?:k([hl])(\d+)|>=(\d+))?$/;
+const DICE =
+  /^(\d*|\{[A-Za-z][A-Za-z0-9_]{0,31}\})d(\d+|F)(!)?(?:r(\d+))?(?:k([hl])(\d+)|>=(\d+))?$/;
 const NUMBER = /^\d+$/;
 const STAT = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
 
@@ -72,7 +75,8 @@ export function parseExpr(input: unknown): ParseExpr {
     }
     const d = DICE.exec(body);
     if (d) {
-      const count = d[1] === "" ? 1 : Number(d[1]);
+      const countStat = d[1]?.startsWith("{") ? d[1].slice(1, -1) : undefined;
+      const count = d[1] === "" || countStat !== undefined ? 1 : Number(d[1]);
       const fudge = d[2] === "F";
       const sides = fudge ? 3 : Number(d[2]);
       const explode = d[3] === "!";
@@ -99,7 +103,8 @@ export function parseExpr(input: unknown): ParseExpr {
       let keep: DiceSpec["keep"] = null;
       if (d[5] !== undefined) {
         const n = Number(d[6]);
-        if (n < 1 || n > count) return { ok: false, code: "KEEP_RANGE" };
+        if (n < 1 || n > (countStat === undefined ? count : MAX_DICE))
+          return { ok: false, code: "KEEP_RANGE" };
         keep = { mode: d[5] === "h" ? "high" : "low", n };
       }
       let pool: number | undefined;
@@ -123,6 +128,7 @@ export function parseExpr(input: unknown): ParseExpr {
           ...(fudge ? { fudge: true } : {}),
         },
         ...(pool === undefined ? {} : { pool }),
+        ...(countStat === undefined ? {} : { countStat }),
       });
     } else if (NUMBER.test(body)) {
       const value = Number(body);
@@ -150,12 +156,58 @@ export const canonicalExpr = (e: Expr) =>
     })
     .join("");
 
-const termNotation = (t: Extract<Term, { kind: "dice" }>) =>
-  `${canonicalDice(t.spec)}${t.pool === undefined ? "" : `>=${t.pool}`}`;
+const termNotation = (t: Extract<Term, { kind: "dice" }>) => {
+  const dice =
+    t.countStat === undefined
+      ? canonicalDice(t.spec)
+      : canonicalDice(t.spec).replace(/^\d+/, () => `{${t.countStat}}`);
+  return `${dice}${t.pool === undefined ? "" : `>=${t.pool}`}`;
+};
 
-export const statNames = (e: Expr) => [
-  ...new Set(e.terms.flatMap((t) => (t.kind === "stat" ? [t.name] : []))),
+/** The stats that size a pool (`{agi}d6`). */
+export const poolNames = (e: Expr) => [
+  ...new Set(
+    e.terms.flatMap((t) =>
+      t.kind === "dice" && t.countStat !== undefined ? [t.countStat] : [],
+    ),
+  ),
 ];
+
+/** Every stat a roll reads: added to the total or sizing a pool. */
+export const statNames = (e: Expr) => [
+  ...new Set([
+    ...e.terms.flatMap((t) => (t.kind === "stat" ? [t.name] : [])),
+    ...poolNames(e),
+  ]),
+];
+
+/** The expression with each pool sized from `stats`, or null when a pool is outside the dice limits. */
+export function sizeExpr(
+  e: Expr,
+  stats: Readonly<Record<string, number>>,
+): Expr | null {
+  let total = 0;
+  const terms: Term[] = [];
+  for (const t of e.terms) {
+    if (t.kind !== "dice") {
+      terms.push(t);
+      continue;
+    }
+    const { countStat, ...term } = t;
+    const count =
+      countStat === undefined ? t.spec.count : (stats[countStat] ?? 0);
+    total += count;
+    if (
+      count < 1 ||
+      count > MAX_DICE ||
+      total > MAX_TOTAL_DICE ||
+      (t.spec.keep?.n ?? 0) > count
+    )
+      return null;
+    terms.push({ ...term, spec: { ...t.spec, count } });
+  }
+  return { terms };
+}
 
 export type RolledTerm =
   | {
@@ -191,9 +243,12 @@ export function rollExpr(
   e: Expr,
   stats: Readonly<Record<string, number>>,
 ): ExprResult {
-  const terms: RolledTerm[] = e.terms.map((t) => {
+  const sized = sizeExpr(e, stats);
+  if (sized === null) throw new Error("rollExpr: a pool out of range");
+  const terms: RolledTerm[] = e.terms.map((t, at) => {
     if (t.kind === "dice") {
-      const r = rollDice(rng, t.spec);
+      const spec = sized.terms[at];
+      const r = rollDice(rng, spec?.kind === "dice" ? spec.spec : t.spec);
       const marks = {
         ...(r.rerolledAt === undefined ? {} : { rerolledAt: r.rerolledAt }),
         ...(r.explodedAt === undefined ? {} : { explodedAt: r.explodedAt }),
@@ -245,7 +300,8 @@ export function exprRange(e: Expr): { min: number; max: number } | null {
   for (const t of e.terms) {
     let lo: number;
     let hi: number;
-    if (t.kind === "stat") return null;
+    if (t.kind === "stat" || (t.kind === "dice" && t.countStat !== undefined))
+      return null;
     if (t.kind === "number") lo = hi = t.value;
     else if (t.pool !== undefined) {
       lo = 0;

@@ -81,6 +81,9 @@ export const KILL_AFTER_MS = 5_000;
 // far under the 10 MB a client reads as one message (#72). Only a rare call passes it, such
 // as a thousand long history entries at once, and the answer then says to ask for less.
 export const MAX_OUTPUT = 1024 * 1024;
+// the words of one call: the system's own limit differs (Linux's grows with the stack limit), so
+// the server refuses at one size everywhere, under macOS's even where each character is 3 bytes
+const MAX_WORDS = 256 * 1024;
 
 /**
  * What a call answers for a finished bardo process. A process stopped by the server (too slow,
@@ -127,17 +130,36 @@ export const run = (
     // BARDO_CAMPAIGN would name another campaign than the one the call names
     const { BARDO_CAMPAIGN: _, ...env } = process.env;
     let kill: NodeJS.Timeout | undefined;
-    const child = execFile(
-      process.execPath,
-      [bin, ...args],
-      { cwd, env, timeout, maxBuffer: MAX_OUTPUT, windowsHide: true },
-      (error, stdout, stderr) => {
-        clearTimeout(kill);
-        resolve(ranOf(error, stdout, stderr));
-      },
-    );
-    // a process that ignores SIGTERM would hold the call open and outlive it
-    kill = setTimeout(() => child.kill("SIGKILL"), timeout + KILL_AFTER_MS);
+    try {
+      if (args.reduce((n, a) => n + a.length, 0) > MAX_WORDS) throw new Error();
+      const child = execFile(
+        process.execPath,
+        [bin, ...args],
+        { cwd, env, timeout, maxBuffer: MAX_OUTPUT, windowsHide: true },
+        (error, stdout, stderr) => {
+          clearTimeout(kill);
+          resolve(ranOf(error, stdout, stderr));
+        },
+      );
+      // a process that ignores SIGTERM would hold the call open and outlive it
+      kill = setTimeout(() => child.kill("SIGKILL"), timeout + KILL_AFTER_MS);
+    } catch {
+      // over MAX_WORDS, or execFile throwing at once: a null byte, or Windows's shorter limit
+      const message =
+        "These words cannot be passed to bardo: they are too long, or hold a null byte. Send less text at once, as plain text.";
+      resolve(
+        jsonMode(args)
+          ? {
+              code: 1,
+              stdout: JSON.stringify({
+                ok: false,
+                error: { code: "USAGE", message, hint: null },
+              }),
+              stderr: "",
+            }
+          : { code: 1, stdout: "", stderr: message },
+      );
+    }
   });
 
 const turns = new Map<string, Promise<unknown>>();
@@ -443,6 +465,13 @@ export function bardoServer(root: string, version: string) {
           "USAGE",
           "A campaign is named by its folder: letters, digits, spaces, - and _, up to 64, starting with a letter or digit, with no path.",
         );
+      // play reads the player's typed lines and starts an agent of its own: no call can give
+      // those, so it would only hang until the call's time ran out
+      if (args[0] === "play" && !args.some((a) => ALONE.includes(a)))
+        return refused(
+          "USAGE",
+          "bardo play does not work through this server: you are already the Game Master here. Play on in this chat.",
+        );
       if (args[0] === "init" && !initKeepsItsFolder(args.slice(1)))
         return refused(
           "USAGE",
@@ -477,9 +506,13 @@ export function bardoServer(root: string, version: string) {
           args[0] === "init"
             ? ["init", dir, ...args.slice(1)]
             : ["--campaign", dir, ...args],
-          // --help or --version before the campaigns folder exists: --campaign names the campaign,
-          // so the folder it runs in only has to exist (#71)
-          existsSync(root) ? root : tmpdir(),
+          // in the campaign, so a relative --file or --recap-file is read from there. --help or
+          // --version may come before any folder exists, and then it only has to exist (#71)
+          existsSync(join(dir, "bardo.json"))
+            ? dir
+            : existsSync(root)
+              ? root
+              : tmpdir(),
           CLI_BIN,
           left,
         );

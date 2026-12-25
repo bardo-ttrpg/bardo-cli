@@ -87,6 +87,7 @@ export function playerHistory(
       ...(d.mod === undefined || d.modReason === undefined
         ? {}
         : { mod: d.mod, modReason: read(d.modReason) }),
+      ...(d.source === undefined ? {} : { source: d.source }),
       voided: undone.has(s.seq),
       rerollOf: found.get(d.id)?.of ?? null,
     }));

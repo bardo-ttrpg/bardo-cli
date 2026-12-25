@@ -22,13 +22,11 @@ import {
   isRefusedPath,
   itemWarnings,
   kindForFolder,
-  knowledgePath,
+  knowledgePartOf,
   lastSeq,
   lastTouches,
   limitsNotices,
   lineWarnings,
-  MAX_CLAIMS_PER_HOLDER,
-  MAX_KNOWLEDGE_FILE_BYTES,
   minutesPerDay,
   modulesOn,
   NOTES_HEADING,
@@ -99,6 +97,7 @@ import {
   POINTER_FILES,
   readGuideFile,
 } from "../templates/guide.ts";
+import { needsOf, switchStateOf } from "./needsLines.ts";
 import { limitsOfCampaign } from "./safetyLines.ts";
 import {
   calendarOf,
@@ -272,6 +271,7 @@ const campaignReport = (store: Store, gm: boolean) =>
           })
         : list;
     const logSize = gm ? yield* logIssues(store) : [];
+    const moduleState = gm ? yield* moduleIssues(store) : [];
     return {
       ...report,
       counts: party ? party.counts : report.counts,
@@ -290,6 +290,7 @@ const campaignReport = (store: Store, gm: boolean) =>
         ...state,
         ...secret,
         ...logSize,
+        ...moduleState,
         ...(yield* guideIssues(store, configText)),
         ...(yield* pointerIssues(store)),
       ]),
@@ -466,7 +467,7 @@ const pathShown = (path: string, ctx: PartyContext) =>
   PARTY_SAFE_FILE.test(path) ||
   (path.startsWith("knowledge/") &&
     path.endsWith(".md") &&
-    ctx.ids.has(path.slice("knowledge/".length, -".md".length)));
+    ctx.ids.has(knowledgePartOf(path).holder));
 
 /**
  * A party view shows an issue only when its path is none or a file the party may know (pathShown).
@@ -571,6 +572,38 @@ const guideIssues = (store: Store, configText: string | null) =>
  * read (`files`), an entity file that does not (refused, or one that does not parse) being there
  * unread, as checkCampaign has it: nothing is said of what names it, and the rest is checked.
  */
+/** The GM's: what the modules that are on still need, and what went stale while one was off. */
+const moduleIssues = (store: Store) =>
+  Effect.gen(function* () {
+    const loaded = yield* Effect.result(
+      Effect.gen(function* () {
+        const config = yield* store.config;
+        const on = modulesOn(config);
+        return {
+          needs: yield* needsOf(store, config, true),
+          // days not simulated is a note of the switch, and items warns a broken thing equipped
+          stale: yield* switchStateOf(
+            store,
+            true,
+            on.filter((id) => id !== "simulation"),
+          ),
+        };
+      }),
+    );
+    // what cannot be read is one of the report's errors already
+    if (loaded._tag === "Failure") return [];
+    return [
+      ...loaded.success.needs.map((message) => ({
+        code: "MODULE_NEEDS",
+        message,
+      })),
+      ...loaded.success.stale.map((message) => ({
+        code: "MODULE_STALE",
+        message,
+      })),
+    ];
+  });
+
 const storyIssues = (
   store: Store,
   files: CheckInput["files"],
@@ -709,17 +742,6 @@ const storyIssues = (
           beliefs.push(
             ...beliefWithoutTruthWarnings(e.header.id, k.success.claims, map),
           );
-          // a full file learns nothing more of what it witnesses: the GM's alone
-          if (
-            k.success.claims.length >= MAX_CLAIMS_PER_HOLDER ||
-            Buffer.byteLength(k.success.text ?? "", "utf8") >=
-              MAX_KNOWLEDGE_FILE_BYTES - 1024
-          )
-            beliefs.push({
-              code: "KNOWLEDGE_FULL",
-              message: `${e.header.id}'s knowledge file is full: what they witness is no longer written. Have them forget what no longer matters (bardo learn ${e.header.id} --forget <claim>), or trim knowledge/${e.header.id}.md by hand and run bardo check --accept.`,
-              path: knowledgePath(e.header.id),
-            });
         }
       }
     if (gm) {

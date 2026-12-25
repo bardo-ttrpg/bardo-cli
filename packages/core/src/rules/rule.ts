@@ -63,6 +63,7 @@ export function naturalIssue(
   if (
     term.sign !== 1 ||
     term.pool !== undefined ||
+    term.countStat !== undefined ||
     term.spec.fudge ||
     term.spec.explode
   )

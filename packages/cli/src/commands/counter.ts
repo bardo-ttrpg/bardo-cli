@@ -21,6 +21,7 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
+import { noDefeatRule } from "./fightLines.ts";
 import { veiled } from "./people.ts";
 import { counterReply } from "./replies.ts";
 import {
@@ -105,7 +106,18 @@ export const counter = Command.make(
             ),
           ["USAGE"],
         );
-        return yield* counterReply(store, lens, r);
+        const reply = yield* counterReply(store, lens, r);
+        const o = r.plan.output;
+        const down = yield* noDefeatRule(store, config, lens.kind === "gm", [
+          {
+            id: o.id,
+            atZero:
+              o.secret || (lens.kind !== "gm" && !o.party)
+                ? null
+                : o.atOrBelowZero,
+          },
+        ]);
+        return { ...reply, warnings: [...(reply.warnings ?? []), ...down] };
       }),
     ),
 ).pipe(

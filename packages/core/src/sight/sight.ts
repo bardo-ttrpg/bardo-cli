@@ -161,6 +161,8 @@ export interface SightDie {
   readonly effect?: string;
   readonly mod?: number;
   readonly modReason?: string;
+  /** The player rolled these dice (roll --faces). */
+  readonly source?: "player";
   /** Whom it is about, as its line names them, when the viewer perceived them. */
   readonly target?: string;
 }
@@ -297,6 +299,7 @@ const isDie = (x: unknown) =>
   opt(x.effect, isStr) &&
   opt(x.mod, isNum) &&
   opt(x.modReason, isStr) &&
+  opt(x.source, (s) => s === "player") &&
   opt(x.target, isStr);
 
 const isCondition = (x: unknown) =>

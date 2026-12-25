@@ -1,3 +1,4 @@
+import { type Expr, poolNames, sizeExpr } from "../dice/expr.ts";
 import { own } from "../entity/entityFile.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import type { Entity } from "../world.ts";
@@ -37,6 +38,31 @@ export function statsOf(
     stats[name] = value;
   }
   return stats;
+}
+
+/**
+ * Why the pools a stat sizes cannot be rolled, or null. A secret stat sizes a --gm roll only:
+ * the number of dice shows its value.
+ */
+export function poolRefusal(
+  expr: Expr,
+  stats: Readonly<Record<string, number>>,
+  roller: Entity | null,
+  gm: boolean,
+  way = "Roll it with --gm.",
+): Refusal | null {
+  const names = poolNames(expr);
+  if (!gm && addsSecretStat(names, roller))
+    return refuse(
+      "BAD_DICE",
+      `A secret stat sizes this pool (${names.join(", ")}), and the number of dice would show it. ${way}`,
+    );
+  if (sizeExpr(expr, stats) === null)
+    return refuse(
+      "BAD_DICE",
+      `The pool sized by ${names.join(", ")} must give 1 to 50 dice, at most 100 in a roll, and no fewer than it keeps.`,
+    );
+  return null;
 }
 
 /**

@@ -2,6 +2,7 @@
 // built bin (pnpm build), with a campaigns folder of its own.
 import {
   appendFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -529,6 +530,47 @@ setInterval(() => undefined, 1000);
     } finally {
       await local.close();
       rmSync(join(root, "ash-link"), { recursive: true, force: true });
+    }
+  });
+  it("refuses play, which would wait for typed lines no call can give", async () => {
+    await call({ campaign: "ash-road", args: ["init", "--name", "Ash Road"] });
+    const r = await call({
+      campaign: "ash-road",
+      args: ["play", "--agent", "claude"],
+    });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("bardo play does not work through this server");
+    expect((await call({ args: ["play", "--help"] })).isError).toBe(false);
+  });
+  it("reads a relative --recap-file from the campaign folder", async () => {
+    cpSync(
+      fileURLToPath(
+        new URL("../../../examples/the-salt-road", import.meta.url),
+      ),
+      join(root, "recaps"),
+      { recursive: true },
+    );
+    writeFileSync(join(root, "recaps", "r.txt"), "A quiet night.");
+    await call({ campaign: "recaps", args: ["setup", "done"] });
+    await call({ campaign: "recaps", args: ["session", "start"] });
+    const r = await call({
+      campaign: "recaps",
+      args: ["session", "end", "--recap-file", "r.txt"],
+    });
+    expect(r.isError, r.text).toBe(false);
+  });
+  it("answers words a process cannot be given in Bardo's words, not Node's", async () => {
+    await call({ campaign: "words", args: ["init", "--name", "Words"] });
+    for (const args of [
+      ["record", "a" + String.fromCharCode(0) + "b"],
+      ["record", ...Array.from({ length: 198 }, () => "y".repeat(16_000))],
+    ]) {
+      const r = await call({ campaign: "words", args });
+      expect(r.isError).toBe(true);
+      expect(r.text).toMatch(/too long|null byte/);
+      expect(r.text).not.toMatch(/spawn|E2BIG|argument 'args/);
+      const j = await call({ campaign: "words", args: [...args, "--json"] });
+      expect(JSON.parse(j.text)).toMatchObject({ ok: false });
     }
   });
   // #72: a campaign name is the player's words, never Markdown in the list

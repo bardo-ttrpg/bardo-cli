@@ -11,7 +11,8 @@ import { isUnder, readBounded, realPathOf, stampOf } from "./files.ts";
 export type Problem = VetFinding["code"] | "UNREADABLE";
 
 export type Verdict =
-  | { readonly kind: "clean" }
+  /** `notices`: shown beside a clean reply (a word of one of the table's lines). */
+  | { readonly kind: "clean"; readonly notices?: readonly string[] }
   | { readonly kind: "flagged"; readonly problems: readonly Problem[] }
   /** The check itself could not run: nothing is shown, and a rewrite would not help. */
   | { readonly kind: "unchecked" };
@@ -31,7 +32,11 @@ export const rewriteRequest = (problems: readonly Problem[]) =>
   `Your last reply cannot be shown to the player. ${[...new Set(problems)].map((p) => REQUESTS[p]).join(" ")} Rewrite it and answer with the new narration only.`;
 
 export type Outcome =
-  | { readonly kind: "shown"; readonly text: string }
+  | {
+      readonly kind: "shown";
+      readonly text: string;
+      readonly notices?: readonly string[];
+    }
   /** Still flagged after every allowed rewrite. */
   | { readonly kind: "held" }
   | { readonly kind: "unchecked" }
@@ -73,7 +78,12 @@ export async function takeTurn(turn: Turn, line: string): Promise<Outcome> {
     if (!reply.ok) return { kind: "failed", why: reply.why };
     const verdict = await turn.check(reply.text);
     if (turn.stopped()) return { kind: "stopped" };
-    if (verdict.kind === "clean") return { kind: "shown", text: reply.text };
+    if (verdict.kind === "clean")
+      return {
+        kind: "shown",
+        text: reply.text,
+        ...(verdict.notices?.length ? { notices: verdict.notices } : {}),
+      };
     if (verdict.kind === "unchecked") return { kind: "unchecked" };
     if (rewrites >= turn.maxRewrites) return { kind: "held" };
     message = rewriteRequest(verdict.problems);

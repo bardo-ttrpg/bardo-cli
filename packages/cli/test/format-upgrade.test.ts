@@ -158,7 +158,7 @@ describe("a campaign made before modules", () => {
     const dir = shipped();
     writeFileSync(
       join(dir, "bardo.json"),
-      JSON.stringify({ ...config(dir), bardo: 3 }),
+      JSON.stringify({ ...config(dir), bardo: 4 }),
     );
     const before = snapshot(dir, false);
     for (const args of [["scene"], ["record", "x"], ["history"], ["module"]]) {

@@ -1,6 +1,14 @@
 import { actions, any, hidden, kind, summary } from "./shared.ts";
 import type { Data } from "./types.ts";
 
+/** A switch of modules, which tells what is coming: no player view reads it, in old logs either. */
+export const switchesModules = (e: {
+  readonly command: string;
+  readonly data: Data;
+}) =>
+  e.command === "module" ||
+  (e.command === "setup" && e.data.question === "modules");
+
 export const initSpec = kind({
   command: "init",
   action: "*",
@@ -44,7 +52,7 @@ export const moduleSpecs = actions(["on", "off"], {
   // Switching the oracle on copies the starter inspiration tables its twist rolls on.
   writes: ["config", "table"],
   parse: any,
-  player: summary,
+  player: hidden,
   story: false,
   guide: "switch",
 });
@@ -61,7 +69,12 @@ export const setupSpecs = actions(
     parse: any,
     player: summary,
   },
-  { answer: { guide: "switch" } },
+  {
+    answer: {
+      guide: "switch",
+      player: (s) => (switchesModules(s.e) ? null : summary(s)),
+    },
+  },
 );
 
 // The table's limits are public: every view reads each change. They change at any time.
