@@ -697,7 +697,7 @@ export const role =
 
 /** Left out of the skill's hard rules: the Claude plugin's copy of them is frozen (skill.test). */
 export const PLAYER_DICE_RULE =
-  " A player who rolls their own dice says what each die shows, and you record exactly that with `bardo roll … --faces`: it is still `bardo roll` that makes the result.";
+  " Player-rolled dice go in with `bardo roll … --faces`, exactly as the player said them.";
 
 export const coreHardRules = `## Hard rules
 
