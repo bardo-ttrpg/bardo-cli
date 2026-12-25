@@ -75,6 +75,7 @@ describe("lazy simulation", () => {
 
   it("a different region simulates differently", () => {
     const other = simulate("place_ffffffffffffffffffff", profiles, 0, 3000, P);
+    expect(other.ok).toBe(true);
     expect(other.ok && other.events).not.toEqual(run(0, 3000));
   });
 

@@ -140,7 +140,8 @@ describe("a handout never holds what the party has not learned (issue #68)", () 
     const sheet = (await bardoIn(dir, "scene", "--as", "wren")).stdout;
     expect(sheet).toContain("max_hp=10");
     const history = (await bardoIn(dir, "history", "--as", "wren")).stdout;
-    expect(history).not.toMatch(/\bMax\b/);
+    // not \b: "_Max_" has no word boundary before the M
+    expect(history).not.toMatch(/(?<![A-Za-z])Max(?![a-z])/);
     expect(history).not.toContain("[hidden]_");
   });
 });

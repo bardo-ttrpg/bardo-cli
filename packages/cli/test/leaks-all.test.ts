@@ -1330,8 +1330,15 @@ describe("review r3 F1: a fight remembers which initiative used a secret stat", 
       ["fight", "turn"],
       ["fight", "join", "hollis"],
       ["fight", "leave", "tamsin"],
-      ["fight", "end"],
     ]);
+    // the end succeeds once: undo it, so the --json run ends the same fight
+    for (const json of [[], ["--json"]]) {
+      const end = await bardoIn(dir, "fight", "end", ...json);
+      expect(end.code, end.stdout + end.stderr).toBe(0);
+      outs.push({ args: ["fight", "end", ...json], out: end.stdout });
+      if (!json.length)
+        expect((await bardoIn(dir, "undo", "--gm")).code).toBe(0);
+    }
     expect(leaked(outs, [tok("973\\d")])).toEqual([]);
     expect(outs.some((o) => o.out.includes(HIDDEN))).toBe(true);
     // The GM still sees it.

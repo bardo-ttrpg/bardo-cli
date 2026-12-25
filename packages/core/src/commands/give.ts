@@ -280,12 +280,22 @@ export function decideGive(
     );
   // nothing comes out of a closed container, whatever way it is given
   const shut = closedAround(t, standing);
-  if (shut !== null)
+  // what the party does not perceive stays an id nothing has, or a number not said
+  const party = world.party ?? [];
+  const perceived = (e: Entity) =>
+    world.names !== undefined ||
+    world.party === undefined ||
+    perceivedBy(party, e, standing, party);
+  if (shut !== null) {
+    const box = standing.get(shut);
+    if (box && !perceived(box))
+      return refuse("UNKNOWN_ENTITY", `Nothing has the id “${input.thing}”.`);
     return refuse(
       "CONTAINER_CLOSED",
       `${name(t.header.id)} lies inside ${name(shut)}, which is closed.`,
       `Open it first: bardo condition ${shut} remove closed`,
     );
+  }
   const into = input.into ?? null;
   const outOf = input.outOf ?? null;
   if (into !== null && (input.to !== null || outOf !== null))
@@ -367,7 +377,9 @@ export function decideGive(
   if (!Number.isSafeInteger(count) || count < 1 || count > have)
     return refuse(
       "USAGE",
-      `--count takes 1 to ${have}: ${name(t.header.id)} is ${have === 1 ? "a single thing" : `a stack of ${have}`}.`,
+      perceived(t)
+        ? `--count takes 1 to ${have}: ${name(t.header.id)} is ${have === 1 ? "a single thing" : `a stack of ${have}`}.`
+        : "--count takes no more than there are.",
     );
   if (
     into !== null &&
@@ -410,6 +422,8 @@ export function decideGive(
   let id = t.header.id;
   let merged = false;
   let stackNow: number | null = null;
+  // the joined stack's size is told only of one the party perceives
+  let perceivedOnly = true;
   // a thing that changes hands is no longer worn: what is left of a split stack still is
   const { equipped: _worn, ...unworn } = t.header;
   if (count === have) {
@@ -440,6 +454,7 @@ export function decideGive(
       merged = true;
       id = only.header.id;
       stackNow = quantityOf(only.header) + count;
+      perceivedOnly = perceived(only);
       if (stackNow > MAX_QUANTITY)
         return refuse("USAGE", "A stack holds at most 1,000,000.");
       changes.push({
@@ -576,7 +591,7 @@ export function decideGive(
       from,
       to: toId,
       quantity: count,
-      stackNow,
+      stackNow: stackNow === null || !perceivedOnly ? null : stackNow,
       splitFrom: count === have ? null : t.header.id,
       merged,
       forced: input.force,

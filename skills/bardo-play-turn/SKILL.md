@@ -8,7 +8,7 @@ license: MIT
 
 ## Hard rules, short form
 
-1. Change state only with plain `bardo` commands, one at a time: no shell loops, chains or variables. Read campaign files with your own file tools, not `ls`, `find` or `cat`.
+1. Change state only with plain `bardo` commands, one at a time: no shell loops, chains or variables. Single-quote text, `'` as `ʼ`. Read campaign files with your own file tools, not `ls`, `find` or `cat`.
 2. Narrate dice only from `bardo roll`; where the game has no rule, ask the player. Use a named check only after the player said yes to its exact rule.
 3. Keep hidden what the party has not learned. Never quote `--gm` or `--gm-reply` output, and name an unlearned NPC only by its `shown_as`.
 4. Never act, speak or think for the player's characters.
@@ -28,8 +28,8 @@ Do these once, in order.
 
 1. **Look.** Run `bardo scene` (`--as <character>` for what one character knows). Add `--gm` only when hidden material decides what happens. Unclear aim: ask one short question. Done when you know what the party sees.
 2. **Roll** only when the outcome is uncertain and failing would matter; a question or an easy action needs no roll. Skill `bardo-rolls-and-rules`. Done when you hold a printed total, or no roll was needed.
-3. **Record** each outcome before you narrate it: `bardo record "<what happened>"`, with `--who a,b` for those who saw it. When one character alone learns something, run `bardo learn <who> "<fact>"`. Done when every outcome has been recorded.
-4. **Vet** your narration: `bardo vet --gm --text="<your narration>"`. Fix what it flags until it reads Clean. Its reply is for you alone. Done when it reads Clean.
+3. **Record** each outcome before you narrate it: `bardo record '<what happened>'`, with `--who a,b` for those who saw it. When one character alone learns something, run `bardo learn <who> '<fact>'`. Done when every outcome is recorded.
+4. **Vet** your narration: `bardo vet --gm --text='<your narration>'`. Fix what it flags. Its reply is for you alone. Done when it reads Clean.
 5. **Narrate** from the totals and recorded facts only, in the second person and the present tense unless `bardo.json` `style` says otherwise.
    While a GM-only consequence is pending (`bardo time schedule --list --gm`), add `--gm-reply` to every `time advance`, `move`, `travel` and `fight turn`, and never show that reply to the player.
 6. **End** on the situation the party faces now. Done when the last line leaves the player a choice.

@@ -1,4 +1,5 @@
 import { gmOnlyProse } from "../secrets.ts";
+import { foldLatin } from "../skeleton.ts";
 import type { Entity } from "../world.ts";
 import {
   hasWord,
@@ -26,14 +27,15 @@ export const GM_TEXT_RUN = 6;
 export const GM_TEXT_MIN = 4;
 
 const wordsOf = (text: string) =>
-  stripControl(text)
+  foldLatin(stripControl(text))
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .match(/[\p{L}\p{N}]+/gu) ?? [];
 
 const sentencesOf = (text: string) =>
-  text.split(/(?<=[.!?。！？])\s+|\n+/u).map((s) => s.trim());
+  // a blank line, a list item or a heading starts anew
+  text.split(/(?<=[.!?。！？])\s+|\n\s*\n|\n(?=\s*(?:[-*+#>|]|\d+[.)]))/u);
 
 /** Whether `draft` holds a run of `n` of `sentence`'s words, in order and in a row. */
 function repeats(draft: readonly string[], sentence: readonly string[]) {
@@ -66,7 +68,9 @@ export function vetNarration(
   const said = (term: string) =>
     hasWord(draft, term) &&
     hidden(term) &&
-    clauses.some((c) => hasWord(c, term) && lens.redact(c) !== c);
+    // a term with its own punctuation lies in no one clause
+    (/[.,;:!?\n]/u.test(term) ||
+      clauses.some((c) => hasWord(c, term) && lens.redact(c) !== c));
   const drafted = wordsOf(draft);
   for (const [id, e] of entities) {
     const h = e.header;
@@ -85,10 +89,18 @@ export function vetNarration(
       if (token !== null && said(token))
         out.push({ code: "SECRET_VALUE", found: token, id });
     }
-    for (const sentence of sentencesOf(gmOnlyProse(e.body))) {
+    const copied = (sentence: string) => {
       const words = wordsOf(sentence);
-      if (words.length >= GM_TEXT_MIN && repeats(drafted, words))
-        out.push({ code: "GM_ONLY_TEXT", found: sentence, id });
+      return words.length >= GM_TEXT_MIN && repeats(drafted, words);
+    };
+    // each line as written; a sentence hard-wrapped over lines also as one
+    for (const sentence of sentencesOf(gmOnlyProse(e.body))) {
+      const lines = sentence.split("\n").map((l) => l.trim());
+      let found = lines.filter(copied);
+      const whole = lines.join(" ").trim();
+      if (found.length === 0 && lines.length > 1 && copied(whole))
+        found = [whole];
+      for (const f of found) out.push({ code: "GM_ONLY_TEXT", found: f, id });
     }
   }
   return out;
