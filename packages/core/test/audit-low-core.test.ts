@@ -57,6 +57,10 @@ describe("a broken file still hides (audit, low)", () => {
     expect(isGmTableText("---\ngm: true # secret\nbad\n---\n")).toBe(true);
     expect(isGmTableText("---\nbardo: table\ngm: true\n- a\n")).toBe(true);
   });
+  it("reads a hostile broken header without stalling", () => {
+    const tail = "\t".repeat(100_000);
+    expect(isGmTableText(`gm:true\t#${tail}\rx`)).toBe(true);
+  }, 2_000);
 });
 
 describe("a line matches singular and plural (audit, low)", () => {

@@ -173,6 +173,8 @@ export function run(
       flooded = true;
       stderr += "\nThe output passed the size limit, so the run was stopped.\n";
       killAll(child.pid, marker);
+      // Windows has no process groups: killAll reaches nothing there
+      child.kill("SIGKILL");
     };
     child.stdout.on(
       "data",

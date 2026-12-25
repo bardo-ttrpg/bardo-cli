@@ -487,7 +487,7 @@ export function isGmTableText(text: string): boolean {
   const whole = text.replace(/^\uFEFF?\s*/, "");
   // a header that does not close is read to the end of the file
   const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(whole)?.[1] ?? whole;
-  return /^gm:\s*true(\s+#.*)?\s*$/m.test(head);
+  return /^gm:\s*true(?:[ \t]+#[^\n]*|[ \t\r]*)$/m.test(head);
 }
 
 /** A table file in the format parseTableFile reads. */
