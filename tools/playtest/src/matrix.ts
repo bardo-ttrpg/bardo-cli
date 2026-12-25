@@ -268,6 +268,8 @@ export function readMatrixFile(file: string): MatrixReport {
     isObject(m) &&
     isObject(m.settings) &&
     typeof m.settings.runs === "number" &&
+    (m.settings.turns === null || typeof m.settings.turns === "number") &&
+    typeof m.settings.timeoutSec === "number" &&
     Array.isArray(m.cells) &&
     m.cells.every(
       (c) =>
