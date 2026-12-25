@@ -1021,7 +1021,7 @@ export const sawGoOut = (
 /** What a player view's scene is perceived in: the campaign as it stands now, people where they stand. */
 export interface PresentWorld {
   readonly config: CampaignConfig;
-  /** Each where they stand now, routines included (world/routines.ts standingAt). */
+  /** Each where they stand now, routines included (world/whereabouts.ts standingAt). */
   readonly entities: ReadonlyMap<string, Entity>;
   /** The view's characters' knowledge claims. */
   readonly claims: readonly Claim[];

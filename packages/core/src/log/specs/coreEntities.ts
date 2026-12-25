@@ -1,4 +1,4 @@
-import type { Exit } from "../../entity/entityFile.ts";
+import { WAY_CROSSINGS, WAY_KINDS } from "../../entity/entityFile.ts";
 import { BROKEN, GEAR_KEYS } from "../../entity/inventory.ts";
 import { isRecord } from "../../guards.ts";
 import { bondLine, bondReasonPublic } from "../../playerView/bonds.ts";
@@ -29,15 +29,24 @@ import {
 } from "./shared.ts";
 import type { Data, PlayerSummary, StandIn } from "./types.ts";
 
+/** The words of an exit as the log holds it: a field of the wrong shape, from a hand edit, is left out. */
+const wayOf = (x: Record<string, unknown>) => {
+  const kind = WAY_KINDS.find((k) => k === x.kind);
+  const crossing = WAY_CROSSINGS.find((c) => c === x.crossing);
+  return {
+    minutes: typeof x.minutes === "number" ? x.minutes : null,
+    ...(kind ? { kind } : {}),
+    ...(crossing ? { crossing } : {}),
+  };
+};
+
 /** An exit's change as a view reads it: `The way from The Inn now leads to The Mill (20 min, trail)`. */
 const exitSeen = (s: PlayerSummary<Data>) => {
   const name = nameIn(s);
   const { data } = s;
   const first = Array.isArray(data.exits) ? data.exits[0] : undefined;
   const words =
-    data.action !== "remove" && typeof first === "object" && first !== null
-      ? exitWords(first as Exit)
-      : "";
+    data.action !== "remove" && isRecord(first) ? exitWords(wayOf(first)) : "";
   const verb =
     data.action === "remove"
       ? "no longer leads"

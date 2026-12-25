@@ -163,7 +163,8 @@ setInterval(() => undefined, 1000);
       );
       expect(slow.code).toBe(1);
       expect(slow.stderr).toContain("The server stopped this bardo command");
-      const loud = await run(["loud"], own, fake, 300);
+      // longer than the hang above: node must start and print before it is stopped
+      const loud = await run(["loud"], own, fake, 3_000);
       expect(loud.stdout.length).toBeLessThanOrEqual(MAX_OUTPUT);
       expect(loud.stderr).toContain("only its start is shown");
       // a read that printed too much is not asked to run history, which would print as much
@@ -519,9 +520,9 @@ setInterval(() => undefined, 1000);
       const later = vi
         .spyOn(Date, "now")
         .mockReturnValue(now + TIMEOUT_MS - 3_000);
-      await release();
-      const late = await slow;
-      later.mockRestore();
+      const late = await release()
+        .then(() => slow)
+        .finally(() => later.mockRestore());
       expect(late.isError).toBe(true);
       expect(late.content[0]?.text).toMatch(/did not run/);
       expect(existsSync(join(npcs, "slow.md"))).toBe(false);

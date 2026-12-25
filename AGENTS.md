@@ -47,14 +47,14 @@ Take the first that works: skip it, reuse the repo, Node's standard library or `
 ## TypeScript and Effect
 
 - No `any`: a specific type, or `unknown` narrowed before use. No assertion to silence the compiler.
-- Validate untrusted data with Effect Schema; derive the type from the schema where it fits.
+- Validate untrusted data with a parser or a guard before use.
 - Expected errors go in Effect's typed error channel. Keep success, error and requirement types accurate; never widen one to compile.
 - Discriminated unions over shapes that admit impossible states; no needless widening.
 - Follow the docs of the installed Effect version. Type properly, but no type-level cleverness a reader must decode.
 
 ## Agent skills
 
-Shared skills come from the plugin `bardo-dev` ([agent-skills](https://github.com/bardo-ttrpg/agent-skills#the-skills)): install it once with `claude plugin marketplace add bardo-ttrpg/agent-skills`, then `claude plugin install bardo-dev@bardo-agent-skills`; `.claude/settings.json` names it. Here, `/bardo-dev:security-audit` runs a full audit only when the owner asks, and a `/bardo-dev:refactoring` change to CLI output is also pinned by the scripted playtests (`pnpm playtest --agent scripted --script core-10|rules-10|world-10`) and the leak tests.
+Shared skills come from the plugin `bardo-dev` ([agent-skills](https://github.com/bardo-ttrpg/agent-skills#the-skills)): install it once with `claude plugin marketplace add bardo-ttrpg/agent-skills`, then `claude plugin install bardo-dev@bardo-agent-skills`; `.claude/settings.json` names it. Here, `/bardo-dev:security-audit` runs a full audit only when the owner asks, and a `/bardo-dev:refactoring` change to CLI output is also pinned by the scripted playtests (`pnpm playtest --agent scripted --script core-10`, then the same with `rules-10` and `world-10`) and the leak tests.
 
 Only the skills no other repository needs live here, in `.claude/skills/` (sources: `.claude/THIRD_PARTY.md`): `/effect-type-safety` (an audit against the TypeScript and Effect rules above), `/changelog-note` and `/ready-to-merge`. A skill a second repository needs moves to agent-skills.
 

@@ -553,6 +553,18 @@ describe("--only-failed", () => {
     timeoutSec: null,
     onlyFailed: file,
   };
+  it("refuses a matrix whose turns or timeout is not a number", () => {
+    const prev = previousReport();
+    for (const bad of [{ turns: "3" }, { timeoutSec: "300" }]) {
+      const broken = join(root, "matrix-broken.json");
+      writeFileSync(
+        broken,
+        JSON.stringify({ ...prev, settings: { ...prev.settings, ...bad } }),
+      );
+      expect(() => readMatrixFile(broken)).toThrow("not a matrix file");
+    }
+  });
+
   it("re-runs only the cells that did not pass, with that matrix's settings unless given", () => {
     const prev = readMatrixFile(file);
     expect(planMatrix(args, ["claude", "opencode"], prev)).toEqual({
