@@ -4,7 +4,7 @@ import { isIdShape, isValidId } from "./path.ts";
 
 /**
  * The campaign format this Bardo writes. Format 1 (before modules) has no `modules` and reads as
- * if every module were on; the first command that changes the campaign upgrades it (upgrade.ts).
+ * if every module were on; the first command that changes the campaign upgrades it (commands/module.ts upgradedConfigText).
  */
 export const CAMPAIGN_FORMAT = 2;
 /**

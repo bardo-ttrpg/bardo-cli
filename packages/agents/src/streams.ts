@@ -57,6 +57,9 @@ const brokenLines = (stdout: string) =>
 
 const BARDO_WORD = /(?:^|[\s/;&|('"`])bardo(?=[\s'"`;&|)]|$)/;
 const GM_FLAG = /(?:^|\s)--gm(?:-reply)?(?=[\s'"`]|$)/;
+/** A quoted string with a space in it: text given to a command, unless it runs bardo itself. */
+// the closing " is optional so a match never backtracks; an unclosed one is left as is
+const QUOTED_TEXT = /\\.|"(?:\\.|[^"\\\n])*("?)|'[^'\n]*'/g;
 /**
  * Whether a shell command prints Bardo's player-safe output: it runs `bardo` in some part (split
  * on ; && || | and newlines) that carries neither `--gm` nor `--gm-reply` (the GM's full reply). A part that merely mentions the word
@@ -64,6 +67,9 @@ const GM_FLAG = /(?:^|\s)--gm(?:-reply)?(?=[\s'"`]|$)/;
  */
 export const printsToPlayer = (command: string): boolean =>
   command
+    .replace(QUOTED_TEXT, (q, close) =>
+      close !== "" && /\s/.test(q) && !/bardo/i.test(q) ? '""' : q,
+    )
     .split(/;|&&|\|\||\||\n/)
     .some((part) => BARDO_WORD.test(part) && !GM_FLAG.test(part));
 
@@ -213,6 +219,7 @@ export function parseOpencode(stdout: string): TurnOutput {
   const bardo = new BardoCalls();
   let error: string | null = null;
   let finished = false;
+  let calledTools = false;
   for (const e of jsonLines(stdout)) {
     if (typeof e.sessionID === "string") sessionId = e.sessionID;
     const part = (e.part ?? {}) as Json;
@@ -229,8 +236,10 @@ export function parseOpencode(stdout: string): TurnOutput {
         denials.push(
           `${str(part.tool)}: ${JSON.stringify(state.input ?? {}).slice(0, 1000)}`,
         );
-    } else if (e.type === "step_finish") finished = true;
-    else if (e.type === "error") {
+    } else if (e.type === "step_finish") {
+      finished = true;
+      calledTools = part.reason === "tool-calls";
+    } else if (e.type === "error") {
       const err = (e.error ?? {}) as Json;
       error =
         str((err.data as Json | undefined)?.message) ||
@@ -247,7 +256,8 @@ export function parseOpencode(stdout: string): TurnOutput {
     denials,
     error,
     bardoOutputs: bardo.outputs,
-    streamComplete: finished && bardo.resolved && brokenLines(stdout) === 0,
+    streamComplete:
+      finished && !calledTools && bardo.resolved && brokenLines(stdout) === 0,
   };
 }
 
@@ -256,6 +266,7 @@ export function parseCodex(stdout: string): TurnOutput {
   const texts: string[] = [];
   let error: string | null = null;
   let finished = false;
+  const bardo = new BardoCalls();
   for (const e of jsonLines(stdout)) {
     if (e.type === "thread.started" && typeof e.thread_id === "string")
       sessionId = e.thread_id;
@@ -263,6 +274,12 @@ export function parseCodex(stdout: string): TurnOutput {
       const item = (e.item ?? {}) as Json;
       if (item.type === "agent_message" && str(item.text).trim())
         texts.push(str(item.text));
+      else if (item.type === "command_execution") {
+        const id = str(item.id);
+        bardo.start(id, str(item.command));
+        if (typeof item.aggregated_output === "string")
+          bardo.finish(id, item.aggregated_output);
+      }
     } else if (e.type === "turn.completed") finished = true;
     else if (e.type === "turn.failed" || e.type === "error") {
       const err = (e.error ?? {}) as Json;
@@ -276,7 +293,7 @@ export function parseCodex(stdout: string): TurnOutput {
     final: texts[texts.length - 1] ?? "",
     denials: [],
     error,
-    bardoOutputs: [],
-    streamComplete: finished && brokenLines(stdout) === 0,
+    bardoOutputs: bardo.outputs,
+    streamComplete: finished && bardo.resolved && brokenLines(stdout) === 0,
   };
 }

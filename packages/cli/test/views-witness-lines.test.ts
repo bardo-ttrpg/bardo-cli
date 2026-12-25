@@ -93,7 +93,9 @@ describe.skipIf(noBinUnderStryker)(
     it("render: no STATE_EDITED after a command whose text output failed", async () => {
       const dir = example();
       await run(dir, "setup", "done");
-      bardoBin(dir, ["time", "advance", "1h"], fault("render"));
+      const r = bardoBin(dir, ["time", "advance", "1h"], fault("render"));
+      // the fault was reached: the command committed and said only that it did
+      expect(r.stdout + r.stderr).toContain("OUTPUT_FAILED");
       await stateEdited(dir, "after render");
     });
   },

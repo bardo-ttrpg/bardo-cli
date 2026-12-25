@@ -201,6 +201,43 @@ describe("downtime", () => {
     ]);
   });
 
+  it("refuses timers and masks that only all the doers together would pass, before any die", async () => {
+    const dir = await campaign();
+    const sore = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+      (n) => `self gains sore${n} for 1d`,
+    );
+    writeFileSync(
+      join(dir, "rules/training.md"),
+      TRAINING.replace(
+        /cost:[\s\S]*nothing: .*\n/,
+        `results:\n${["success", "clue"].flatMap((b) => sore.map((s) => `  - ${b}: ${s}\n`)).join("")}`,
+      ),
+    );
+    await ok(dir, "check", "--accept");
+    const others = [1, 2, 3, 4, 5, 6, 7].map((n) => `extra${n}`);
+    for (const id of others)
+      writeFileSync(
+        join(dir, `characters/${id}.md`),
+        wren(dir)
+          .replace(/^id: wren$/m, `id: ${id}`)
+          .replace(/^name: .*$/m, `name: "${id}"`),
+      );
+    const config = join(dir, "bardo.json");
+    const c = JSON.parse(readFileSync(config, "utf8"));
+    c.party.push(...others);
+    writeFileSync(config, JSON.stringify(c));
+    await ok(dir, "check", "--accept");
+    const log = () => readFileSync(join(dir, ".bardo/events.jsonl"), "utf8");
+    const before = log();
+    const args = ["downtime", "wren", "training", "--for"];
+    const withAll = (ids: string[]) => ids.flatMap((id) => ["--with", id]);
+    const r = await bardoIn(dir, ...args, "1w", ...withAll(others), "--json");
+    expect(r.json?.error, r.stdout).toMatchObject({ code: "TOO_LARGE" });
+    expect(log()).toBe(before);
+    // seven doers make 63, and a second period adds no timer: still allowed
+    await ok(dir, ...args, "2w", ...withAll(others.slice(0, 6)));
+  });
+
   it("an NPC's downtime is the GM's: its dice GM-only, every party view reading time passing", async () => {
     const dir = await campaign();
     await ok(dir, "counter", "hollis", "supplies", "=9", "--gm-reply");

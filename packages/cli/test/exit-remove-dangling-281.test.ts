@@ -1,6 +1,6 @@
 // An exit whose target place does not exist can be removed with a command, and a refusal names
 // the id that is really missing (issue #281).
-import { readFileSync, rmSync } from "node:fs";
+import { cpSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -112,8 +112,11 @@ describe("exit --remove of an exit that leads nowhere", () => {
 /** The whole reply: exit code, stdout, stderr and the --json line. */
 const reply = async (dir: string, args: readonly string[]) => {
   const out: string[] = [];
+  // each format on the campaign as it was: a removal succeeds only once
+  const copy = `${dir}-json`;
+  cpSync(dir, copy, { recursive: true });
   for (const json of [[], ["--json"]]) {
-    const r = await bardoIn(dir, ...args, ...json);
+    const r = await bardoIn(json.length ? copy : dir, ...args, ...json);
     out.push(
       `${r.code}\n${r.stdout}\n${r.stderr}`.replace(/"ts":"[^"]*"/g, ""),
     );
