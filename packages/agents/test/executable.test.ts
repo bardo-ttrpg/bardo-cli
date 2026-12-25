@@ -2,7 +2,25 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { executable } from "../src/proc.ts";
+import { executable, run } from "../src/proc.ts";
+
+describe("run", () => {
+  it("rejects when its log files cannot be written", async () => {
+    const missing = join(tmpdir(), "bardo-no-such-folder", "log");
+    await expect(
+      run(
+        {
+          cmd: process.execPath,
+          args: ["-e", ""],
+          cwd: tmpdir(),
+          env: {},
+        },
+        10_000,
+        { stdout: missing, stderr: missing },
+      ),
+    ).rejects.toThrow(/ENOENT/);
+  });
+});
 
 describe("executable on Windows", () => {
   it("is the .exe in an absolute PATH folder, never one of the working folder", () => {
