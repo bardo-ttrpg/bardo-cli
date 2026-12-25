@@ -7,7 +7,7 @@ import {
   MAX_DOWNTIME_PERIODS,
 } from "../src/commands/downtime.ts";
 import type { RuleLookup } from "../src/commands/roll.ts";
-import { MAX_COUNTER } from "../src/entity/entityFile.ts";
+import { MAX_CONDITIONS, MAX_COUNTER } from "../src/entity/entityFile.ts";
 import { isRefusal } from "../src/errors.ts";
 import type { Rng } from "../src/rng.ts";
 import { parseActivity } from "../src/rules/activity.ts";
@@ -118,6 +118,38 @@ describe("the activity file", () => {
 });
 
 describe("decideDowntime", () => {
+  it("refuses before rolling what only a mix of bands over the periods could not hold", () => {
+    const full = person("ana", 9);
+    full.header.conditions.push(
+      ...Array.from({ length: MAX_CONDITIONS - 1 }, (_, i) => `c${i}`),
+    );
+    const base = world("day", 9);
+    const w = {
+      ...base,
+      entities: new Map([...base.entities, ["ana", full]]),
+      activity: () => ({
+        text: activity("day")
+          .replace("self skill +1", "self gains keen")
+          .replace("self gains tired for 1d", "self gains tired"),
+      }),
+    };
+    const run = (duration: string) =>
+      decideDowntime(
+        { activity: "drill", who: "ana", with: [], duration, reason: null },
+        w,
+        ctx,
+        {
+          int: () => {
+            throw new Error("rolled");
+          },
+        },
+      );
+    const two = run("2d");
+    expect(isRefusal(two) && two.code).toBe("TOO_LARGE");
+    // one period holds either band
+    expect(() => run("1d")).toThrow("rolled");
+  });
+
   it("runs the clock whole periods and rolls each one's check once a period (property)", () => {
     fc.assert(
       fc.property(

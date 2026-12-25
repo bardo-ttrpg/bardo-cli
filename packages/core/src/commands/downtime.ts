@@ -39,6 +39,7 @@ import {
   applyEffects,
   type EffectWorld,
   effectsRefusal,
+  mixedBandsRefusal,
 } from "./effects.ts";
 import { checkRule, type RollWorld } from "./roll.ts";
 import { statsOf } from "./stats.ts";
@@ -310,6 +311,16 @@ export function decideDowntime(
       effectWorld,
     );
     if (all) return all;
+    // one period lands in one band, which the line above covers
+    if (periods > 1) {
+      const mixed = mixedBandsRefusal(
+        asRule(check, a, periods),
+        self,
+        { self, target: null },
+        effectWorld,
+      );
+      if (mixed) return mixed;
+    }
   }
   const one = asRule(check, a, 1);
   const rolls: RollDraft[] = [];

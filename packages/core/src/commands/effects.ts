@@ -347,6 +347,32 @@ export function effectsRefusal(
   return null;
 }
 
+/**
+ * Why a check rolled several times could not apply its effects when the rolls land in different
+ * bands, or null: the cost, then every band's effects together. Removals are left out, as a mix
+ * may never reach them.
+ */
+export function mixedBandsRefusal(
+  rule: Rule,
+  payer: Entity | null,
+  sides: Sides,
+  world: EffectWorld,
+): Refusal | null {
+  return bandRefusal(
+    [
+      ...costsOf(rule).map((e) => ({ e, sides: { ...sides, self: payer } })),
+      ...rule.effects
+        .filter(
+          (e) =>
+            e.band !== COST &&
+            !(e.action.kind === "condition" && e.action.op === "remove"),
+        )
+        .map((e) => ({ e, sides })),
+    ],
+    world,
+  );
+}
+
 /** What applying a check's effects does: files, timers, the fight, and what it reports. */
 export interface EffectsApplied {
   readonly changes: FileWrite[];
