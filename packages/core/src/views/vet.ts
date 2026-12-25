@@ -1,4 +1,5 @@
 import { gmOnlyProse } from "../secrets.ts";
+import { foldLatin } from "../skeleton.ts";
 import type { Entity } from "../world.ts";
 import {
   hasWord,
@@ -26,7 +27,7 @@ export const GM_TEXT_RUN = 6;
 export const GM_TEXT_MIN = 4;
 
 const wordsOf = (text: string) =>
-  stripControl(text)
+  foldLatin(stripControl(text))
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()

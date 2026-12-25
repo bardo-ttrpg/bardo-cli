@@ -10,7 +10,9 @@
 - A broken GM-only file or table, and a fenced block in a list or quote inside a GM-only section, keep their text hidden.
 - A hidden name or secret of several words is redacted when prose wraps it or doubles a space.
 - `bardo play` stops an agent that prints more than 32 MB, and a very long chain of causes in `history.md` no longer overflows.
-- The limit lines check matches the singular and plural of words ending in -e.
+- A GM-only section now ends only at an unindented heading.
+- A hidden name followed by a letter drawn like an apostrophe (`Maraʼs`) is no longer missed by redaction, `vet` or the recap check, and curly and straight apostrophes in a name match each other.
+- The limit lines check matches the singular and plural of words ending in -e, and its warnings print the line's own words.
 - `brief` shows a bond note with its names, not the stored name tokens.
 - The recap check reads unmet entities' descriptions and a secret quest's clues.
 - `vet` finds secret values with punctuation and GM-only sentences wrapped over lines.

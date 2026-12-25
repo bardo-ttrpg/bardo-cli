@@ -374,23 +374,26 @@ export function limitsNotices(now: Limits): Warning[] {
     : [];
 }
 
-/**
- * A word as the line check compares it: read through look-alikes, lower-cased, a plural's s off,
- * then a last e, so "horse"/"horses" and "box"/"boxes" each meet.
- */
-const stem = (w: string) => {
-  const s = w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w;
-  return s.length > 3 && s.endsWith("e") ? s.slice(0, -1) : s;
-};
 const WORD = /\p{L}[\p{L}\p{N}]*/gu;
-const STEMMED_STOP: ReadonlySet<string> = new Set([...STOP].map(stem));
 const wordsOf = (text: string) =>
-  [...readAs(text).toLowerCase().matchAll(WORD)].map((m) => stem(m[0]));
+  [...readAs(text).toLowerCase().matchAll(WORD)].map((m) => m[0]);
+
+/**
+ * A word as the line check compares it: itself and what it is the plural of, so "horse"/"horses"
+ * and "box"/"boxes" meet, and "care"/"car" do not.
+ */
+const forms = (w: string): string[] => [
+  w,
+  ...(w.length > 3 && w.endsWith("s") ? [w.slice(0, -1)] : []),
+  ...(/(?:s|x|z|ch|sh|o)es$/.test(w) ? [w.slice(0, -2)] : []),
+];
 
 /** The content words of a line, as the check compares them: no function word, none under 3 letters. */
-export const lineWords = (l: Limit): readonly string[] => [
+const lineWords = (l: Limit): readonly string[] => [
   ...new Set(
-    wordsOf(l.text).filter((w) => w.length >= 3 && !STEMMED_STOP.has(w)),
+    wordsOf(l.text).filter(
+      (w) => w.length >= 3 && !forms(w).some((f) => STOP.has(f)),
+    ),
   ),
 ];
 
@@ -417,9 +420,9 @@ export function lineWarnings(
   if (lines.length === 0) return [];
   const out: Warning[] = [];
   for (const t of texts) {
-    const has = new Set(wordsOf(t.text));
+    const has = new Set(wordsOf(t.text).flatMap(forms));
     for (const { l, words } of lines) {
-      const hit = words.filter((w) => has.has(w));
+      const hit = words.filter((w) => forms(w).some((f) => has.has(f)));
       if (hit.length === 0) continue;
       out.push({
         code: "LINE_CROSSED",

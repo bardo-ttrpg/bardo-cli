@@ -1,12 +1,14 @@
 // The 2026-12 audit's low secrecy findings in core.
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "../src/campaign/config.ts";
+import { recapChecker } from "../src/commands/recap.ts";
 import { parseEntityFile } from "../src/entity/entityFile.ts";
-import { lineWords } from "../src/safety/limits.ts";
+import { lineWarnings } from "../src/safety/limits.ts";
 import { stripGmOnly } from "../src/secrets.ts";
 import { isGmTableText } from "../src/tables/table.ts";
 import { makeLens } from "../src/views/lens.ts";
 import { recoverProtected, skippedProtection } from "../src/views/recover.ts";
+import { vetNarration } from "../src/views/vet.ts";
 
 describe("a fence inside a GM-only section (audit, low)", () => {
   it.each([
@@ -64,14 +66,34 @@ describe("a broken file still hides (audit, low)", () => {
 });
 
 describe("a line matches singular and plural (audit, low)", () => {
+  const warned = (line: string, text: string) =>
+    lineWarnings(
+      [{ id: 1, kind: "line", text: line }],
+      [{ what: "x", text }],
+    ).map((w) => w.message);
   it.each([
     ["horse", "horses"],
     ["snake", "snakes"],
     ["box", "boxes"],
+    ["glass", "glasses"],
     ["spider", "spiders"],
-  ])("%s and %s", (one, many) => {
-    const words = (text: string) => lineWords({ id: 1, kind: "line", text });
-    expect(words(one)).toEqual(words(many));
+    ["torture", "tortures"],
+  ])("%s and %s, naming the line's own word", (one, many) => {
+    expect(warned(one, many).join()).toContain(`“${one}”`);
+    expect(warned(many, one).join()).toContain(`“${many}”`);
+  });
+  it.each([
+    ["care", "car"],
+    ["plane", "plan"],
+    ["rape", "rap"],
+    ["hate", "hat"],
+    ["pine", "pin"],
+    ["bare", "bar"],
+  ])("%s and %s stay apart", (one, other) => {
+    for (const word of [one, `${one}s`]) {
+      expect(warned(word, other)).toEqual([]);
+      expect(warned(other, word)).toEqual([]);
+    }
   });
 });
 
@@ -95,4 +117,39 @@ describe("a hidden name or secret wrapped in prose (audit, low)", () => {
   ])("%j", (text, hidden) => {
     expect(lens.redact(text)).not.toMatch(hidden);
   });
+});
+
+describe("an apostrophe lookalike in prose", () => {
+  const npc = (id: string, name: string) => {
+    const { header, body } = parseEntityFile(
+      `---\nbardo: npc\nid: ${id}\nname: "${name}"\nshown_as: "a pilgrim"\n---\n`,
+    );
+    if (!header) throw new Error("no header");
+    return [id, { path: `npcs/${id}.md`, header, body }] as const;
+  };
+  const entities = new Map([npc("a", "Mara"), npc("b", "O'Shea")]);
+  const lens = makeLens(
+    { kind: "party" },
+    {
+      config: { ...defaultConfig("T"), party: [] },
+      entities,
+      claims: [],
+    },
+  );
+  // U+2019, U+2018, U+02BC, U+02BB, U+02B9, U+2032, U+FF07
+  const marks = [0x2019, 0x2018, 0x2bc, 0x2bb, 0x2b9, 0x2032, 0xff07].map((c) =>
+    String.fromCodePoint(c),
+  );
+  it.each(marks.flatMap((m) => [`Mara${m}s boat`, `O${m}Shea waits`]))(
+    "%j is redacted and vetted",
+    (text) => {
+      expect(lens.redact(text)).not.toMatch(/Mara|Shea/);
+      expect(vetNarration(text, lens, entities)).not.toEqual([]);
+      const check = recapChecker(
+        { terms: [], unmet: ["Mara", "O'Shea"], prose: [], party: [] },
+        null,
+      );
+      expect(check(text)).not.toBeNull();
+    },
+  );
 });
