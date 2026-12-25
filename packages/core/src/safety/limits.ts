@@ -374,16 +374,19 @@ export function limitsNotices(now: Limits): Warning[] {
     : [];
 }
 
-/** A word as the line check compares it: read through look-alikes, lower-cased, a plural's s off. */
-const stem = (w: string) =>
-  w.length > 4 && w.endsWith("es")
-    ? w.slice(0, -2)
-    : w.length > 3 && w.endsWith("s")
-      ? w.slice(0, -1)
-      : w;
 const WORD = /\p{L}[\p{L}\p{N}]*/gu;
 const wordsOf = (text: string) =>
-  [...readAs(text).toLowerCase().matchAll(WORD)].map((m) => stem(m[0]));
+  [...readAs(text).toLowerCase().matchAll(WORD)].map((m) => m[0]);
+
+/**
+ * A word as the line check compares it: itself and what it is the plural of, so "horse"/"horses"
+ * and "box"/"boxes" meet, and "care"/"car" do not.
+ */
+const forms = (w: string): string[] => [
+  w,
+  ...(w.length > 3 && w.endsWith("s") ? [w.slice(0, -1)] : []),
+  ...(/(?:s|x|z|ch|sh|o)es$/.test(w) ? [w.slice(0, -2)] : []),
+];
 
 /** Marks a limit the content rating made: a new rating replaces those and no other. */
 const RATED = " (rating)";
@@ -463,10 +466,10 @@ export function limitsWithRating(now: Limits, rating: Rating) {
 }
 
 /** The content words of a line, as the check compares them: no function word, none under 3 letters. */
-export const lineWords = (l: Limit): readonly string[] => [
+const lineWords = (l: Limit): readonly string[] => [
   ...new Set(
     wordsOf(l.text.replace(RATED, "")).filter(
-      (w) => w.length >= 3 && !STOP.has(w),
+      (w) => w.length >= 3 && !forms(w).some((f) => STOP.has(f)),
     ),
   ),
 ];
@@ -494,9 +497,9 @@ export function lineWarnings(
   if (lines.length === 0) return [];
   const out: Warning[] = [];
   for (const t of texts) {
-    const has = new Set(wordsOf(t.text));
+    const has = new Set(wordsOf(t.text).flatMap(forms));
     for (const { l, words } of lines) {
-      const hit = words.filter((w) => has.has(w));
+      const hit = words.filter((w) => forms(w).some((f) => has.has(f)));
       if (hit.length === 0) continue;
       out.push({
         code: "LINE_CROSSED",

@@ -3,6 +3,7 @@
 // a write outside the run folder fails, and a detached child that dropped the run's marker
 // still dies with the run.
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import {
   existsSync,
   lstatSync,
@@ -471,6 +472,8 @@ describe.skipIf(!bwrap.ok || process.env.CI !== undefined)(
 
     it("writes inside the run folder; a write anywhere else fails or stays in the sandbox", async () => {
       const probe = join(REPO, `.bardo-sandbox-probe-${process.pid}`);
+      // unique: a file left by another run must not fail this one
+      const escapedTmp = `/tmp/escaped-${process.pid}-${Date.now()}.txt`;
       try {
         const code = `
 const fs = require("node:fs");
@@ -479,7 +482,7 @@ for (const [k, p] of Object.entries(${JSON.stringify({
           run: join(runDir, "inside.txt"),
           repo: probe,
           outside: join(outside, "escaped.txt"),
-          tmp: "/tmp/escaped.txt",
+          tmp: escapedTmp,
         })})) {
   try { fs.writeFileSync(p, "x"); out[k] = "written"; } catch (e) { out[k] = e.code; }
 }
@@ -494,7 +497,7 @@ process.stdout.write(JSON.stringify(out));`;
         expect(existsSync(join(runDir, "inside.txt"))).toBe(true);
         expect(existsSync(probe)).toBe(false);
         expect(existsSync(join(outside, "escaped.txt"))).toBe(false);
-        expect(existsSync("/tmp/escaped.txt")).toBe(false);
+        expect(existsSync(escapedTmp)).toBe(false);
       } finally {
         rmSync(probe, { force: true });
       }
@@ -992,13 +995,12 @@ process.stdout.write(JSON.stringify(out));`;
 describe("stage folders of a run that ended without cleaning up", () => {
   const tmp = mkdtempSync(join(tmpdir(), "bardo-sweep-"));
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
-  const dead = (() => {
-    const r = spawn(process.execPath, ["-e", ""]);
-    return r.pid ?? 0;
-  })();
+  const child = spawn(process.execPath, ["-e", ""]);
+  const exited = once(child, "exit");
+  const dead = child.pid ?? 0;
 
   it("the sweep removes a folder whose process is gone, keeps a live one, ignores other names", async () => {
-    await new Promise((ok) => setTimeout(ok, 300)); // the child has exited
+    await exited;
     const stale = join(tmp, `${STAGE_PREFIX}${dead}-abc`);
     const mine = join(tmp, `${STAGE_PREFIX}${process.pid}-abc`);
     const other = join(tmp, `other-${dead}-abc`);

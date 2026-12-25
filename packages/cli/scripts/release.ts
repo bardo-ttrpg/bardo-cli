@@ -77,7 +77,9 @@ export const problems = (
   const out: string[] = [];
   if (
     !lines.some((l) =>
-      new RegExp(`^## \\[${version}\\] – \\d{4}-\\d{2}-\\d{2}$`).test(l),
+      new RegExp(
+        `^## \\[${version.replaceAll(".", "\\.")}\\] – \\d{4}-\\d{2}-\\d{2}$`,
+      ).test(l),
     )
   )
     out.push(`CHANGELOG.md has no "## [${version}] – YYYY-MM-DD" heading.`);

@@ -297,7 +297,7 @@ function compare(dir: string, step: string) {
         ]),
       );
     expect(
-      playerNow(perceivePresent(sceneWorld, lens), log, viewers),
+      playerNow(perceivePresent(sceneWorld, lens), log, viewers, viewers, lens),
       `${step}: ${who} brief now`,
     ).toEqual({
       party: viewers.flatMap((id) => {

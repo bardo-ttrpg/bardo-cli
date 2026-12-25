@@ -52,7 +52,7 @@ describe("the solution", () => {
   it("is in no fact, no output and no summary of add, hint and attempt, and state reads back (property)", () => {
     fc.assert(
       fc.property(word, word, (solution, tried) => {
-        fc.pre(puzzleAnswer(tried) !== puzzleAnswer(solution));
+        fc.pre(puzzleAnswer(tried) !== puzzleAnswer(`zz${solution}`));
         const add = decidePuzzleAdd(
           {
             id: "door",

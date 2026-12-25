@@ -171,7 +171,8 @@ describe("no view shows a disguise where the prose did not name its NPC (propert
           const ownName = (i: number) => {
             const n = npcs[i]?.name ?? "";
             return (
-              ` ${words.join(" ")} `.includes(` ${n} `) &&
+              // a doubled or wrapped space is one space of a name
+              ` ${words.join(" ").replace(/\s+/g, " ")} `.includes(` ${n} `) &&
               !knownWords.has(n) &&
               !known.includes(n) &&
               !npcs.some(

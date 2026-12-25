@@ -104,10 +104,15 @@ export const play = Command.make(
             "USAGE",
             "play is a conversation: it has no --json output.",
           );
-        if (input.maxRewrites < 0 || input.timeout < 1)
+        // Node's timers hold at most 2^31-1 ms: a longer one fires at once
+        if (
+          input.maxRewrites < 0 ||
+          input.timeout < 1 ||
+          input.timeout > 2_147_483
+        )
           return yield* bardoError(
             "USAGE",
-            "--max-rewrites is 0 or more, and --timeout is 1 second or more.",
+            "--max-rewrites is 0 or more, and --timeout is 1 to 2147483 seconds.",
           );
         if (AGENT_MARKS.some((k) => process.env[k] !== undefined))
           return yield* bardoError(

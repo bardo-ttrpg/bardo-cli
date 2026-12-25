@@ -278,7 +278,11 @@ export function fightView(
       ? { tallyText: tallyText(viewTally(o.checks, lens)) }
       : {}),
     ...("note" in o ? { note: o.note } : {}),
-    ...(o.standing === undefined ? {} : { standing: o.standing }),
+    // one side standing tells of an exit the view did not see
+    ...(o.standing === undefined ||
+    (lens.kind !== "gm" && o.order.some((c) => !c.in && !sawOut(c.id)))
+      ? {}
+      : { standing: o.standing }),
     ...("minutes" in o && o.minutes !== undefined
       ? { minutes: o.minutes }
       : {}),
@@ -402,8 +406,6 @@ export function decideFightStart(
   for (const id of ids) {
     const p = person(world, id);
     if (isRefusal(p)) return p;
-    const out = notDefeated(world, p);
-    if (out !== null) return out;
     people.push(p);
   }
   if (input.order !== null && input.initiative !== null)
@@ -442,6 +444,11 @@ export function decideFightStart(
         'Move them first, or fight start --force --reason "<why>" for story fiat.',
       );
     }
+  }
+  // after the presence check: an absent NPC's state is not told
+  for (const p of people) {
+    const out = notDefeated(world, p);
+    if (out !== null) return out;
   }
   let ordered: Combatant[] = ids.map((id) => ({ id, init: null, left: null }));
   let secretInit = new Set<string>();
@@ -750,8 +757,6 @@ export function decideFightJoin(
       "ALREADY_IN_FIGHT",
       `${nameOf(world, input.id)} is already in the fight.`,
     );
-  const out = notDefeated(world, p);
-  if (out !== null) return out;
   const force = input.force === true;
   const reason = input.reason ?? null;
   if (force && reason === null)
@@ -784,6 +789,8 @@ export function decideFightJoin(
       );
     }
   }
+  const out = notDefeated(world, p);
+  if (out !== null) return out;
   if (input.after !== null && !inFight(f).some((c) => c.id === input.after))
     return refuse(
       "NOT_IN_FIGHT",

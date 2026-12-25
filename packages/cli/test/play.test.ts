@@ -469,6 +469,19 @@ e({ type: "turn.completed" });
     expect(g.calls()[0]?.join(" ")).not.toContain("aaaaaaaaaa");
   });
 
+  it("refuses a --timeout too long for a timer to hold", async () => {
+    const g = game([CLEAN]);
+    const r = await play(g, "Hello.\n", [
+      "--agent",
+      "claude",
+      "--timeout",
+      "2147484",
+    ]);
+    expect(r.code).not.toBe(0);
+    expect(r.stderr).toContain("2147483");
+    expect(g.calls()).toHaveLength(0);
+  });
+
   it("says in its help what it does and takes", async () => {
     const g = game([CLEAN]);
     const help = await play(g, "", ["--help"]);

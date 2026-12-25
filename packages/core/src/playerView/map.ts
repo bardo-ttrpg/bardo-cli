@@ -121,7 +121,7 @@ export function playerMap(
   };
 }
 
-/** The map a view knows (perceive.ts perceiveMap), named as it names things now. */
+/** The map a view knows (perceive.ts mapSeen), named as it names things now. */
 export function mapView(
   present: PresentMap,
   view: MapView["view"],
