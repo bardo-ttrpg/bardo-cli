@@ -347,7 +347,11 @@ function saidIn(view: string): Said[] {
     else if (typeof v === "object" && v !== null) {
       const own = (v as { seq?: unknown }).seq;
       const here = typeof own === "number" ? own : seq;
-      for (const x of Object.values(v)) walk(x, here);
+      // keys too: the lens writes name-keyed maps
+      for (const [k, x] of Object.entries(v)) {
+        walk(k, here);
+        walk(x, here);
+      }
     }
   };
   try {

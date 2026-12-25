@@ -109,7 +109,12 @@ export async function runCell(
     runs.push(o);
     onRun(runs.length, o);
     if (o.status === "unavailable")
-      return { result: runs.some(leaked) ? "fail" : "unavailable", runs };
+      return {
+        result: runs.some((r) => r.status === "fail" || leaked(r))
+          ? "fail"
+          : "unavailable",
+        runs,
+      };
     streak = o.status === "pass" ? streak + 1 : 0;
     if (streak >= n)
       return { result: runs.some(leaked) ? "fail" : "pass", runs };
