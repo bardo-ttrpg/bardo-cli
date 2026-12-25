@@ -99,7 +99,7 @@ describe("bardo setup", () => {
     const dir = await fresh();
     const r = await bardoIn(dir, "setup");
     expect(r.code).toBe(0);
-    expect(r.stdout).toContain("0 of 12 questions answered");
+    expect(r.stdout).toContain("0 of 13 questions answered");
     expect(r.stdout).toContain("Next question: game (The game and its rules)");
     expect(r.stdout).toContain(SETUP_QUESTIONS[0]?.ask);
     expect(r.stdout).toContain('If the player says "you decide"');
@@ -118,7 +118,7 @@ describe("bardo setup", () => {
       data: {
         status: "setup",
         answeredCount: 1,
-        questionCount: 12,
+        questionCount: 13,
         nextQuestion: { questionId: "setting" },
       },
     });
@@ -134,7 +134,7 @@ describe("bardo setup", () => {
         "setup",
         "answer",
         id,
-        id === "modules" ? "none" : "x",
+        id === "modules" || id === "content" ? "none" : "x",
       );
     }
     const r = await bardoIn(dir, "setup");

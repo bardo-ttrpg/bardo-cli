@@ -11,6 +11,7 @@ import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
 import { SOMEONE } from "../log/perceived.ts";
 import {
   badLine,
+  engineOf,
   type Plan,
   plan,
   type RollDraft,
@@ -37,7 +38,7 @@ import {
   endedWitnessed,
 } from "../time/timers.ts";
 import { HIDDEN, type Hidden, type Lens } from "../views/lens.ts";
-import { presentAt, together } from "../world/perception.ts";
+import { fightSeenBy, presentAt, together } from "../world/perception.ts";
 import { standingAt } from "../world/whereabouts.ts";
 import type { CommitContext, Entity } from "../world.ts";
 import {
@@ -571,6 +572,28 @@ function rolledBy<T>(
   }
 }
 
+/** OUT_OF_TURN: a combatant rolls on another's turn, in a fight the party sees (or --gm). */
+function outOfTurn(
+  input: RollInput,
+  world: RollWorld,
+  ctx: CommitContext,
+): Warning | null {
+  const fight = engineOf(ctx).fight;
+  const w = world.effects;
+  const mine = fight?.order.find((c) => c.id === input.who);
+  if (!fight || !w || !mine || mine.left) return null;
+  if (fight.order[fight.current]?.id === input.who) return null;
+  const party = w.party ?? [];
+  const standing = standingAt(w.entities, w.calendar, w.engine.clock);
+  return input.gm || fightSeenBy(party, fight, standing, party)
+    ? {
+        code: "OUT_OF_TURN",
+        message:
+          "A fight is running and it is not this roller's turn. A defence or a save is fine; an action of their own waits for bardo fight turn.",
+      }
+    : null;
+}
+
 export function decideRoll(
   input: RollInput,
   world: RollWorld,
@@ -761,6 +784,8 @@ export function decideRoll(
   }
   const vs = opposition === null ? null : opposition.vs;
   const warnings: Warning[] = [];
+  const fought = input.who === null ? null : outOfTurn(input, world, ctx);
+  if (fought) warnings.push(fought);
   if (input.reason === null && input.check === null)
     warnings.push({
       code: "ROLL_WITHOUT_REASON",

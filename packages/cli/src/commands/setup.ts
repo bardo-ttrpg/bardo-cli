@@ -1,4 +1,5 @@
 import {
+  CONTENT_QUESTION,
   decideModulesAnswer,
   decideSetupAnswer,
   decideSetupAsk,
@@ -61,12 +62,16 @@ const PARTY_FORM =
   'Record it: bardo setup answer party "<the player\'s answer>" --players <n> (or --you-decide). --players counts the people who play, not their characters; with more than one, the players module switches on.';
 const GAME_FORM =
   'Record it: bardo setup answer game "<the player\'s answer>" (or --you-decide). When the player names dice (2d6, d20, 3d6), add --dice <dice>: bardo saves them in bardo.json, and answering again with another --dice replaces them.';
+const CONTENT_FORM =
+  'Record it: bardo setup answer content violence=faded sex=off (or "none", or --you-decide). Topics: violence, sex, horror, language, drugs, cruelty; levels: off, faded, shown, explicit. Off becomes a line, faded a veil; lowering applies at once, and ask the player before you raise one.';
 const recordLine = (id: string) =>
-  id === "party"
-    ? PARTY_FORM
-    : id === "game"
-      ? GAME_FORM
-      : `Record it: bardo setup answer ${id} "<the player's answer>" (or --you-decide).`;
+  id === "content"
+    ? CONTENT_FORM
+    : id === "party"
+      ? PARTY_FORM
+      : id === "game"
+        ? GAME_FORM
+        : `Record it: bardo setup answer ${id} "<the player's answer>" (or --you-decide).`;
 
 const switchedLine = (way: "on" | "off", ids: unknown) =>
   Array.isArray(ids) && ids.length > 0
@@ -76,6 +81,25 @@ const switchedLine = (way: "on" | "off", ids: unknown) =>
           : `Switched off: ${ids.join(", ")}. Their files are kept; bardo module on <id> brings one back.`,
       ]
     : [];
+
+function questionHelp(n: NonNullable<SetupView["nextQuestion"]>): string[] {
+  return [
+    `Next question: ${n.questionId} (${n.questionText})`,
+    ...(n.whyAsk ? [`Why: ${n.whyAsk}`] : []),
+    `Ask it in your own words, for example: "${n.askAs}"`,
+    `If the player says "you decide": ${n.ifYouDecide}`,
+    ...("creationHint" in n && typeof n.creationHint === "string"
+      ? [n.creationHint]
+      : []),
+    ...("moduleChoices" in n && n.moduleChoices
+      ? [
+          "The modules (the core is always on):",
+          ...moduleLinesText(n.moduleChoices, true),
+          `Record it: bardo setup answer ${n.questionId} <ids...> (or none), with --you-decide when the player left it to you. It switches those modules on and the others off.`,
+        ]
+      : [recordLine(n.questionId)]),
+  ];
+}
 
 function setupText(v: SetupView): string {
   const out: string[] = [];
@@ -88,26 +112,8 @@ function setupText(v: SetupView): string {
   );
   if (v.limitsText !== null)
     out.push(`Limits (lines and veils, always): ${v.limitsText}`);
-  const n = v.nextQuestion;
-  if (n) {
-    out.push(
-      "",
-      `Next question: ${n.questionId} (${n.questionText})`,
-      ...(n.whyAsk ? [`Why: ${n.whyAsk}`] : []),
-      `Ask it in your own words, for example: "${n.askAs}"`,
-      `If the player says "you decide": ${n.ifYouDecide}`,
-      ...("creationHint" in n && typeof n.creationHint === "string"
-        ? [n.creationHint]
-        : []),
-      ...("moduleChoices" in n && n.moduleChoices
-        ? [
-            "The modules (the core is always on):",
-            ...moduleLinesText(n.moduleChoices, true),
-            `Record it: bardo setup answer ${n.questionId} <ids...> (or none), with --you-decide when the player left it to you. It switches those modules on and the others off.`,
-          ]
-        : [recordLine(n.questionId)]),
-    );
-  } else if (v.status === "setup") out.push("", finishLine(v.mainQuest));
+  if (v.nextQuestion) out.push("", ...questionHelp(v.nextQuestion));
+  else if (v.status === "setup") out.push("", finishLine(v.mainQuest));
   for (const a of v.everyQuestion ?? []) {
     out.push(
       "",
@@ -202,7 +208,11 @@ const setupAnswer = Command.make(
             "USAGE",
             "--why goes with the modules answer alone.",
           );
-        if (input.id !== MODULES_QUESTION && input.answer.length > 1)
+        if (
+          input.id !== MODULES_QUESTION &&
+          input.id !== CONTENT_QUESTION &&
+          input.answer.length > 1
+        )
           return yield* bardoError(
             "USAGE",
             `Put the answer in quotes: bardo setup answer ${input.id} "<the player's answer>".`,
@@ -229,7 +239,10 @@ const setupAnswer = Command.make(
                 return decideSetupAnswer(
                   {
                     id: input.id,
-                    answer: input.answer[0] ?? null,
+                    answer:
+                      input.id === CONTENT_QUESTION && input.answer.length
+                        ? input.answer.join(" ")
+                        : (input.answer[0] ?? null),
                     youDecide: input.youDecide,
                     players: Option.getOrNull(input.players),
                     dice: Option.getOrNull(input.dice),
@@ -237,7 +250,7 @@ const setupAnswer = Command.make(
                   },
                   sz,
                   yield* store.config,
-                  input.id === LIMITS_QUESTION
+                  input.id === LIMITS_QUESTION || input.id === CONTENT_QUESTION
                     ? yield* limitsRead(store)
                     : null,
                 );
@@ -247,6 +260,16 @@ const setupAnswer = Command.make(
           ...("noop" in r ? r.output : r.plan.output),
           guideKept: guideKeptBy(r),
         };
+        // the next question's help, so the agent need not run bardo setup for it
+        const after = yield* sessionZero(store);
+        const view = setupView(
+          after.sz,
+          false,
+          after.phase !== "legacy",
+          main,
+          moduleLines(yield* store.config),
+          creationHintOf(yield* creationRuleIds(store)),
+        );
         const text = (d: typeof o) =>
           [
             "noop" in r
@@ -282,8 +305,13 @@ const setupAnswer = Command.make(
               ? switchedLine("off", d.switchedOff)
               : []),
             ...guideKeptLine(d.guideKept),
-            d.nextQuestion
-              ? `Next question: ${d.nextQuestion.questionId} (${d.nextQuestion.questionText}). Run bardo setup for its help.`
+            ...("ratingLimits" in d && d.ratingLimits
+              ? [
+                  `The limits list now holds ${d.ratingLimits.map(limitText).join("; ")}.`,
+                ]
+              : []),
+            d.nextQuestion && view.nextQuestion
+              ? questionHelp(view.nextQuestion).join("\n")
               : d.status === "setup"
                 ? finishLine(main)
                 : "",

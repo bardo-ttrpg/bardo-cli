@@ -53,7 +53,13 @@ const answerQ = (
         defaultConfig("X"),
         { fighting: false, tables: new Map() },
       )
-    : decideSetupAnswer(input, sz);
+    : decideSetupAnswer(
+        // the rating takes topic=level pairs, not words
+        input.id === "content" && input.answer !== null
+          ? { ...input, answer: "none" }
+          : input,
+        sz,
+      );
 const ok = <T>(r: Plan<T> | Noop<unknown> | Refusal): Plan<T> => {
   if (isRefusal(r)) throw new Error(`${r.code}: ${r.message}`);
   if ("noop" in r) throw new Error("noop");
@@ -78,13 +84,14 @@ const answerAll = (sz: SessionZero) =>
   );
 
 describe("the setup questions", () => {
-  it("are the eleven of ADR 0002 and the modules of ADR 0004, in order", () => {
+  it("are the eleven of ADR 0002, the modules of ADR 0004 and the content rating, in order", () => {
     expect(SETUP_QUESTIONS.map((q) => q.id)).toEqual([
       "game",
       "setting",
       "modules",
       "tone",
       "limits",
+      "content",
       "party",
       "characters",
       "danger",

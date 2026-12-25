@@ -1,5 +1,6 @@
 import { isIdShape } from "../campaign/path.ts";
 import { canonicalExpr, statNames } from "../dice/expr.ts";
+import { purseKey } from "../economy/currency.ts";
 import { isRefusal, type Refusal, refuse } from "../errors.ts";
 import { takesPart } from "../fight/roundsHolder.ts";
 import {
@@ -17,7 +18,12 @@ import {
   type ActivityRule,
   parseActivity,
 } from "../rules/activity.ts";
-import { COST, type Effect, effectText } from "../rules/effects.ts";
+import {
+  COST,
+  type Effect,
+  type EffectAction,
+  effectText,
+} from "../rules/effects.ts";
 import { GROWTH_ISSUE_TEXT, isDraftRule } from "../rules/growth.ts";
 import { resolveCheck } from "../rules/resolve.ts";
 import type { Rule } from "../rules/rule.ts";
@@ -101,6 +107,8 @@ export interface DowntimeWorld extends TimeWorld {
   readonly rule: RollWorld["rule"];
   readonly recorded: RollWorld["recorded"];
   readonly combatOn: boolean;
+  /** The base currency purse costs are paid in; null without the economy module. */
+  readonly currency: string | null;
   /** A --gm reply's names (Lens.display), for the GM's line of it. */
   readonly names?: (id: string) => string;
 }
@@ -146,30 +154,44 @@ export function activityOf(
  * The check the activity rolls, with its results and costs as the check's effects: its bands
  * decide, and the check's own effects are not the activity's (a training roll is not a hit).
  */
-const asRule = (check: Rule, a: ActivityRule, periods: number): Rule => ({
+const asRule = (
+  check: Rule,
+  a: ActivityRule,
+  periods: number,
+  currency: string | null,
+): Rule => ({
   ...check,
   effects: [
-    ...a.costs.flatMap((c): Effect[] =>
-      c.kind === "counter"
-        ? [
+    ...a.costs.flatMap((c): Effect[] => {
+      // a purse cost is a fixed amount off the base currency's purse counter
+      const action: EffectAction | null =
+        c.kind === "counter"
+          ? c.action
+          : currency === null
+            ? null
+            : {
+                kind: "counter",
+                who: "self",
+                counter: purseKey(currency),
+                change: { kind: "by", sign: -1, amount: c.amount },
+              };
+      return action === null ||
+        action.kind !== "counter" ||
+        action.change.kind !== "by"
+        ? []
+        : [
             {
               band: COST,
-              action:
-                periods === 1 ||
-                c.action.kind !== "counter" ||
-                c.action.change.kind !== "by"
-                  ? c.action
-                  : {
-                      ...c.action,
-                      change: {
-                        ...c.action.change,
-                        amount: c.action.change.amount * periods,
-                      },
-                    },
+              action: {
+                ...action,
+                change: {
+                  ...action.change,
+                  amount: action.change.amount * periods,
+                },
+              },
             },
-          ]
-        : [],
-    ),
+          ];
+    }),
     ...Array.from({ length: periods }, () => a.results).flat(),
   ],
 });
@@ -213,11 +235,11 @@ export function decideDowntime(
     );
   const a = activityOf(input.activity, world.activity);
   if (isRefusal(a)) return a;
-  if (a.costs.some((c) => c.kind === "purse"))
+  if (world.currency === null && a.costs.some((c) => c.kind === "purse"))
     return refuse(
       "BAD_FILE",
-      `rules/${a.id}.md costs from the purse, which this campaign has no money for yet.`,
-      "Write the cost as a counter (self <counter> -<n>) until the economy module keeps purses.",
+      `rules/${a.id}.md costs from the purse, and the economy module is off.`,
+      "Switch it on with the player's yes (bardo module on economy), or write the cost as a counter (self <counter> -<n>).",
     );
   const check = checkRule(a.check, world);
   if (isRefusal(check)) return check;
@@ -307,7 +329,7 @@ export function decideDowntime(
     if (pool) return pool;
     // every period's cost, paid from what there is now; every band's results, every period
     const all = effectsRefusal(
-      asRule(check, a, periods),
+      asRule(check, a, periods, world.currency),
       self,
       [{ self, target: null }],
       effectWorld,
@@ -316,8 +338,8 @@ export function decideDowntime(
     // one period lands in one band, which the line above covers
     if (periods > 1) {
       const mixed = mixedBandsRefusal(
-        asRule(check, a, periods),
-        asRule(check, a, 1),
+        asRule(check, a, periods, world.currency),
+        asRule(check, a, 1, world.currency),
         periods,
         self,
         { self, target: null },
@@ -326,7 +348,7 @@ export function decideDowntime(
       if (mixed) return mixed;
     }
   }
-  const one = asRule(check, a, 1);
+  const one = asRule(check, a, 1, world.currency);
   const rolls: RollDraft[] = [];
   const writes = new Map<string, FileWrite>(
     time.changes.map((c) => [c.path, c]),

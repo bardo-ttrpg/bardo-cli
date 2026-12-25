@@ -23,6 +23,10 @@ Warm and wry, with real danger on the road.
 <!-- q:limits answered -->
 No harm to children; torture stays off-screen.
 
+## Content rating
+<!-- q:content you-decide -->
+_The player left this to the GM._
+
 ## The party
 <!-- q:party answered -->
 Two carters who share one cart: Oda drives it, Pell keeps the ledger.

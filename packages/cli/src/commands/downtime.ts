@@ -1,5 +1,6 @@
 import {
   type ActivityLookup,
+  baseCurrencyOf,
   type DowntimeView,
   decideDowntime,
   digestLines,
@@ -35,6 +36,7 @@ import {
 } from "./shared.ts";
 import { simShown, simWorldOf } from "./simLines.ts";
 import { clockGmReplyFlag, firedLines } from "./timeLines.ts";
+import { packOf } from "./worldLines.ts";
 
 const DOWNTIME = "downtime";
 
@@ -84,6 +86,9 @@ export const downtime = Command.make(
         const check = parsed?.ok ? parsed.rule.check : null;
         const rule = check === null ? null : yield* lookupRule(store, check);
         const sim = yield* simWorldOf(store);
+        const currency = isModuleOn(config, "economy")
+          ? baseCurrencyOf(yield* packOf(store)).id
+          : null;
         const r = yield* store.commitWitnessed(
           ({ ctx, session, knowledge, events }) =>
             decideDowntime(
@@ -106,6 +111,7 @@ export const downtime = Command.make(
                 recorded: recordedApprovals(events),
                 combatOn: isModuleOn(config, "combat"),
                 sim,
+                currency,
                 ...gmNames(lens),
               },
               ctx,

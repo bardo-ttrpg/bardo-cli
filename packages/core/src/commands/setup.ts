@@ -15,7 +15,11 @@ import {
   type Limit,
   type Limits,
   limitsWithAnswer,
+  limitsWithRating,
   MAX_LIMITS,
+  parseRating,
+  RATING_HELP,
+  ratingText,
   serializeLimits,
 } from "../safety/limits.ts";
 import {
@@ -190,6 +194,8 @@ export interface SetupAnswerOutput {
   readonly limitAdded?: Limit;
   /** The line the earlier limits answer had put in the list, which this one replaced or took out. */
   readonly limitReplaced?: Limit;
+  /** The lines and veils the content rating put in the list. */
+  readonly ratingLimits?: readonly Limit[];
   /** The dice the game answer saved in bardo.json. */
   readonly dice?: string;
   /** Who the dice answer said rolls, saved in bardo.json. */
@@ -203,6 +209,9 @@ const nextOf = (sz: SessionZero) => {
 
 /** The question whose answer joins the limits list. */
 export const LIMITS_QUESTION = "limits";
+
+/** The question whose answer rates the content, as lines and veils. */
+export const CONTENT_QUESTION = "content";
 
 /** The question whose answer may say how many people play (`--players`). */
 export const PARTY_QUESTION = "party";
@@ -292,7 +301,12 @@ export function decideSetupAnswer(
       `Session zero has no question “${input.id}”.`,
       "bardo setup --all lists the questions and their ids.",
     );
-  const text = input.answer === null ? null : normalAnswer(input.answer);
+  let text = input.answer === null ? null : normalAnswer(input.answer);
+  const rating =
+    q.id !== CONTENT_QUESTION ? null : text === null ? [] : parseRating(text);
+  if (q.id === CONTENT_QUESTION && rating === null)
+    return refuse("USAGE", RATING_HELP);
+  if (rating !== null && text !== null) text = ratingText(rating);
   if (text !== null && !validAnswer(text))
     return refuse(
       "BAD_TEXT",
@@ -335,24 +349,31 @@ export function decideSetupAnswer(
       serializeConfig(nextConfig) !== serializeConfig(config));
   if (q.state === answer.state && q.text === answer.text && !configChanged)
     return { noop: true, output };
+  const listed = limits !== null && !isRefusal(limits) ? limits : null;
+  const rated =
+    rating !== null && listed !== null
+      ? limitsWithRating(listed, rating)
+      : null;
   // the limits answer joins the list, which every view shows first
   const joined =
     q.id === LIMITS_QUESTION && limits !== null && !isRefusal(limits)
       ? limitsWithAnswer(limits, answer, q.state === "open" ? null : q)
       : null;
   // a full list refuses the answer whole: it is never recorded without showing where limits go
-  if (joined?.full)
+  if (joined?.full || rated?.full)
     return refuse(
       "TOO_LARGE",
       `The list holds ${MAX_LIMITS} limits, so the answer cannot join it.`,
       "Remove one with the player (bardo limits remove <id>), then record the answer again.",
     );
   const warnings: Warning[] =
-    q.id === LIMITS_QUESTION && limits !== null && isRefusal(limits)
+    (q.id === LIMITS_QUESTION || q.id === CONTENT_QUESTION) &&
+    limits !== null &&
+    isRefusal(limits)
       ? [
           {
             code: "LIMITS_UNREADABLE",
-            message: `${LIMITS_PATH} cannot be read, so the answer is not in the list: run bardo check, fix the file as it says, then bardo setup answer limits again.`,
+            message: `${LIMITS_PATH} cannot be read, so the answer is not in the list: run bardo check, fix the file as it says, then bardo setup answer ${q.id} again.`,
           },
         ]
       : [];
@@ -385,6 +406,9 @@ export function decideSetupAnswer(
       ...(!listChanged || joined === null
         ? []
         : [{ path: LIMITS_PATH, content: serializeLimits(joined.list) }]),
+      ...(rated?.changed
+        ? [{ path: LIMITS_PATH, content: serializeLimits(rated.list) }]
+        : []),
     ],
     warnings,
     output: {
@@ -393,6 +417,7 @@ export function decideSetupAnswer(
       ...(limitReplaced === null ? {} : { limitReplaced }),
       ...(dice === null ? {} : { dice }),
       ...(rolledBy === null ? {} : { rolledBy }),
+      ...(rated?.added.length ? { ratingLimits: rated.added } : {}),
     },
   });
 }
@@ -584,7 +609,9 @@ export function decideSetupDone(
     return refuse(
       "SETUP_INCOMPLETE",
       `Session zero is not finished. Missing: ${missing.join("; ")}.`,
-      "Ask the player each open question, one at a time, and record the answers with bardo setup answer.",
+      open.length
+        ? "Ask the player each open question, one at a time, and record the answers with bardo setup answer."
+        : "Add the main quest, then run bardo setup done again.",
     );
   const after: SessionZero = { ...sz, status: "done" };
   return plan({

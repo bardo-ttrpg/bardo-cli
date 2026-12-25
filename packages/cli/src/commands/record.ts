@@ -1,8 +1,10 @@
 import { decideRecord, recordView, veil } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+import { bardoError } from "../errors.ts";
 import { viewLens } from "../lens.ts";
 import { inFlag, tonguesFor } from "./langLines.ts";
+import { vetted } from "./narration.ts";
 import { veiled } from "./people.ts";
 import {
   calendarOf,
@@ -39,6 +41,12 @@ export const record = Command.make(
       Flag.optional,
     ),
     in: inFlag,
+    narration: Flag.String("narration").pipe(
+      Flag.withDescription(
+        "Vet the narration you are about to send and record in one call (needs --gm-reply). Write it --narration=<text>",
+      ),
+      Flag.optional,
+    ),
     gmReply: gmReplyFlag,
   },
   (input) =>
@@ -46,6 +54,20 @@ export const record = Command.make(
       Effect.gen(function* () {
         const store = yield* open;
         yield* waitsForSetup(store, "record");
+        const narration = opt(input.narration);
+        if (narration !== null && !input.gmReply)
+          return yield* bardoError(
+            "USAGE",
+            "--narration names hidden names and secrets when it flags them: add --gm-reply, and never show the reply to the player.",
+          );
+        const draft =
+          narration === null ? null : yield* vetted(narration, "--narration");
+        const checked =
+          draft === null
+            ? []
+            : draft.warnings.length === 0
+              ? ["Narration is clean."]
+              : ["Read the warning before you send the narration."];
         const language = opt(input.in);
         const tongues = yield* tonguesFor(store, language);
         const config = yield* store.config;
@@ -102,10 +124,16 @@ export const record = Command.make(
             r,
             gmMark(
               input.gmReply ? "gm" : "party",
-              `Recorded ${data.event}${data.gm ? " (GM only)" : ""}${data.place ? ` at ${data.place.name}` : ""}. Witnesses: ${data.witnesses.map((w) => w.name).join(", ") || "none"}.`,
+              [
+                `Recorded ${data.event}${data.gm ? " (GM only)" : ""}${data.place ? ` at ${data.place.name}` : ""}. Witnesses: ${data.witnesses.map((w) => w.name).join(", ") || "none"}.`,
+                ...checked,
+              ].join(" "),
             ),
           ),
           data,
+          ...(draft === null
+            ? {}
+            : { warnings: [...r.plan.warnings, ...draft.warnings] }),
         };
       }),
     ),

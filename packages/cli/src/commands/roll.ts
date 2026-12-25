@@ -1,13 +1,17 @@
 import {
+  believedConditions,
   combatSettings,
   decideRoll,
+  defaultEngine,
   type EffectsView,
   effectsWarnings,
   engineOf,
   gmLineOf,
   gmViewOf,
+  heldHistory,
   isModuleOn,
   minutesPerDay,
+  parseEngine,
   partyHolder,
   type RollView,
   recordedApprovals,
@@ -21,6 +25,7 @@ import {
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
+import { noDefeatRule } from "./fightLines.ts";
 import { veiled } from "./people.ts";
 import { leakCheck } from "./sessionLines.ts";
 import {
@@ -85,6 +90,9 @@ const effectLines = (fx: EffectsView): string[] => [
     (e) => `${e.who.name} is no longer ${e.condition} (${endedWhy(e)}).`,
   ),
 ];
+
+/** The conditions that mean someone no longer acts. */
+const DOWN: readonly string[] = ["dead", "defeated", "out", "retired"];
 
 export const roll = Command.make(
   "roll",
@@ -341,6 +349,48 @@ export const roll = Command.make(
               ? lens.redact(r.plan.data.targetName)
               : null;
         const aboutData = about === null ? {} : { target: about };
+        // a dead or out roller, as the view knew them before the roll; read after the commit,
+        // so the roll itself reads no log it could find stale
+        const roller = who === null ? undefined : map.get(who);
+        const down =
+          roller === undefined
+            ? []
+            : (lens.kind === "gm"
+                ? roller.header.conditions
+                : believedConditions(
+                    roller,
+                    lens.viewers,
+                    heldHistory(
+                      (yield* store.logs).events.lines.filter(
+                        (e) => e.seq < r.seq,
+                      ),
+                    ),
+                    (parseEngine(yield* store.state) ?? defaultEngine).masks,
+                  ).conditions
+              ).filter((c) => DOWN.includes(c));
+        if (down.length > 0 && who !== null && perceives(who))
+          warnings.push({
+            code: "ROLLER_OUT",
+            message: `${who} is ${down.join(" and ")}: a character who is dead or out does not act. If the fiction says otherwise, remove the condition first.`,
+          });
+        if (r.plan.output.effects !== undefined) {
+          const fx = shown.effects;
+          warnings.push(
+            ...(yield* noDefeatRule(store, config, lens.kind === "gm", [
+              // the party's: by the values its view shows
+              ...(fx?.applied ?? []).flatMap((a) =>
+                a.kind === "counter" &&
+                a.who.id !== undefined &&
+                typeof a.after === "number" &&
+                a.after <= 0
+                  ? [{ id: a.who.id, atZero: true }]
+                  : [],
+              ),
+              // the GM's: whether it hit or missed, so it tells nothing
+              ...gmSides.map((id) => ({ id, atZero: null })),
+            ])),
+          );
+        }
         const data = known.length
           ? { ...shown, ...aboutData, gmView: known.map(gmViewOf) }
           : { ...shown, ...aboutData };
