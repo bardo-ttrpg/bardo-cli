@@ -29,7 +29,6 @@ import {
   lookupRule,
   many,
   opt,
-  requireModule,
   type Shown,
   splitList,
   type UnseenReply,
@@ -39,8 +38,6 @@ import {
 import { simShown, simWorldOf } from "./simLines.ts";
 import { clockGmReplyFlag, firedLines } from "./timeLines.ts";
 import { packOf } from "./worldLines.ts";
-
-const DOWNTIME = "downtime";
 
 const periodLines = (d: DowntimeView) =>
   d.periods.map(
@@ -76,7 +73,6 @@ export const downtime = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, DOWNTIME);
         yield* waitsForSetup(store, "downtime");
         const config = yield* store.config;
         const { map } = yield* store.entities;

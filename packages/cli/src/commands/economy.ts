@@ -49,15 +49,12 @@ import {
   guarded,
   open,
   opt,
-  requireModule,
   run,
   sightLogFor,
   viewSpec,
   waitsForSetup,
 } from "./shared.ts";
 import { loadWorld, packOf } from "./worldLines.ts";
-
-const ECONOMY = "economy";
 
 interface PurseLine {
   readonly currencyId: string;
@@ -80,7 +77,6 @@ const viewOf = (input: {
   Effect.gen(function* () {
     const spec = yield* viewSpec(input);
     const store = yield* open;
-    yield* requireModule(store, ECONOMY);
     const read = yield* lensSource(store, spec, { gm: "log" });
     const { lens, config, entities, claims } = yield* lensOf(read);
     const { calendar } = yield* calendarOf(store);
@@ -244,7 +240,6 @@ export const pay = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, ECONOMY);
         yield* waitsForSetup(store, "pay");
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
@@ -343,7 +338,6 @@ const trading = (op: "buy" | "sell") =>
       guarded(input.gmReply, (view) =>
         Effect.gen(function* () {
           const { store, lens } = yield* view;
-          yield* requireModule(store, ECONOMY);
           yield* waitsForSetup(store, op);
           const { map, paths } = yield* store.entities;
           const { calendar } = yield* calendarOf(store);

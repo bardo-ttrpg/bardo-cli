@@ -24,11 +24,7 @@ import { Effect, type Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 import { viewLens } from "../lens.ts";
-import {
-  ENCOUNTERS,
-  encounterLines,
-  encounterWorld,
-} from "./encounterLines.ts";
+import { encounterLines, encounterWorld } from "./encounterLines.ts";
 import {
   calendarOf,
   cryptoRng,
@@ -38,7 +34,6 @@ import {
   many,
   opt,
   replyRerollOf,
-  requireModule,
   type Shown,
   waitsForSetup,
 } from "./shared.ts";
@@ -156,7 +151,6 @@ const encounterAdd = Command.make(
     guarded(input.gm, (view) =>
       Effect.gen(function* () {
         const { store } = yield* view;
-        yield* requireModule(store, ENCOUNTERS);
         const from = opt(input.from);
         if (
           from !== null &&
@@ -228,7 +222,6 @@ const encounterRoll = Command.make(
     guarded(input.gm || input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store } = yield* view;
-        yield* requireModule(store, ENCOUNTERS);
         yield* waitsForSetup(store, "table", {
           action: "roll",
           who: null,
@@ -306,7 +299,6 @@ export const encounter = Command.make("encounter", { gm: gmFlag }, (input) =>
   guarded(input.gm, (view) =>
     Effect.gen(function* () {
       const { store, lens } = yield* view;
-      yield* requireModule(store, ENCOUNTERS);
       const { calendar } = yield* calendarOf(store);
       const list = encounterList(yield* tableFiles(store), input.gm);
       // the GM's own: the last checks that found an encounter, from the log

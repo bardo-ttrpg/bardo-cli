@@ -52,7 +52,6 @@ import {
   opt,
   partyReply,
   partySightOf,
-  requireModule,
   type Shown,
   seenFiredIn,
   splitList,
@@ -211,7 +210,6 @@ const fightStart = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "combat");
         yield* waitsForSetup(store, "fight");
         const config = yield* store.config;
         const { map } = yield* store.entities;
@@ -278,7 +276,6 @@ const fightTurn = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "combat");
         yield* waitsForSetup(store, "fight");
         const config = yield* store.config;
         const { map } = yield* store.entities;
@@ -352,7 +349,6 @@ const fightJoin = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "combat");
         yield* waitsForSetup(store, "fight");
         const config = yield* store.config;
         const { map } = yield* store.entities;
@@ -413,7 +409,6 @@ const fightLeave = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "combat");
         yield* waitsForSetup(store, "fight");
         const config = yield* store.config;
         const { map } = yield* store.entities;
@@ -457,7 +452,6 @@ const fightEnd = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "combat");
         yield* waitsForSetup(store, "fight");
         const config = yield* store.config;
         const { map } = yield* store.entities;
@@ -537,7 +531,6 @@ const fightSettingsCommand = Command.make(
     guarded(false, (view) =>
       Effect.gen(function* () {
         const { store } = yield* view;
-        yield* requireModule(store, "combat");
         const given = {
           rule: opt(input.rule),
           round: opt(input.round),
@@ -582,7 +575,6 @@ export const fight = Command.make("fight", { gm: gmFlag }, (input) =>
   guarded(input.gm, (view) =>
     Effect.gen(function* () {
       const { store, lens } = yield* view;
-      yield* requireModule(store, "combat");
       const st = yield* store.state;
       const engine = parseEngine(st) ?? defaultEngine;
       const { map } = yield* store.entities;
