@@ -49,6 +49,17 @@ describe("fight zones", () => {
     }
   });
 
+  it("lists no zone that only those out of the fight hold", async () => {
+    const dir = fresh();
+    await ok(dir, "fight", "start", "wren", "tamsin", "hollis");
+    await ok(dir, "condition", "wren", "add", "zone-gate");
+    await ok(dir, "condition", "tamsin", "add", "zone-loft");
+    await ok(dir, "fight", "leave", "wren", "--reason", "rides off");
+    const { stdout } = await ok(dir, "fight");
+    expect(stdout).toContain("Zones: loft: Tamsin");
+    expect(stdout).not.toContain("gate:");
+  });
+
   it("shows a player nothing of a zone given in secret", async () => {
     const play = async (zone: string) => {
       const dir = fresh();
@@ -82,25 +93,48 @@ describe("fight zones", () => {
   });
 });
 
-describe("guide recipes", () => {
-  it("one action on several targets: a check per target with its own reason, no re-roll flag", async () => {
+describe("fight zones the party did not see", () => {
+  it("shows a player no zone of a combatant it cannot see", async () => {
     const dir = fresh();
-    await ok(dir, "counter", "wren", "mana", "=6");
-    await rule(
+    await ok(dir, "add", "place", "Far");
+    await ok(dir, "add", "npc", "Sniper", "--at", "far");
+    await ok(
       dir,
-      "bolt",
-      "cost: self mana -3",
-      "hit: target hp -1",
-      "miss: target hp -1",
+      ...["fight", "start", "wren", "sniper", "--force"],
+      ...["--reason", "shoots from afar", "--gm-reply"],
     );
-    for (const target of ["hollis", "tamsin"]) {
+    await ok(dir, "condition", "sniper", "add", "zone-ridge", "--gm-reply");
+    expect((await ok(dir, "fight", "--gm")).stdout).toContain("ridge");
+    expect((await ok(dir, "fight")).stdout).not.toContain("ridge");
+  });
+});
+
+describe("guide recipes", () => {
+  it("name what the commands need to work", async () => {
+    const { stdout } = await ok(fresh(), "guide", "recipes");
+    // without these: ROLL_WITHOUT_REASON, NOT_HERE, BAD_MODIFIER and no defeat
+    expect(stdout).toContain('--label "fireball" --reason "fireball"');
+    expect(stdout).toContain('bardo add npc "Spear company" --at <place>');
+    expect(stdout).toContain('bardo fight settings --defeat "hp<=0"');
+    expect(stdout).toContain("--modifiers=-2..+2");
+    expect(stdout).toContain("When the fight ends, `remove` them");
+  });
+
+  it("one action on several targets: its own reason per target, no re-roll flag", async () => {
+    const dir = fresh();
+    // no effects: nothing changes between the rolls, so only the reasons tell them apart
+    await rule(dir, "glare");
+    const at = async (target: string, reason: string) => {
       const r = await ok(
         dir,
-        ...["roll", "--check", "bolt", "--who", "wren", "--target", target],
-        ...["--reason", `bolt at ${target}`, "--json"],
+        ...["roll", "--check", "glare", "--who", "wren", "--target", target],
+        ...["--reason", reason, "--json"],
       );
-      expect(JSON.stringify(r.json)).not.toContain("REROLL");
-    }
+      return JSON.stringify(r.json);
+    };
+    expect(await at("hollis", "glare at hollis")).not.toContain("REROLL");
+    expect(await at("tamsin", "glare at tamsin")).not.toContain("REROLL");
+    expect(await at("hollis", "glare at tamsin")).toContain("REROLL");
   });
 
   it("mass battle: units with sides, a clash rule and the defeat rule", async () => {
@@ -109,7 +143,13 @@ describe("guide recipes", () => {
       await ok(dir, "add", "npc", unit, "--at", "lantern-inn");
       await ok(dir, "counter", unit.toLowerCase(), "hp", "=2");
     }
-    await rule(dir, "clash", "hit: target hp -2", "miss: self hp -2");
+    await ok(
+      dir,
+      ...["rules", "add", "clash", "--roll", "2d6", "--tie", "stalemate"],
+      ...["--band", "7+:hit", "--band=-6:miss", "--modifiers=-2..+2"],
+      ...["--effect", "hit: target hp -2", "--effect", "miss: self hp -2"],
+    );
+    await ok(dir, "rules", "approve", "clash");
     await ok(dir, "fight", "settings", "--defeat", "hp<=0");
     await ok(
       dir,
@@ -122,13 +162,8 @@ describe("guide recipes", () => {
     );
     await ok(
       dir,
-      "roll",
-      "--check",
-      "clash",
-      "--who",
-      "spears",
-      "--target",
-      "raiders",
+      ...["roll", "--check", "clash", "--who", "spears", "--target", "raiders"],
+      ...["--mod", "+1", "--mod-reason", "Wren leads them"],
     );
     expect((await ok(dir, "fight", "--gm")).stdout).toMatch(
       /Only \w+ is still standing/,

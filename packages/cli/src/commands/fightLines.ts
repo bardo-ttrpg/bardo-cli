@@ -13,7 +13,9 @@ import { Effect } from "effect";
 import type { Store } from "../store.ts";
 import { calendarOf } from "./shared.ts";
 export const fightLines = (v: FightStatusView) => {
-  const zones = [...new Set(v.order.flatMap((c) => (c.zone ? [c.zone] : [])))];
+  const zones = [
+    ...new Set(v.order.flatMap((c) => (c.zone && c.in ? [c.zone] : []))),
+  ];
   const sides = [...new Set(v.order.flatMap((c) => (c.side ? [c.side] : [])))];
   return [
     `Round ${v.round}${!v.current ? ": whoever had the turn has left; bardo fight turn passes it on" : `: ${v.current.name}'s turn`}.`,

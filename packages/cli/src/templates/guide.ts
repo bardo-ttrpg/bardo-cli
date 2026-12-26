@@ -326,15 +326,15 @@ const clocks = `## Progress clocks
 
 const combatRecipes = `## Zones and range
 
-- A zone is a condition on each one in it, \`zone-<name>\`: \`bardo condition wren add zone-gate\`; to move, \`remove\` the old one and \`add\` the new. \`bardo fight\` lists who is where. Say which zones touch and what range that means (same zone: in reach; next: a shot), and hold to it; give long shots the rule's modifier.
+- A zone is a condition on each one in it, \`zone-<name>\`: \`bardo condition wren add zone-gate\`; to move, \`remove\` the old one and \`add\` the new. \`bardo fight\` lists who is where. Say which zones touch and what range that means (same zone: in reach; next: a shot), and hold to it; give long shots the rule's modifier. When the fight ends, \`remove\` them, or the next fight lists them.
 
 ## One action, several targets
 
-- With a check whose effects hit its target, roll it once per target, each with its own \`--target\` and a \`--reason\` naming it (the same reason reads as a re-roll; a cost in the rule is paid each time). For one blast with saves, roll the damage once (\`bardo roll 6d6 --who <caster> --label "fireball"\`), pay the price once (\`bardo counter\`), roll each target's save (\`--check <save> --who <target>\`) and apply each result with \`bardo counter <target> hp -<n> --reason "<spell>"\`.
+- With a check whose effects hit its target, roll it once per target, each with its own \`--target\` and a \`--reason\` naming it (where nothing changed between them, the same reason reads as a re-roll; a cost in the rule is paid each time). For one blast with saves, roll the damage once (\`bardo roll 6d6 --who <caster> --label "fireball" --reason "fireball"\`), pay the price once (\`bardo counter\`), roll each target's save (\`--check <save> --who <target>\`) and apply each result with \`bardo counter <target> hp -<n> --reason "<spell>"\`.
 
 ## Mass battle
 
-- Make each unit one combatant (\`bardo add npc "Spear company"\`), its strength in the counter the defeat rule watches (\`bardo counter spear-company hp =10\`) and its morale as a condition. Start a fight with \`--side\`, give it an approved clash check with effects (\`failure: self hp -2\`), and let a hero lead a unit as a situational modifier.
+- Make each unit one combatant (\`bardo add npc "Spear company" --at <place>\`, where the battle is, so the fight can start), its strength in the counter the defeat rule watches (\`bardo counter spear-company hp =10\`) and its morale as a condition. Start a fight with \`--side\`, give it an approved clash check with effects (\`failure: self hp -2\`), and set the defeat rule (\`bardo fight settings --defeat "hp<=0"\`). A hero leading a unit is a situational modifier: draft the clash rule with \`--modifiers=-2..+2\`.
 
 `;
 
