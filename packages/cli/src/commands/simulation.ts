@@ -15,16 +15,9 @@ import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
 
-import {
-  calendarOf,
-  gmFlag,
-  guarded,
-  opt,
-  requireModule,
-  type Shown,
-} from "./shared.ts";
+import { calendarOf, gmFlag, guarded, opt, type Shown } from "./shared.ts";
 
-import { SIMULATION, simWorldOf } from "./simLines.ts";
+import { simWorldOf } from "./simLines.ts";
 
 const tick = Command.make(
   "tick",
@@ -49,7 +42,6 @@ const tick = Command.make(
             "USAGE",
             "bardo tick only previews what the world would do: give it --dry-run --gm (time advance runs the ticks).",
           );
-        yield* requireModule(store, SIMULATION);
         if (input.days < 1 || input.days > 3650)
           return yield* bardoError(
             "BAD_DURATION",
@@ -114,7 +106,6 @@ export const worldLogCommand = Command.make(
     guarded(input.gm, (view) =>
       Effect.gen(function* () {
         const { store } = yield* view;
-        yield* requireModule(store, SIMULATION);
         if (!input.gm)
           return yield* bardoError(
             "USAGE",
@@ -165,7 +156,6 @@ const overrule = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, SIMULATION);
         const config = yield* store.config;
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);

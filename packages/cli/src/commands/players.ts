@@ -2,7 +2,6 @@ import {
   decideHandout,
   decidePlayerAdd,
   decidePlayerRemove,
-  PLAYERS,
   type Player,
   type RecapLeak,
   spotlightText,
@@ -13,14 +12,7 @@ import { bardoError } from "../errors.ts";
 import type { Success } from "../output.ts";
 import type { Store } from "../store.ts";
 import { leakCheck, playersOf, spotlightNow } from "./sessionLines.ts";
-import {
-  committed,
-  many,
-  open,
-  readTextFile,
-  requireModule,
-  run,
-} from "./shared.ts";
+import { committed, many, open, readTextFile, run } from "./shared.ts";
 
 const playerLines = (
   players: readonly Player[],
@@ -55,7 +47,6 @@ const add = Command.make(
     run(
       Effect.gen(function* () {
         const store = yield* open;
-        yield* requireModule(store, PLAYERS);
         const players = yield* playersOf(store);
         const { party } = yield* store.config;
         const { map } = yield* store.entities;
@@ -86,7 +77,6 @@ const remove = Command.make(
     run(
       Effect.gen(function* () {
         const store = yield* open;
-        yield* requireModule(store, PLAYERS);
         const players = yield* playersOf(store);
         const { map } = yield* store.entities;
         const r = yield* store.commit(() =>
@@ -104,7 +94,6 @@ export const player = Command.make("player", {}, () =>
   run(
     Effect.gen(function* () {
       const store = yield* open;
-      yield* requireModule(store, PLAYERS);
       const players = yield* playersOf(store);
       const name = yield* charName(store);
       return {
@@ -130,7 +119,6 @@ export const spotlight = Command.make("spotlight", {}, () =>
   run(
     Effect.gen(function* () {
       const store = yield* open;
-      yield* requireModule(store, PLAYERS);
       const s = yield* spotlightNow(store);
       return {
         command: "spotlight",
@@ -168,7 +156,6 @@ export const handout = Command.make(
     run(
       Effect.gen(function* () {
         const store = yield* open;
-        yield* requireModule(store, PLAYERS);
         const path = Option.getOrNull(input.file);
         if ((path === null) === Option.isNone(input.text))
           return yield* bardoError(

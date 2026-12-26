@@ -57,6 +57,7 @@ class Emission {
     typed: [],
     gmReply: false,
     commands: new Set(),
+    command: "",
   });
   #gm = false;
   #tolerant = false;
@@ -68,6 +69,11 @@ class Emission {
   /** What was typed on the command line, read only when a party reply's refusal quotes it. */
   invoked(f: () => Invocation) {
     this.#invocation = f;
+  }
+
+  /** The command typed after `bardo`, without its arguments. */
+  get command(): string {
+    return this.#invocation().command;
   }
 
   begin(opts: { gm?: boolean; tolerant?: boolean; pastBroken?: boolean }) {

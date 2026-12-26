@@ -11,7 +11,6 @@ import {
   cryptoRng,
   guarded,
   replyRerollOf,
-  requireModule,
   type Shown,
   waitsForSetup,
 } from "./shared.ts";
@@ -41,7 +40,6 @@ export const oracle = Command.make(
     guarded(input.gm, (view) =>
       Effect.gen(function* () {
         const { store } = yield* view;
-        yield* requireModule(store, "oracle");
         yield* waitsForSetup(store, "oracle");
         const r = yield* store.commit((ctx) =>
           Effect.gen(function* () {

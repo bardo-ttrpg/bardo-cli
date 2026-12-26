@@ -20,6 +20,19 @@ pnpm bench --only grown --runs 20 # one campaign
 pnpm bench --json                 # machine-readable
 ```
 
+## 20,000 events with realistic lines (26 December 2026)
+
+The generator now writes lines of about 1 KB (23 MB of log), as real events average; the rows under Results used lines of about 0.4 KB. Ryzen 7 9800X3D, WSL2, Node 24.24.0, the medians of two runs of 7, machine idle:
+
+| Scenario             | Median     | Peak RSS |
+| -------------------- | ---------- | -------- |
+| grown 20000: `scene` | 350–370 ms | 240 MiB  |
+| grown 20000: `brief` | 580–650 ms | 330 MiB  |
+| grown 20000: `roll`  | 520–550 ms | 415 MiB  |
+| grown 20000: `check` | 670–740 ms | 320 MiB  |
+
+With other builds running (load average about 10) the same commands took up to 40% longer.
+
 ## Results
 
 The machine:

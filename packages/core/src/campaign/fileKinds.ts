@@ -10,6 +10,7 @@ import {
   MAX_KNOWLEDGE_FILE_BYTES,
   parseKnowledge,
 } from "../knowledge/knowledge.ts";
+import type { ModuleId } from "../modules/modules.ts";
 import {
   HANDOUTS_DIR,
   isHandoutPath,
@@ -112,7 +113,7 @@ export const DEFAULT_CAP: Cap = { bytes: 16 * MB, parsed: false };
 export interface FileKind {
   readonly id: string;
   /** The module whose files these are ("core" for the files every campaign has). */
-  readonly module: string;
+  readonly module: ModuleId | "core";
   /** Whether a path is of this kind, as reads see it (any name in its folder). */
   readonly holds: (path: string) => boolean;
   /** Whether Bardo may write this path of the kind: its name is one Bardo itself gives. */
@@ -130,7 +131,7 @@ const exact = (
   path: string,
   cap: Cap,
   validate?: FileKind["validate"],
-  module = "core",
+  module: FileKind["module"] = "core",
 ): FileKind => ({
   id,
   module,

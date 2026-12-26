@@ -35,15 +35,12 @@ import {
   gmReplyFlag,
   open,
   opt,
-  requireModule,
   run,
   unseenText,
   viewSpec,
   waitsForSetup,
 } from "./shared.ts";
 import { questsOf } from "./storyFiles.ts";
-
-const PUZZLES = "puzzles";
 
 const onGmPuzzle = Flag.Boolean("gm").pipe(
   Flag.withDescription(
@@ -89,7 +86,6 @@ const listBody = (input: { as: Option.Option<string>; gm: boolean }) =>
   run(
     Effect.gen(function* () {
       const store = yield* open;
-      yield* requireModule(store, PUZZLES);
       const v = yield* puzzlesSeen(store, yield* viewSpec(input));
       return {
         command: "puzzle",
@@ -120,7 +116,6 @@ const show = Command.make(
     run(
       Effect.gen(function* () {
         const store = yield* open;
-        yield* requireModule(store, PUZZLES);
         const v = yield* puzzlesSeen(store, yield* viewSpec(input));
         const p = v.puzzles.find((x) => x.puzzleId === input.id);
         if (!p)
@@ -167,7 +162,6 @@ const change = (
   run(
     Effect.gen(function* () {
       const store = yield* open;
-      yield* requireModule(store, PUZZLES);
       yield* waitsForSetup(store, "puzzle", gate);
       const config = yield* store.config;
       const quests = yield* questsOf(store);
