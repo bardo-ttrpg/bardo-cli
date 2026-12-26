@@ -32,7 +32,12 @@ jobs:
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           version="${TAG#v}"
+          # the formula follows releases only
+          case "$version" in *-*) exit 0 ;; esac
           url="https://registry.npmjs.org/@bardo-ttrpg/cli/-/cli-$version.tgz"
+          # an older version finished late must not take the formula back
+          old=$(sed -n 's|^  url ".*/cli-\(.*\)\.tgz"$|\1|p' Formula/bardo.rb)
+          if test "$(printf '%s\n' "$old" "$version" | sort -V | tail -n 1)" != "$version"; then exit 0; fi
           # the registry can take minutes to serve a new tarball (4 for 1.1.0): a failed or empty
           # download stops here, never hashed (1.1.0's first bump hashed nothing)
           curl -fsSL --retry 40 --retry-delay 15 --retry-all-errors -o cli.tgz "$url"

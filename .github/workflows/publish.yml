@@ -46,4 +46,12 @@ jobs:
         run: node packages/cli/scripts/smoke.ts "$(node -p process.execPath)" packages/cli/dist/bardo.mjs
       - name: Publish (npm trusted publishing; provenance is added automatically)
         working-directory: packages/cli
-        run: pnpm publish --access public --no-git-checks
+        # an older version finished late must not take npm's latest back
+        run: |
+          v="$(node -p 'require("./package.json").version')"
+          latest="$(pnpm view @bardo-ttrpg/cli dist-tags.latest)"
+          tag=latest
+          test "$(printf '%s\n' "$latest" "$v" | sort -V | tail -n 1)" = "$v" || tag=previous
+          # sort -V ranks 2.0.0-rc.1 above 2.0.0: a candidate is never latest
+          case "$v" in *-*) tag=next ;; esac
+          pnpm publish --access public --no-git-checks --tag "$tag"

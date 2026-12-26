@@ -156,6 +156,15 @@ describe("an apostrophe lookalike in prose", () => {
 });
 
 describe("a lines warning for a word holding a modifier letter", () => {
+  it.each(["ʿAd", "ʾAb"])("two letters and the mark: %j", (word) => {
+    expect(
+      lineWarnings(
+        [{ id: 1, kind: "line", text: word }],
+        [{ what: "record", text: `they met ${word}` }],
+      ),
+    ).toHaveLength(1);
+  });
+
   it.each(["Baʿal", "Baʾal", "Baˊal"])("%j", (word) => {
     expect(
       lineWarnings(

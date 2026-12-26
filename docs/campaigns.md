@@ -92,6 +92,8 @@ campaign/
 
 The campaign folder is your save game, so keep it in Git or another backup. After editing a file by hand, run `bardo check` to see whether the campaign is still in good shape, and `bardo check --accept` to have Bardo take in your changes.
 
+A full backup is a copy of the whole campaign folder, `.bardo/` included, made while no command is running. To restore it, move the damaged folder aside, copy the backup back in its place and run `bardo check`.
+
 Never delete `.bardo/state.json`. Bardo can't rebuild it, and without it the campaign refuses every command until the file is back.
 
 ## The Salt Road example campaign
