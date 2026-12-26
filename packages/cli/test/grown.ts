@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { copyExample } from "./helpers.ts";
 
 /** The example campaign grown to `entities` entity files and `events` events. */
-export const grown = (entities: number, events: number) => {
+export const grown = (entities: number, events: number, realistic = true) => {
   const dir = copyExample();
   const write = (rel: string, text: string) =>
     writeFileSync(join(dir, rel), text);
@@ -28,6 +28,9 @@ export const grown = (entities: number, events: number) => {
       `---\nbardo: thing\nid: t${i}\nname: "Bundle ${i}"\nat: ${i % 2 ? `n${i % npcs}` : `p${i % places}`}\n---\n\nA bundle.\n`,
     );
   mkdirSync(join(dir, ".bardo"), { recursive: true });
+  // about 1 KB a line, as real events average: a party of two, each with its own sight
+  const text = `Time passed: 1m. ${realistic ? "The road goes on between wet hedges. ".repeat(4) : ""}`;
+  const sight = { command: "time", line: text, names: [], rolls: [] };
   const lines: string[] = [];
   for (let s = 1; s <= events; s++)
     lines.push(
@@ -38,7 +41,7 @@ export const grown = (entities: number, events: number) => {
         ts: "2026-11-27T06:00:00.000Z",
         minute: s - 1,
         command: "time",
-        summary: "Time passed: 1m",
+        summary: text,
         data: {
           action: "advance",
           from: s - 1,
@@ -53,14 +56,9 @@ export const grown = (entities: number, events: number) => {
         undoable: true,
         sights: {
           of: ["wren", "tamsin"],
-          by: {
-            ":party": {
-              command: "time",
-              line: "Time passed: 1m",
-              names: [],
-              rolls: [],
-            },
-          },
+          by: realistic
+            ? { ":party": sight, wren: sight, tamsin: sight }
+            : { ":party": sight },
         },
       }),
     );

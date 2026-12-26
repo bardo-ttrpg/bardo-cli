@@ -1,8 +1,8 @@
 import {
   decideModuleSwitch,
-  isModuleOn,
   type ModuleLine,
   moduleListView,
+  modulesOn,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
@@ -52,7 +52,9 @@ const switchCommand = (on: boolean) =>
           );
           // of the modules named that are now on (or off), so running it again reports too
           const config = yield* store.config;
-          const named = input.ids.filter((id) => isModuleOn(config, id) === on);
+          const named = input.ids.filter(
+            (id) => modulesOn(config).includes(id) === on,
+          );
           const o = {
             ...("noop" in r ? r.output : r.plan.output),
             guideKept: guideKeptBy(r),

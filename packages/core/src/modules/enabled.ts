@@ -1,7 +1,7 @@
 import type { CampaignConfig } from "../campaign/config.ts";
 import { type Refusal, refuse } from "../errors.ts";
 import { withLanguageSeed } from "../languages/lexicon.ts";
-import { MODULES, type ModuleSpec } from "./modules.ts";
+import { MODULES, type ModuleId, type ModuleSpec } from "./modules.ts";
 
 export const MODULE_IDS: readonly string[] = MODULES.map((m) => m.id);
 
@@ -30,8 +30,20 @@ export function modulesOn(config: CampaignConfig): readonly string[] {
 }
 
 /** Whether a module (or the core, which is always on) is on in this campaign. */
-export const isModuleOn = (config: CampaignConfig, id: string) =>
+export const isModuleOn = (config: CampaignConfig, id: ModuleId | "core") =>
   id === "core" || modulesOn(config).includes(id);
+
+/** The module that owns the command typed after `bardo` (ModuleSpec.commands), or "core". */
+export const commandModule = (command: string): ModuleId | "core" => {
+  const words = command.split(" ");
+  for (let n = words.length; n > 0; n--) {
+    const owner = MODULES.find((m) =>
+      m.commands.includes(words.slice(0, n).join(" ")),
+    );
+    if (owner) return owner.id;
+  }
+  return "core";
+};
 
 /** Ids bardo.json names that this Bardo does not know (a newer Bardo's, or a typo). */
 export const unknownModules = (config: CampaignConfig): readonly string[] =>
@@ -55,7 +67,7 @@ export const withModules = (
 };
 
 /** The refusal for a command of a module that is off. */
-export const moduleOffRefusal = (id: string): Refusal => {
+export const moduleOffRefusal = (id: ModuleId): Refusal => {
   const m = moduleSpec(id);
   return refuse(
     "MODULE_OFF",

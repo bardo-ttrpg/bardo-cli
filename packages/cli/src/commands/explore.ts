@@ -36,7 +36,6 @@ import {
   open,
   opt,
   partyReply,
-  requireModule,
   run,
   type Shown,
   splitList,
@@ -444,7 +443,6 @@ const weatherSet = Command.make(
     guarded(input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "exploration");
         yield* waitsForSetup(store, "weather");
         const config = yield* store.config;
         const { map } = yield* store.entities;
@@ -536,7 +534,6 @@ export const weather = Command.make(
     guarded(input.gm, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "exploration");
         const config = yield* store.config;
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);

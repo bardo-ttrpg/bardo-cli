@@ -8,6 +8,7 @@ import {
   isDraftRule,
   isRefusal,
   isValidId,
+  type ModuleId,
   PUT_KINDS,
   type PutKind,
   putIdOf,
@@ -190,7 +191,7 @@ const rulesAdd = Command.make(
 ).pipe(Command.withDescription("Draft a named check (status: draft)"));
 
 /** The module whose reader uses a kind of rule file: the rule is for nothing while it is off. */
-const MODULE_OF: Partial<Record<PutKind, string>> = {
+const MODULE_OF: Partial<Record<PutKind, ModuleId>> = {
   activity: "downtime",
   supplies: "exploration",
   calendar: "calendar",

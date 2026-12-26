@@ -1,5 +1,6 @@
 import type { Scalar } from "../../entity/entityFile.ts";
 import type { ViewCount } from "../../fight/viewCount.ts";
+import type { ModuleId } from "../../modules/modules.ts";
 import type { Lens } from "../../views/lens.ts";
 import type { EventLine } from "../events.ts";
 import type { FactChange } from "../factChanges.ts";
@@ -62,7 +63,7 @@ export interface EventSpec<D = Data> {
   readonly command: string;
   /** The `action` its data names, or "*" for any action of the command not listed on its own. */
   readonly action: string;
-  readonly module: string;
+  readonly module: ModuleId | "core";
   readonly gate: GateClass;
   /** For `creation`: whether this event is character creation for this party. */
   readonly creation?: (data: D, party: readonly string[]) => boolean;
