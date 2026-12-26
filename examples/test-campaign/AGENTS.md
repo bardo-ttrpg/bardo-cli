@@ -1,5 +1,5 @@
 # Game Master guide: The Millbrook Bell
-<!-- bardo:guide v1 modules:world,calendar,combat sha256:bb04e68e7fb0b9ed5d8af699eb3d0af5e34293c6d183a6929638bcff701d01ce -->
+<!-- bardo:guide v1 modules:world,calendar,combat sha256:33ec175399b94fc33750f41b65a902aad7842f8f15e89f42e311b1b93073ba52 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -155,7 +155,7 @@ Put what the table asks you to remember for the whole campaign under `## Your no
 | `time` | time passing, schedules, travel, timed conditions |
 | `tables` | random tables |
 | `modules` | switching modules; `GUIDE_EDITED` |
-| `recipes` | roll-under, sanity, magic, death, crafting, talk, pacing, interiors, enemies, cards, payoff, endings |
+| `recipes` | roll-under, sanity, magic, death, crafting, ships, bases, talk, pacing, interiors, enemies, cards, payoff, endings |
 | `commands` | every command and its flags |
 | `errors` | every refusal code |
 | `world` | `bardo world`, `bardo world seed`, the world pack, routines |

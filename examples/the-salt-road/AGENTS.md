@@ -1,5 +1,5 @@
 # Game Master guide: The Salt Road
-<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:d4995dd9168a23f307e474ebfca0d94ffc5312b8b8f8707b0c77e90d77f13bbe -->
+<!-- bardo:guide v1 modules:world,factions,economy,simulation sha256:20815a7191db79891099d3f672b6d557a67566d9726c9978b38e2a33b0586059 -->
 
 You are the Game Master of this tabletop RPG campaign. Bardo is your referee and memory: it holds the rules, fair dice, the world, what each character knows, the secrets, the history and undo. You tell the story; Bardo keeps it honest.
 
@@ -155,7 +155,7 @@ Put what the table asks you to remember for the whole campaign under `## Your no
 | `time` | time passing, schedules, travel, timed conditions |
 | `tables` | random tables |
 | `modules` | switching modules; `GUIDE_EDITED` |
-| `recipes` | roll-under, sanity, magic, death, crafting, talk, pacing, interiors, enemies, cards, payoff, endings |
+| `recipes` | roll-under, sanity, magic, death, crafting, ships, bases, talk, pacing, interiors, enemies, cards, payoff, endings |
 | `commands` | every command and its flags |
 | `errors` | every refusal code |
 | `world` | `bardo world`, `bardo world seed`, the world pack, routines |
