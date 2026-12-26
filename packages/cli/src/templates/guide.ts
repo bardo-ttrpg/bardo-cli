@@ -342,7 +342,16 @@ const recipes = (m: On) => `## Roll-under
 
 ## Crafting
 
-- Write it as ${m("downtime") ? "a downtime activity, or " : ""}a check: the materials leave with \`bardo counter\` or \`bardo give\`, and a success makes the thing with \`bardo add thing "<name>" --at <who>\`. Say what a failure spends before the roll.
+- Write it as ${m("downtime") ? "a downtime activity, or " : ""}a check. Count materials as counters (\`bardo counter <who> iron =6\`)${m("downtime") ? ": an activity's `cost: self iron -2` uses them up each period and refuses when they fall short, and its results raise a progress counter (`success: self sword +1`)" : ", spent with `bardo counter <who> iron -2`"}. When the work is done, make the thing with \`bardo add thing "<name>" --at <who>\`. Say what a failure spends before the roll.
+
+## Ships, wagons and other vehicles
+
+- One that carries people is a place (\`bardo add place "The Gull"\`): cargo lies there or in containers there, and whoever is aboard is at it. Join it to where it is docked (\`bardo exit <dock> the-gull --minutes 1 --both\`) and board with \`bardo move\`. To sail, remove that way (\`bardo exit <dock> the-gull --remove --both\`), pass the voyage with \`bardo time advance\`, then join it to the next dock: everyone and everything aboard went with it.
+- A mount or pack animal is an NPC that moves with its rider (\`bardo move wren mule --to <place>\`); a saddlebag or cart that only holds things is a container the rider carries.
+
+## Bases and upkeep
+
+- A stronghold is a place, its holdings facts, things and containers there. Schedule its upkeep once, for yourself: \`bardo time schedule "Upkeep due at the keep: 50" --in 30d --every 30d --gm\`. It shows in \`bardo brief --gm\` (and \`--gm-reply\`) each time it falls due: tell the player, then take it with ${m("economy") ? "`bardo pay <character> <steward> 50 <currency>`" : "`bardo counter <character> coins -50`"}, once for each time it fired. When they cannot pay, let something at the base get worse.
 
 ## Social conflict
 
@@ -972,7 +981,7 @@ const CORE_TOPICS: readonly Topic[] = [
   },
   {
     id: "recipes",
-    when: "roll-under, sanity, magic, death, crafting, talk, pacing, endings",
+    when: "roll-under, sanity, magic, death, crafting, ships, bases, talk, pacing, endings",
     lead: "Ways to run common things with Bardo's own tools. They are suggestions: the player's rulebook and their yes come first.",
     sections: (m) => [recipes(m)],
   },

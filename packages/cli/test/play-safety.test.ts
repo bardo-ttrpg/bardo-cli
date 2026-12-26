@@ -100,6 +100,8 @@ describe("recipes", () => {
       "Magic",
       "Death",
       "Crafting",
+      "vehicles",
+      "Bases and upkeep",
       "Social conflict",
       "Pacing",
       "Ending a campaign",
