@@ -7,6 +7,7 @@ import {
   downtimeView,
   isModuleOn,
   isValidId,
+  Namer,
   PARTY_VIEWER,
   parseActivity,
   readLine,
@@ -141,7 +142,7 @@ export const downtime = Command.make(
             revision: r.seq,
             data: {
               seen: false,
-              line: sight?.line ? readLine(sight.line, lens) : null,
+              line: sight?.line ? readLine(sight.line, Namer.of(lens)) : null,
               clock: yield* clockNow(store),
             },
             warnings: [],
@@ -152,7 +153,9 @@ export const downtime = Command.make(
             command: "downtime",
             revision: r.seq,
             data: {
-              downtimeLine: sight?.line ? readLine(sight.line, lens) : "",
+              downtimeLine: sight?.line
+                ? readLine(sight.line, Namer.of(lens))
+                : "",
               clock: r.plan.output.to,
             },
             warnings: [...r.plan.warnings, ...warnings],

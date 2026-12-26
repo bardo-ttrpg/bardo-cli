@@ -9,7 +9,7 @@ import {
   undoneSeqs,
   voidedRolls,
 } from "../log/events.ts";
-import { playerHistory } from "../playerView/history.ts";
+import { Namer, playerHistory } from "../playerView/history.ts";
 import {
   aboutOf,
   type EventContext,
@@ -36,7 +36,7 @@ export function historyView(
   if (lens.kind !== "gm")
     return playerHistory(
       sightLogOf(lens, { events, dice, claims: opts.claims ?? [] }),
-      lens,
+      Namer.of(lens),
       { limit: opts.limit, rolls: opts.rolls, view: lens.view },
     );
   return gmHistoryView(events, dice, opts);

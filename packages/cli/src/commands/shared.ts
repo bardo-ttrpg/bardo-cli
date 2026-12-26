@@ -15,6 +15,7 @@ import {
   knewBefore,
   type Lens,
   moduleOffRefusal,
+  Namer,
   PARTY_VIEWER,
   type Plan,
   parseEngine,
@@ -449,7 +450,11 @@ export const partyReply = (
   Effect.gen(function* () {
     if (lens.kind === "gm")
       return { full: true as const, names: null, unseen: null };
-    const seen = seenEventReply(yield* partySightOf(store, seq), command, lens);
+    const seen = seenEventReply(
+      yield* partySightOf(store, seq),
+      command,
+      Namer.of(lens),
+    );
     if (seen.full)
       return { full: true as const, names: seen.names, unseen: null };
     return {
@@ -478,7 +483,8 @@ export const partySeen = (store: Store, tolerant = false) =>
     const log = yield* partySightLog(store, tolerant);
     return {
       log,
-      read: (t: string) => (party === null ? t : readLine(t, party.lens)),
+      read: (t: string) =>
+        party === null ? t : readLine(t, Namer.of(party.lens)),
     };
   });
 
@@ -531,7 +537,7 @@ const partyRerollOf = (
       dice: logs.success.dice.lines,
       claims: party.claims,
     });
-    const of = seenRerollOf(log, id, (t) => readLine(t, party.lens));
+    const of = seenRerollOf(log, id, (t) => readLine(t, Namer.of(party.lens)));
     if (of === null) return null;
     const unreasoned = of.blind && reasons(of.of).some((r) => r !== null);
     return {

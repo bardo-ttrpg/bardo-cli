@@ -2,6 +2,7 @@
 // (docs/perception.md, "Replies"): in full under the event's own command, naming only those its
 // line names; the line read in its place under another; nothing without a line.
 import { describe, expect, it } from "vitest";
+import { Namer } from "../src/playerView/history.ts";
 import { seenEventReply } from "../src/playerView/reply.ts";
 import { nameToken, type Sight } from "../src/sight/sight.ts";
 
@@ -20,11 +21,13 @@ const sight = (over: Partial<Sight>): Sight => ({
 
 describe("seenEventReply", () => {
   it("no sight, or one with no line: nothing", () => {
-    expect(seenEventReply(null, "record", namer)).toEqual({
+    expect(seenEventReply(null, "record", Namer.of(namer))).toEqual({
       full: false,
       line: null,
     });
-    expect(seenEventReply(sight({ line: null }), "record", namer)).toEqual({
+    expect(
+      seenEventReply(sight({ line: null }), "record", Namer.of(namer)),
+    ).toEqual({
       full: false,
       line: null,
     });
@@ -34,12 +37,12 @@ describe("seenEventReply", () => {
       seenEventReply(
         sight({ command: "time", line: `${nameToken("hollis")} waits` }),
         "fight",
-        namer,
+        Namer.of(namer),
       ),
     ).toEqual({ full: false, line: "HOLLIS waits" });
   });
   it("the event's own line: in full, naming only those the line names", () => {
-    const r = seenEventReply(sight({}), "record", namer);
+    const r = seenEventReply(sight({}), "record", Namer.of(namer));
     expect(r.full).toBe(true);
     if (r.full) {
       expect(r.names.has("wren")).toBe(true);

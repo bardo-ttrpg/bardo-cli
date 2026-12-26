@@ -125,7 +125,7 @@ export function playerMap(
 export function mapView(
   present: PresentMap,
   view: MapView["view"],
-  namer: Pick<Namer, "display">,
+  namer: Namer,
   viewer?: string,
 ): MapView {
   return {

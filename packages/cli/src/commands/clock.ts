@@ -5,6 +5,7 @@ import {
   decideClockTick,
   factHistory,
   isModuleOn,
+  Namer,
   PARTY_VIEWER,
   seenBondReply,
   storedSight,
@@ -253,7 +254,7 @@ const tick = Command.make(
                 e === undefined
                   ? null
                   : (storedSight(e, PARTY_VIEWER, world.config.party) ?? null),
-                lens,
+                Namer.of(lens),
                 "clock",
               );
         const data = { clockLine: line };

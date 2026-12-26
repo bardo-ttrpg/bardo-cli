@@ -46,6 +46,7 @@ import {
   type Entity,
   type EventLine,
   makeLens,
+  Namer,
   PACK_PATH,
   parseConfig,
   parseEntityFile,
@@ -941,7 +942,7 @@ export class Run {
               {
                 event: this.labels.get(e.seq) ?? `?${e.seq}`,
                 raw: raw(sight),
-                sight: readSight(sight, lens),
+                sight: readSight(sight, Namer.of(lens)),
               },
             ];
       });

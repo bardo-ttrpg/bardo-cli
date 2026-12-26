@@ -19,6 +19,7 @@ import {
   lowWarning,
   minutesPerDay,
   moneyText,
+  Namer,
   PARTY_KEY,
   parseEngine,
   partyHoldsStock,
@@ -342,7 +343,8 @@ export const scene = Command.make(
                   party: config.party,
                   hide: [...hiddenFactions(config, entities)],
                 },
-                { ...lens, redactView: (x) => redactStrings(lens, x) },
+                Namer.of(lens),
+                (x) => redactStrings(lens, x),
               );
         const world = worldLinesAt(
           w,

@@ -20,6 +20,7 @@ import {
   fightView,
   type Lens,
   legacyPerceiver,
+  Namer,
   oneSideLeft,
   parseEngine,
   perceiveFight,
@@ -615,7 +616,7 @@ export const fight = Command.make("fight", { gm: gmFlag }, (input) =>
               action: "status",
               ...fightStatus(engine.fight),
             })
-          : playerFight(seen, lens);
+          : playerFight(seen, Namer.of(lens));
       return {
         command: "fight",
         revision: st.revision,
