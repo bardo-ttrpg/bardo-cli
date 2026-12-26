@@ -10,6 +10,7 @@ import {
   isModuleOn,
   type Lens,
   type MadeStat,
+  Namer,
   NO_CREATION_RULE_HINT,
   PARTY_VIEWER,
   parseAdvancement,
@@ -195,7 +196,7 @@ const sightLine = (
       e === undefined
         ? null
         : (storedSight(e, PARTY_VIEWER, config.party) ?? null),
-      lens,
+      Namer.of(lens),
       command,
     );
   });

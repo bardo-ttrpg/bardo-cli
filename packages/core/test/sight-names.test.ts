@@ -8,7 +8,7 @@ import { parseEntityFile } from "../src/entity/entityFile.ts";
 import type { Claim } from "../src/knowledge/knowledge.ts";
 import { nameStamp } from "../src/knowledge/knowledge.ts";
 import type { DiceLine, EventLine } from "../src/log/events.ts";
-import { readLine, readSight } from "../src/playerView/history.ts";
+import { Namer, readLine, readSight } from "../src/playerView/history.ts";
 import { eventContext, shownEvent } from "../src/sight/history.ts";
 import { perceive } from "../src/sight/perceive.ts";
 import { nameToken, PARTY_VIEWER } from "../src/sight/sight.ts";
@@ -194,11 +194,11 @@ describe("a sight holds no hidden name", () => {
             const old = shownEvent(lens, e, eventContext([e], []));
             if (sight.line !== null && old !== null) {
               seen++;
-              expect(readLine(sight.line, lens)).toBe(old.summary);
+              expect(readLine(sight.line, Namer.of(lens))).toBe(old.summary);
             }
-            expect(JSON.stringify(readSight(sight, lens)).includes(word)).toBe(
-              knew,
-            );
+            expect(
+              JSON.stringify(readSight(sight, Namer.of(lens))).includes(word),
+            ).toBe(knew);
           }
           expect(seen).toBeGreaterThan(0);
         },
@@ -240,10 +240,10 @@ describe("a sight holds no hidden name", () => {
         claims: [nameClaim("wren", name)],
       },
     );
-    expect(readLine(sight?.line ?? "", before)).toBe(
+    expect(readLine(sight?.line ?? "", Namer.of(before))).toBe(
       "a veiled woman lights a candle.",
     );
-    expect(readLine(sight?.line ?? "", after)).toBe(
+    expect(readLine(sight?.line ?? "", Namer.of(after))).toBe(
       "Sister Zqmaud lights a candle.",
     );
   });

@@ -3,6 +3,7 @@ import {
   mapSvg,
   mapText,
   mapView,
+  Namer,
   redactStrings,
   refuse,
   validatePath,
@@ -115,7 +116,7 @@ export const map = Command.make(
         const { lens, config, map: seen } = yield* viewMap(store, spec);
         const view = redactStrings(
           lens,
-          mapView(seen, lens.view, lens, lens.viewers[0]),
+          mapView(seen, lens.view, Namer.of(lens), lens.viewers[0]),
         );
         const svg = Option.getOrNull(input.svg);
         let written: string | null = null;

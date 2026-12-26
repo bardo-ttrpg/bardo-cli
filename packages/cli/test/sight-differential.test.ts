@@ -33,6 +33,7 @@ import {
   lineNames,
   makeLens,
   minutesPerDay,
+  Namer,
   namedInLog,
   parseConfig,
   parseDiceLine,
@@ -216,12 +217,13 @@ function compare(dir: string, step: string) {
       [...named].sort(),
     );
     expect(
-      seenSinceLines(log, 0, lens, lens.view),
+      seenSinceLines(log, 0, Namer.of(lens), lens.view),
       `${step}: ${who} brief`,
     ).toEqual(since.reverse().slice(0, 40));
-    expect(seenHistory(log, lens, lens.view), `${step}: ${who} search`).toEqual(
-      found,
-    );
+    expect(
+      seenHistory(log, Namer.of(lens), lens.view),
+      `${step}: ${who} search`,
+    ).toEqual(found);
     // the counters the view believes (item 3: proven equal to the old store, views/held.ts): every
     // party character's, and every thing's one of them carries, that the view saw change
     const believed = seenCounters(log);
@@ -280,7 +282,8 @@ function compare(dir: string, step: string) {
           perceivePresent(sceneWorld, lens),
           log,
           { view: lens.view, members: lens.viewers },
-          { ...lens, redactView: (x) => redactStrings(lens, x) },
+          Namer.of(lens),
+          (x) => redactStrings(lens, x),
         ),
       ),
       `${step}: ${who} scene`,
@@ -297,7 +300,13 @@ function compare(dir: string, step: string) {
         ]),
       );
     expect(
-      playerNow(perceivePresent(sceneWorld, lens), log, viewers, viewers, lens),
+      playerNow(
+        perceivePresent(sceneWorld, lens),
+        log,
+        viewers,
+        viewers,
+        Namer.of(lens),
+      ),
       `${step}: ${who} brief now`,
     ).toEqual({
       party: viewers.flatMap((id) => {
@@ -369,7 +378,7 @@ function compare(dir: string, step: string) {
         ),
       );
       expect(
-        JSON.stringify(playerFight(present, lens)),
+        JSON.stringify(playerFight(present, Namer.of(lens))),
         `${step}: ${who} fight`,
       ).toBe(JSON.stringify(old));
     }

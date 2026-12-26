@@ -36,6 +36,7 @@ import {
   minutesPerDay,
   misconceptionsOf,
   modulesOn,
+  Namer,
   PARTY_KEY,
   PLAYERS,
   PRESENT_PROFILE,
@@ -276,7 +277,7 @@ export const brief = Command.make(
               }),
               viewers,
               config.party,
-              lens,
+              Namer.of(lens),
             );
         for (const p of seen.party) {
           const cs = p.conditions;
@@ -319,7 +320,9 @@ export const brief = Command.make(
                     { config, entities: standing, engine, events: v.events },
                     lens,
                   );
-                  return seen === null ? null : playerFight(seen, lens);
+                  return seen === null
+                    ? null
+                    : playerFight(seen, Namer.of(lens));
                 })();
         if (fight !== null)
           sections.push({
@@ -525,7 +528,7 @@ export const brief = Command.make(
                     claims: v.claims,
                   }),
                   since,
-                  lens,
+                  Namer.of(lens),
                   lens.view,
                 ),
           priority: 8,
@@ -712,7 +715,7 @@ const docsOf = (store: Store, v: Effect.Success<ReturnType<typeof viewed>>) =>
           add({ kind: "history", id: `ev-${e.seq}`, title: "event", text: s });
       }
     else
-      for (const h of seenHistory(log, lens, lens.view))
+      for (const h of seenHistory(log, Namer.of(lens), lens.view))
         add({ kind: "history", id: h.id, title: "event", text: h.text });
     const holders = gm
       ? [...v.entities.values()].filter(isPerson).map((e) => e.header.id)

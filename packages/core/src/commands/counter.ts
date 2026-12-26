@@ -19,6 +19,7 @@ import {
 import { type Refusal, refuse, type Warning } from "../errors.ts";
 import { dueOutOfFight, roundsRefusal } from "../fight/roundsHolder.ts";
 import { DEFEATED, defeatAfter, oneSideLeft } from "../fight/tracker.ts";
+import type { CounterData } from "../log/heldChanges.ts";
 import {
   conditionWords,
   counterChangeWords,
@@ -351,14 +352,16 @@ export function decideCounter(
       after,
       reason: input.reason,
       witnesses: isPerson(e) ? [e.header.id] : holder !== null ? [holder] : [],
-      ...(sign === "=" ? { set: true } : {}),
-      ...(secret ? { secret: true } : {}),
+      ...(sign === "=" ? ({ set: true } satisfies Partial<CounterData>) : {}),
+      ...(secret ? ({ secret: true } satisfies Partial<CounterData>) : {}),
       present,
-      ...(defeated ? { defeated: true } : {}),
-      ...(worn.broke ? { broke: true } : {}),
-      ...(worn.mended ? { mended: true } : {}),
-      ...(ended.length ? { ended: endedData(ended), shown } : {}),
-    },
+      ...(defeated ? ({ defeated: true } satisfies Partial<CounterData>) : {}),
+      ...(worn.broke ? ({ broke: true } satisfies Partial<CounterData>) : {}),
+      ...(worn.mended ? ({ mended: true } satisfies Partial<CounterData>) : {}),
+      ...(ended.length
+        ? ({ ended: endedData(ended), shown } satisfies Partial<CounterData>)
+        : {}),
+    } satisfies CounterData,
     changes: done ? done.changes : [change],
     ...(done
       ? {

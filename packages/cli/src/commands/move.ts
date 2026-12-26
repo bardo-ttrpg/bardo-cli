@@ -8,6 +8,7 @@ import {
   legChecks,
   type MoveView,
   moveView,
+  Namer,
   PARTY_VIEWER,
   type Plan,
   type Refusal,
@@ -83,7 +84,10 @@ const unseenMove = (
 ) =>
   Effect.gen(function* () {
     if (lens.kind === "gm") return null;
-    const reply = seenMoveReply(yield* partySightOf(store, r.seq), lens);
+    const reply = seenMoveReply(
+      yield* partySightOf(store, r.seq),
+      Namer.of(lens),
+    );
     if (reply.full) return null;
     return {
       seen: false,
@@ -113,7 +117,7 @@ const puzzlesMetIn = (
         ? [
             {
               puzzleId: f.holder.slice("puzzle:".length),
-              puzzleText: readLine(f.after, lens),
+              puzzleText: readLine(f.after, Namer.of(lens)),
             },
           ]
         : [],

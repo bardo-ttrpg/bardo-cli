@@ -6,6 +6,7 @@ import {
   counterWarnings,
   gmLineOf,
   gmViewOf,
+  Namer,
   PARTY_VIEWER,
   type Plan,
   seenBondReply,
@@ -120,7 +121,7 @@ export const sightReply = <O>(
             e === undefined
               ? null
               : (storedSight(e, PARTY_VIEWER, config.party) ?? null),
-            after,
+            Namer.of(after),
             command,
           );
     if (line === null)

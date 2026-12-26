@@ -1,3 +1,4 @@
+import { Namer } from "../playerView/history.ts";
 import { type RecapLeak, STOP } from "../safety/recapLeak.ts";
 /**
  * The recap leak check: a safety net, never a guarantee, against a player-facing recap (or a
@@ -220,7 +221,7 @@ export function recapSources(
     claims: world.claims,
   });
   const read = new Map(
-    seenHistory(log, lens, lens.view).map((h) => [h.seq, h.text]),
+    seenHistory(log, Namer.of(lens), lens.view).map((h) => [h.seq, h.text]),
   );
   // a puzzle's words are the party's once it has come before them; each answer of an unsolved
   // puzzle is a GM value, as a --gm fact's is

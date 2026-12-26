@@ -17,7 +17,7 @@ import {
  * until it learns the name), and campaign text with what the view has not learned redacted. A
  * Lens is one.
  */
-export interface Namer {
+interface Names {
   readonly display: (id: string) => {
     readonly id?: string;
     readonly name: string;
@@ -25,6 +25,26 @@ export interface Namer {
   readonly redact: (text: string) => string;
   /** A name written in text, by its entity and stamp (sight.ts nameToken), as the view reads it now. */
   readonly textName: (id: string, stamp: string, asWord?: boolean) => string;
+}
+
+/**
+ * The three functions of a lens a player view reads with. A class with a private field, so a
+ * whole lens is no Namer: only `of` makes one, and it holds nothing else of the lens.
+ */
+export class Namer implements Names {
+  // biome-ignore lint/correctness/noUnusedPrivateClassMembers: a private field makes the class nominal, so a lens cannot stand for it
+  readonly #narrow = true;
+  readonly display: Names["display"];
+  readonly redact: Names["redact"];
+  readonly textName: Names["textName"];
+  private constructor({ display, redact, textName }: Names) {
+    this.display = display;
+    this.redact = redact;
+    this.textName = textName;
+  }
+  static of(names: Names): Namer {
+    return new Namer(names);
+  }
 }
 
 /** A line of a sight as the view reads it now: its names resolved, its text redacted. */

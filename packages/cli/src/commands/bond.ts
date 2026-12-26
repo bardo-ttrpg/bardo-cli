@@ -5,6 +5,7 @@ import {
   factHistory,
   isModuleOn,
   moduleOffRefusal,
+  Namer,
   PARTY_KEY,
   PARTY_VIEWER,
   PARTY_WORD,
@@ -201,7 +202,7 @@ export const bond = Command.make(
                 e === undefined
                   ? null
                   : (storedSight(e, PARTY_VIEWER, party) ?? null),
-                lens,
+                Namer.of(lens),
               );
         // a --gm step stops at the scale's end: the GM's reply says so
         const atEnd = lens.kind === "gm" && o.atEnd;

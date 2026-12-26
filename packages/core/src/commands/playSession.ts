@@ -10,6 +10,7 @@ import {
 import { eventSpecOf } from "../log/registry.ts";
 import { engineOf, type Plan, plan } from "../plan.ts";
 import { playerDraft } from "../playerView/draft.ts";
+import { Namer } from "../playerView/history.ts";
 import { seesEvent } from "../playerView/undo.ts";
 import type { RecapLeak } from "../safety/recapLeak.ts";
 import {
@@ -265,7 +266,7 @@ export function sessionDraft(
             entities: input.entities,
           }),
         ),
-        lens,
+        Namer.of(lens),
         { since: input.since, sessionNo: input.sessionNo, view: lens.view },
       ),
     );

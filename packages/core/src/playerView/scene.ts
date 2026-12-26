@@ -15,12 +15,6 @@ import {
 } from "./bonds.ts";
 import { type Namer, readLine } from "./history.ts";
 
-/** How a scene names and redacts: the view's Namer, and the output's last pass over every string. */
-export interface SceneNamer extends Namer {
-  /** The whole view with every string redacted as the output shows it (views/lens.ts redactStrings). */
-  readonly redactView: <T>(view: T) => T;
-}
-
 /** The view a scene is for: its label, and its characters (the party's, or the one). */
 export interface SceneFor {
   readonly view: "party" | "character" | "gm";
@@ -57,7 +51,9 @@ export function playerScene(
   present: PresentSight,
   log: readonly SeenEvent[],
   view: SceneFor,
-  namer: SceneNamer,
+  namer: Namer,
+  /** The whole view with every string redacted as the output shows it (views/lens.ts redactStrings). */
+  redactView: <T>(view: T) => T,
 ) {
   const conditionsOf = seenConditions(log, view.members);
   const hide = new Set(view.hide ?? []);
@@ -139,13 +135,13 @@ export function playerScene(
   }));
   const sheet = present.sheet;
   if (sheet === undefined)
-    return namer.redactView({
+    return redactView({
       view: view.view,
       viewer: null,
       party,
       scenes: present.scenes.map(scene),
     });
-  return namer.redactView({
+  return redactView({
     view: view.view,
     viewer: sheet.id,
     party,

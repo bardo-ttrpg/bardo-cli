@@ -6,6 +6,7 @@ import {
   isPerson,
   joinLines,
   type MembershipOutput,
+  Namer,
   PARTY_KEY,
   PARTY_VIEWER,
   profileLine,
@@ -298,7 +299,7 @@ const membership = (leave: boolean) =>
               ? noop
                 ? null
                 : (r.plan.gmSummary ?? e?.summary ?? null)
-              : seenBondReply(sight, lens, "faction");
+              : seenBondReply(sight, Namer.of(lens), "faction");
           const data:
             | UnseenReply
             | { memberLine: string | null; memberUnchanged: boolean } =

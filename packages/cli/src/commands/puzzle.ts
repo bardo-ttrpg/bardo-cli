@@ -7,6 +7,7 @@ import {
   defaultEngine,
   engineOf,
   type Lens,
+  Namer,
   PARTY_VIEWER,
   type PuzzleChangeOutput,
   type PuzzleWorld,
@@ -75,8 +76,8 @@ const puzzlesSeen = (store: Store, spec: Parameters<typeof viewLens>[1]) =>
       puzzles: seenPuzzles(log).map(
         (p): SeenPuzzle => ({
           ...p,
-          puzzleText: readLine(p.puzzleText, lens),
-          puzzleHints: p.puzzleHints.map((h) => readLine(h, lens)),
+          puzzleText: readLine(p.puzzleText, Namer.of(lens)),
+          puzzleHints: p.puzzleHints.map((h) => readLine(h, Namer.of(lens))),
         }),
       ),
     };
@@ -242,8 +243,8 @@ const change = (
       };
       const shown = {
         ...o,
-        puzzleText: readLine(known.puzzleText, lens),
-        puzzleHints: known.puzzleHints.map((h) => readLine(h, lens)),
+        puzzleText: readLine(known.puzzleText, Namer.of(lens)),
+        puzzleHints: known.puzzleHints.map((h) => readLine(h, Namer.of(lens))),
         puzzleStatus: known.puzzleStatus as typeof o.puzzleStatus,
         puzzleAttempts: known.puzzleAttempts,
       };
