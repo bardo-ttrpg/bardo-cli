@@ -989,7 +989,7 @@ const CORE_TOPICS: readonly Topic[] = [
   },
   {
     id: "recipes",
-    when: "roll-under, sanity, magic, death, crafting, talk, pacing, interiors, enemy groups, cards, consequences, endings",
+    when: "roll-under, sanity, magic, death, crafting, talk, pacing, interiors, enemies, cards, payoff, endings",
     lead: "Ways to run common things with Bardo's own tools. They are suggestions: the player's rulebook and their yes come first.",
     sections: (m) => [recipes(m)],
   },
