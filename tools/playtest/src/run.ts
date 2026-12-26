@@ -157,6 +157,18 @@ export function emptyFile(): string {
   return empty;
 }
 
+/**
+ * Removes every link under the run folder, following none. The agent can write there, and the
+ * host's next read or write must not go where its link points.
+ */
+export function dropLinks(dir: string): void {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isSymbolicLink()) rmSync(p, { force: true });
+    else if (e.isDirectory()) dropLinks(p);
+  }
+}
+
 /** Text files of the campaign (relative path -> text), without .bardo/, .git/ and the rulebook. */
 function campaignFiles(campaign: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -446,6 +458,8 @@ async function playRunIn(
       exitCode = r.code;
       timedOut = r.timedOut;
       bardoBusy = r.watched !== null;
+      // the turn's processes have ended: nothing can plant another before the reads below
+      dropLinks(p.dir);
       stderr = r.stderr.slice(0, STDERR_KEPT);
       out = parseOutput(options.agent, r.stdout);
       if (turn === 1 && options.agent !== "claude") sessionId = out.sessionId;

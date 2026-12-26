@@ -71,7 +71,11 @@ jobs:
           if test "$(pnpm view "@bardo-ttrpg/mcp@$v" version 2>/dev/null)" = "$v"; then
             echo "@bardo-ttrpg/mcp@$v is already on npm"
           else
-            pnpm publish --access public --no-git-checks
+            # an older version finished late must not take npm's latest back
+            latest="$(pnpm view @bardo-ttrpg/mcp dist-tags.latest)"
+            tag=latest
+            test "$(printf '%s\n' "$latest" "$v" | sort -V | tail -n 1)" = "$v" || tag=previous
+            pnpm publish --access public --no-git-checks --tag "$tag"
           fi
       - name: Publish to the MCP Registry (GitHub OIDC, no secret)
         working-directory: packages/mcp

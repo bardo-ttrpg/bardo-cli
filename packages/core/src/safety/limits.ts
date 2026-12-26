@@ -469,14 +469,25 @@ export function limitsWithRating(now: Limits, rating: Rating) {
   };
 }
 
-/** The content words of a line, as the check compares them: no function word, none under 3 letters. */
-const lineWords = (l: Limit): readonly string[] => [
-  ...new Set(
-    wordsOf(l.text.replace(RATED, "")).filter(
-      (w) => w.length >= 3 && !forms(w).some((f) => STOP.has(f)),
+/** The content words of a line, as the check compares them: no function word, none under 3 letters (a modifier letter counts as one, so `ʿAd` is kept). */
+const lineWords = (l: Limit): readonly string[] => {
+  const text = l.text.replace(RATED, "");
+  // short only once its modifier letter is taken out
+  const marked = new Set(
+    [...text.matchAll(WORD)]
+      .filter((m) => m[0].length >= 3)
+      .flatMap((m) => wordsOf(m[0])),
+  );
+  return [
+    ...new Set(
+      wordsOf(text).filter(
+        (w) =>
+          (w.length >= 3 || marked.has(w)) &&
+          !forms(w).some((f) => STOP.has(f)),
+      ),
     ),
-  ),
-];
+  ];
+};
 
 /** One text check reads against the lines: a record, a recap, a thread, a clue or an entity's prose. */
 export interface CheckedText {

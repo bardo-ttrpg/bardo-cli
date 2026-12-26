@@ -308,7 +308,7 @@ describe("the MCP server's release", () => {
     );
     expect(script).toContain('pnpm view "@bardo-ttrpg/mcp@$v" version');
     expect(script).toMatch(
-      /; then\n\s+echo [^\n]*already on npm"\n\s+else\n\s+pnpm publish --access public --no-git-checks\n\s+fi/,
+      /; then\n\s+echo [^\n]*already on npm"\n\s+else\n(?:\s+[^\n]*\n)*?\s+pnpm publish --access public --no-git-checks --tag "\$tag"\n\s+fi/,
     );
   });
   it("waits for npm to serve the exact version before the MCP Registry is asked, fails if it never does, then retries the publish", () => {

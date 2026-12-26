@@ -110,6 +110,44 @@ describe("the npm publish workflow", () => {
     },
   );
 
+  it.skipIf(process.platform === "win32")(
+    "never moves npm's latest back: an older version goes out under another tag",
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), "bardo-tag-"));
+      try {
+        const at = WORKFLOW.indexOf(
+          "        run: |\n",
+          WORKFLOW.indexOf("name: Publish (npm"),
+        );
+        writeFileSync(
+          join(dir, "publish.sh"),
+          WORKFLOW.slice(at + "        run: |\n".length).replace(
+            /^ {10}/gm,
+            "",
+          ),
+        );
+        writeFileSync(join(dir, "node"), '#!/bin/sh\necho "$V"\n', {
+          mode: 0o755,
+        });
+        writeFileSync(
+          join(dir, "pnpm"),
+          '#!/bin/sh\nif test "$1" = view; then echo 1.10.0; else echo "$@"; fi\n',
+          { mode: 0o755 },
+        );
+        const tagOf = (V: string) =>
+          spawnBounded("bash", ["-e", "publish.sh"], {
+            cwd: dir,
+            env: { PATH: `${dir}:/usr/bin:/bin`, V },
+          }).stdout.trim();
+        expect(tagOf("1.9.1")).toMatch(/--tag previous$/);
+        expect(tagOf("1.11.0")).toMatch(/--tag latest$/);
+        expect(tagOf("1.10.0")).toMatch(/--tag latest$/);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("does not run the suite again: CI's ci-ok on the tagged commit must have succeeded, and the job's time fits what it runs", () => {
     // the whole suite in one job takes 26+ minutes of CI time and outgrew a 30-minute limit (#210)
     expect(WORKFLOW).not.toMatch(/pnpm check|vitest|pnpm test/);
@@ -227,6 +265,30 @@ describe("the Homebrew bump workflow", () => {
         expect(readFileSync(join(dir, "Formula/bardo.rb"), "utf8")).toBe(
           formula,
         );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "leaves a formula that already points at a newer version",
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), "bardo-bump-"));
+      try {
+        mkdirSync(join(dir, "Formula"));
+        const formula =
+          '  url "https://registry.npmjs.org/@bardo-ttrpg/cli/-/cli-1.10.0.tgz"\n';
+        writeFileSync(join(dir, "Formula/bardo.rb"), formula);
+        writeFileSync(join(dir, "curl"), "#!/bin/sh\nexit 22\n", {
+          mode: 0o755,
+        });
+        writeFileSync(join(dir, "bump.sh"), script());
+        const r = spawnBounded("bash", ["-e", "bump.sh"], {
+          cwd: dir,
+          env: { PATH: `${dir}:/usr/bin:/bin`, TAG: "v1.9.1" },
+        });
+        expect(r.status, r.stderr).toBe(0);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -439,6 +501,13 @@ describe("the CI path filter", () => {
       );
   };
   const MAC = read("../../../.github/workflows/macos-properties.yml");
+
+  it("opens an issue when a scheduled macOS run fails, so someone notices", () => {
+    expect(MAC).toContain("if: failure() && github.event_name == 'schedule'");
+    expect(MAC).toMatch(/needs: properties/);
+    expect(MAC).toMatch(/issues: write/);
+    expect(MAC).toMatch(/gh issue (create|comment)/);
+  });
   const NONINTERFERENCE = readdirSync(new URL(".", import.meta.url))
     .filter((f) => /^noninterference-.*\.test\.ts$/.test(f))
     .map((f) => `packages/cli/test/${f}`)
@@ -505,7 +574,8 @@ describe("the CI path filter", () => {
     expect(MAC).toMatch(
       /on:\n {2}schedule:\n {4}- cron: .+\n {2}workflow_dispatch:\n\npermissions:\n {2}contents: read\n/,
     );
-    expect(MAC.match(/permissions:/g)).toHaveLength(1);
+    // the second is the notify job's, which may only write issues
+    expect(MAC.match(/permissions:/g)).toHaveLength(2);
     expect(MAC).not.toContain("ci-ok");
     expect(MAC).toMatch(/timeout-minutes: \d+\n/);
     expect(MAC).toMatch(/persist-credentials: false/);
