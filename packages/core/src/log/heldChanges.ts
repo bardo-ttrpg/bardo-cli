@@ -62,8 +62,9 @@ const ids = (x: unknown): string[] =>
   Array.isArray(x) ? x.filter((w): w is string => typeof w === "string") : [];
 
 /**
- * The data a `bardo counter` event is written with. The decider satisfies it; readers take it
- * unread (a stored line may hold anything), so a key renamed on one side fails typecheck.
+ * The data a `bardo counter` event is written with. The decider satisfies it, each spread part
+ * too. A reader typed `Unread<CounterData>` (a stored line may hold anything) cannot read a key
+ * it lacks; readers shared with other events (endedChanges) are not typed by it.
  */
 export interface CounterData {
   readonly id: string;

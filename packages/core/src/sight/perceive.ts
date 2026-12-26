@@ -33,7 +33,7 @@ import {
   type RollLine,
   undoneSeqs,
 } from "../log/events.ts";
-import type { HeldChange } from "../log/heldChanges.ts";
+import type { CounterData, HeldChange, Unread } from "../log/heldChanges.ts";
 import { rollPerceives, SOMEONE } from "../log/perceived.ts";
 import { eventSpecOf, isStoryEvent } from "../log/registry.ts";
 import { switchesModules } from "../log/specs/coreSession.ts";
@@ -987,8 +987,10 @@ export function sightLogOf(
 const tookOut = (e: EventLine, id: string) => {
   if (e.command === "fight")
     return e.data.action === "leave" && e.data.id === id;
-  if (e.command === "counter")
-    return e.data.defeated === true && e.data.id === id;
+  if (e.command === "counter") {
+    const d: Unread<CounterData> = e.data;
+    return d.defeated === true && d.id === id;
+  }
   const fx = e.data.effects;
   return (
     e.command === "roll" &&
