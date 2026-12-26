@@ -43,7 +43,6 @@ import {
   many,
   open,
   opt,
-  requireModule,
   run,
   type Shown,
   splitList,
@@ -60,7 +59,6 @@ const worldShow = (gm: boolean) =>
   guarded(gm, (view) =>
     Effect.gen(function* () {
       const { store, lens } = yield* view;
-      yield* requireModule(store, "world");
       const config = yield* store.config;
       const { map } = yield* store.entities;
       const w = yield* loadWorld(store, store.readRaw, { history: gm });
@@ -234,7 +232,6 @@ const worldSeed = Command.make(
     guarded(false, (view) =>
       Effect.gen(function* () {
         const { store } = yield* view;
-        yield* requireModule(store, "world");
         const config = yield* store.config;
         const { map, paths } = yield* store.entities;
         const w = yield* loadWorld(store, store.read, { history: true });
@@ -319,7 +316,6 @@ const worldPackUse = Command.make(
     guarded(false, (view) =>
       Effect.gen(function* () {
         const { store } = yield* view;
-        yield* requireModule(store, "world");
         const world = {
           packText: yield* store.read(PACK_PATH),
           marketsText: yield* store.read(MARKETS_PATH),
@@ -379,7 +375,6 @@ const worldRoutine = Command.make(
     guarded(false, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "world");
         const { map } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
         const r = yield* veiled(
@@ -449,7 +444,6 @@ const worldNpc = Command.make(
     run(
       Effect.gen(function* () {
         const store = yield* open;
-        yield* requireModule(store, "world");
         const config = yield* store.config;
         const { map, paths } = yield* store.entities;
         const w = yield* loadWorld(store, store.read, { history: false });

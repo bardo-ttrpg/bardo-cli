@@ -16,6 +16,8 @@ export interface Invocation {
   readonly typed: readonly Typed[];
   readonly gmReply: boolean;
   readonly commands: ReadonlySet<string>;
+  /** The command typed after `bardo`, without its arguments. */
+  readonly command: string;
 }
 
 /**
@@ -161,5 +163,6 @@ export function invocationOf(
       !LENSED_GM_REPLY.has(command) &&
       !(changes !== undefined && ![...changes].some((c) => given.has(c))),
     commands: new Set(names(root as Node)),
+    command,
   };
 }

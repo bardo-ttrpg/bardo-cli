@@ -14,7 +14,7 @@ import { bardoError } from "../errors.ts";
 import { worldTongues } from "./langLines.ts";
 
 import { leakCheck } from "./sessionLines.ts";
-import { gmFlag, guarded, opt, requireModule, type Shown } from "./shared.ts";
+import { gmFlag, guarded, opt, type Shown } from "./shared.ts";
 
 interface LangData {
   readonly view: "gm";
@@ -63,7 +63,6 @@ export const lang = Command.make(
             "bardo lang gives the GM a language's words: run it with --gm.",
           );
         const { store } = yield* view;
-        yield* requireModule(store, "languages");
         const phrase = opt(input.phrase);
         if ((phrase === null) === !input.words)
           return yield* bardoError(

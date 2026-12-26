@@ -233,6 +233,7 @@ const unruled = async (dir: string, args: readonly string[]) => {
         typed: [],
         gmReply: false,
         commands: new Set(),
+        command: "",
       })),
     dir,
     ...args,

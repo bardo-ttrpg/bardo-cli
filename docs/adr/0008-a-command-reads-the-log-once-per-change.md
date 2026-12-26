@@ -2,15 +2,15 @@
 
 **Status: deferred** (#56, 8 December 2026). Nothing here is built. Measured campaign logs are short (1,155 logs, median 20 events, longest 86; a 30-session campaign comes to roughly 2,600 to 4,500 events, under the 5,000 events #55 set as its threshold; #55 measured about 8 ms of parsing at 5,000 events and 30 ms at 20,000), so the snapshot is not worth its complexity yet. Reopen it if campaigns that long turn up or the hot commands are slow. The cost figures below predate the speed work of #55.
 
-Every `bardo` command is a new process: an agent runs one per turn. Each one reads `.bardo/events.jsonl` whole, parses every line, and folds the whole log again for what it needs: the lens's learned secrets and retired entities, held and fact history, beliefs, the sight log. Thirty-one command modules take the full log from `store.logs`. So a command's cost grows with the campaign's length. Measured with `pnpm bench` and a CPU profile on a campaign of 20,000 events (7.7 MB):
+Every `bardo` command is a new process: an agent runs one per turn. Each one reads `.bardo/events.jsonl` whole, parses every line, and folds the whole log again for what it needs: the lens's learned secrets and retired entities, held and fact history, beliefs, the sight log. Thirty-one command modules take the full log from `store.logs`. So a command's cost grows with the campaign's length. Measured again on 26 December 2026 with `pnpm bench` (lines of about 1 KB, as real events average) and a CPU profile on a campaign of 20,000 events (23 MB):
 
 | Command           | Example campaign | 20,000 events | Cost that grows with the log |
 | ----------------- | ---------------- | ------------- | ---------------------------- |
-| `scene`           | about 120 ms     | about 335 ms  | about 215 ms                 |
-| `brief`           | about 115 ms     | about 420 ms  | about 305 ms                 |
-| a commit (`roll`) | about 130 ms     | about 500 ms  | about 370 ms                 |
+| `scene`           | about 120 ms     | about 360 ms  | about 240 ms                 |
+| `brief`           | about 115 ms     | about 610 ms  | about 500 ms                 |
+| a commit (`roll`) | about 130 ms     | about 540 ms  | about 410 ms                 |
 
-Of that cost, about 90 ms is reading and parsing (`JSON.parse` of every line dominates). The rest is the folds, plus garbage collection. Reading the file and hashing it with sha256 takes about 7 ms.
+Parsing the lines is the largest single part (about 90 ms of a commit), then garbage collection, reading the file (a commit reads it several times, to see that nothing changed under it) and the folds. No one function is a hot spot.
 
 ## Decision (proposed)
 

@@ -1,4 +1,4 @@
-import { MODULES } from "@bardo/core";
+import { commandModule, type ModuleId } from "@bardo/core";
 
 /** What --gm means on a command, if it takes one; and whether it takes --gm-reply. */
 export type Flags = {
@@ -182,21 +182,10 @@ export const GM_FLAGS: Readonly<Record<string, Flags>> = {
   overrule: REPLY,
 };
 
-const moduleOf = (key: string) => {
-  const words = key.split(" ");
-  for (let n = words.length; n > 0; n--) {
-    const owner = MODULES.find((m) =>
-      m.commands.includes(words.slice(0, n).join(" ")),
-    );
-    if (owner) return owner.id;
-  }
-  return "core";
-};
-
 /** The changes that take the flag, for the modules that are on (the core's alone with none). */
 export const changesTaking = (
   flag: "secret" | "reply",
-  on: (module: string) => boolean,
+  on: (module: ModuleId) => boolean,
   only?: readonly string[],
 ) =>
   Object.entries(GM_FLAGS)
@@ -204,7 +193,7 @@ export const changesTaking = (
     .map(([key]) => key)
     .filter((key) => only === undefined || only.includes(key))
     .filter((key) => {
-      const owner = moduleOf(key);
+      const owner = commandModule(key);
       return owner === "core" || on(owner);
     })
     .map((key) => `\`${key}\``)

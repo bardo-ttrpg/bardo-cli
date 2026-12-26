@@ -63,6 +63,7 @@ const prot = async (dir: string, outcome: Outcome, r: Run = {}) => {
     typed: r.typed ?? [],
     gmReply: r.gmReply ?? false,
     commands: new Set(r.commands ?? []),
+    command: "",
   }));
   if (!r.noStore)
     emission.opened(
@@ -96,6 +97,7 @@ const refuse = (
       typed,
       gmReply: opts.gmReply ?? false,
       commands: new Set(opts.commands ?? []),
+      command: "",
     }),
     opts.masks ?? (() => false),
   );

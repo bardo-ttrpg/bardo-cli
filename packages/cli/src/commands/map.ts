@@ -21,15 +21,7 @@ import {
 
 import { erased, type Success } from "../output.ts";
 
-import {
-  asFlag,
-  gmFlag,
-  gmMark,
-  open,
-  requireModule,
-  run,
-  viewSpec,
-} from "./shared.ts";
+import { asFlag, gmFlag, gmMark, open, run, viewSpec } from "./shared.ts";
 import { viewMap } from "./worldLines.ts";
 
 /**
@@ -110,7 +102,6 @@ export const map = Command.make(
       Effect.gen(function* () {
         const spec = yield* viewSpec(input);
         const store = yield* open;
-        yield* requireModule(store, "exploration");
         const st = yield* store.state;
         const { lens, config, map: seen } = yield* viewMap(store, spec);
         const view = redactStrings(
