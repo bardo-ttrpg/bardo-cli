@@ -36,7 +36,6 @@ import {
   guarded,
   open,
   opt,
-  requireModule,
   run,
   sightLogFor,
   viewSpec,
@@ -271,7 +270,6 @@ const itemRoll = Command.make(
     guarded(input.gm || input.gmReply, (view) =>
       Effect.gen(function* () {
         const { store, lens } = yield* view;
-        yield* requireModule(store, "items");
         yield* waitsForSetup(store, "item", { action: "roll" });
         const { map, paths } = yield* store.entities;
         const { calendar } = yield* calendarOf(store);
@@ -320,7 +318,6 @@ export const item = Command.make("item", {}, () =>
   run(
     Effect.gen(function* () {
       const store = yield* open;
-      yield* requireModule(store, "items");
       const files = yield* tableFiles(store);
       const ids = [...files]
         .filter(

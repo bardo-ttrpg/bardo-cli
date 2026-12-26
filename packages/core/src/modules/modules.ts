@@ -4,8 +4,24 @@
  * and the words its output is made of. The event registry (log/registry.ts) and the file
  * registry (campaign/fileKinds.ts) name a module by its id.
  */
+export type ModuleId =
+  | "world"
+  | "calendar"
+  | "combat"
+  | "factions"
+  | "players"
+  | "items"
+  | "economy"
+  | "languages"
+  | "exploration"
+  | "oracle"
+  | "encounters"
+  | "downtime"
+  | "puzzles"
+  | "simulation";
+
 export interface ModuleSpec {
-  readonly id: string;
+  readonly id: ModuleId | "core";
   readonly name: string;
   /** One plain sentence: what a game gets from switching it on. */
   readonly goodFor: string;
@@ -220,7 +236,7 @@ export const CORE: ModuleSpec = {
 };
 
 /** The modules a campaign may switch on, in the order Bardo lists them. */
-export const MODULES: readonly ModuleSpec[] = [
+export const MODULES: readonly (ModuleSpec & { readonly id: ModuleId })[] = [
   {
     id: "world",
     name: "World",

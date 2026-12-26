@@ -85,7 +85,8 @@ describe.skipIf(noBinUnderStryker)("a log past 125,000 events", () => {
   it(
     "bardo check reads it",
     async () => {
-      const dir = grown(9, 130_000);
+      // short lines: the count is the point, not the size
+      const dir = grown(9, 130_000, false);
       dirs.push(dir);
       const r = await bardoBinAsync(dir, ["check", "--json"]);
       expect(r.json, r.stdout + r.stderr).toMatchObject({ ok: true });

@@ -1,6 +1,5 @@
 import {
   decideMembership,
-  FACTIONS,
   factHistory,
   gmOnlyProse,
   isPerson,
@@ -41,7 +40,6 @@ import {
   isUnseen,
   open,
   opt,
-  requireModule,
   run,
   type Shown,
   type UnseenReply,
@@ -116,7 +114,6 @@ const viewOf = (
   input: { as: Option.Option<string>; gm: boolean },
 ) =>
   Effect.gen(function* () {
-    yield* requireModule(store, FACTIONS);
     return yield* peopleView(store, yield* viewSpec(input));
   });
 
@@ -238,7 +235,6 @@ const membership = (leave: boolean) =>
       guarded(input.gmReply || input.gm, (view) =>
         Effect.gen(function* () {
           const { store, lens } = yield* view;
-          yield* requireModule(store, FACTIONS);
           const config = yield* store.config;
           const { map } = yield* store.entities;
           const { calendar } = yield* calendarOf(store);

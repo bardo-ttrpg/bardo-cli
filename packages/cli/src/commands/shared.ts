@@ -5,6 +5,7 @@ import {
   type Claim,
   clockLine,
   clockView,
+  commandModule,
   type DiceLine,
   defaultEngine,
   type EventLine,
@@ -14,6 +15,7 @@ import {
   isValidId,
   knewBefore,
   type Lens,
+  type ModuleId,
   moduleOffRefusal,
   PARTY_VIEWER,
   type Plan,
@@ -129,8 +131,17 @@ const openCampaign = Effect.gen(function* () {
 /** Opens the campaign without finishing a command that stopped half way (so `check` can report it). */
 export const openUnrecovered = openCampaign;
 
-/** Opens the campaign, first finishing a command that stopped half way. */
-export const open = openCampaign.pipe(Effect.tap((store) => store.recover));
+/**
+ * Opens the campaign, first finishing a command that stopped half way, then refusing
+ * (MODULE_OFF) a command whose module is off.
+ */
+export const open = openCampaign.pipe(
+  Effect.tap((store) => store.recover),
+  Effect.tap((store) => {
+    const owner = commandModule(emission.command);
+    return owner === "core" ? Effect.void : requireModule(store, owner);
+  }),
+);
 
 const asError = (d: unknown) =>
   d instanceof BardoError
@@ -216,8 +227,8 @@ export const unreadableWarnings = (store: Store, gm: boolean) =>
 
 export { calendarOf };
 
-/** Refuses (MODULE_OFF) a command of a module that is off in this campaign. */
-export const requireModule = (store: Store, id: string) =>
+/** Refuses (MODULE_OFF) what a module that is off would do; `open` gates its own commands. */
+export const requireModule = (store: Store, id: ModuleId) =>
   Effect.gen(function* () {
     if (!isModuleOn(yield* store.config, id))
       return yield* fromRefusal(moduleOffRefusal(id));

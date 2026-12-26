@@ -3,7 +3,9 @@
 // are events, so undo covers them. Session zero's modules answer switches them in one event.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { MODULES } from "@bardo/core";
 import { afterAll, describe, expect, it } from "vitest";
+import { walked } from "./command-tree.ts";
 import {
   bardoIn,
   cleanup,
@@ -65,6 +67,27 @@ describe("a new campaign has the core only", () => {
     }
     // bardo name stays core and names from the built-in pack
     expect(await codeOf(dir, "name", "--gm")).toBe("OK");
+  });
+
+  // open() gates a command by its path in ModuleSpec.commands: a name there that is no command
+  // would leave the real one open
+  it("gates every command a module lists, subcommands too", async () => {
+    const paths = walked();
+    for (const m of MODULES)
+      for (const c of m.commands) expect([...paths.keys()], m.id).toContain(c);
+    const dir = await fresh();
+    for (const args of [
+      ["fight", "leave", "x"],
+      ["player"],
+      ["spotlight"],
+      ["encounter"],
+      ["puzzle", "hint", "add", "x", "y"],
+      ["weather"],
+    ])
+      expect(await codeOf(dir, ...args), args.join(" ")).toBe("MODULE_OFF");
+    // the longest listed path owns a command: world log is the simulation's
+    await bardoIn(dir, "module", "on", "world");
+    expect(await codeOf(dir, "world", "log", "--gm")).toBe("MODULE_OFF");
   });
 
   it("module on and off are events: undo takes them back", async () => {
