@@ -4,6 +4,148 @@ All notable changes to Bardo are listed here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [1.3.0] – 2026-12-26
+
+### Added
+
+- `bardo roll --faces 4,2`: a player can roll their own dice and you record what each die showed, for party characters only. The session zero dice answer says who rolls (`bardo setup answer dice "..." --rolled-by player`); such rolls are marked player-rolled.
+- A stat can size a dice pool, such as `{agi}d6>=5`. A secret stat sizes a `--gm` roll only.
+- A band can be written `6-:miss` (6 or less).
+- MCP server: the README says a chat app may show the player a call's result, the Game Master's view included.
+- A session zero question, the content rating: violence, sex, horror, language, drugs and cruelty as off, faded, shown or explicit. Off becomes a line and faded a veil; a later answer changes only the topics it names, and the reply lists what it took out.
+- `bardo record --narration=<text> --gm-reply` vets the narration and records in one call, and records nothing when it is flagged.
+- `bardo guide recipes`: roll-under, sanity and stress, magic, death, crafting, social conflict, pacing and campaign end.
+- Warnings: a dead, out, defeated or retired character rolls (`ROLLER_OUT`), a roll out of turn (`OUT_OF_TURN`), time skipped mid-fight (`FIGHT_RUNNING`), and a combatant who may be down with no defeat rule (`NO_DEFEAT_RULE`).
+- A downtime activity can cost money (`purse -5`) with the economy module on.
+- Each module says when to use it and what it needs (`bardo module`, `bardo setup`), and what it is still missing: on `module on`, `setup done`, `check --gm` (`MODULE_NEEDS`) and `brief --gm`.
+- `setup answer modules --why` keeps the rulebook evidence with the choice (shown by `setup --all --gm` alone), and the modules question has five grouped questions for a game without a rulebook.
+- `module on|off --gm-reply` shows the GM what went stale while a module was off (durability, negative purses, finished puzzles, days not simulated) or what switching off leaves stranded; `check --gm` warns `MODULE_STALE`.
+- `brief --gm` writes NPC ids, a table line (tone, narration, danger, dice) and nudges (stalled quest, full clock, NPC without a profile).
+- The README links to the new "Your first game in 3 minutes" page on bardo.gg, next to the one sentence.
+- `bardo play [--agent opencode|claude|codex]`: play through Bardo instead of the agent's own chat. Bardo runs the agent one turn at a time, checks each reply with the same check as `bardo vet` before printing it, and sends a flagged reply back to be rewritten (up to `--max-rewrites`, 3 by default) before showing a short notice instead. The player never sees a flagged draft. Without `--agent` it uses the only agent installed. Chatting with the agent directly works as before.
+- `bardo fight` lists who is in which zone, from `zone-<name>` conditions; a player view lists only what it believes.
+- Guide recipes for zones and range, one action on several targets, and mass battle.
+- The guide's recipes (`bardo guide recipes`) cover ships and wagons (a place that moves by changing its ways), mounts, strongholds with recurring upkeep, and crafting that uses up materials.
+- `bardo add npc "<name>" --like <npc>` copies an NPC's facts, counters, secrets, profile, text and shown-as, and `--count <n>` makes several at once.
+- `bardo table roll <id> --draw` draws cards or tokens without replacement from a table without dice; `--reshuffle` puts them back.
+- A `starter:room` table and guide recipes for building interiors, groups of enemies, card decks, and linking a decision to its consequence.
+- `bardo init` with no arguments, at a terminal, asks "What's your campaign called?", makes the folder from the name and says to open it with your agent and ask it to be your Game Master. Without a terminal, and with a folder name or any flag, it works as before.
+- `bardo init` writes each agent's project settings so that `bardo` commands, and no other, run without a permission prompt: `.claude/settings.json` and `.gemini/settings.json`. An existing settings file gets the rule added, or is kept and named in init's output. docs/agents.md says how to remove it.
+- The Claude Code plugin has a `/bardo:new-game` command: it checks for `bardo`, installs it with the official installer after telling the player what it will run and waiting for a yes, asks the campaign's name, runs `bardo init`, and starts Session Zero.
+- The Claude plugin's `plugin.json` names a privacy policy (https://bardo.gg/privacy) and a support page (the GitHub issues), which Anthropic's plugin directory shows in its listing.
+- `bardo setup answer game "<words>" --dice <dice>` saves the dice the player named in `bardo.json`, checked as `bardo roll` checks them (`BAD_DICE` otherwise); `--dice` on any other question is refused. Answering again with another `--dice` replaces them, and without `--dice` they stay. The setup help for the game question tells the agent to add it.
+- The tone and narration answers now fill `style.tone` and `style.narration` in `bardo.json`. `bardo undo --gm` takes all of it back.
+- `skills/` now holds six short task skills beside `bardo-gm`: `bardo-new-campaign`, `bardo-session-zero`, `bardo-play-turn`, `bardo-rolls-and-rules`, `bardo-secrets` and `bardo-end-session`. Each opens with the hard rules in five lines, then numbered steps that end in a check. `bardo-gm` keeps its name, still works alone, and gains a table that sends the agent to the task skill (or to `bardo guide <topic>` when it is not installed). `npx skills add bardo-ttrpg/bardo-cli --skill 'bardo-*'` installs them all.
+
+### Changed
+
+- Development uses pnpm 12. pnpm 11.29.1 and later switches to it by itself.
+- pnpm now refuses a dependency version published with weaker proof of origin than an earlier release (`trustPolicy: no-downgrade`).
+- The npm page of `@bardo-ttrpg/cli` now links to bardo.gg, and both packages list search keywords people use for this kind of tool (AI game master, dungeon master, solo RPG, MCP server).
+- Release downloads (the five programs, `SHA256SUMS` and `bardo.mcpb`) carry GitHub build provenance, checked with `gh attestation verify <file> -R bardo-ttrpg/bardo-cli`.
+- A GitHub release stays a draft until every download is attached, then is published as the latest.
+- CI splits the tests into shards and parallel jobs. A pull request plays the noninterference properties on Linux only; a push to `main` plays them on Windows too, and macOS plays them once a day in a workflow of its own that no release waits for. A release now waits for CI's push run on `main` of the tagged commit; a pull request's run of it no longer counts.
+- CI runs its macOS jobs on a push to `main`, no longer on pull requests, which queued hours for runners. A release waits for them.
+- CI runs every test on Linux with Node 26 too, beside Node 22 and 24.
+- A character's knowledge no longer has a size limit: a full `knowledge/<id>.md` goes on in `<id>.2.md` and so on. A campaign that needs that moves to format 3, which an older Bardo refuses; other campaigns stay as they are (ADR 0009).
+- `setup`'s help for the dice question names `--rolled-by player`, and a modules answer without ids says what to type.
+- A `setup answer` reply prints the next question's help, and `module on|off` no longer lists every module.
+- The session zero steps in the campaign guide are shorter.
+- `brief --gm` leaves out session zero's events.
+- Switching the simulation off keeps the last exchange rates and market stock in prices instead of returning to the pack's.
+- Module switches no longer show in a player's history, brief or recap, in old campaigns too, and only `bardo brief --gm` lists the modules.
+- The session-zero modules question names every module.
+- `AGENTS.md` is shorter, and its step-by-step parts moved into two skills, `changelog-note` and `ready-to-merge`.
+- The campaign guide and `bardo players handout --help` now say that a `--file` or `--recap-file` file must be inside the campaign folder.
+- The README and `docs/install.md` lead with one sentence to paste into your coding agent ("Install Bardo from bardo.gg/start.md and start a new game with me."); the commands moved to a "Do it yourself" section.
+- `docs/distribution.md`: mcp.so now offers only a paid listing, so Bardo is not listed there.
+- The README now describes the MCP server (`@bardo-ttrpg/mcp`): which chat apps can use it, its two tools and the settings to add.
+- `--gm` views name a person, place or thing the party has not learned by what the party calls it (`a hooded pilgrim [hooded-pilgrim]`), no longer with its real name beside it, so a small model has no real name to narrate. `scene --gm`, `brief --gm`, `fight --gm`, `world --gm`, `time --gm` and the other lists do this, in text and `--json` (`name` holds the shown-as, `shownAs` beside it); ids and the commands that take them work as before. The real name is on one sheet, `bardo scene --gm --as <id>` (and in `profile <id> --gm`), and shows everywhere once the party learns it. Text a person wrote (event lines, notes) is still shown as written. Player views are unchanged. The campaign guide and the bardo-gm skill say so.
+- **The Claude plugin folder is checked.** The Claude plugin lives in `plugins/bardo/`, the folder to give the Claude directory as the plugin path (Branch empty); `.claude-plugin/marketplace.json` stays at the root and points at it. A test now checks that folder against the directory's limits: file types, size, count, no links or `..` paths, a README of 40 words and a licence.
+- The `bardo-gm` skill's "no `bardo` command" step tells the player first, then runs the official installer (`install.sh` or `install.ps1`) and points to `/bardo:new-game`, in place of `pnpm add -g`.
+- `bardo-gm` now lists its first steps in the order Bardo needs: the command, the campaign, session zero, the brief, then `bardo session start`; it skips reading the whole guide when the task skills are installed.
+- When the last session zero question is answered, `bardo setup` says to build the world and the characters and get the player's yes on their character and on each rule before `bardo setup done`; it used to name only the main quest.
+- The campaign guide (`AGENTS.md`) and the bardo-gm skill are tighter: one rule per bullet (no line over 300 characters, where some ran to 960), the target behaviour first, fewer "never/not/don't" rules, and the details of a rule's exceptions behind `bardo guide secrets` and `bardo guide rolls`. The rules mean what they did.
+- The documentation says that `bardo play` does not support agents installed only as Windows `.cmd` shims.
+- The task skills' command examples quote text in single quotes, so the shell runs nothing inside it; quote marks in the text become `ʼ`.
+- `bardo play` with Claude Code now denies edits of agent settings in the campaign (`.claude/`, `.mcp.json`, `CLAUDE.md` and the like).
+- `bardo` keeps Node's compile cache in `~/.cache/bardo` instead of the shared temp folder.
+- The dice skill now says a plain roll and a named check are alternatives.
+- The campaigns guide says how to back up a campaign and restore it.
+- A failed scheduled macOS test run opens an issue.
+- The campaign guide tells the GM to give a secret place an id that gives nothing away (`--shown-as` or `--id`), and says the player sees no commands in `bardo play`.
+- `/bardo:new-game` no longer pre-approves the `bardo` command, so the Claude directory accepts the plugin: Claude Code asks the player before each new command, and the skill tells them to choose Allow if they agree. Its install step names the installers and points to bardo.gg/start.md for how to run them.
+- `bardo add place "<name>" --gm` and `bardo add faction "<name>" --gm`, with neither `--shown-as` nor `--id`, now make the next free `place-<n>` or `faction-<n>` and say why, so the commands you run name nothing. `--shown-as` and `--id` work as before.
+- `bardo check --gm` warns `ID_REVEALS_NAME` about an older secret place whose id holds a word of its name. Existing ids are kept.
+- A clock added with `--gm` and no `--id` gets a neutral id (`clock-e<hash>`) instead of one made from its name; a public clock keeps its name in its id. `bardo check --gm` warns `ID_REVEALS_NAME` about a GM clock whose id holds a word of its name. Existing ids are kept.
+- Internal, no change in behaviour: one rule decides whether a view saw a change, and the guide lists its terminal-only rules once for the MCP server.
+
+### Removed
+
+- `pnpm playtest` no longer accepts `strata/<name>` models; OpenCode runs free Zen models only.
+
+### Fixed
+
+- CI on a push to `main` runs the tests for everything changed since the last green run, not only since the last push, so a documentation push can no longer pass over a failed run and let it be released.
+- `--band -6:miss` with a space works, as do `--modifiers -2..+2` and `--faces -1,0`.
+- A bad `--band` or `--effect` is named by its place, so the message no longer reads `“…”`.
+- `record`, `tell`, `learn`, `set` and the rest no longer refuse, and witnesses no longer stop learning, once a character knows a lot.
+- MCP server: `play` is refused at once instead of hanging for 45 s; a relative `--recap-file` or `--file` is read from the campaign folder; a null byte or too much text gets Bardo's own refusal.
+- `bardo vet` and `bardo play` warn when a draft or a reply holds a word of one of the table's lines (`LINE_CROSSED`); the reply is still shown.
+- Answering the modules question after session zero says which modules it switched on and off.
+- The warning for a fight with no combat rule names `bardo fight settings`.
+- `history --gm`, the recent events of `brief --gm` and `thing --gm` name a person or thing the party has not learned by its shown-as, in the text and in `--json`, instead of its real name. The stored log is unchanged, and the real name shows once the party learns it (`learn --name`). An old event that names someone without referencing them still reads as written.
+- A `--gm-reply` of equip, give into or out of a container, bond, faction join and leave, pay, buy, sell, item roll, advance and downtime, and the refusals of roll and a check's effects, name a person or thing the party has not learned by its shown-as, in the text and in `--json`, instead of its real name.
+- A hidden name or secret followed or split by `ˊ`, `ˋ`, `ʾ`, `ʿ`, `ˮ` or `ߴ` (drawn like an apostrophe) is redacted and vetted.
+- `--file` and `--recap-file` read only files in the campaign folder, so an agent or chat app allowed to run `bardo` cannot read the rest of your computer. Put the file in the campaign folder first.
+- `bardo play` refuses to start from inside a coding agent.
+- On Windows, `bardo play` runs the agent's `.exe` from a full folder of PATH, so one that only lies in the campaign folder is no longer run.
+- `bardo play --timeout` above 2147483 seconds is refused; it used to time out every turn at once.
+- A hand-edited exit event with fields of the wrong type no longer prints them in a player's history.
+- `bardo play` with OpenCode and Codex: the playtest now sees an OpenCode turn cut short after a tool call as incomplete, collects what Bardo printed to Codex, and no longer reads `--gm` in quoted text as the GM flag.
+- Downtime with several characters is refused before any die when their timed (or `--gm`-hidden) conditions together would pass the limit of 64.
+- Replies for the party no longer tell: an NPC's or secret counter's value in a cost refusal, a stat's hidden value in `advance`, that an absent NPC is defeated, the size of a stack or the closed container of a thing nobody sees, where a clock stands when a tick changes nothing, a secret place in `encounter roll --at`, a GM-only table's id, a good changed out of sight at `sell`, a side left standing after an exit nobody saw, or a hidden thing's kind in `table roll --who`.
+- A party refusal of `xp`, `advance`, `downtime` or `time schedule --at` no longer tells whether an id it has not met exists.
+- A broken GM-only file or table, and a fenced block in a list or quote inside a GM-only section, keep their text hidden.
+- A hidden name or secret of several words is redacted when prose wraps it or doubles a space.
+- `bardo play` stops an agent that prints more than 32 MB, and a very long chain of causes in `history.md` no longer overflows.
+- A GM-only section now ends only at an unindented heading.
+- A hidden name followed by a letter drawn like an apostrophe (`Maraʼs`) is no longer missed by redaction, `vet` or the recap check, and curly and straight apostrophes in a name match each other.
+- The limit lines check matches the singular and plural of words ending in -e, and its warnings print the line's own words.
+- `brief` shows a bond note with its names, not the stored name tokens.
+- The recap check reads unmet entities' descriptions and a secret quest's clues.
+- `vet` finds secret values with punctuation and GM-only sentences wrapped over lines.
+- The letters ϲ and Ϲ read as `c` when a view looks for hidden names.
+- A hand-edited dice log with unreadable terms no longer stops the roll history or a player's history.
+- A player view of an opposed roll no longer keeps the GM's `--reason`.
+- A table made with `--gm` stays GM-only even if its file no longer says so.
+- A `bardo guide --write` that was stopped part-way now writes `AGENTS.md` when the next command finishes it.
+- The MCP server no longer runs a command without a campaign when its `--help` is turned back off, as in `init <folder> --help false`.
+- When the limits file cannot be read, the session-zero answer now shows even if a readable veil holds the same words.
+- `bardo world seed` now refuses a faction conflict instead of going ahead.
+- `bardo downtime` now refuses, before rolling, effects that a mix of results over several periods could not hold.
+- The playtest reports a log file that cannot be written instead of stopping with an unhandled error.
+- `bardo check` warns about a line whose word is two letters and a modifier letter, such as `ʿAd`.
+- A release of an older version finished late no longer takes npm's `latest` or the Homebrew formula back.
+- The playtest removes links an agent leaves in its run folder before the host reads or writes there.
+- Releases: a second or third version tag no longer cancels a publish that is waiting, a rerun for a version the MCP Registry already lists goes through, and finishing an older release no longer makes it the latest over a newer one. The release is published under the same lock as the asset uploads.
+- Playtest: an agent in the sandbox can no longer rewrite the run's `bardo` shim, which the harness runs outside it.
+- Playtest: a leak also printed in a scene or member view, or as a JSON key, is Bardo's; a cell with a Bardo failure stays failed when a later run is unavailable; the handout and solution checks no longer miss what they look for; and a session, clue or atlas the agent never made is the agent's failure.
+- A re-roll reason or an item table entry with a very long run of blanks no longer takes seconds to read.
+- Names and text holding `--!>`, which HTML also reads as the end of a comment, are refused like `-->`. A campaign file that already holds `--!>` is reported as damaged; edit that line by hand.
+- A hand-damaged dice term in the roll log no longer crashes roll history.
+- `bardo downtime --gm-reply` names a condition that ended during the period (the "is no longer sore" part of its line) by the shown-as of someone the party has not learned, as the rest of the line does. The player's reply and the log are unchanged.
+- `bardo exit <from> <to> --remove` removes an exit whose target place does not exist. Only the from place has to exist. Characters standing at the place it leaves from see the removal, as they saw the way.
+- In the party's reply, `exit --remove` of a way to a secret place the party has not found, with or without `--both`, reads as the same removal of a way to an id no place has, except that nobody is shown the removal of the secret one. With `--both`, a way back that is not there is skipped only when that place is secret; for a public place it is still refused with `NO_EXIT`.
+- A refusal of `exit` for a missing target names that id, quoted, so the party's reply redacts it.
+- The DANGLING_EXIT warning of `bardo add` says how to fix it: add a place with that exact id (`--id`) or remove the exit.
+- The Publish MCP workflow can be run by hand for an existing version tag (`gh workflow run publish-mcp.yml --ref main -f tag=v1.2.0`) to finish a release that stopped part way. It skips the npm publish when the version is already there, waits up to 15 minutes for npm to serve it before the MCP Registry is asked, and retries the Registry publish for 10 minutes.
+- The Standalone workflow can be run by hand for an existing version tag the same way (`gh workflow run standalone.yml --ref main -f tag=v1.2.0`), and the release job downloads the five programs outside the checkout, so the repository's own `assets/` folder no longer breaks its count of them.
+
+### Security
+
+- The standalone `bardo` programs carry Node.js 26.15.1, up from 26.13.1, with the fixes of Node's 26.15.0 security release.
+
 ## [1.2.0] – 2026-12-14
 
 ### Added
@@ -326,7 +468,8 @@ The first release. Bardo is a local, file-based referee and memory for an AI Gam
 - Event numbers have an upper bound.
 - Files that cannot be written safely are refused before anything is changed, so a command does not half-apply.
 
-[Unreleased]: https://github.com/bardo-ttrpg/bardo-cli/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/bardo-ttrpg/bardo-cli/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/bardo-ttrpg/bardo-cli/releases/tag/v1.3.0
 [1.2.0]: https://github.com/bardo-ttrpg/bardo-cli/releases/tag/v1.2.0
 [1.1.0]: https://github.com/bardo-ttrpg/bardo-cli/releases/tag/v1.1.0
 [1.0.2]: https://github.com/bardo-ttrpg/bardo-cli/releases/tag/v1.0.2

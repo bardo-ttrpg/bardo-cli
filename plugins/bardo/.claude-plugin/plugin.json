@@ -1,7 +1,7 @@
 {
   "name": "bardo",
   "description": "Run a tabletop RPG as Game Master with Bardo: fair dice, your rules, kept secrets and a world that can move on its own, in plain files. Needs the bardo command. See how to install it at https://github.com/bardo-ttrpg/bardo-cli#installation.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": {
     "name": "Bardo TTRPG",
     "email": "hello@bardo.gg",
