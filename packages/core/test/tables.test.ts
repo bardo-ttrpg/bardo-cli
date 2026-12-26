@@ -402,6 +402,7 @@ describe("the starter tables", () => {
       // M13: the items module's, whose entries each describe an item
       "items-trinkets",
       "items-gear",
+      "room",
       // M14: Bardo's own starter encounter tables
       "encounter-road",
       "encounter-night",

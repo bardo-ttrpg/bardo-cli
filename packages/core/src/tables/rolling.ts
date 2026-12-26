@@ -1,5 +1,5 @@
 import { isRefusal, type Refusal, refuse, type Warning } from "../errors.ts";
-import type { EventLine } from "../log/events.ts";
+import { type EventLine, undoneSeqs } from "../log/events.ts";
 import {
   badLine,
   engineOf,
@@ -116,7 +116,58 @@ export function reachable(
   return [...out.values()];
 }
 
+/**
+ * A table drawn from as a deck: the copies of each entry not drawn since the last reshuffle (an
+ * entry's weight is its copies; cards are told apart by their text, so reordering the file keeps
+ * the deck). Public and --gm draws are two decks, so no GM draw shows in the party's.
+ */
+function deckOf(
+  t: Table,
+  events: readonly EventLine[],
+  gm: boolean,
+  reshuffle: boolean,
+) {
+  const undone = undoneSeqs(events);
+  let shuffles = 0;
+  let drawn: string[] = [];
+  for (const e of events) {
+    const d = e.data;
+    if (
+      e.command !== "table" ||
+      d.draw !== true ||
+      d.table !== t.id ||
+      (d.gm === true) !== gm ||
+      e.undoes !== null ||
+      undone.has(e.seq)
+    )
+      continue;
+    if (d.reshuffle === true) {
+      shuffles++;
+      drawn = [];
+    }
+    if (Array.isArray(d.drawn))
+      drawn.push(...d.drawn.filter((x) => typeof x === "string"));
+  }
+  if (reshuffle) {
+    shuffles++;
+    drawn = [];
+  }
+  const count = drawn.length;
+  const left = t.entries.map((e) => {
+    let copies = e.weight;
+    for (let i = drawn.indexOf(e.text); copies > 0 && i >= 0; copies--) {
+      drawn.splice(i, 1);
+      i = drawn.indexOf(e.text);
+    }
+    return copies;
+  });
+  return { left, label: `deck ${shuffles + 1}, after ${count}` };
+}
+
 export interface TableRollInput {
+  /** Draw without replacement; with `reshuffle`, from the whole deck again. */
+  readonly draw?: boolean;
+  readonly reshuffle?: boolean;
   readonly id: string;
   readonly count: number;
   readonly who: string | null;
@@ -141,6 +192,8 @@ export interface TableRollOutput {
   readonly who: string | null;
   readonly reason: string | null;
   readonly tablePicks: readonly PickView[];
+  /** After a draw: the cards still in the deck. */
+  readonly deckLeft?: number;
 }
 
 export const pickView = (p: TablePick): PickView => ({
@@ -182,6 +235,8 @@ export function decideTableRoll(
   input: TableRollInput,
   world: {
     readonly files: TableFiles;
+    /** The event log, which a draw reads for what is already drawn. */
+    readonly events?: readonly EventLine[];
     /**
      * Where the roller stands, for who saw it: someone's roll is seen by its roller's perceivers
      * (world/perception.ts), as a plain roll is. Absent: no one is recorded.
@@ -222,7 +277,36 @@ export function decideTableRoll(
         `Roll it with --gm, or make ${t.id} name another table.`,
       );
   }
+  if (input.reshuffle && !input.draw)
+    return refuse("USAGE", "--reshuffle goes with --draw.");
+  let deck: ReturnType<typeof deckOf> | undefined;
+  if (input.draw) {
+    if (t.dice.kind !== "weighted")
+      return refuse(
+        "USAGE",
+        "--draw takes a table without dice: each entry is a card, its weight the copies.",
+      );
+    // the public deck's count is the party's to read, so no unseen draw may change it
+    if (
+      !input.gm &&
+      input.who !== null &&
+      !world.present?.party.includes(input.who)
+    )
+      return refuse(
+        "USAGE",
+        "Draw for someone outside the party with --gm: the public deck is the table's and the party's.",
+      );
+    deck = deckOf(t, world.events ?? [], input.gm, input.reshuffle === true);
+    const cards = deck.left.reduce((s, n) => s + n, 0);
+    if (input.count > cards)
+      return refuse(
+        "BAD_TABLE",
+        `Only ${cards} left to draw from ${t.id}.`,
+        "Draw fewer, or add --reshuffle to start the deck again.",
+      );
+  }
   const r = rollTable(rng, t.id, input.count, {
+    ...(deck ? { deck } : {}),
     lookup: (id) => tables.get(id) ?? null,
     who: input.who,
     reason: input.reason,
@@ -254,6 +338,13 @@ export function decideTableRoll(
       who: input.who,
       reason: input.reason,
       results,
+      ...(deck
+        ? {
+            draw: true,
+            drawn: r.picks.map((p) => t.entries[p.entry]?.text ?? ""),
+            ...(input.reshuffle ? { reshuffle: true } : {}),
+          }
+        : {}),
       ...(input.gm ? { gm: true } : {}),
       // someone's roll in front of the party is theirs to see, and to weigh for re-rolls; a --gm
       // one nobody saw
@@ -280,6 +371,7 @@ export function decideTableRoll(
       who: input.who,
       reason: input.reason,
       tablePicks: r.picks.map(pickView),
+      ...(deck ? { deckLeft: deck.left.reduce((s, n) => s + n, 0) } : {}),
     },
     warnings,
   });
