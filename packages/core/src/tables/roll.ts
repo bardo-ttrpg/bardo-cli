@@ -31,6 +31,11 @@ export interface TableRolling {
   readonly who: string | null;
   readonly reason: string | null;
   readonly gm: boolean;
+  /**
+   * A draw without replacement: the copies of each entry still in table `id`, taken from as they
+   * are drawn, and the label that keeps one draw from reading as a re-roll of the last.
+   */
+  readonly deck?: { readonly left: number[]; readonly label: string };
   /** The id of the n-th roll the event makes. */
   readonly rollId: (n: number) => string;
 }
@@ -87,11 +92,44 @@ export function entryFor(t: Table, total: number): number {
       (e) =>
         e.min !== null && e.max !== null && total >= e.min && total <= e.max,
     );
+  return entryAt(
+    t.entries.map((e) => e.weight),
+    total,
+  );
+}
+
+/** The index holding the `total`-th share of `weights`. */
+function entryAt(weights: readonly number[], total: number): number {
   let left = total;
-  return t.entries.findIndex((e) => {
-    left -= e.weight;
+  return weights.findIndex((w) => {
+    left -= w;
     return left <= 0;
   });
+}
+
+/** One die over what is left to draw; the last card needs no chance (a die has 2 sides or more). */
+function drawRoll(
+  rng: Rng,
+  left: readonly number[],
+): Pick<ExprResult, "terms" | "total"> & { readonly expr: string } {
+  const sides = left.reduce((s, n) => s + n, 0);
+  const p = parseExpr(`1d${Math.max(sides, 2)}`);
+  if (!p.ok) throw new Error(`rollTable: a deck of ${sides}`);
+  if (sides > 1) return { ...rollExpr(rng, p.expr, {}), expr: `1d${sides}` };
+  return {
+    expr: "1d1",
+    total: 1,
+    terms: [
+      {
+        kind: "dice",
+        sign: 1,
+        notation: "1d1",
+        dice: [1],
+        kept: [0],
+        value: 1,
+      },
+    ],
+  };
 }
 
 /** Rolls `count` times on table `id`, with every inline die and named table, as one event's rolls. */
@@ -120,6 +158,7 @@ export function rollTable(
       terms: roll.terms,
       total: roll.total,
       ...extra,
+      ...(r.deck ? { label: r.deck.label } : {}),
       ...(r.gm ? { gm: true } : {}),
     };
     rolls.push(d);
@@ -131,10 +170,12 @@ export function rollTable(
       throw new Error(
         `rollTable: ${tableId} is missing, which tableRollIssue checks`,
       );
-    const roll = diceRoll(rng, t);
+    const drawn = tableId === id ? r.deck?.left : undefined;
+    const roll = drawn ? drawRoll(rng, drawn) : diceRoll(rng, t);
     const at = rolls.length;
-    const d = draft(diceNotation(t), roll, { table: t.id });
-    const index = entryFor(t, roll.total);
+    const d = draft(roll.expr ?? diceNotation(t), roll, { table: t.id });
+    const index = drawn ? entryAt(drawn, roll.total) : entryFor(t, roll.total);
+    if (drawn) drawn[index] = (drawn[index] ?? 0) - 1;
     const entry: TableEntry | undefined = t.entries[index];
     if (!entry)
       throw new Error(`rollTable: ${t.id} has no entry for ${roll.total}`);
@@ -168,7 +209,10 @@ export function rollTable(
 }
 
 /** The roll that chooses an entry: the table's dice, d66 as tens and units, or one die of the total weight. */
-function diceRoll(rng: Rng, t: Table): Pick<ExprResult, "terms" | "total"> {
+function diceRoll(
+  rng: Rng,
+  t: Table,
+): Pick<ExprResult, "terms" | "total"> & { readonly expr?: string } {
   if (t.dice.kind === "expr") return rollExpr(rng, t.dice.expr, {});
   if (t.dice.kind === "d66") {
     const tens = rollExpr(rng, D6, {});

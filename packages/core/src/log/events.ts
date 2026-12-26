@@ -512,6 +512,8 @@ export function labelledRepeatsOf(
     [...rerollsOf(dice, events, false)].filter(
       ([id, r]) =>
         !keyed.has(id) &&
+        // only a draw labels a table roll: its label counts the cards already out
+        !dice.some((d) => d.id === id && d.type === "roll" && d.table) &&
         reasonKey(labels.get(id) ?? "") !== reasonKey(labels.get(r.of) ?? ""),
     ),
   );

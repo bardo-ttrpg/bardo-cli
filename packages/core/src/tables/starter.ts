@@ -223,6 +223,23 @@ const STARTERS: Readonly<Record<string, Starter>> = {
       "Lamp That Never Smokes; rarity: very rare; value: 600; durability: 20",
     ]),
   },
+  room: {
+    name: "A room inside",
+    dice: "1d10",
+    text: "One room of a building, cave or ruin, and the ways on from it. Roll it for each room, then make the ones the party can reach into places.",
+    entries: ranges([
+      "a guard post, lately used; ways on: {1d3}",
+      "a store, shelves half emptied; ways on: {1d2}",
+      "sleeping quarters; ways on: {1d2}",
+      "a long hall with a high ceiling; ways on: {1d4}",
+      "a workshop, the work left unfinished; ways on: {1d2}",
+      "a shrine or memorial; ways on: {1d2}",
+      "a flooded or collapsed chamber; ways on: {1d2}",
+      "a kitchen or mess, still smelling of food; ways on: {1d3}",
+      "a locked strongroom; ways on: 1",
+      "stairs or a shaft going up or down; ways on: {1d2}",
+    ]),
+  },
   "encounter-road": {
     name: "On the way",
     dice: "1d8",
