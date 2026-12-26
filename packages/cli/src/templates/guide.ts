@@ -295,7 +295,7 @@ const tables = `## Tables
 
 - When the campaign has a table that fits the moment (an encounter, a rumour, loot, the weather), roll on it instead of inventing: \`bardo table roll <id> --reason "<why>"\`. \`bardo table\` lists the tables, \`bardo table show <id>\` shows one. Narrate the entry it gives. Like any roll, never roll again for a result you like better: undo voids the roll, and \`history\` and \`check\` flag a re-roll. \`--count <n>\` rolls several at once; \`--who <character>\` names who it is rolled for.
 - Write the campaign's own tables from its setting or rulebook, in your own words, never copied text: \`bardo table add <id> --name "<name>" [--dice 2d6] --entry "2-4: <text>" --entry ...\`, or write \`tables/<id>.md\` yourself and run \`bardo check --accept\`. A table file has a header (\`bardo: table\`, \`id\`, \`name\`, and optionally \`dice: 2d6\`, \`d66\` or \`1d100\`, and \`gm: true\`) and one entry per line starting with \`- \`. With \`dice:\` each entry starts with the totals it covers (\`- 2-4: <text>\`, \`- 7: <text>\`), and together they cover every total exactly once; without it, entries are picked by weight (\`- 3: <text>\` is three times as likely as an entry without one). An entry may roll dice (\`{1d4} wolves\`) and another table (\`{table:weather}\`), at most 4 tables deep and never in a loop. One event makes at most 200 rolls, its inline dice, named tables and an oracle twist included, and Bardo counts the most a roll could make before it rolls: a table one roll of which could pass that is refused, one that must keep \`--count\` low warns \`TABLE_COUNT_LIMITED\` with the largest count it takes, and the oracle refuses a question while its two inspiration tables together could pass it. \`bardo check\` reports a table that does not read, names a table that does not, or could pass the cap, and the oracle's inspiration tables when together they could.
-- Bardo ships a few starter tables of its own, genre-neutral: \`starter:inspiration-action\`, \`starter:inspiration-subject\`, \`starter:npc-trait\`, \`starter:complication\` and \`starter:place-detail\`. \`bardo table add <id> --from starter:<name>\` copies one into the campaign; then edit the copy to fit the setting.
+- Bardo ships a few starter tables of its own, genre-neutral: \`starter:inspiration-action\`, \`starter:inspiration-subject\`, \`starter:npc-trait\`, \`starter:complication\`, \`starter:place-detail\` and \`starter:room\`. \`bardo table add <id> --from starter:<name>\` copies one into the campaign; then edit the copy to fit the setting.
 - A table for hidden material (what lies behind the door, a plot twist) is GM-only: \`gm: true\` (\`bardo table add ... --gm\`). It rolls and shows only with \`--gm\`, and no player view shows what it gives; never show that output to the player. A table the player may see never names a GM-only table. Player views call it only "a GM-only table", never by its id, but the player can see the commands you run: give a secret table an id that gives nothing away (\`cause\`, not \`mayor-poisoned-the-well\`).`;
 
 const time = `## Time
@@ -353,7 +353,23 @@ const recipes = (m: On) => `## Roll-under
 - Alternate pressure and rest: after a fight or a hard truth, give a quiet scene where someone can react. End a turn on a choice, not a description.
 - Give an important person a feeling for the scene (\`bardo set <npc> mood=afraid --gm\`) and show it through one action or line in the profile's voice, not by naming it.
 - Plant what will matter later as a GM-only thread (\`bardo thread add "<it>" --gm\`), mention it sideways two or three times, then pay it off and close the thread. Leave a clue for a mystery's key fact in at least three places.
-- When the player's choice has a later cost, write it down then: a thread, a clock or a scheduled consequence.
+- When the player's choice has a later cost, write it down then (see "Decisions and consequences").
+
+## Inside a building or dungeon
+
+- Roll a room at a time from a copy of the starter (\`bardo table add room --from starter:room\`, then \`bardo table roll room --gm\`), or write your own. Make each room the party can reach a place (\`bardo add place "<name>"\`), join it with \`bardo exit <from> <to> --minutes 1 --both\`, and leave the rest unmade until they head there.
+
+## Groups of enemies
+
+- Make one NPC the template, with its counters, facts and profile, and copy it while it is unhurt: \`bardo add npc "Raider" --like raider --count 3 --at <place>\`. Things it carries are not copied.
+
+## Cards and token bags
+
+- A deck or bag is a table without dice: one entry per card, or \`3: red token\` for three of one. \`bardo table roll <id> --draw\` takes without replacement (\`--count\` for a hand), and \`--reshuffle\` puts all back first. \`--gm\` draws come from a deck of their own.
+
+## Decisions and consequences
+
+- When the player decides something that will come back, open a thread for the choice (\`bardo thread add "Spared the toll keeper" --about <id> --gm\`) and give its cost a clock (\`bardo clock add "He talks" 4 --every 1d --thread <id> --gm\`) or a \`bardo time schedule\`. When it lands, close the thread with what came of it (\`bardo thread close <id> --outcome "..."\`), so choice and consequence stay together.
 
 ## Ending a campaign
 
@@ -660,6 +676,7 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
     `| \`bardo table [--gm]\` / \`bardo table show <id> [--gm]\` | The campaign's tables; one table's entries. |`,
     `| \`bardo table add <id> --name "<name>" --entry "<entry>"... [--dice <dice>] [--gm] [--text]\` / \`--from starter:<name>\` | Write a table, or copy a starter table into the campaign. |`,
     `| \`bardo table roll <id> [--reason] [--who <id>] [--count <n>] [--gm] [--gm-reply]\` | Roll on a table: every die and the entry it gives are logged. |`,
+    `| \`bardo table roll <id> --draw [--reshuffle]\` | Draw from a deck without replacement. |`,
     `| \`bardo time\` / \`bardo time advance <duration> \\| --until <date or id> [--reason] [--gm-reply]\` | The time; let time pass, up to ${MAX_JUMP_DAYS} days at once (\`--gm-reply\`: also what fired far off or GM-only). |`,
     `| \`bardo time schedule "<text>" --in <duration> [--every <duration> [--until <date>] [--count <n>]] [--at <place>] [--gm]\` / \`bardo time schedule --list [--gm]\` / \`bardo time schedule --cancel <id> [--gm]\` | Something the world will do, once or again and again; list the pending ones; cancel one. |`,
     `| \`bardo move <ids...> --to <place> [--force --reason] [--gm-reply]\` | Move along one exit; the clock runs for the leg. |`,
@@ -684,7 +701,7 @@ Every command takes \`--json\` (one JSON object on stdout) and \`--campaign <dir
     `| \`bardo learn <who> "<fact>" [--from <teller>] [--name <id>] [--secret <id>:<key>] [--believes <id>:<key>=<value>] [--quest <id>] [--condition <id>:<name>] [--forget <claimId>] [--gm-reply]\` | One character learns or forgets one thing, a name, a secret, a belief (true or not), a quest or whether someone has a condition. |`,
     `| \`bardo tell <teller> <listener> --about <id> [--topic <key>]... [--reason]\` | Someone passes on what they believe, true or not; everyone there hears it. |`,
     `| \`bardo distrust <holder> <claim-id\\|teller> [--gm-reply]\` | They doubt a claim, or everything one teller told them. |`,
-    `| \`bardo add character\\|npc\\|place\\|thing\\|faction "<name>" [--id] [--at] [--shown-as] [--exit]... [--fact]... [--counter]... [--secret]... [--text] [--gm-text] [--gm] [--quantity] [--capacity]\` | A new entity. |`,
+    `| \`bardo add character\\|npc\\|place\\|thing\\|faction "<name>" [--id] [--at] [--shown-as] [--exit]... [--fact]... [--counter]... [--secret]... [--text] [--gm-text] [--gm] [--quantity] [--capacity] [--like <npc>] [--count <n>]\` | A new entity (\`--like\`: a copy of an NPC). |`,
     `| \`bardo create <id> "<name>" [--by-rule <rule>] [--assign <stat>=<value>]... [--at <place>] [--text]\` / \`bardo create <id> --assign <stat>=<value>...\` | Make a party character by the creation rule: Bardo rolls or checks the buy; place rolled values. |`,
     `| \`bardo xp <character> <n> [--reason] [--gm-reply]\` | Add experience by the advancement rule (a counter change). |`,
     `| \`bardo advance <character> [--reason] [--gm-reply]\` | Apply the next level once its threshold is met; says exactly what changed. |`,
@@ -972,7 +989,7 @@ const CORE_TOPICS: readonly Topic[] = [
   },
   {
     id: "recipes",
-    when: "roll-under, sanity, magic, death, crafting, talk, pacing, endings",
+    when: "roll-under, sanity, magic, death, crafting, talk, pacing, interiors, enemies, cards, payoff, endings",
     lead: "Ways to run common things with Bardo's own tools. They are suggestions: the player's rulebook and their yes come first.",
     sections: (m) => [recipes(m)],
   },

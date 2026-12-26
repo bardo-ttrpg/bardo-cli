@@ -75,6 +75,11 @@ export interface AddInput {
   readonly capacity?: number | undefined;
   /** A faction only: one the party has not heard of. */
   readonly gm?: boolean;
+  /**
+   * An NPC only: another NPC to copy the facts, counters, secrets, profile, prose and shown-as of
+   * (what is given here wins). Never its place, conditions, bonds or things.
+   */
+  readonly like?: string | undefined;
 }
 
 export interface AddWorld {
@@ -274,10 +279,21 @@ export interface AddOutput {
 }
 
 export function decideAdd(
-  input: AddInput,
+  given: AddInput,
   world: AddWorld,
   ctx: CommitContext,
 ): Plan<AddOutput> | Refusal {
+  let like: Entity | undefined;
+  if (given.like !== undefined) {
+    if (given.kind !== "npc")
+      return refuse("USAGE", "--like copies an NPC into a new npc.");
+    like = world.entities.get(given.like);
+    if (!like)
+      return refuse("UNKNOWN_ENTITY", `Nothing has the id “${given.like}”.`);
+    if (like.header.kind !== "npc")
+      return refuse("NOT_A_CHARACTER", `“${given.like}” is not an NPC.`);
+  }
+  const input = { ...given, shownAs: given.shownAs ?? like?.header.shownAs };
   const invisible = (what: string) =>
     refuse(
       "BAD_INPUT",
@@ -548,15 +564,19 @@ export function decideAdd(
       : {}),
     ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
     exits,
-    facts,
-    counters,
+    // the copied values stay out of the reply and its warnings, which speak of what was typed
+    facts: { ...like?.header.facts, ...facts },
+    counters: { ...like?.header.counters, ...counters },
     conditions: [],
     managed: {},
-    secret,
+    ...(like?.header.profile ? { profile: like.header.profile } : {}),
+    secret: { ...like?.header.secret, ...secret },
     extra: [],
   };
   let body = "";
   if (input.text !== undefined) body += `\n${input.text.trim()}\n`;
+  // after --text, which would otherwise fall under a copied "GM only" heading
+  body += like?.body ?? "";
   if (input.gmText !== undefined)
     body += `\n## GM only\n\n${gmSection(input.gmText.trim())}\n`;
   const content = serializeEntityFile(header, body);
@@ -611,7 +631,7 @@ export function decideAdd(
       path,
       at,
       party: [...party],
-      secrets: Object.keys(header.secret).length,
+      secrets: Object.keys(secret).length,
       gmText: input.gmText !== undefined,
       seq: ctx.seq,
       ...(numbered ? { neutralId: true as const } : {}),

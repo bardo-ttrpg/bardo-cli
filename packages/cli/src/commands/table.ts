@@ -211,6 +211,16 @@ const tableRoll = Command.make(
       Flag.withDescription("How many times to roll (1 to 20)"),
       Flag.withDefault(1),
     ),
+    draw: Flag.Boolean("draw").pipe(
+      Flag.withDescription(
+        "Draw without replacement, from a table without dice (weight = copies)",
+      ),
+      Flag.withDefault(false),
+    ),
+    reshuffle: Flag.Boolean("reshuffle").pipe(
+      Flag.withDescription("With --draw: put every card back first"),
+      Flag.withDefault(false),
+    ),
     gm: Flag.Boolean("gm").pipe(
       Flag.withDescription(
         "A GM-only roll: no player view shows it or what it gives (needed for a GM-only table)",
@@ -262,9 +272,12 @@ const tableRoll = Command.make(
                 who,
                 reason: opt(input.reason),
                 gm: input.gm,
+                draw: input.draw,
+                reshuffle: input.reshuffle,
               },
               {
                 files: yield* tableFiles(store),
+                events: (yield* store.logs).events.lines,
                 ...(roller
                   ? {
                       present: {
@@ -321,6 +334,9 @@ const tableRoll = Command.make(
             [
               `${o.tableName}${o.reason ? ` (${o.reason})` : ""}:`,
               ...o.tablePicks.flatMap((p) => pickLines(p)),
+              ...(o.deckLeft === undefined
+                ? []
+                : [`${o.deckLeft} left in the deck.`]),
             ].join("\n"),
         } satisfies Shown<TableRollOutput>);
       }),

@@ -101,6 +101,7 @@ const NO_FREE_TEXT: readonly string[] = [
   "add --id",
   "add --at",
   "add --exit",
+  "add --like",
   "add --counter",
   "scene --as",
   "roll --who",
