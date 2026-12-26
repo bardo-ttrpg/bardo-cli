@@ -1,6 +1,7 @@
 import { BROKEN } from "../entity/inventory.ts";
 import { DEFEATED } from "../fight/tracker.ts";
 import { isRecord } from "../guards.ts";
+import type { endedData } from "../time/timers.ts";
 import { rollPerceives } from "./perceived.ts";
 
 /**
@@ -60,8 +61,30 @@ const num = (x: unknown) =>
 const ids = (x: unknown): string[] =>
   Array.isArray(x) ? x.filter((w): w is string => typeof w === "string") : [];
 
+/**
+ * The data a `bardo counter` event is written with. The decider satisfies it; readers take it
+ * unread (a stored line may hold anything), so a key renamed on one side fails typecheck.
+ */
+export interface CounterData {
+  readonly id: string;
+  readonly name: string;
+  readonly before: number | null;
+  readonly after: number;
+  readonly reason: string | null;
+  readonly witnesses: readonly string[];
+  readonly set?: boolean;
+  readonly secret?: boolean;
+  readonly present: readonly string[];
+  readonly defeated?: boolean;
+  readonly broke?: boolean;
+  readonly mended?: boolean;
+  readonly ended?: ReturnType<typeof endedData>;
+  readonly shown?: string;
+}
+export type Unread<T> = { readonly [K in keyof T]?: unknown };
+
 /** `bardo counter`: the counter, and the defeat it caused, which those there saw. */
-export function counterEventChanges(d: Data): HeldChange[] {
+export function counterEventChanges(d: Unread<CounterData>): HeldChange[] {
   const holder = str(d.id);
   const key = str(d.name);
   if (holder === null || key === null) return [];

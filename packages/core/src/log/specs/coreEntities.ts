@@ -5,10 +5,12 @@ import { bondLine, bondReasonPublic } from "../../playerView/bonds.ts";
 import { exitWords } from "../../world/ways.ts";
 import { changeText, factChangesOf, openSummary } from "../factChanges.ts";
 import {
+  type CounterData,
   conditionEventChanges,
   counterEventChanges,
   endedChanges,
   type HeldChange,
+  type Unread,
 } from "../heldChanges.ts";
 import { conditionWords, counterChangeWords } from "../heldText.ts";
 import {
@@ -76,7 +78,7 @@ function counterSeen(s: PlayerSummary<Data>): string | StandIn | null {
     : { ...line, summary: `${line.summary}${ended}` };
 }
 function counterLine(s: PlayerSummary<Data>): string | StandIn | null {
-  const { data } = s;
+  const data: Unread<CounterData> = s.data;
   const e = {
     ...s.e,
     summary: typeof data.shown === "string" ? data.shown : s.e.summary,
@@ -271,13 +273,14 @@ export const counterSpec = kind<Data>({
   action: "*",
   module: "core",
   gate: "creation",
-  creation: (d, party) => d.set === true && mine(party)(d.id),
+  creation: (d: Unread<CounterData>, party) =>
+    d.set === true && mine(party)(d.id),
   writes: ENTITIES,
   parse: any,
   player: counterSeen,
   held: (d) => [...counterEventChanges(d), ...endedChanges(d)],
   handChange: true,
-  unrecorded: (d) => !Array.isArray(d.present),
+  unrecorded: (d: Unread<CounterData>) => !Array.isArray(d.present),
 });
 
 export const conditionSpec = kind<Data>({

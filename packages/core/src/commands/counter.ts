@@ -19,6 +19,7 @@ import {
 import { type Refusal, refuse, type Warning } from "../errors.ts";
 import { dueOutOfFight, roundsRefusal } from "../fight/roundsHolder.ts";
 import { DEFEATED, defeatAfter, oneSideLeft } from "../fight/tracker.ts";
+import type { CounterData } from "../log/heldChanges.ts";
 import {
   conditionWords,
   counterChangeWords,
@@ -358,7 +359,7 @@ export function decideCounter(
       ...(worn.broke ? { broke: true } : {}),
       ...(worn.mended ? { mended: true } : {}),
       ...(ended.length ? { ended: endedData(ended), shown } : {}),
-    },
+    } satisfies CounterData,
     changes: done ? done.changes : [change],
     ...(done
       ? {
