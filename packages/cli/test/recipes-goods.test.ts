@@ -67,6 +67,19 @@ describe("recipes for vehicles, upkeep and crafting", () => {
   );
 
   it(
+    "the recipes say what the flows need to work",
+    async () => {
+      const dir = campaign();
+      await run(dir, "module", "on", "economy", "downtime");
+      const text = await run(dir, "guide", "recipes");
+      expect(text).toContain("set it first (`bardo counter <who> sword =0`)");
+      expect(text).toContain("--force --reason upkeep");
+      expect(text).toContain("charge one upkeep per line");
+    },
+    60_000 * SLOW,
+  );
+
+  it(
     "an activity uses up materials and raises progress",
     async () => {
       const dir = campaign();

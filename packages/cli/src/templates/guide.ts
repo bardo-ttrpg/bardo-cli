@@ -342,7 +342,7 @@ const recipes = (m: On) => `## Roll-under
 
 ## Crafting
 
-- Write it as ${m("downtime") ? "a downtime activity, or " : ""}a check. Count materials as counters (\`bardo counter <who> iron =6\`)${m("downtime") ? ": an activity's `cost: self iron -2` uses them up each period and refuses when they fall short, and its results raise a progress counter (`success: self sword +1`)" : ", spent with `bardo counter <who> iron -2`"}. When the work is done, make the thing with \`bardo add thing "<name>" --at <who>\`. Say what a failure spends before the roll.
+- Write it as ${m("downtime") ? "a downtime activity, or " : ""}a check. Count materials as counters (\`bardo counter <who> iron =6\`)${m("downtime") ? ": an activity's `cost: self iron -2` uses them up each period and refuses when they fall short, and its results raise a progress counter (`success: self sword +1`); set it first (`bardo counter <who> sword =0`), or downtime refuses" : ", spent with `bardo counter <who> iron -2`"}. When the work is done, make the thing with \`bardo add thing "<name>" --at <who>\`. Say what a failure spends before the roll.
 
 ## Ships, wagons and other vehicles
 
@@ -351,7 +351,7 @@ const recipes = (m: On) => `## Roll-under
 
 ## Bases and upkeep
 
-- A stronghold is a place, its holdings facts, things and containers there. Schedule its upkeep once, for yourself: \`bardo time schedule "Upkeep due at the keep: 50" --in 30d --every 30d --gm\`. It shows in \`bardo brief --gm\` (and \`--gm-reply\`) each time it falls due: tell the player, then take it with ${m("economy") ? "`bardo pay <character> <steward> 50 <currency>`" : "`bardo counter <character> coins -50`"}, once for each time it fired. When they cannot pay, let something at the base get worse.
+- A stronghold is a place, its holdings facts, things and containers there. Schedule its upkeep once, for yourself: \`bardo time schedule "Upkeep due at the keep: 50" --in 30d --every 30d --gm\`. It shows in \`bardo brief --gm\` (and \`--gm-reply\`) each time it falls due, until the next session starts: charge one upkeep per line, before then, and nothing again for an \`ev-N\` already paid (one long jump lists several lines under one \`ev-N\`). Tell the player, then take it with ${m("economy") ? "`bardo pay <character> <steward> 50 <currency>` (add `--force --reason upkeep` when they are apart)" : "`bardo counter <character> coins -50`"}. When they cannot pay, let something at the base get worse.
 
 ## Social conflict
 
