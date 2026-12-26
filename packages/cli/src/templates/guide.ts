@@ -324,7 +324,21 @@ const clocks = `## Progress clocks
 - \`bardo clock\` lists the clocks near full first, \`bardo clock show <id>\` one; a clock attached to a quest, a faction or a thread shows with it in the views that see both. \`bardo check --gm\` warns of a clock full for seven days with nothing done (\`CLOCK_STALE\`), of one whose quest, faction or thread is gone (\`CLOCK_DETACHED\`), and of one whose id an entity holds too (\`CLOCK_ID_CLASH\`, from an older campaign or a file made by hand). A clock and an entity never share an id: \`clock add\` and \`add\` refuse one the other holds (\`ID_TAKEN\`).
 - A faction's scheme is a clock attached to it: \`bardo clock add "The Red Hand takes the docks" 8 --faction red-hand --every 2d --gm\`.`;
 
-const recipes = (m: On) => `## Roll-under
+const combatRecipes = `## Zones and range
+
+- A zone is a condition on each one in it, \`zone-<name>\`: \`bardo condition wren add zone-gate\`; to move, \`remove\` the old one and \`add\` the new. \`bardo fight\` lists who is where. Say which zones touch and what range that means (same zone: in reach; next: a shot), and hold to it; give long shots the rule's modifier. When the fight ends, \`remove\` them, or the next fight lists them.
+
+## One action, several targets
+
+- With a check whose effects hit its target, roll it once per target, each with its own \`--target\` and a \`--reason\` naming it (where nothing changed between them, the same reason reads as a re-roll; a cost in the rule is paid each time). For one blast with saves, roll the damage once (\`bardo roll 6d6 --who <caster> --label "fireball" --reason "fireball"\`), pay the price once (\`bardo counter\`), roll each target's save (\`--check <save> --who <target>\`) and apply each result with \`bardo counter <target> hp -<n> --reason "<spell>"\`.
+
+## Mass battle
+
+- Make each unit one combatant (\`bardo add npc "Spear company" --at <place>\`, where the battle is, so the fight can start), its strength in the counter the defeat rule watches (\`bardo counter spear-company hp =10\`) and its morale as a condition. Start a fight with \`--side\`, give it an approved clash check with effects (\`failure: self hp -2\`), and set the defeat rule (\`bardo fight settings --defeat "hp<=0"\`). A hero leading a unit is a situational modifier: draft the clash rule with \`--modifiers=-2..+2\`.
+
+`;
+
+const recipes = (m: On) => `${m("combat") ? combatRecipes : ""}## Roll-under
 
 - Roll the plain die and set the bands from the target: a rule whose roll is \`1d20-DEX\` with bands \`1+:failure\` and \`-0:success\` succeeds when the die is at or under the stat. \`1d100-SKILL\` works the same way. Add narrower bands (\`--band="-20:hard"\`) only for degrees a fixed margin gives; degrees that are a fraction of the skill, read from the total yourself.
 

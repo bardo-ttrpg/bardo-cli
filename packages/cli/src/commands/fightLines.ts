@@ -13,6 +13,9 @@ import { Effect } from "effect";
 import type { Store } from "../store.ts";
 import { calendarOf } from "./shared.ts";
 export const fightLines = (v: FightStatusView) => {
+  const zones = [
+    ...new Set(v.order.flatMap((c) => (c.zone && c.in ? [c.zone] : []))),
+  ];
   const sides = [...new Set(v.order.flatMap((c) => (c.side ? [c.side] : [])))];
   return [
     `Round ${v.round}${!v.current ? ": whoever had the turn has left; bardo fight turn passes it on" : `: ${v.current.name}'s turn`}.`,
@@ -30,6 +33,19 @@ export const fightLines = (v: FightStatusView) => {
                 `${side}: ${v.order
                   .filter((c) => c.side === side)
                   .map((c) => `${c.name}${c.in ? "" : " [out]"}`)
+                  .join(", ")}`,
+            )
+            .join("; ")}`,
+        ]
+      : []),
+    ...(zones.length
+      ? [
+          `Zones: ${zones
+            .map(
+              (zone) =>
+                `${zone}: ${v.order
+                  .filter((c) => c.zone === zone && c.in)
+                  .map((c) => c.name)
                   .join(", ")}`,
             )
             .join("; ")}`,
@@ -56,6 +72,8 @@ export type FightStatusView = Pick<
     readonly in: boolean;
     readonly reason?: string | null;
     readonly side?: string;
+    /** From a zone-<name> condition. */
+    readonly zone?: string;
   }[];
 };
 
