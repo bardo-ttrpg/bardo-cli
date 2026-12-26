@@ -142,6 +142,8 @@ describe("the npm publish workflow", () => {
         expect(tagOf("1.9.1")).toMatch(/--tag previous$/);
         expect(tagOf("1.11.0")).toMatch(/--tag latest$/);
         expect(tagOf("1.10.0")).toMatch(/--tag latest$/);
+        // sort -V ranks a release candidate above its release
+        expect(tagOf("2.0.0-rc.1")).toMatch(/--tag next$/);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -287,6 +289,23 @@ describe("the Homebrew bump workflow", () => {
         const r = spawnBounded("bash", ["-e", "bump.sh"], {
           cwd: dir,
           env: { PATH: `${dir}:/usr/bin:/bin`, TAG: "v1.9.1" },
+        });
+        expect(r.status, r.stderr).toBe(0);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "leaves the formula alone for a release candidate",
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), "bardo-bump-"));
+      try {
+        writeFileSync(join(dir, "bump.sh"), script());
+        const r = spawnBounded("bash", ["-e", "bump.sh"], {
+          cwd: dir,
+          env: { PATH: "/usr/bin:/bin", TAG: "v2.0.0-rc.1" },
         });
         expect(r.status, r.stderr).toBe(0);
       } finally {
@@ -502,8 +521,11 @@ describe("the CI path filter", () => {
   };
   const MAC = read("../../../.github/workflows/macos-properties.yml");
 
-  it("opens an issue when a scheduled macOS run fails, so someone notices", () => {
-    expect(MAC).toContain("if: failure() && github.event_name == 'schedule'");
+  it("opens an issue when a scheduled macOS run fails or times out (which ends it cancelled)", () => {
+    expect(MAC).toContain(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub expression, not a template
+      "if: ${{ !cancelled() && needs.properties.result != 'success' && github.event_name == 'schedule' }}",
+    );
     expect(MAC).toMatch(/needs: properties/);
     expect(MAC).toMatch(/issues: write/);
     expect(MAC).toMatch(/gh issue (create|comment)/);

@@ -162,10 +162,13 @@ export function emptyFile(): string {
  * host's next read or write must not go where its link points.
  */
 export function dropLinks(dir: string): void {
+  // the agent may have locked it (chmod 000); the run must still read it and report
+  chmodSync(dir, statSync(dir).mode | 0o700);
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
     if (e.isSymbolicLink()) rmSync(p, { force: true });
     else if (e.isDirectory()) dropLinks(p);
+    else if (e.isFile()) chmodSync(p, statSync(p).mode | 0o600);
   }
 }
 

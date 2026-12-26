@@ -46,7 +46,7 @@ The same tag runs `.github/workflows/standalone.yml`, which builds `bardo` as on
 
 The same tag runs `.github/workflows/publish-mcp.yml`, a workflow of its own so that it never holds back the CLI: it publishes `@bardo-ttrpg/mcp` to npm (trusted publishing, as above, with `publish-mcp.yml` as the trusted workflow), then to the official MCP Registry as `io.github.bardo-ttrpg/bardo` (GitHub OIDC, no secret), and attaches `bardo.mcpb`, with build provenance, to the same draft. Its last job publishes the draft as the latest release once the CLI is on npm and `bardo.mcpb`, the five archives and `SHA256SUMS` are attached; if anything fails, the release stays a draft and the previous one stays the latest. Do not publish the draft by hand before then: an immutable release takes no more assets. If `standalone.yml` was re-run by hand after that last job gave up, re-run `publish-mcp.yml` to publish.
 
-A version older than npm's `latest`, finished late, is published under the tag `previous` and leaves the Homebrew formula as it is. Publishing one by hand, pass `--tag previous` too.
+A release candidate (a version with `-`) is published under the tag `next` and never reaches the Homebrew formula. A version older than npm's `latest`, finished late, is published under the tag `previous` and leaves the Homebrew formula as it is. Publishing one by hand, pass `--tag previous` too.
 
 If the workflow fails before its publish step, nothing was published: fix the cause and re-run the job. A tag is never moved or reused once pushed; if the fix needs a new commit, release it as the next version.
 

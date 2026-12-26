@@ -49,7 +49,8 @@ jobs:
   # a scheduled run has no one watching it: its failure goes to an issue, one while it stays open
   notify:
     needs: properties
-    if: failure() && github.event_name == 'schedule'
+    # not failure(): a job past timeout-minutes ends cancelled
+    if: ${{ !cancelled() && needs.properties.result != 'success' && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -311,6 +311,9 @@ describe("the MCP server's release", () => {
       /; then\n\s+echo [^\n]*already on npm"\n\s+else\n(?:[^\n]*\n){0,6}? +pnpm publish --access public --no-git-checks --tag "\$tag"\n\s+fi/,
     );
   });
+  it("publishes a release candidate as next, never as latest", () => {
+    expect(WORKFLOW).toContain('case "$v" in *-*) tag=next ;; esac');
+  });
   it("waits for npm to serve the exact version before the MCP Registry is asked, fails if it never does, then retries the publish", () => {
     const npm = WORKFLOW.slice(0, WORKFLOW.indexOf("\n  mcpb:"));
     const step = npm.slice(
