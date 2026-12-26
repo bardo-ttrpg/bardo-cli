@@ -11,6 +11,7 @@ import {
   seenBondReply,
   storedSight,
   veil,
+  witnessed,
 } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -191,7 +192,6 @@ export const bond = Command.make(
         // the reply is the party's sight of the change (docs/perception.md, "Replies"): its line
         // when it read one; where it was there but read no change, it reads as unchanged, as a
         // change of nothing does; where none of it was there, nothing but the clock
-        const partySaw = o.present.some((w) => lens.viewers.includes(w));
         const line =
           lens.kind === "gm"
             ? noop
@@ -211,18 +211,17 @@ export const bond = Command.make(
               bondLine: string | null;
               bondUnchanged: boolean;
               bondAtEnd?: true;
-            } =
-          lens.kind !== "gm" && !partySaw
-            ? {
-                seen: false,
-                line: null,
-                clock: yield* clockNow(store),
-              }
-            : {
-                bondLine: line,
-                bondUnchanged: line === null,
-                ...(atEnd ? { bondAtEnd: true as const } : {}),
-              };
+            } = !witnessed(lens, o.present)
+          ? {
+              seen: false,
+              line: null,
+              clock: yield* clockNow(store),
+            }
+          : {
+              bondLine: line,
+              bondUnchanged: line === null,
+              ...(atEnd ? { bondAtEnd: true as const } : {}),
+            };
         const end = atEnd ? "The step stopped at the end of the scale." : null;
         return {
           command: "bond",

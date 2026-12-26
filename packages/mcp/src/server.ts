@@ -17,7 +17,12 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { ERROR_CODES, type ErrorCode, validCampaignName } from "@bardo/core";
 import { jsonMode } from "@bardo-ttrpg/cli/argv";
-import { coreHardRules, markdownText, role } from "@bardo-ttrpg/cli/guide";
+import {
+  coreHardRules,
+  markdownText,
+  role,
+  SHELL_ONLY,
+} from "@bardo-ttrpg/cli/guide";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
@@ -43,14 +48,6 @@ export const campaignDir = (root: string, name: string) =>
 
 // the guide's rules for a terminal: here the model reads the world through bardo alone (#72), and
 // the server runs one call at a time (#203)
-const SHELL_ONLY = [
-  "\n   - Run each `bardo` command as its own command, one at a time, waiting for each to finish (two at once can be refused `STALE`).",
-  "\n   - Keep each command plain, with no shell loops, chains or variables: many setups allow only plain `bardo` commands.",
-  "\n   - Read and list campaign files with your own file tools, not shell commands such as `ls`, `find` or `cat`, which such a setup refuses.",
-];
-for (const sentence of SHELL_ONLY)
-  if (!coreHardRules.includes(sentence))
-    throw new Error("The guide's hard rules changed: update SHELL_ONLY.");
 const withoutShellAdvice = (text: string) =>
   SHELL_ONLY.reduce((t, sentence) => t.replace(sentence, ""), text);
 

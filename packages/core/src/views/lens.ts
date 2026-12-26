@@ -39,6 +39,10 @@ export type ViewSpec =
 export const viewLabel = (spec: ViewSpec): ViewSpec["kind"] =>
   spec.kind === "character" && spec.gm ? "gm" : spec.kind;
 
+/** Whether the view was there to see a change: the GM's always, a player view when one of its viewers is in `present`. */
+export const witnessed = (lens: Lens, present: readonly string[]) =>
+  lens.kind === "gm" || present.some((p) => lens.viewers.includes(p));
+
 export interface Lens {
   readonly kind: ViewSpec["kind"];
   readonly view: ViewSpec["kind"];

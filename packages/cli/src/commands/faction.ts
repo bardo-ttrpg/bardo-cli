@@ -13,6 +13,7 @@ import {
   storedSight,
   stripGmOnly,
   veil,
+  witnessed,
 } from "@bardo/core";
 import { Effect, type Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -298,11 +299,10 @@ const membership = (leave: boolean) =>
                 ? null
                 : (r.plan.gmSummary ?? e?.summary ?? null)
               : seenBondReply(sight, lens, "faction");
-          const partySaw = o.present.some((w) => lens.viewers.includes(w));
           const data:
             | UnseenReply
             | { memberLine: string | null; memberUnchanged: boolean } =
-            lens.kind !== "gm" && !partySaw
+            !witnessed(lens, o.present)
               ? { seen: false, line: null, clock: yield* clockNow(store) }
               : { memberLine: line, memberUnchanged: line === null };
           return {
