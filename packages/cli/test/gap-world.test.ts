@@ -1,5 +1,5 @@
 // Deck draws without replacement, and NPCs copied from a template.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { bardoIn, cleanup, copyExample } from "./helpers.ts";
@@ -65,6 +65,46 @@ describe("table roll --draw", () => {
     expect(again.stdout + again.stderr).toContain("repeats");
   });
 
+  it("takes a reshuffle of an untouched deck as the same draw again", async () => {
+    const dir = await campaign();
+    await run(dir, "table", "add", "bag", "--name=Bag", "--entry=2: red");
+    await draw(dir);
+    await run(dir, "undo", "--gm");
+    const again = await bardoIn(
+      dir,
+      "table",
+      "roll",
+      "bag",
+      "--draw",
+      "--reshuffle",
+      "--reason=pull",
+    );
+    expect(again.stdout + again.stderr).toContain("repeats");
+  });
+
+  it("shows the party nothing of the --gm deck", async () => {
+    const [a, b] = [await campaign(), await campaign()];
+    for (const dir of [a, b])
+      await run(dir, "table", "add", "bag", "--name=Bag", "--entry=3: red");
+    await run(a, "table", "roll", "bag", "--draw", "--gm", "--count=2");
+    const seen = async (dir: string) => [
+      (
+        await run(
+          dir,
+          "table",
+          "roll",
+          "bag",
+          "--draw",
+          "--reason=pull",
+          "--json",
+        )
+      ).replace(/"pickTotal":\d+/, ""), // the die itself is random
+      await run(dir, "history"),
+      await run(dir, "scene"),
+    ];
+    expect(await seen(a)).toEqual(await seen(b));
+  });
+
   it("refuses a dice table, and an unseen draw from the public deck", async () => {
     const dir = await campaign();
     await run(dir, "table", "add", "room", "--from=starter:room");
@@ -117,6 +157,45 @@ describe("add npc --like", () => {
       "A lean raider.",
     ])
       expect(file).toContain(s);
+  });
+
+  it("keeps --text in the open when the template has GM-only text", async () => {
+    const dir = await campaign();
+    await run(dir, "add", "npc", "Raider", "--gm-text=Cowardly.");
+    await run(dir, "add", "npc", "Thug", "--like=raider", "--text=A scar.");
+    const file = readFileSync(join(dir, "npcs/thug.md"), "utf8");
+    expect(file.indexOf("A scar.")).toBeGreaterThan(0);
+    expect(file.indexOf("A scar.")).toBeLessThan(file.indexOf("## GM only"));
+  });
+
+  it("makes no copy when a later one would be refused, and names every one made", async () => {
+    const dir = await campaign();
+    await run(dir, "add", "npc", "Grub 2");
+    const r = await bardoIn(dir, "add", "npc", "Grub", "--count=3");
+    expect(r.code).not.toBe(0);
+    expect(r.stderr).toContain("ID_TAKEN");
+    expect(existsSync(join(dir, "npcs/grub-1.md"))).toBe(false);
+    const made = JSON.parse(
+      await run(dir, "add", "npc", "Thug", "--count=2", "--json"),
+    );
+    expect(made.data.ids).toEqual(["thug-1", "thug-2"]);
+  });
+
+  it("shows the party nothing of a template's hidden side", async () => {
+    const seen = async (secret: string) => {
+      const dir = await campaign();
+      await run(
+        dir,
+        "add",
+        "npc",
+        "Raider",
+        `--secret=loot=${secret}`,
+        `--gm-text=${secret}`,
+      );
+      await run(dir, "add", "npc", "Thug", "--like=raider", "--at=lantern-inn");
+      return [await run(dir, "scene"), await run(dir, "history")];
+    };
+    expect(await seen("silver idol")).toEqual(await seen("brass key"));
   });
 
   it("copies only an NPC", async () => {

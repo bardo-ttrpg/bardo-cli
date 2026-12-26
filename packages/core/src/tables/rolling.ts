@@ -141,14 +141,15 @@ function deckOf(
       undone.has(e.seq)
     )
       continue;
-    if (d.reshuffle === true) {
+    // a reshuffle of an untouched deck is no new one, or undo and --reshuffle would re-roll unseen
+    if (d.reshuffle === true && drawn.length) {
       shuffles++;
       drawn = [];
     }
     if (Array.isArray(d.drawn))
       drawn.push(...d.drawn.filter((x) => typeof x === "string"));
   }
-  if (reshuffle) {
+  if (reshuffle && drawn.length) {
     shuffles++;
     drawn = [];
   }

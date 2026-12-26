@@ -573,8 +573,10 @@ export function decideAdd(
     secret: { ...like?.header.secret, ...secret },
     extra: [],
   };
-  let body = like?.body ?? "";
+  let body = "";
   if (input.text !== undefined) body += `\n${input.text.trim()}\n`;
+  // after --text, which would otherwise fall under a copied "GM only" heading
+  body += like?.body ?? "";
   if (input.gmText !== undefined)
     body += `\n## GM only\n\n${gmSection(input.gmText.trim())}\n`;
   const content = serializeEntityFile(header, body);

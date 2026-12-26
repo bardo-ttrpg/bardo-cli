@@ -1,4 +1,4 @@
-import { decideAdd, ENTITY_KINDS, veil } from "@bardo/core";
+import { decideAdd, ENTITY_KINDS, isRefusal, veil } from "@bardo/core";
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { bardoError } from "../errors.ts";
@@ -89,33 +89,46 @@ export const add = Command.make(
             const config = yield* store.config;
             const id = opt(input.id);
             const { map, paths } = yield* store.entities;
+            const draft = (m: number | null) => ({
+              kind: input.kind,
+              name: m === null ? input.name : `${input.name} ${m}`,
+              id: (id !== null && m !== null ? `${id}-${m}` : id) ?? undefined,
+              at: opt(input.at) ?? undefined,
+              shownAs: opt(input.shownAs) ?? undefined,
+              exits: input.exit,
+              facts: input.fact,
+              counters: input.counter,
+              secrets: input.secret,
+              text: opt(input.text) ?? undefined,
+              gmText: opt(input.gmText) ?? undefined,
+              quantity: opt(input.quantity) ?? undefined,
+              capacity: opt(input.capacity) ?? undefined,
+              gm: input.gm,
+              like: opt(input.like) ?? undefined,
+            });
             const r = yield* veiled(store, false, (unmet) =>
               store.commit((ctx) =>
                 veil(
-                  (entities) =>
-                    decideAdd(
-                      {
-                        kind: input.kind,
-                        name: n === null ? input.name : `${input.name} ${n}`,
-                        id:
-                          (id !== null && n !== null ? `${id}-${n}` : id) ??
-                          undefined,
-                        at: opt(input.at) ?? undefined,
-                        shownAs: opt(input.shownAs) ?? undefined,
-                        exits: input.exit,
-                        facts: input.fact,
-                        counters: input.counter,
-                        secrets: input.secret,
-                        text: opt(input.text) ?? undefined,
-                        gmText: opt(input.gmText) ?? undefined,
-                        quantity: opt(input.quantity) ?? undefined,
-                        capacity: opt(input.capacity) ?? undefined,
-                        gm: input.gm,
-                        like: opt(input.like) ?? undefined,
-                      },
-                      { config, entities, paths },
-                      ctx,
-                    ),
+                  (entities) => {
+                    const world = { config, entities, paths };
+                    // every later copy is tried before the first is written; a thing's with the
+                    // whole batch's quantity, which is what a container must hold
+                    for (let m = 2; n === 1 && m <= input.count; m++) {
+                      const later = draft(m);
+                      const tried = decideAdd(
+                        input.kind === "thing"
+                          ? {
+                              ...later,
+                              quantity: (later.quantity ?? 1) * input.count,
+                            }
+                          : later,
+                        world,
+                        ctx,
+                      );
+                      if (isRefusal(tried)) return tried;
+                    }
+                    return decideAdd(draft(n), world, ctx);
+                  },
                   map,
                   unmet,
                 ),
@@ -141,11 +154,18 @@ export const add = Command.make(
         const made = [first];
         for (let n = 2; n <= input.count; n++) made.push(yield* one(n));
         const last = made.at(-1) ?? first;
-        return committed(
+        const done = committed(
           last.r,
           made.map((m) => m.text).join("\n"),
           made.slice(0, -1).flatMap((m) => m.r.plan.warnings),
         );
+        return {
+          ...done,
+          data: {
+            ...last.r.plan.output,
+            ids: made.map((m) => m.r.plan.output.id),
+          },
+        };
       }),
     ),
 ).pipe(
