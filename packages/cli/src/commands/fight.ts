@@ -26,7 +26,9 @@ import {
   playerFight,
   type SimRecord,
   sawGoOut,
+  seenConditions,
   seenOf,
+  shownConditions,
   sidesOf,
   standingAt,
   veil,
@@ -51,6 +53,7 @@ import {
   many,
   opt,
   partyReply,
+  partySightLog,
   partySightOf,
   type Shown,
   seenFiredIn,
@@ -601,13 +604,35 @@ export const fight = Command.make("fight", { gm: gmFlag }, (input) =>
           undefined,
           "Start one with bardo fight start <ids...>.",
         );
-      const data: FightStatusView =
+      const status = fightStatus(engine.fight);
+      const view_ =
         seen === null
-          ? fightView(lens, map, {
-              action: "status",
-              ...fightStatus(engine.fight),
-            })
+          ? fightView(lens, map, { action: "status", ...status })
           : playerFight(seen, lens);
+      // a zone is a zone-<name> condition; a player view's is as it believes it (ADR 0007)
+      const believed = seenConditions(
+        seen === null ? [] : yield* partySightLog(store),
+        lens.kind === "gm" ? [] : lens.viewers,
+      );
+      const zoneOf = (id: string) => {
+        const real = map.get(id)?.header.conditions ?? [];
+        const held =
+          seen === null
+            ? real
+            : believed(id, shownConditions(id, real, engine.masks)).conditions;
+        return held
+          .flatMap((c) => (c.startsWith("zone-") ? [c.slice(5)] : []))
+          .join("/");
+      };
+      // both views keep the fight's order, and may name a combatant by another id
+      const ids = (seen ?? status).order.map((c) => c.id);
+      const data: FightStatusView = {
+        ...view_,
+        order: view_.order.map((c, i) => {
+          const zone = zoneOf(ids[i] ?? "");
+          return zone === "" ? c : { ...c, zone };
+        }),
+      };
       return {
         command: "fight",
         revision: st.revision,
